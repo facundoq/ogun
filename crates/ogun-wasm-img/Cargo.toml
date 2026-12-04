@@ -1,0 +1,23 @@
+[package]
+name = "ogun-wasm-img"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = []
+dev = ["dep:console_error_panic_hook"]
+
+[dependencies]
+ogun-common.workspace = true
+ogun-img.workspace = true
+wasm-bindgen.workspace = true
+serde-wasm-bindgen.workspace = true
+js-sys.workspace = true
+console_error_panic_hook = { workspace = true, optional = true }
+
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = false

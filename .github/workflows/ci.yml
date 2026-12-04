@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust:
+    name: Rust Format, Clippy, Tests & WASM Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Install just
+        run: curl --proto '=https' --tlsv1.2 -sSf https://just.systems/install.sh | bash -s -- --to "$HOME/.cargo/bin"
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Run Rust & CLI tests
+        run: cargo test --workspace
+      - name: Test Capacitor Native FFI crate
+        run: cargo test --manifest-path packages/capacitor-ogun-native/rust/Cargo.toml
+      - name: Check all 11 pure-Rust core crates on wasm32-unknown-unknown
+        run: just check-wasm
+
+  wasm-and-web:
+    name: WASM Bundles, Size Budgets & Web App
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - name: Install wasm-pack, wasm-opt, just
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://just.systems/install.sh | bash -s -- --to "$HOME/.cargo/bin"
+          curl https://rustwasm.github.io/wasm-pack/installer/init.sh -sSf | sh
+          sudo apt-get update && sudo apt-get install -y binaryen
+      - name: Build all 8 WASM bundles & verify gzip size budgets
+        run: |
+          just build-wasm-all
+          check_budget() {
+            domain="$1"
+            budget="$2"
+            gz=$(gzip -c "packages/wasm/${domain}/ogun_wasm_${domain}_bg.wasm" | wc -c)
+            echo "${domain}: gzip=${gz}B (budget ${budget}B)"
+            test "$gz" -lt "$budget"
+          }
+          check_budget crypto 360000
+          check_budget gif 550000
+          check_budget img 550000
+          check_budget pdf 550000
+          check_budget archive 350000
+          check_budget text 1250000
+          check_budget util 1550000
+          check_budget doc 1350000
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Typecheck, test, and build web app
+        run: |
+          pnpm --filter @ogun/web typecheck
+          pnpm --filter @ogun/web test
+          pnpm --filter @ogun/web build

@@ -1,0 +1,190 @@
+use ogun_common::{OgunError, Result};
+use regex::RegexBuilder;
+use regex_syntax::ast::{Ast, parse::Parser};
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RegexCapture {
+    pub index: usize,
+    pub name: Option<String>,
+    pub value: String,
+    pub start: usize,
+    pub end: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RegexMatch {
+    pub value: String,
+    pub start: usize,
+    pub end: usize,
+    pub captures: Vec<RegexCapture>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RegexResult {
+    pub match_count: usize,
+    pub matches: Vec<RegexMatch>,
+    pub replaced: Option<String>,
+    pub explanation: Vec<String>,
+}
+
+fn explain_ast(ast: &Ast, out: &mut Vec<String>) {
+    match ast {
+        Ast::Empty(_) => {}
+        Ast::Flags(f) => out.push(format!("Flags: {:?}", f.flags)),
+        Ast::Literal(l) => out.push(format!("Literal '{}'", l.c)),
+        Ast::Dot(_) => out.push("Dot '.' — matches any character".to_string()),
+        Ast::Assertion(a) => out.push(format!("Anchor/Assertion: {:?}", a.kind)),
+        Ast::ClassUnicode(c) => out.push(format!("Unicode class {:?}", c.kind)),
+        Ast::ClassPerl(c) => out.push(format!(
+            "Shorthand class {:?}{}",
+            c.kind,
+            if c.negated { " (negated)" } else { "" }
+        )),
+        Ast::ClassBracketed(c) => out.push(format!(
+            "Character set [...]{}",
+            if c.negated { " (negated)" } else { "" }
+        )),
+        Ast::Repetition(r) => {
+            out.push(format!("Repetition {:?} (greedy: {})", r.op.kind, r.greedy));
+            explain_ast(&r.ast, out);
+        }
+        Ast::Group(g) => {
+            out.push(format!("Group {:?}", g.kind));
+            explain_ast(&g.ast, out);
+        }
+        Ast::Alternation(alt) => {
+            out.push(format!("Alternation ({} branches)", alt.asts.len()));
+            for sub in &alt.asts {
+                explain_ast(sub, out);
+            }
+        }
+        Ast::Concat(cat) => {
+            for sub in &cat.asts {
+                explain_ast(sub, out);
+            }
+        }
+    }
+}
+
+pub fn test_regex(
+    pattern: &str,
+    flags: &str,
+    text: &str,
+    replacement: Option<&str>,
+) -> Result<RegexResult> {
+    if pattern.is_empty() {
+        return Ok(RegexResult {
+            match_count: 0,
+            matches: Vec::new(),
+            replaced: replacement.map(|_| text.to_string()),
+            explanation: vec!["Empty pattern".to_string()],
+        });
+    }
+
+    let mut builder = RegexBuilder::new(pattern);
+    let mut global = true;
+    for ch in flags.chars() {
+        match ch {
+            'i' => {
+                builder.case_insensitive(true);
+            }
+            'm' => {
+                builder.multi_line(true);
+            }
+            's' => {
+                builder.dot_matches_new_line(true);
+            }
+            'x' => {
+                builder.ignore_whitespace(true);
+            }
+            'g' => {
+                global = true;
+            }
+            '1' => {
+                global = false;
+            }
+            _ => {}
+        }
+    }
+
+    let re = builder
+        .build()
+        .map_err(|e| OgunError::InvalidInput(format!("Invalid regex: {e}")))?;
+
+    let mut explanation = Vec::new();
+    if let Ok(ast) = Parser::new().parse(pattern) {
+        explain_ast(&ast, &mut explanation);
+    }
+
+    let cap_names: Vec<Option<String>> = re
+        .capture_names()
+        .map(|n| n.map(ToString::to_string))
+        .collect();
+
+    let mut matches = Vec::new();
+    let iter = re.captures_iter(text);
+    for caps in iter {
+        let Some(full) = caps.get(0) else { continue };
+        let mut captures = Vec::new();
+        for (idx, name) in cap_names.iter().enumerate().skip(1) {
+            if let Some(m) = caps.get(idx) {
+                captures.push(RegexCapture {
+                    index: idx,
+                    name: name.clone(),
+                    value: m.as_str().to_string(),
+                    start: m.start(),
+                    end: m.end(),
+                });
+            }
+        }
+        matches.push(RegexMatch {
+            value: full.as_str().to_string(),
+            start: full.start(),
+            end: full.end(),
+            captures,
+        });
+        if !global {
+            break;
+        }
+    }
+
+    let replaced = replacement.map(|rep| {
+        if global {
+            re.replace_all(text, rep).into_owned()
+        } else {
+            re.replace(text, rep).into_owned()
+        }
+    });
+
+    Ok(RegexResult {
+        match_count: matches.len(),
+        matches,
+        replaced,
+        explanation,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn extracts_matches_captures_and_explanation() {
+        let res = test_regex(
+            r"(?P<user>[a-z]+)@(?P<domain>[a-z]+\.[a-z]+)",
+            "gi",
+            "Contact Alice@ogun.dev or bob@example.org",
+            Some("$user [at] $domain"),
+        )
+        .unwrap();
+        assert_eq!(res.match_count, 2);
+        assert_eq!(res.matches[0].captures[0].name.as_deref(), Some("user"));
+        assert_eq!(res.matches[0].captures[0].value, "Alice");
+        assert!(res.replaced.unwrap().contains("Alice [at] ogun.dev"));
+        assert!(!res.explanation.is_empty());
+    }
+}

@@ -1,0 +1,81 @@
+name: Release CLI
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ogun (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-latest
+            archive: tar.gz
+            bin: ogun
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-24.04-arm
+            archive: tar.gz
+            bin: ogun
+          - target: x86_64-apple-darwin
+            os: macos-15-intel
+            archive: tar.gz
+            bin: ogun
+          - target: aarch64-apple-darwin
+            os: macos-latest
+            archive: tar.gz
+            bin: ogun
+          - target: x86_64-pc-windows-msvc
+            os: windows-latest
+            archive: zip
+            bin: ogun.exe
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+      - name: Build release binary
+        run: cargo build --release -p ogun-cli --target ${{ matrix.target }}
+      - name: Package artifact (Unix)
+        if: runner.os != 'Windows'
+        run: |
+          mkdir -p dist
+          tar -C target/${{ matrix.target }}/release -czf "dist/ogun-${{ matrix.target }}.tar.gz" ogun
+          sha256sum "dist/ogun-${{ matrix.target }}.tar.gz" > "dist/ogun-${{ matrix.target }}.tar.gz.sha256"
+      - name: Package artifact (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Compress-Archive -Path "target/${{ matrix.target }}/release/ogun.exe" -DestinationPath "dist/ogun-${{ matrix.target }}.zip"
+          (Get-FileHash "dist/ogun-${{ matrix.target }}.zip" -Algorithm SHA256).Hash.ToLower() + "  ogun-${{ matrix.target }}.zip" | Out-File -Encoding ascii "dist/ogun-${{ matrix.target }}.zip.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ogun-${{ matrix.target }}
+          path: dist/*
+
+  publish:
+    name: Create GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Combine checksums
+        run: cat artifacts/*.sha256 > artifacts/SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*
+          generate_release_notes: true

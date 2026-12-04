@@ -1,0 +1,539 @@
+use image::{DynamicImage, ImageFormat, codecs::jpeg::JpegEncoder};
+use ogun_common::{BinaryOutput, OgunError, Result};
+use ogun_media_core::{
+    RgbaFrame,
+    filters::{
+        FilterOptions, RedactionMode, RegionRect, apply_filters, chroma_key, clean_alpha_edges,
+        fill_transparent, redact_region,
+    },
+    palette::extract_dominant_palette,
+    parse_hex_color,
+    text::draw_text_overlay,
+    transform::{
+        ResizeFilter, ShapeMask, add_border_padding, apply_shape_mask, crop, flip_horizontal,
+        flip_vertical, resize, rotate_degrees,
+    },
+};
+use serde::{Deserialize, Serialize};
+use std::io::{Cursor, Write};
+use zip::{ZipWriter, write::SimpleFileOptions};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum OutputImageFormat {
+    Png,
+    Jpeg,
+    Webp,
+    Gif,
+    Bmp,
+    Ico,
+}
+
+impl OutputImageFormat {
+    pub fn mime_and_ext(&self) -> (&'static str, &'static str) {
+        match self {
+            Self::Png => ("image/png", "png"),
+            Self::Jpeg => ("image/jpeg", "jpg"),
+            Self::Webp => ("image/webp", "webp"),
+            Self::Gif => ("image/gif", "gif"),
+            Self::Bmp => ("image/bmp", "bmp"),
+            Self::Ico => ("image/x-icon", "ico"),
+        }
+    }
+}
+
+impl std::str::FromStr for OutputImageFormat {
+    type Err = OgunError;
+
+    fn from_str(s: &str) -> Result<Self> {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "png" => Ok(Self::Png),
+            "jpg" | "jpeg" => Ok(Self::Jpeg),
+            "webp" => Ok(Self::Webp),
+            "gif" => Ok(Self::Gif),
+            "bmp" => Ok(Self::Bmp),
+            "ico" => Ok(Self::Ico),
+            other => Err(OgunError::InvalidInput(format!(
+                "Unsupported image format '{other}'. Supported: png, jpg, webp, gif, bmp, ico"
+            ))),
+        }
+    }
+}
+
+fn encode_frame(frame: &RgbaFrame, format: OutputImageFormat, quality: u8) -> Result<Vec<u8>> {
+    let img = DynamicImage::ImageRgba8(frame.to_image_buffer()?);
+    let mut out = Cursor::new(Vec::new());
+    match format {
+        OutputImageFormat::Jpeg => {
+            let rgb = img.to_rgb8();
+            let mut enc = JpegEncoder::new_with_quality(&mut out, quality.clamp(10, 100));
+            enc.encode_image(&DynamicImage::ImageRgb8(rgb))
+                .map_err(|e| OgunError::Processing(format!("JPEG encode failed: {e}")))?;
+        }
+        OutputImageFormat::Png => img
+            .write_to(&mut out, ImageFormat::Png)
+            .map_err(|e| OgunError::Processing(format!("PNG encode failed: {e}")))?,
+        OutputImageFormat::Webp => img
+            .write_to(&mut out, ImageFormat::WebP)
+            .map_err(|e| OgunError::Processing(format!("WebP encode failed: {e}")))?,
+        OutputImageFormat::Gif => img
+            .write_to(&mut out, ImageFormat::Gif)
+            .map_err(|e| OgunError::Processing(format!("GIF encode failed: {e}")))?,
+        OutputImageFormat::Bmp => img
+            .write_to(&mut out, ImageFormat::Bmp)
+            .map_err(|e| OgunError::Processing(format!("BMP encode failed: {e}")))?,
+        OutputImageFormat::Ico => {
+            let resized = if frame.width > 256 || frame.height > 256 {
+                DynamicImage::ImageRgba8(
+                    resize(frame, 256, 256, ResizeFilter::Lanczos3)?.to_image_buffer()?,
+                )
+            } else {
+                img
+            };
+            resized
+                .write_to(&mut out, ImageFormat::Ico)
+                .map_err(|e| OgunError::Processing(format!("ICO encode failed: {e}")))?;
+        }
+    }
+    Ok(out.into_inner())
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImageProcessOptions {
+    pub format: Option<OutputImageFormat>,
+    #[serde(default = "default_quality")]
+    pub quality: u8,
+    pub width: Option<u32>,
+    pub height: Option<u32>,
+    pub crop_rect: Option<RegionRect>,
+    pub rotate_deg: Option<f64>,
+    #[serde(default)]
+    pub flip_h: bool,
+    #[serde(default)]
+    pub flip_v: bool,
+    pub border_px: Option<u32>,
+    pub border_color: Option<String>,
+    pub shape_mask: Option<ShapeMask>,
+    pub mask_radius: Option<u32>,
+    pub chroma_key_hex: Option<String>,
+    #[serde(default = "default_tol")]
+    pub chroma_tolerance: u8,
+    pub fill_bg_hex: Option<String>,
+    #[serde(default)]
+    pub clean_edges: bool,
+    pub filters: Option<FilterOptions>,
+    pub redact_rect: Option<RegionRect>,
+    pub redact_mode: Option<RedactionMode>,
+    #[serde(default = "default_strength")]
+    pub redact_strength: u32,
+    pub watermark_text: Option<String>,
+}
+
+fn default_quality() -> u8 {
+    85
+}
+fn default_tol() -> u8 {
+    35
+}
+fn default_strength() -> u32 {
+    10
+}
+
+pub fn process_image(bytes: &[u8], opts: &ImageProcessOptions) -> Result<BinaryOutput> {
+    let decoded = image::load_from_memory(bytes)
+        .map_err(|e| OgunError::UnsupportedFormat(format!("Failed to decode image: {e}")))?;
+    let mut rf = RgbaFrame::from_image_buffer(decoded.to_rgba8());
+
+    if let Some(c) = opts.crop_rect {
+        rf = crop(&rf, c.x, c.y, c.width, c.height)?;
+    }
+    if let Some(col_hex) = opts.chroma_key_hex.as_deref().filter(|s| !s.is_empty()) {
+        let c = parse_hex_color(col_hex)?;
+        rf = chroma_key(&rf, [c[0], c[1], c[2]], opts.chroma_tolerance, 16);
+    }
+    if opts.clean_edges {
+        rf = clean_alpha_edges(&rf, 128);
+    }
+    if let Some(bg_hex) = opts.fill_bg_hex.as_deref().filter(|s| !s.is_empty()) {
+        rf = fill_transparent(&rf, parse_hex_color(bg_hex)?);
+    }
+    if let Some(flt) = &opts.filters {
+        rf = apply_filters(&rf, flt, 1);
+    }
+    if let (Some(rect), Some(mode)) = (opts.redact_rect, opts.redact_mode) {
+        rf = redact_region(&rf, rect, mode, opts.redact_strength, [9, 9, 11, 255]);
+    }
+    if opts.flip_h {
+        rf = flip_horizontal(&rf);
+    }
+    if opts.flip_v {
+        rf = flip_vertical(&rf);
+    }
+    if let Some(deg) = opts.rotate_deg
+        && deg.abs() > 0.01
+    {
+        rf = rotate_degrees(&rf, deg);
+    }
+    if let (Some(w), Some(h)) = (opts.width, opts.height) {
+        rf = resize(&rf, w, h, ResizeFilter::Lanczos3)?;
+    } else if let Some(w) = opts.width {
+        let h = ((u64::from(rf.height) * u64::from(w)) / u64::from(rf.width.max(1))).max(1) as u32;
+        rf = resize(&rf, w, h, ResizeFilter::Lanczos3)?;
+    } else if let Some(h) = opts.height {
+        let w = ((u64::from(rf.width) * u64::from(h)) / u64::from(rf.height.max(1))).max(1) as u32;
+        rf = resize(&rf, w, h, ResizeFilter::Lanczos3)?;
+    }
+    if let Some(mask) = opts.shape_mask {
+        rf = apply_shape_mask(&rf, mask, opts.mask_radius.unwrap_or(20));
+    }
+    if let Some(b) = opts.border_px
+        && b > 0
+    {
+        let c = opts
+            .border_color
+            .as_deref()
+            .map(parse_hex_color)
+            .transpose()?
+            .unwrap_or([24, 24, 27, 255]);
+        rf = add_border_padding(&rf, b, b, b, b, c);
+    }
+    if let Some(wm) = opts
+        .watermark_text
+        .as_deref()
+        .filter(|s| !s.trim().is_empty())
+    {
+        let scale = (rf.width / 160).clamp(1, 5);
+        let y = (rf.height as i32) - (9 * scale as i32) - 8;
+        draw_text_overlay(
+            &mut rf,
+            wm,
+            8,
+            y.max(4),
+            scale,
+            [255, 255, 255, 210],
+            Some([9, 9, 11, 200]),
+        );
+    }
+
+    let fmt = opts.format.unwrap_or(OutputImageFormat::Png);
+    let encoded = encode_frame(&rf, fmt, opts.quality)?;
+    let (mime, ext) = fmt.mime_and_ext();
+    Ok(BinaryOutput::new(encoded, mime, ext)
+        .with_stat("inputBytes", bytes.len())
+        .with_stat("width", rf.width)
+        .with_stat("height", rf.height))
+}
+
+// ── Color Conversion (HEX / RGB / HSL / CMYK / OKLCH) & Palette Extraction ──
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ColorModels {
+    pub hex: String,
+    pub rgb: [u8; 3],
+    pub hsl: String,
+    pub cmyk: String,
+    pub oklch: String,
+}
+
+pub fn convert_color_hex(hex: &str) -> Result<ColorModels> {
+    let [r, g, b, _] = parse_hex_color(hex)?;
+    let rf = f64::from(r) / 255.0;
+    let gf = f64::from(g) / 255.0;
+    let bf = f64::from(b) / 255.0;
+
+    // HSL
+    let max = rf.max(gf).max(bf);
+    let min = rf.min(gf).min(bf);
+    let l = (max + min) * 0.5;
+    let d = max - min;
+    let (h, s) = if d < 1e-6 {
+        (0.0, 0.0)
+    } else {
+        let s = d / (1.0 - (2.0 * l - 1.0).abs());
+        let h = if (max - rf).abs() < 1e-6 {
+            ((gf - bf) / d + if gf < bf { 6.0 } else { 0.0 }) * 60.0
+        } else if (max - gf).abs() < 1e-6 {
+            ((bf - rf) / d + 2.0) * 60.0
+        } else {
+            ((rf - gf) / d + 4.0) * 60.0
+        };
+        (h, s)
+    };
+
+    // CMYK
+    let k = 1.0 - max;
+    let (c, m, y) = if (1.0 - k) < 1e-6 {
+        (0.0, 0.0, 0.0)
+    } else {
+        (
+            (1.0 - rf - k) / (1.0 - k),
+            (1.0 - gf - k) / (1.0 - k),
+            (1.0 - bf - k) / (1.0 - k),
+        )
+    };
+
+    // OKLCH (via linear sRGB -> LMS -> OKLab)
+    let to_lin = |v: f64| {
+        if v <= 0.04045 {
+            v / 12.92
+        } else {
+            ((v + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    let lr = to_lin(rf);
+    let lg = to_lin(gf);
+    let lb = to_lin(bf);
+    let l_ = (0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb).cbrt();
+    let m_ = (0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb).cbrt();
+    let s_ = (0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb).cbrt();
+    let ok_l = 0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_;
+    let ok_a = 1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_;
+    let ok_b = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_;
+    let ok_c = (ok_a * ok_a + ok_b * ok_b).sqrt();
+    let ok_h = (ok_b.atan2(ok_a).to_degrees() + 360.0) % 360.0;
+
+    Ok(ColorModels {
+        hex: format!("#{r:02X}{g:02X}{b:02X}"),
+        rgb: [r, g, b],
+        hsl: format!("hsl({:.0}, {:.0}%, {:.0}%)", h, s * 100.0, l * 100.0),
+        cmyk: format!(
+            "cmyk({:.0}%, {:.0}%, {:.0}%, {:.0}%)",
+            c * 100.0,
+            m * 100.0,
+            y * 100.0,
+            k * 100.0
+        ),
+        oklch: format!("oklch({:.3} {:.3} {:.1})", ok_l, ok_c, ok_h),
+    })
+}
+
+pub fn extract_image_palette(bytes: &[u8], count: usize) -> Result<Vec<ColorModels>> {
+    let decoded = image::load_from_memory(bytes)
+        .map_err(|e| OgunError::UnsupportedFormat(format!("Failed to decode image: {e}")))?;
+    let rf = RgbaFrame::from_image_buffer(decoded.to_rgba8());
+    let colors = extract_dominant_palette(&rf, count.clamp(2, 16));
+    colors
+        .into_iter()
+        .map(|[r, g, b]| convert_color_hex(&format!("#{r:02X}{g:02X}{b:02X}")))
+        .collect()
+}
+
+// ── EXIF / Metadata Viewer & Lossless Stripper ──
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImageMetadataReport {
+    pub format: String,
+    pub width: u32,
+    pub height: u32,
+    pub file_size: usize,
+    pub metadata_chunks: Vec<String>,
+    pub has_exif_or_text_metadata: bool,
+}
+
+pub fn inspect_image_metadata(bytes: &[u8]) -> Result<ImageMetadataReport> {
+    let fmt = image::guess_format(bytes)
+        .map_err(|e| OgunError::UnsupportedFormat(format!("Unknown image format: {e}")))?;
+    let img = image::load_from_memory(bytes)
+        .map_err(|e| OgunError::UnsupportedFormat(format!("Failed to decode image: {e}")))?;
+
+    let mut chunks = Vec::new();
+    if fmt == ImageFormat::Jpeg && bytes.len() > 4 && bytes[0] == 0xFF && bytes[1] == 0xD8 {
+        let mut i = 2usize;
+        while i + 4 <= bytes.len() && bytes[i] == 0xFF {
+            let marker = bytes[i + 1];
+            if marker == 0xDA || marker == 0xD9 {
+                break;
+            }
+            let len = u16::from_be_bytes([bytes[i + 2], bytes[i + 3]]) as usize;
+            if len < 2 || i + 2 + len > bytes.len() {
+                break;
+            }
+            match marker {
+                0xE1 => chunks.push(format!("APP1 / EXIF or XMP ({len} bytes)")),
+                0xE2..=0xEF => chunks.push(format!("APP{} metadata ({len} bytes)", marker - 0xE0)),
+                0xFE => chunks.push(format!("JPEG Comment ({len} bytes)")),
+                _ => {}
+            }
+            i += 2 + len;
+        }
+    } else if fmt == ImageFormat::Png && bytes.len() > 8 {
+        let mut i = 8usize;
+        while i + 12 <= bytes.len() {
+            let len =
+                u32::from_be_bytes([bytes[i], bytes[i + 1], bytes[i + 2], bytes[i + 3]]) as usize;
+            let kind = String::from_utf8_lossy(&bytes[i + 4..i + 8]).to_string();
+            if matches!(kind.as_str(), "eXIf" | "tEXt" | "iTXt" | "zTXt" | "tIME") {
+                chunks.push(format!("PNG {kind} ({len} bytes)"));
+            }
+            if i + 12 + len > bytes.len() {
+                break;
+            }
+            i += 12 + len;
+        }
+    }
+
+    Ok(ImageMetadataReport {
+        format: format!("{fmt:?}"),
+        width: img.width(),
+        height: img.height(),
+        file_size: bytes.len(),
+        has_exif_or_text_metadata: !chunks.is_empty(),
+        metadata_chunks: chunks,
+    })
+}
+
+/// Losslessly strip EXIF, XMP, IPTC, and text metadata chunks from JPEG and PNG without re-encoding pixels.
+pub fn strip_metadata_lossless(bytes: &[u8]) -> Result<BinaryOutput> {
+    let fmt = image::guess_format(bytes)
+        .map_err(|e| OgunError::UnsupportedFormat(format!("Unknown image format: {e}")))?;
+
+    if fmt == ImageFormat::Jpeg && bytes.len() > 4 && bytes[0] == 0xFF && bytes[1] == 0xD8 {
+        let mut out = Vec::with_capacity(bytes.len());
+        out.extend_from_slice(&[0xFF, 0xD8]);
+        let mut i = 2usize;
+        while i + 2 <= bytes.len() && bytes[i] == 0xFF {
+            let marker = bytes[i + 1];
+            if marker == 0xDA {
+                out.extend_from_slice(&bytes[i..]);
+                break;
+            }
+            if marker == 0xD9 {
+                out.extend_from_slice(&[0xFF, 0xD9]);
+                break;
+            }
+            if i + 4 > bytes.len() {
+                break;
+            }
+            let len = u16::from_be_bytes([bytes[i + 2], bytes[i + 3]]) as usize;
+            if len < 2 || i + 2 + len > bytes.len() {
+                break;
+            }
+            let is_metadata = matches!(marker, 0xE1..=0xEF | 0xFE);
+            if !is_metadata {
+                out.extend_from_slice(&bytes[i..i + 2 + len]);
+            }
+            i += 2 + len;
+        }
+        return Ok(BinaryOutput::new(out, "image/jpeg", "jpg")
+            .with_stat("inputBytes", bytes.len())
+            .with_stat("lossless", true));
+    }
+
+    if fmt == ImageFormat::Png && bytes.len() > 8 {
+        let mut out = Vec::with_capacity(bytes.len());
+        out.extend_from_slice(&bytes[..8]);
+        let mut i = 8usize;
+        while i + 12 <= bytes.len() {
+            let len =
+                u32::from_be_bytes([bytes[i], bytes[i + 1], bytes[i + 2], bytes[i + 3]]) as usize;
+            let kind = &bytes[i + 4..i + 8];
+            if i + 12 + len > bytes.len() {
+                break;
+            }
+            let strip = matches!(kind, b"eXIf" | b"tEXt" | b"iTXt" | b"zTXt" | b"tIME");
+            if !strip {
+                out.extend_from_slice(&bytes[i..i + 12 + len]);
+            }
+            i += 12 + len;
+        }
+        return Ok(BinaryOutput::new(out, "image/png", "png")
+            .with_stat("inputBytes", bytes.len())
+            .with_stat("lossless", true));
+    }
+
+    // Fallback: re-encode cleanly without metadata
+    process_image(bytes, &ImageProcessOptions::default())
+}
+
+// ── Favicon & App Icon Pack Generator ──
+
+pub fn generate_favicon_pack(bytes: &[u8], app_name: &str) -> Result<BinaryOutput> {
+    let decoded = image::load_from_memory(bytes)
+        .map_err(|e| OgunError::UnsupportedFormat(format!("Failed to decode source icon: {e}")))?;
+    let base = RgbaFrame::from_image_buffer(decoded.to_rgba8());
+
+    let mut cursor = Cursor::new(Vec::new());
+    {
+        let mut zip = ZipWriter::new(&mut cursor);
+        let opts =
+            SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+
+        let sizes: &[(u32, &str)] = &[
+            (16, "favicon-16x16.png"),
+            (32, "favicon-32x32.png"),
+            (48, "favicon-48x48.png"),
+            (180, "apple-touch-icon.png"),
+            (192, "android-chrome-192x192.png"),
+            (512, "android-chrome-512x512.png"),
+        ];
+
+        for &(sz, name) in sizes {
+            let scaled = resize(&base, sz, sz, ResizeFilter::Lanczos3)?;
+            let png = encode_frame(&scaled, OutputImageFormat::Png, 90)?;
+            zip.start_file(name, opts)
+                .map_err(|e| OgunError::Processing(e.to_string()))?;
+            zip.write_all(&png)?;
+        }
+
+        let ico_frame = resize(&base, 48, 48, ResizeFilter::Lanczos3)?;
+        let ico = encode_frame(&ico_frame, OutputImageFormat::Ico, 90)?;
+        zip.start_file("favicon.ico", opts)
+            .map_err(|e| OgunError::Processing(e.to_string()))?;
+        zip.write_all(&ico)?;
+
+        let manifest = serde_json::json!({
+            "name": if app_name.trim().is_empty() { "Ogun App" } else { app_name.trim() },
+            "short_name": if app_name.trim().is_empty() { "Ogun" } else { app_name.trim() },
+            "icons": [
+                { "src": "/android-chrome-192x192.png", "sizes": "192x192", "type": "image/png" },
+                { "src": "/android-chrome-512x512.png", "sizes": "512x512", "type": "image/png" }
+            ],
+            "display": "standalone"
+        });
+        zip.start_file("site.webmanifest", opts)
+            .map_err(|e| OgunError::Processing(e.to_string()))?;
+        zip.write_all(serde_json::to_string_pretty(&manifest).unwrap().as_bytes())?;
+
+        zip.finish()
+            .map_err(|e| OgunError::Processing(e.to_string()))?;
+    }
+
+    Ok(BinaryOutput::new(cursor.into_inner(), "application/zip", "zip").with_stat("files", 8))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn converts_compresses_strips_metadata_and_builds_favicon_pack() {
+        let base = RgbaFrame::filled(32, 32, [234, 88, 12, 255]);
+        let png = encode_frame(&base, OutputImageFormat::Png, 90).unwrap();
+
+        let jpg = process_image(
+            &png,
+            &ImageProcessOptions {
+                format: Some(OutputImageFormat::Jpeg),
+                quality: 75,
+                width: Some(16),
+                watermark_text: Some("OGUN".to_string()),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(jpg.mime_type, "image/jpeg");
+
+        let colors = convert_color_hex("#EA580C").unwrap();
+        assert_eq!(colors.rgb, [234, 88, 12]);
+        assert!(colors.oklch.starts_with("oklch("));
+
+        let stripped = strip_metadata_lossless(&png).unwrap();
+        assert!(stripped.bytes.starts_with(b"\x89PNG"));
+
+        let pack = generate_favicon_pack(&png, "Ogun").unwrap();
+        assert!(pack.bytes.len() > 200);
+    }
+}

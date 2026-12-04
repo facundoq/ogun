@@ -1,0 +1,139 @@
+import { Capacitor } from '@capacitor/core';
+import { Clipboard } from '@capacitor/clipboard';
+import { Directory, Filesystem } from '@capacitor/filesystem';
+import { Haptics, ImpactStyle } from '@capacitor/haptics';
+import { Share } from '@capacitor/share';
+
+export function isNativePlatform(): boolean {
+  return Capacitor.isNativePlatform();
+}
+
+export function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) return '0 B';
+  if (bytes < 1024) return `${bytes} B`;
+  const units = ['KB', 'MB', 'GB', 'TB'];
+  let value = bytes / 1024;
+  let idx = 0;
+  while (value >= 1024 && idx < units.length - 1) {
+    value /= 1024;
+    idx++;
+  }
+  return `${value.toFixed(value >= 100 ? 0 : value >= 10 ? 1 : 2)} ${units[idx]}`;
+}
+
+function uint8ToBase64(bytes: Uint8Array): string {
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+export async function hapticImpact(style: 'light' | 'medium' | 'heavy' = 'light'): Promise<void> {
+  if (!isNativePlatform()) return;
+  try {
+    const mapped =
+      style === 'heavy'
+        ? ImpactStyle.Heavy
+        : style === 'medium'
+          ? ImpactStyle.Medium
+          : ImpactStyle.Light;
+    await Haptics.impact({ style: mapped });
+  } catch {
+    // Haptics may be unsupported on simulators/devices without motor
+  }
+}
+
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    if (isNativePlatform()) {
+      await Clipboard.write({ string: text });
+    } else if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+    }
+    await hapticImpact('light');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function saveFile(
+  bytes: Uint8Array,
+  filename: string,
+  mimeType: string,
+): Promise<void> {
+  if (isNativePlatform()) {
+    const base64 = uint8ToBase64(bytes);
+    await Filesystem.writeFile({
+      path: filename,
+      data: base64,
+      directory: Directory.Documents,
+      recursive: true,
+    });
+    await hapticImpact('medium');
+    return;
+  }
+
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  const blob = new Blob([copy.buffer], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  try {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+}
+
+export async function shareFile(
+  bytes: Uint8Array,
+  filename: string,
+  mimeType: string,
+  title?: string,
+): Promise<boolean> {
+  if (isNativePlatform()) {
+    const base64 = uint8ToBase64(bytes);
+    const written = await Filesystem.writeFile({
+      path: filename,
+      data: base64,
+      directory: Directory.Cache,
+      recursive: true,
+    });
+    await Share.share({
+      title: title ?? filename,
+      files: [written.uri],
+    });
+    await hapticImpact('light');
+    return true;
+  }
+
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  const file = new File([copy.buffer], filename, { type: mimeType });
+  if (navigator.canShare?.({ files: [file] }) && navigator.share) {
+    await navigator.share({
+      title: title ?? filename,
+      files: [file],
+    });
+    return true;
+  }
+
+  await saveFile(bytes, filename, mimeType);
+  return false;
+}

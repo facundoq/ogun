@@ -155,3 +155,24 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Rust
+target/
+**/*.rs.bk
+
+# Generated WASM bundles
+packages/wasm/
+apps/web/public/wasm/
+
+# Capacitor native builds
+apps/web/android/app/build/
+apps/web/android/.gradle/
+apps/web/android/local.properties
+apps/web/ios/App/Pods/
+apps/web/ios/App/build/
+apps/web/ios/DerivedData/
+
+# Playwright
+playwright-report/
+test-results/
+

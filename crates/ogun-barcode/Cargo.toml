@@ -1,0 +1,13 @@
+[package]
+name = "ogun-barcode"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ogun-common.workspace = true
+serde.workspace = true
+qrcode.workspace = true
+rxing.workspace = true
+png.workspace = true
+image.workspace = true

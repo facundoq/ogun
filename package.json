@@ -1,0 +1,13 @@
+{
+  "name": "ogun-monorepo",
+  "private": true,
+  "packageManager": "pnpm@12.26.0",
+  "scripts": {
+    "dev": "pnpm --filter @ogun/web dev",
+    "build": "pnpm --filter @ogun/web build",
+    "typecheck": "pnpm --filter @ogun/web typecheck",
+    "test": "pnpm --filter @ogun/web test",
+    "test:e2e": "pnpm --filter @ogun/web test:e2e",
+    "lint": "pnpm --filter @ogun/web lint"
+  }
+}

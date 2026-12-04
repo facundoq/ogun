@@ -1,0 +1,15 @@
+[package]
+name = "ogun-calc"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ogun-common.workspace = true
+serde.workspace = true
+chrono.workspace = true
+chrono-tz.workspace = true
+ipnet.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+chrono = { version = "0.4", features = ["serde", "wasmbind"] }

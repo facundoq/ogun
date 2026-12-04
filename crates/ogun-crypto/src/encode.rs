@@ -1,0 +1,121 @@
+use base64::{
+    Engine as _,
+    engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD},
+};
+use ogun_common::{OgunError, Result};
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum EncodingFormat {
+    Base64,
+    Base64Url,
+    Base58,
+    Hex,
+    Url,
+}
+
+impl std::str::FromStr for EncodingFormat {
+    type Err = OgunError;
+
+    fn from_str(s: &str) -> Result<Self> {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "base64" | "b64" => Ok(Self::Base64),
+            "base64url" | "b64url" | "base64-url" => Ok(Self::Base64Url),
+            "base58" | "b58" => Ok(Self::Base58),
+            "hex" | "base16" => Ok(Self::Hex),
+            "url" | "percent" => Ok(Self::Url),
+            other => Err(OgunError::InvalidInput(format!(
+                "Unsupported encoding '{other}'. Supported: base64, base64url, base58, hex, url"
+            ))),
+        }
+    }
+}
+
+pub fn encode_bytes(bytes: &[u8], format: EncodingFormat) -> String {
+    match format {
+        EncodingFormat::Base64 => STANDARD.encode(bytes),
+        EncodingFormat::Base64Url => URL_SAFE_NO_PAD.encode(bytes),
+        EncodingFormat::Base58 => bs58::encode(bytes).into_string(),
+        EncodingFormat::Hex => hex::encode(bytes),
+        EncodingFormat::Url => urlencoding::encode_binary(bytes).into_owned(),
+    }
+}
+
+pub fn decode_bytes(input: &str, format: EncodingFormat) -> Result<Vec<u8>> {
+    let trimmed = input.trim();
+    match format {
+        EncodingFormat::Base64 => {
+            // Strip optional data URI prefix if pasted directly
+            let raw = if let Some((_, b64)) = trimmed.split_once(";base64,") {
+                b64
+            } else {
+                trimmed
+            };
+            let cleaned: String = raw.chars().filter(|c| !c.is_whitespace()).collect();
+            STANDARD
+                .decode(&cleaned)
+                .map_err(|e| OgunError::InvalidInput(format!("Invalid Base64: {e}")))
+        }
+        EncodingFormat::Base64Url => {
+            let cleaned: String = trimmed
+                .chars()
+                .filter(|c| !c.is_whitespace() && *c != '=')
+                .collect();
+            URL_SAFE_NO_PAD
+                .decode(&cleaned)
+                .map_err(|e| OgunError::InvalidInput(format!("Invalid Base64URL: {e}")))
+        }
+        EncodingFormat::Base58 => bs58::decode(trimmed)
+            .into_vec()
+            .map_err(|e| OgunError::InvalidInput(format!("Invalid Base58: {e}"))),
+        EncodingFormat::Hex => {
+            let cleaned: String = trimmed
+                .strip_prefix("0x")
+                .or_else(|| trimmed.strip_prefix("0X"))
+                .unwrap_or(trimmed)
+                .chars()
+                .filter(|c| !c.is_whitespace())
+                .collect();
+            hex::decode(&cleaned).map_err(|e| OgunError::InvalidInput(format!("Invalid Hex: {e}")))
+        }
+        EncodingFormat::Url => Ok(urlencoding::decode_binary(trimmed.as_bytes()).into_owned()),
+    }
+}
+
+pub fn encode_data_uri(bytes: &[u8], mime_type: &str) -> String {
+    let mime = if mime_type.trim().is_empty() {
+        "application/octet-stream"
+    } else {
+        mime_type.trim()
+    };
+    format!("data:{mime};base64,{}", STANDARD.encode(bytes))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn roundtrips_all_encodings() {
+        let sample = b"Ogun local encoder: 100% private & offline!";
+        for fmt in [
+            EncodingFormat::Base64,
+            EncodingFormat::Base64Url,
+            EncodingFormat::Base58,
+            EncodingFormat::Hex,
+            EncodingFormat::Url,
+        ] {
+            let enc = encode_bytes(sample, fmt);
+            let dec = decode_bytes(&enc, fmt).unwrap();
+            assert_eq!(dec, sample);
+        }
+
+        let uri = encode_data_uri(b"GIF89a", "image/gif");
+        assert!(uri.starts_with("data:image/gif;base64,"));
+        assert_eq!(
+            decode_bytes(&uri, EncodingFormat::Base64).unwrap(),
+            b"GIF89a"
+        );
+    }
+}

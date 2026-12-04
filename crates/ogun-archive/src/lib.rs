@@ -1,0 +1,386 @@
+use flate2::{Compression, read::GzDecoder, write::GzEncoder};
+use ogun_common::{BinaryOutput, OgunError, Result};
+use serde::{Deserialize, Serialize};
+use std::io::{Cursor, Read, Write};
+use zip::{ZipArchive, ZipWriter, write::SimpleFileOptions};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ArchiveFormat {
+    Zip,
+    Tar,
+    TarGz,
+    Gz,
+    SevenZ,
+}
+
+impl std::str::FromStr for ArchiveFormat {
+    type Err = OgunError;
+
+    fn from_str(s: &str) -> Result<Self> {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "zip" => Ok(Self::Zip),
+            "tar" => Ok(Self::Tar),
+            "tar.gz" | "tgz" | "targz" => Ok(Self::TarGz),
+            "gz" | "gzip" => Ok(Self::Gz),
+            "7z" | "sevenz" => Ok(Self::SevenZ),
+            other => Err(OgunError::InvalidInput(format!(
+                "Unsupported archive format '{other}'. Supported: zip, tar, tar.gz, gz, 7z"
+            ))),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ArchiveEntryInfo {
+    pub path: String,
+    pub size: u64,
+    pub compressed_size: Option<u64>,
+    pub is_dir: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ArchiveReport {
+    pub format: ArchiveFormat,
+    pub entry_count: usize,
+    pub total_uncompressed_bytes: u64,
+    pub archive_bytes: usize,
+    pub entries: Vec<ArchiveEntryInfo>,
+}
+
+pub fn detect_format(bytes: &[u8], filename_hint: Option<&str>) -> Result<ArchiveFormat> {
+    if bytes.starts_with(&[0x50, 0x4B, 0x03, 0x04]) || bytes.starts_with(&[0x50, 0x4B, 0x05, 0x06])
+    {
+        return Ok(ArchiveFormat::Zip);
+    }
+    if bytes.starts_with(&[0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C]) {
+        return Ok(ArchiveFormat::SevenZ);
+    }
+    if bytes.starts_with(&[0x1F, 0x8B]) {
+        if let Some(name) = filename_hint {
+            let lower = name.to_ascii_lowercase();
+            if lower.ends_with(".tar.gz") || lower.ends_with(".tgz") {
+                return Ok(ArchiveFormat::TarGz);
+            }
+        }
+        // Peek inside gzip to see if it's a tar archive ("ustar" at offset 257)
+        let mut dec = GzDecoder::new(bytes);
+        let mut head = [0u8; 265];
+        if dec.read(&mut head).unwrap_or(0) >= 262 && &head[257..262] == b"ustar" {
+            return Ok(ArchiveFormat::TarGz);
+        }
+        return Ok(ArchiveFormat::Gz);
+    }
+    if bytes.len() >= 262 && &bytes[257..262] == b"ustar" {
+        return Ok(ArchiveFormat::Tar);
+    }
+    if let Some(name) = filename_hint {
+        let lower = name.to_ascii_lowercase();
+        if lower.ends_with(".tar") {
+            return Ok(ArchiveFormat::Tar);
+        }
+    }
+    Err(OgunError::UnsupportedFormat(
+        "Unrecognized archive format (supported: .zip, .tar, .tar.gz, .gz, .7z)".to_string(),
+    ))
+}
+
+pub fn inspect_archive(bytes: &[u8], filename_hint: Option<&str>) -> Result<ArchiveReport> {
+    let format = detect_format(bytes, filename_hint)?;
+    let mut entries = Vec::new();
+    let mut total_uncompressed = 0u64;
+
+    match format {
+        ArchiveFormat::Zip => {
+            let mut archive = ZipArchive::new(Cursor::new(bytes))
+                .map_err(|e| OgunError::InvalidInput(format!("Invalid ZIP: {e}")))?;
+            for i in 0..archive.len() {
+                let f = archive
+                    .by_index(i)
+                    .map_err(|e| OgunError::Processing(format!("ZIP entry error: {e}")))?;
+                total_uncompressed += f.size();
+                entries.push(ArchiveEntryInfo {
+                    path: f.name().to_string(),
+                    size: f.size(),
+                    compressed_size: Some(f.compressed_size()),
+                    is_dir: f.is_dir(),
+                });
+            }
+        }
+        ArchiveFormat::Tar => {
+            let mut archive = tar::Archive::new(Cursor::new(bytes));
+            for entry in archive
+                .entries()
+                .map_err(|e| OgunError::InvalidInput(format!("Invalid TAR: {e}")))?
+            {
+                let e = entry.map_err(|e| OgunError::Processing(e.to_string()))?;
+                let path = e
+                    .path()
+                    .map(|p| p.to_string_lossy().into_owned())
+                    .unwrap_or_default();
+                let size = e.size();
+                total_uncompressed += size;
+                entries.push(ArchiveEntryInfo {
+                    path,
+                    size,
+                    compressed_size: None,
+                    is_dir: e.header().entry_type().is_dir(),
+                });
+            }
+        }
+        ArchiveFormat::TarGz => {
+            let dec = GzDecoder::new(Cursor::new(bytes));
+            let mut archive = tar::Archive::new(dec);
+            for entry in archive
+                .entries()
+                .map_err(|e| OgunError::InvalidInput(format!("Invalid TAR.GZ: {e}")))?
+            {
+                let e = entry.map_err(|e| OgunError::Processing(e.to_string()))?;
+                let path = e
+                    .path()
+                    .map(|p| p.to_string_lossy().into_owned())
+                    .unwrap_or_default();
+                let size = e.size();
+                total_uncompressed += size;
+                entries.push(ArchiveEntryInfo {
+                    path,
+                    size,
+                    compressed_size: None,
+                    is_dir: e.header().entry_type().is_dir(),
+                });
+            }
+        }
+        ArchiveFormat::Gz => {
+            let mut dec = GzDecoder::new(Cursor::new(bytes));
+            let mut buf = Vec::new();
+            dec.read_to_end(&mut buf)?;
+            total_uncompressed = buf.len() as u64;
+            let inner_name = filename_hint
+                .and_then(|n| n.strip_suffix(".gz"))
+                .unwrap_or("decompressed.bin")
+                .to_string();
+            entries.push(ArchiveEntryInfo {
+                path: inner_name,
+                size: total_uncompressed,
+                compressed_size: Some(bytes.len() as u64),
+                is_dir: false,
+            });
+        }
+        ArchiveFormat::SevenZ => {
+            let mut reader = sevenz_rust::SevenZReader::new(
+                Cursor::new(bytes),
+                bytes.len() as u64,
+                sevenz_rust::Password::empty(),
+            )
+            .map_err(|e| OgunError::InvalidInput(format!("Invalid 7z archive: {e}")))?;
+            reader
+                .for_each_entries(|entry, _| {
+                    total_uncompressed += entry.size();
+                    entries.push(ArchiveEntryInfo {
+                        path: entry.name().to_string(),
+                        size: entry.size(),
+                        compressed_size: None,
+                        is_dir: entry.is_directory(),
+                    });
+                    Ok(true)
+                })
+                .map_err(|e| OgunError::Processing(format!("7z read error: {e}")))?;
+        }
+    }
+
+    Ok(ArchiveReport {
+        format,
+        entry_count: entries.len(),
+        total_uncompressed_bytes: total_uncompressed,
+        archive_bytes: bytes.len(),
+        entries,
+    })
+}
+
+/// Extract a single file entry by path from a `.zip`, `.tar`, `.tar.gz`, `.gz`, or `.7z` archive.
+pub fn extract_entry(
+    bytes: &[u8],
+    target_path: &str,
+    filename_hint: Option<&str>,
+) -> Result<BinaryOutput> {
+    let format = detect_format(bytes, filename_hint)?;
+    let mut extracted: Option<Vec<u8>> = None;
+
+    match format {
+        ArchiveFormat::Zip => {
+            let mut archive = ZipArchive::new(Cursor::new(bytes))
+                .map_err(|e| OgunError::InvalidInput(format!("Invalid ZIP: {e}")))?;
+            let mut f = archive
+                .by_name(target_path)
+                .map_err(|_| OgunError::InvalidInput(format!("Entry '{target_path}' not found")))?;
+            let mut buf = Vec::new();
+            f.read_to_end(&mut buf)?;
+            extracted = Some(buf);
+        }
+        ArchiveFormat::Tar => {
+            let mut archive = tar::Archive::new(Cursor::new(bytes));
+            for entry in archive
+                .entries()
+                .map_err(|e| OgunError::InvalidInput(format!("Invalid TAR: {e}")))?
+            {
+                let mut e = entry.map_err(|e| OgunError::Processing(e.to_string()))?;
+                if e.path()
+                    .map(|p| p.to_string_lossy() == target_path)
+                    .unwrap_or(false)
+                {
+                    let mut buf = Vec::new();
+                    e.read_to_end(&mut buf)?;
+                    extracted = Some(buf);
+                    break;
+                }
+            }
+        }
+        ArchiveFormat::TarGz => {
+            let dec = GzDecoder::new(Cursor::new(bytes));
+            let mut archive = tar::Archive::new(dec);
+            for entry in archive
+                .entries()
+                .map_err(|e| OgunError::InvalidInput(format!("Invalid TAR.GZ: {e}")))?
+            {
+                let mut e = entry.map_err(|e| OgunError::Processing(e.to_string()))?;
+                if e.path()
+                    .map(|p| p.to_string_lossy() == target_path)
+                    .unwrap_or(false)
+                {
+                    let mut buf = Vec::new();
+                    e.read_to_end(&mut buf)?;
+                    extracted = Some(buf);
+                    break;
+                }
+            }
+        }
+        ArchiveFormat::Gz => {
+            let mut dec = GzDecoder::new(Cursor::new(bytes));
+            let mut buf = Vec::new();
+            dec.read_to_end(&mut buf)?;
+            extracted = Some(buf);
+        }
+        ArchiveFormat::SevenZ => {
+            let mut reader = sevenz_rust::SevenZReader::new(
+                Cursor::new(bytes),
+                bytes.len() as u64,
+                sevenz_rust::Password::empty(),
+            )
+            .map_err(|e| OgunError::InvalidInput(format!("Invalid 7z archive: {e}")))?;
+            reader
+                .for_each_entries(|entry, r| {
+                    if entry.name() == target_path {
+                        let mut buf = Vec::new();
+                        r.read_to_end(&mut buf)?;
+                        extracted = Some(buf);
+                        return Ok(false);
+                    }
+                    Ok(true)
+                })
+                .map_err(|e| OgunError::Processing(format!("7z extract error: {e}")))?;
+        }
+    }
+
+    let data = extracted
+        .ok_or_else(|| OgunError::InvalidInput(format!("Entry '{target_path}' not found")))?;
+    let ext = target_path
+        .rsplit('.')
+        .next()
+        .filter(|e| e.len() <= 8)
+        .unwrap_or("bin");
+    Ok(BinaryOutput::new(data, "application/octet-stream", ext))
+}
+
+/// Pack multiple `(filename, bytes)` entries into a `.zip`, `.tar`, or `.tar.gz` archive.
+pub fn create_archive(entries: &[(&str, &[u8])], format: ArchiveFormat) -> Result<BinaryOutput> {
+    if entries.is_empty() {
+        return Err(OgunError::InvalidInput(
+            "Provide at least one file to archive".to_string(),
+        ));
+    }
+
+    let input_total: usize = entries.iter().map(|(_, b)| b.len()).sum();
+
+    match format {
+        ArchiveFormat::Zip => {
+            let mut cursor = Cursor::new(Vec::new());
+            {
+                let mut zip = ZipWriter::new(&mut cursor);
+                let opts =
+                    SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+                for (name, data) in entries {
+                    zip.start_file(*name, opts)
+                        .map_err(|e| OgunError::Processing(e.to_string()))?;
+                    zip.write_all(data)?;
+                }
+                zip.finish().map_err(|e| OgunError::Processing(e.to_string()))?;
+            }
+            Ok(BinaryOutput::new(cursor.into_inner(), "application/zip", "zip")
+                .with_stat("inputBytes", input_total)
+                .with_stat("fileCount", entries.len()))
+        }
+        ArchiveFormat::Tar => {
+            let mut builder = tar::Builder::new(Vec::new());
+            for (name, data) in entries {
+                let mut header = tar::Header::new_gnu();
+                header.set_size(data.len() as u64);
+                header.set_mode(0o644);
+                header.set_cksum();
+                builder
+                    .append_data(&mut header, *name, *data)
+                    .map_err(|e| OgunError::Processing(e.to_string()))?;
+            }
+            let raw = builder
+                .into_inner()
+                .map_err(|e| OgunError::Processing(e.to_string()))?;
+            Ok(BinaryOutput::new(raw, "application/x-tar", "tar")
+                .with_stat("inputBytes", input_total)
+                .with_stat("fileCount", entries.len()))
+        }
+        ArchiveFormat::TarGz => {
+            let tar_out = create_archive(entries, ArchiveFormat::Tar)?;
+            let mut enc = GzEncoder::new(Vec::new(), Compression::default());
+            enc.write_all(&tar_out.bytes)?;
+            let gz = enc.finish()?;
+            Ok(BinaryOutput::new(gz, "application/gzip", "tar.gz")
+                .with_stat("inputBytes", input_total)
+                .with_stat("fileCount", entries.len()))
+        }
+        ArchiveFormat::Gz => {
+            let mut enc = GzEncoder::new(Vec::new(), Compression::default());
+            enc.write_all(entries[0].1)?;
+            let gz = enc.finish()?;
+            Ok(BinaryOutput::new(gz, "application/gzip", "gz")
+                .with_stat("inputBytes", entries[0].1.len()))
+        }
+        ArchiveFormat::SevenZ => Err(OgunError::UnsupportedFormat(
+            "Pure-Rust .7z creation is not enabled; create .zip or .tar.gz (7z inspection & extraction are fully supported)"
+                .to_string(),
+        )),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn creates_inspects_and_extracts_zip_tar_and_targz() {
+        let files: &[(&str, &[u8])] = &[
+            ("hello.txt", b"Hello from Ogun archive!"),
+            ("nested/data.json", br#"{"ok":true}"#),
+        ];
+
+        for fmt in [ArchiveFormat::Zip, ArchiveFormat::Tar, ArchiveFormat::TarGz] {
+            let packed = create_archive(files, fmt).unwrap();
+            let report = inspect_archive(&packed.bytes, None).unwrap();
+            assert_eq!(report.format, fmt);
+            assert_eq!(report.entry_count, 2);
+
+            let extracted = extract_entry(&packed.bytes, "hello.txt", None).unwrap();
+            assert_eq!(extracted.bytes, b"Hello from Ogun archive!");
+        }
+    }
+}

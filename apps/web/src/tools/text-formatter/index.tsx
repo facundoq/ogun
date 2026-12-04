@@ -1,0 +1,149 @@
+import { Sparkles } from 'lucide-react';
+import { useState } from 'react';
+import {
+  ActionBar,
+  ErrorBanner,
+  OptionGroup,
+  ResultStatBar,
+  SegmentedControl,
+  SliderField,
+  TextWorkbench,
+  ToggleField,
+  ToolShell,
+} from '../../components/ui';
+import { engines } from '../../engines';
+import { getToolById } from '../../registry/tools';
+
+const TOOL = getToolById('text-formatter');
+
+type Lang = 'json' | 'yaml' | 'xml' | 'sql' | 'csv' | 'javascript' | 'typescript' | 'html' | 'css' | 'svg';
+
+const LANG_OPTIONS = [
+  { value: 'json', label: 'JSON' },
+  { value: 'yaml', label: 'YAML' },
+  { value: 'xml', label: 'XML' },
+  { value: 'sql', label: 'SQL' },
+  { value: 'javascript', label: 'JS' },
+  { value: 'typescript', label: 'TS' },
+  { value: 'html', label: 'HTML' },
+  { value: 'css', label: 'CSS' },
+  { value: 'svg', label: 'SVGO' },
+  { value: 'csv', label: 'CSV' },
+] as const;
+
+const SAMPLES: Partial<Record<Lang, string>> = {
+  json: '{"ogun":{"offline":true,"engines":["rust-wasm","cli"],"tools":60}}',
+  sql: 'select id, name, email from users where active = 1 order by created_at desc limit 10',
+  svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><!-- editor comment --><g><rect x="4" y="4" width="56" height="56" rx="8" fill="#ea580c"/></g></svg>',
+  javascript: 'export function greet(name){const msg="Hello, "+name;return msg.trim()}',
+};
+
+export default function TextFormatterTool() {
+  const [lang, setLang] = useState<Lang>('json');
+  const [input, setInput] = useState(SAMPLES.json ?? '');
+  const [output, setOutput] = useState('');
+  const [minify, setMinify] = useState(false);
+  const [indent, setIndent] = useState(2);
+  const [stats, setStats] = useState<{ before: number; after: number; ms: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+
+  const runFormat = async () => {
+    setBusy(true);
+    setError(null);
+    const start = performance.now();
+    try {
+      const before = new TextEncoder().encode(input).byteLength;
+      let res: string;
+      if (lang === 'svg') {
+        const opt = await engines.text.optimizeSvg(input, true);
+        res = opt.data;
+      } else if (['javascript', 'typescript', 'html', 'css', 'sql'].includes(lang) && !minify) {
+        res = await engines.text.formatCodeJs(input, lang, indent);
+      } else {
+        const rustLang = ['json', 'yaml', 'xml', 'sql', 'csv'].includes(lang) ? lang : 'json';
+        res = await engines.text.formatRust(input, rustLang, minify, indent);
+      }
+      setOutput(res);
+      setStats({
+        before,
+        after: new TextEncoder().encode(res).byteLength,
+        ms: performance.now() - start,
+      });
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const actions = (
+    <ActionBar
+      primaryLabel={lang === 'svg' ? 'Optimize SVG' : minify ? 'Minify' : 'Format'}
+      primaryIcon={<Sparkles className="h-4 w-4" />}
+      onPrimary={() => void runFormat()}
+      primaryBusy={busy}
+      copyValue={output || null}
+    />
+  );
+
+  const inputPanel = (
+    <OptionGroup title="Formatter & SVGO Settings">
+      <SegmentedControl
+        label="Language"
+        options={LANG_OPTIONS}
+        value={lang}
+        onChange={(next) => {
+          setLang(next);
+          if (SAMPLES[next]) setInput(SAMPLES[next]!);
+        }}
+      />
+      {lang !== 'svg' && (
+        <>
+          <SliderField
+            label="Indent Spaces"
+            value={indent}
+            min={2}
+            max={8}
+            step={2}
+            defaultValue={2}
+            onChange={setIndent}
+          />
+          {['json', 'xml', 'sql'].includes(lang) && (
+            <ToggleField label="Minify output" checked={minify} onChange={setMinify} />
+          )}
+        </>
+      )}
+      <div className="hidden lg:block">{actions}</div>
+    </OptionGroup>
+  );
+
+  const outputPanel = (
+    <>
+      <ErrorBanner error={error} onDismiss={() => setError(null)} />
+      {stats && (
+        <ResultStatBar beforeBytes={stats.before} afterBytes={stats.after} durationMs={stats.ms} />
+      )}
+      <TextWorkbench
+        inputLabel={`Source (${lang.toUpperCase()})`}
+        outputLabel={lang === 'svg' ? 'Optimized SVG' : 'Formatted Output'}
+        inputValue={input}
+        onInputChange={setInput}
+        outputValue={output}
+        downloadFilename={`formatted.${lang === 'javascript' ? 'js' : lang === 'typescript' ? 'ts' : lang}`}
+        rows={12}
+      />
+    </>
+  );
+
+  return (
+    <ToolShell
+      tool={TOOL}
+      layout="stacked"
+      cliCommand={TOOL.cliTemplate({ lang, minify })}
+      inputPanel={inputPanel}
+      outputPanel={outputPanel}
+      mobileActionBar={actions}
+    />
+  );
+}

@@ -1,0 +1,113 @@
+import { formatBytes } from './index';
+
+export interface OnDemandModelSpec {
+  id: string;
+  name: string;
+  category: 'ocr' | 'ai-bg' | 'media';
+  description: string;
+  approxBytes: number;
+  url: string;
+}
+
+export const AI_MODEL_CATALOG: OnDemandModelSpec[] = [
+  {
+    id: 'tess-eng',
+    name: 'Tesseract OCR — English (fast)',
+    category: 'ocr',
+    description: 'Compact LSTM English recognition model for local screenshot & scan OCR.',
+    approxBytes: 4_100_000,
+    url: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int/eng.traineddata.gz',
+  },
+  {
+    id: 'tess-spa',
+    name: 'Tesseract OCR — Spanish',
+    category: 'ocr',
+    description: 'Local Spanish OCR language pack.',
+    approxBytes: 4_300_000,
+    url: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/spa@1.0.0/4.0.0_best_int/spa.traineddata.gz',
+  },
+  {
+    id: 'ffmpeg-core',
+    name: 'FFmpeg WASM Core (Single-Threaded)',
+    category: 'media',
+    description: 'Client-side video/audio transcoding WASM core (zero COOP/COEP headers needed).',
+    approxBytes: 31_000_000,
+    url: 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm/ffmpeg-core.wasm',
+  },
+];
+
+const MODEL_CACHE_NAME = 'ogun-ai-models';
+
+export async function isModelCached(spec: OnDemandModelSpec): Promise<boolean> {
+  if (typeof caches === 'undefined') return false;
+  const cache = await caches.open(MODEL_CACHE_NAME);
+  const match = await cache.match(spec.url);
+  return Boolean(match);
+}
+
+export async function listCachedModelIds(): Promise<Record<string, boolean>> {
+  const result: Record<string, boolean> = {};
+  for (const m of AI_MODEL_CATALOG) {
+    result[m.id] = await isModelCached(m);
+  }
+  return result;
+}
+
+export async function downloadModel(
+  spec: OnDemandModelSpec,
+  onProgress?: (loaded: number, total: number) => void,
+): Promise<void> {
+  const res = await fetch(spec.url);
+  if (!res.ok) {
+    throw new Error(`Failed to fetch ${spec.name} (HTTP ${res.status})`);
+  }
+  const total = Number(res.headers.get('content-length') || spec.approxBytes);
+  const reader = res.body?.getReader();
+  const chunks: Uint8Array[] = [];
+  let loaded = 0;
+
+  if (reader) {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) {
+        chunks.push(value);
+        loaded += value.byteLength;
+        onProgress?.(loaded, total);
+      }
+    }
+  }
+
+  const combined = new Uint8Array(loaded);
+  let offset = 0;
+  for (const chunk of chunks) {
+    combined.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  if (typeof caches !== 'undefined') {
+    const cache = await caches.open(MODEL_CACHE_NAME);
+    const cachedRes = new Response(combined.buffer, {
+      headers: {
+        'content-type': res.headers.get('content-type') || 'application/octet-stream',
+        'content-length': String(combined.byteLength),
+      },
+    });
+    await cache.put(spec.url, cachedRes);
+  }
+}
+
+export async function deleteCachedModel(spec: OnDemandModelSpec): Promise<void> {
+  if (typeof caches === 'undefined') return;
+  const cache = await caches.open(MODEL_CACHE_NAME);
+  await cache.delete(spec.url);
+}
+
+export async function clearAllCachedModels(): Promise<void> {
+  if (typeof caches === 'undefined') return;
+  await caches.delete(MODEL_CACHE_NAME);
+}
+
+export function formatModelSize(spec: OnDemandModelSpec): string {
+  return `~${formatBytes(spec.approxBytes)}`;
+}

@@ -1,0 +1,13 @@
+[package]
+name = "ogun-img"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ogun-common.workspace = true
+ogun-media-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+image.workspace = true
+zip.workspace = true

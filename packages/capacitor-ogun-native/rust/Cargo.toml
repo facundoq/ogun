@@ -1,0 +1,26 @@
+[workspace]
+
+[package]
+name = "ogun-native-ffi"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "UniFFI native streaming bridge for Ogun Capacitor mobile plugin (iOS Swift & Android Kotlin)"
+
+[lib]
+crate-type = ["cdylib", "staticlib", "rlib"]
+name = "ogun_native_ffi"
+
+[dependencies]
+ogun-archive = { path = "../../../crates/ogun-archive" }
+ogun-common = { path = "../../../crates/ogun-common" }
+ogun-crypto = { path = "../../../crates/ogun-crypto" }
+thiserror = "2.0"
+uniffi = { version = "0.28", optional = true }
+
+[features]
+default = []
+uniffi-bindings = ["dep:uniffi"]
+
+[profile.dev]
+debug = 0

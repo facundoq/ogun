@@ -1,0 +1,34 @@
+namespace ogun_native_ffi {
+    [Throws=NativeBridgeError]
+    NativeHashResult hash_file_path(string path, string algorithm);
+
+    [Throws=NativeBridgeError]
+    NativeFileResult encrypt_file_path(string input_path, string output_path, string passphrase, string algorithm);
+
+    [Throws=NativeBridgeError]
+    NativeFileResult decrypt_file_path(string input_path, string output_path, string passphrase);
+
+    [Throws=NativeBridgeError]
+    NativeFileResult compress_archive_paths(sequence<string> input_paths, string output_path, string format);
+
+    [Throws=NativeBridgeError]
+    NativeFileResult extract_archive_path(string archive_path, string entry_path, string output_path);
+};
+
+dictionary NativeHashResult {
+    string algorithm;
+    string hex;
+    u64 byte_length;
+};
+
+dictionary NativeFileResult {
+    string output_path;
+    u64 bytes_written;
+};
+
+[Error]
+enum NativeBridgeError {
+    "InvalidInput",
+    "IoError",
+    "ProcessingError",
+};

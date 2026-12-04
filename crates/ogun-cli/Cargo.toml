@@ -1,0 +1,30 @@
+[package]
+name = "ogun-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "ogun"
+path = "src/main.rs"
+
+[dependencies]
+ogun-common.workspace = true
+ogun-crypto.workspace = true
+ogun-gif.workspace = true
+ogun-img.workspace = true
+ogun-pdf.workspace = true
+ogun-archive.workspace = true
+ogun-text.workspace = true
+ogun-calc.workspace = true
+ogun-barcode.workspace = true
+ogun-doc.workspace = true
+clap.workspace = true
+indicatif.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+assert_cmd.workspace = true
+predicates.workspace = true
+tempfile.workspace = true
