@@ -1339,7 +1339,7 @@ dependencies = [
 
 [[package]]
 name = "ogun-archive"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "flate2",
  "ogun-common",
@@ -1351,7 +1351,7 @@ dependencies = [
 
 [[package]]
 name = "ogun-common"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1360,7 +1360,7 @@ dependencies = [
 
 [[package]]
 name = "ogun-crypto"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "aes-gcm",
  "age",
@@ -1391,7 +1391,7 @@ dependencies = [
 
 [[package]]
 name = "ogun-native-ffi"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "ogun-archive",
  "ogun-common",

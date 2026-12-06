@@ -1,6 +1,6 @@
 import { Fragment, lazy, Suspense, type ComponentType } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { ThemeProvider } from './components/ui';
+import { OgunLoader, ThemeProvider } from './components/ui';
 import HomePage from './pages/HomePage';
 import { TOOL_REGISTRY } from './registry/tools';
 
@@ -33,6 +33,7 @@ const TOOL_COMPONENTS: Record<string, ComponentType> = {
 
   // Documents & Citations
   'doc-data-converter': lazy(() => import('./tools/doc-data-converter')),
+  'doc-bibtex': lazy(() => import('./tools/doc-bibtex')),
   'doc-citations': lazy(() => import('./tools/doc-citations')),
   'doc-converter': lazy(() => import('./tools/doc-converter')),
 
@@ -52,8 +53,8 @@ const TOOL_COMPONENTS: Record<string, ComponentType> = {
 
 function LoadingFallback() {
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-surface-canvas text-sm text-text-muted">
-      Loading tool...
+    <div className="flex min-h-dvh items-center justify-center bg-surface-canvas p-6">
+      <OgunLoader size="lg" label="Loading tool..." />
     </div>
   );
 }

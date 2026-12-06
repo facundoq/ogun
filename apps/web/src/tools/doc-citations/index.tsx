@@ -1,19 +1,42 @@
-import { Sparkles } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActionBar,
   ErrorBanner,
   OptionGroup,
-  ResultStatBar,
   SegmentedControl,
   TextWorkbench,
-  ToggleField,
   ToolShell,
 } from '../../components/ui';
-import { engines, type BibtexCleanResult } from '../../engines';
+import { engines } from '../../engines';
+import {
+  formatCslJsonAsStyle,
+  isFormattedCitationStyle,
+  type FormattedCitationStyle,
+} from '../../engines/citationStyles';
 import { getToolById } from '../../registry/tools';
 
 const TOOL = getToolById('doc-citations');
+
+type SourceFormat = 'bibtex' | 'ris' | 'csljson';
+type TargetFormat = SourceFormat | FormattedCitationStyle;
+
+const SOURCE_OPTIONS: { value: SourceFormat; label: string }[] = [
+  { value: 'bibtex', label: 'BibTeX' },
+  { value: 'ris', label: 'RIS' },
+  { value: 'csljson', label: 'CSL-JSON' },
+];
+
+const TARGET_OPTIONS: { value: TargetFormat; label: string }[] = [
+  { value: 'apa', label: 'APA' },
+  { value: 'chicago', label: 'Chicago' },
+  { value: 'ieee', label: 'IEEE' },
+  { value: 'mla', label: 'MLA' },
+  { value: 'harvard', label: 'Harvard' },
+  { value: 'vancouver', label: 'Vancouver' },
+  { value: 'ris', label: 'RIS' },
+  { value: 'csljson', label: 'CSL-JSON' },
+  { value: 'bibtex', label: 'BibTeX' },
+];
 
 const SAMPLE_BIB = `@article{turing1950,
   author = {Alan Turing},
@@ -28,133 +51,91 @@ const SAMPLE_BIB = `@article{turing1950,
   year = {1968}
 }`;
 
+function getDownloadFilename(to: TargetFormat): string {
+  if (to === 'csljson') return 'citations.json';
+  if (to === 'bibtex') return 'citations.bib';
+  if (to === 'ris') return 'citations.ris';
+  return `citations-${to}.txt`;
+}
+
 export default function DocCitationsTool() {
-  const [mode, setMode] = useState<'clean' | 'convert'>('clean');
-  const [from, setFrom] = useState<'bibtex' | 'ris' | 'csljson'>('bibtex');
-  const [to, setTo] = useState<'bibtex' | 'ris' | 'csljson'>('ris');
-  const [sort, setSort] = useState(true);
-  const [dedupe, setDedupe] = useState(true);
+  const [from, setFrom] = useState<SourceFormat>('bibtex');
+  const [to, setTo] = useState<TargetFormat>('apa');
   const [input, setInput] = useState(SAMPLE_BIB);
   const [output, setOutput] = useState('');
-  const [cleanMeta, setCleanMeta] = useState<BibtexCleanResult | null>(null);
   const [error, setError] = useState<unknown>(null);
 
-  const handleRun = async () => {
-    setError(null);
-    try {
-      if (mode === 'clean') {
-        const res = await engines.doc.cleanBibtex(input, sort, dedupe);
-        setCleanMeta(res);
-        setOutput(res.formatted);
-      } else {
-        setCleanMeta(null);
-        setOutput(await engines.doc.convertCitations(input, from, to));
+  useEffect(() => {
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      if (!input.trim()) {
+        setOutput('');
+        setError(null);
+        return;
       }
-    } catch (err) {
-      setError(err);
-    }
-  };
-
-  const actions = (
-    <ActionBar
-      primaryLabel={mode === 'clean' ? 'Clean & Validate BibTeX' : `Convert ${from.toUpperCase()} → ${to.toUpperCase()}`}
-      primaryIcon={<Sparkles className="h-4 w-4" />}
-      onPrimary={() => void handleRun()}
-      copyValue={output || null}
-    />
-  );
+      try {
+        setError(null);
+        let converted: string;
+        if (isFormattedCitationStyle(to)) {
+          const cslJson =
+            from === 'csljson'
+              ? input
+              : await engines.doc.convertCitations(input, from, 'csljson');
+          if (cancelled) return;
+          converted = await formatCslJsonAsStyle(cslJson, to);
+        } else {
+          converted = await engines.doc.convertCitations(input, from, to);
+        }
+        if (cancelled) return;
+        setOutput(converted);
+      } catch (err) {
+        if (cancelled) return;
+        setError(err);
+      }
+    }, 90);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [from, to, input]);
 
   const inputPanel = (
-    <OptionGroup title="Academic Citations Suite">
-      <SegmentedControl
-        options={[
-          { value: 'clean', label: 'BibTeX Cleaner' },
-          { value: 'convert', label: 'Convert Format' },
-        ]}
-        value={mode}
-        onChange={setMode}
+    <OptionGroup title="Citation Conversion">
+      <SegmentedControl label="From" options={SOURCE_OPTIONS} value={from} onChange={setFrom} />
+      <SegmentedControl label="To" options={TARGET_OPTIONS} value={to} onChange={setTo} />
+      <TextWorkbench
+        singlePane
+        inputLabel="Source Citations"
+        inputValue={input}
+        onInputChange={setInput}
+        rows={10}
       />
-      {mode === 'clean' ? (
-        <>
-          <ToggleField label="Sort entries alphabetically by key" checked={sort} onChange={setSort} />
-          <ToggleField label="Deduplicate identical citation keys" checked={dedupe} onChange={setDedupe} />
-        </>
-      ) : (
-        <>
-          <SegmentedControl
-            label="From"
-            options={[
-              { value: 'bibtex', label: 'BibTeX' },
-              { value: 'ris', label: 'RIS' },
-              { value: 'csljson', label: 'CSL-JSON' },
-            ]}
-            value={from}
-            onChange={setFrom}
-          />
-          <SegmentedControl
-            label="To"
-            options={[
-              { value: 'bibtex', label: 'BibTeX' },
-              { value: 'ris', label: 'RIS' },
-              { value: 'csljson', label: 'CSL-JSON' },
-            ]}
-            value={to}
-            onChange={setTo}
-          />
-        </>
-      )}
-      <TextWorkbench singlePane inputLabel="Bibliography Input" inputValue={input} onInputChange={setInput} rows={9} />
-      <div className="hidden lg:block">{actions}</div>
     </OptionGroup>
   );
 
   const outputPanel = (
     <>
       <ErrorBanner error={error} onDismiss={() => setError(null)} />
-      {cleanMeta && (
-        <>
-          <ResultStatBar
-            items={[
-              { label: 'Entries', value: String(cleanMeta.entryCount), tone: 'success' },
-              { label: 'Duplicates Removed', value: String(cleanMeta.duplicatesRemoved) },
-              {
-                label: 'Warnings',
-                value: String(cleanMeta.issues.length),
-                tone: cleanMeta.issues.length > 0 ? 'warning' : 'success',
-              },
-            ]}
-          />
-          {cleanMeta.issues.length > 0 && (
-            <OptionGroup title="Validation Issues">
-              <ul className="flex flex-col gap-1.5 font-mono text-xs text-status-warning">
-                {cleanMeta.issues.map((issue, idx) => (
-                  <li key={idx}>
-                    [{issue.key}] {issue.message}
-                  </li>
-                ))}
-              </ul>
-            </OptionGroup>
-          )}
-        </>
-      )}
       <TextWorkbench
         singlePane
         readOnlyInput
-        inputLabel="Formatted / Converted Citations"
+        inputLabel="Converted Citations"
         inputValue={output}
-        downloadFilename={mode === 'clean' ? 'cleaned.bib' : `citations.${to === 'csljson' ? 'json' : to === 'bibtex' ? 'bib' : 'ris'}`}
+        downloadFilename={getDownloadFilename(to)}
         rows={11}
       />
+      <ActionBar copyValue={output || null} />
     </>
   );
 
   return (
     <ToolShell
       tool={TOOL}
-      cliCommand={TOOL.cliTemplate({ mode, from, to })}
+      cliCommand={
+        isFormattedCitationStyle(to) ? undefined : TOOL.cliTemplate({ from, to })
+      }
       inputPanel={inputPanel}
       outputPanel={outputPanel}
-      mobileActionBar={actions}
     />
   );
 }

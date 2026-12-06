@@ -1,0 +1,239 @@
+import { CornerDownLeft, Search, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { getRecentToolIds, resolveDirectRoute, searchTools } from '../../registry/tools';
+import { ToolIcon } from './ToolIcon';
+
+interface HeaderSearchBarProps {
+  query?: string;
+  onQueryChange?: (value: string) => void;
+}
+
+export function HeaderSearchBar({ query: controlledQuery, onQueryChange }: HeaderSearchBarProps) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const isHome = location.pathname === '/';
+  const isControlled = controlledQuery !== undefined && onQueryChange !== undefined;
+
+  const [internalQuery, setInternalQuery] = useState('');
+  const [open, setOpen] = useState(false);
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  const activeQuery = isControlled ? controlledQuery : internalQuery;
+
+  const setQuery = (next: string) => {
+    if (isControlled) {
+      onQueryChange(next);
+    } else {
+      setInternalQuery(next);
+    }
+  };
+
+  // Keep non-home address bar synced with current route when closed
+  useEffect(() => {
+    if (!isControlled) {
+      setInternalQuery(isHome ? '' : location.pathname);
+    }
+    setOpen(false);
+  }, [location.pathname, isHome, isControlled]);
+
+  // Global keyboard shortcuts: Cmd/Ctrl+K, Cmd/Ctrl+L (when desired), or '/' outside inputs
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        inputRef.current?.focus();
+        inputRef.current?.select();
+        setOpen(true);
+        return;
+      }
+      if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        const target = e.target as HTMLElement | null;
+        const tag = target?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) {
+          return;
+        }
+        e.preventDefault();
+        inputRef.current?.focus();
+        inputRef.current?.select();
+        setOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  // Close dropdown on outside click
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+        if (!isControlled && !isHome) {
+          setInternalQuery(location.pathname);
+        }
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    return () => document.removeEventListener('mousedown', onPointerDown);
+  }, [open, isControlled, isHome, location.pathname]);
+
+  // While focused on a tool page before the user edits the prefilled pathname, show recent/all tools
+  const filterText =
+    !isControlled && !isHome && activeQuery === location.pathname ? '' : activeQuery;
+
+  const results = useMemo(() => {
+    const matched = searchTools(filterText);
+    if (filterText.trim().length > 0) return matched.slice(0, 8);
+    const recents = getRecentToolIds();
+    const recentRank = new Map(recents.map((id, idx) => [id, idx]));
+    return [...matched]
+      .sort((a, b) => {
+        const ra = recentRank.has(a.id) ? recentRank.get(a.id)! : 999;
+        const rb = recentRank.has(b.id) ? recentRank.get(b.id)! : 999;
+        return ra - rb;
+      })
+      .slice(0, 8);
+  }, [filterText]);
+
+  useEffect(() => {
+    setSelectedIndex(0);
+  }, [filterText, open]);
+
+  const navigateTo = (path: string) => {
+    setOpen(false);
+    if (isControlled) {
+      onQueryChange('');
+    }
+    inputRef.current?.blur();
+    navigate(path);
+  };
+
+  const handleSubmit = () => {
+    const direct = resolveDirectRoute(filterText);
+    if (direct) {
+      navigateTo(direct);
+      return;
+    }
+    if (results[selectedIndex]) {
+      navigateTo(results[selectedIndex].path);
+    }
+  };
+
+  return (
+    <div ref={containerRef} className="relative flex-1 min-w-0 max-w-xl">
+      <div className="flex min-h-10 items-center gap-2 rounded-full border border-border-default bg-surface-subtle/75 px-3.5 transition-colors focus-within:border-accent focus-within:bg-surface-card focus-within:ring-2 focus-within:ring-accent/20">
+        <Search className="h-4 w-4 shrink-0 text-text-muted" aria-hidden="true" />
+        <input
+          ref={inputRef}
+          type="search"
+          role="combobox"
+          aria-label="Search tools or enter path"
+          aria-expanded={open}
+          aria-autocomplete="list"
+          aria-controls="ogun-address-suggestions"
+          value={activeQuery}
+          onFocus={(e) => {
+            setOpen(true);
+            e.currentTarget.select();
+          }}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setOpen(true);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              setOpen(false);
+              if (!isControlled && !isHome) {
+                setInternalQuery(location.pathname);
+              }
+              inputRef.current?.blur();
+            } else if (e.key === 'ArrowDown') {
+              e.preventDefault();
+              setOpen(true);
+              setSelectedIndex((i) => Math.min(Math.max(0, results.length - 1), i + 1));
+            } else if (e.key === 'ArrowUp') {
+              e.preventDefault();
+              setSelectedIndex((i) => Math.max(0, i - 1));
+            } else if (e.key === 'Enter') {
+              e.preventDefault();
+              handleSubmit();
+            }
+          }}
+          placeholder="Search tools or go to /qr, /hash, /pdf..."
+          spellCheck={false}
+          autoComplete="off"
+          className="w-full min-w-0 bg-transparent text-sm text-text-primary placeholder:text-text-muted focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+        />
+
+        {activeQuery.length > 0 && open ? (
+          <button
+            type="button"
+            aria-label="Clear search"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              setQuery('');
+              inputRef.current?.focus();
+            }}
+            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-text-muted hover:bg-surface-subtle hover:text-text-primary"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        ) : (
+          <kbd className="hidden sm:inline shrink-0 rounded border border-border-default bg-surface-card px-1.5 py-0.5 font-mono text-[10px] text-text-muted">
+            ⌘K
+          </kbd>
+        )}
+      </div>
+
+      {open && (
+        <div
+          id="ogun-address-suggestions"
+          role="listbox"
+          aria-label="Matching tools"
+          className="absolute left-0 right-0 top-full z-50 mt-1.5 overflow-hidden rounded-2xl border border-border-default bg-surface-card shadow-lg"
+        >
+          {results.length === 0 ? (
+            <div className="px-4 py-6 text-center text-sm text-text-muted">
+              No tools matching "{filterText}".
+            </div>
+          ) : (
+            <ul className="max-h-80 overflow-y-auto p-1.5">
+              {results.map((tool, idx) => {
+                const active = idx === selectedIndex;
+                return (
+                  <li key={tool.id} role="option" aria-selected={active}>
+                    <button
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => navigateTo(tool.path)}
+                      onMouseEnter={() => setSelectedIndex(idx)}
+                      className={`flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left transition-colors ${
+                        active
+                          ? 'bg-accent-soft text-text-primary'
+                          : 'text-text-primary hover:bg-surface-subtle'
+                      }`}
+                    >
+                      <ToolIcon name={tool.icon} size="sm" badge />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium">{tool.name}</p>
+                        <p className="truncate text-xs text-text-muted">{tool.description}</p>
+                      </div>
+                      <span className="hidden sm:inline-flex shrink-0 items-center gap-1 rounded-md border border-border-default bg-surface-subtle px-2 py-0.5 font-mono text-[11px] text-text-muted">
+                        {tool.path}
+                        {active && <CornerDownLeft className="h-3 w-3 text-accent" aria-hidden="true" />}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

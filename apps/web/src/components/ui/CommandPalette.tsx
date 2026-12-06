@@ -2,6 +2,7 @@ import { Search, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getRecentToolIds, searchTools } from '../../registry/tools';
+import { ToolIcon } from './ToolIcon';
 
 interface CommandPaletteProps {
   open: boolean;
@@ -106,9 +107,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                         : 'text-text-primary hover:bg-surface-subtle'
                     }`}
                   >
-                    <span className="text-lg" aria-hidden="true">
-                      {tool.emoji}
-                    </span>
+                    <ToolIcon name={tool.icon} size="sm" badge />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{tool.name}</p>
                       <p className="truncate text-xs text-text-muted">{tool.description}</p>

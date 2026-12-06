@@ -5,7 +5,7 @@ const BASE = import.meta.env.BASE_URL || '/';
 
 export const OGUN_LOGO_STATIC_SRC = `${BASE}icons/1796463274903.jpg`;
 export const OGUN_LOGO_ANIMATED_SRC = `${BASE}icons/1796463258355.gif`;
-export const OGUN_LOGO_MARK_SRC = `${BASE}icons/icon-192.png`;
+export const OGUN_LOGO_MARK_SRC = `${BASE}favicon.svg`;
 
 interface OgunLogoMarkProps {
   className?: string;
@@ -56,5 +56,51 @@ export function OgunHeroLogo({ className = '' }: OgunHeroLogoProps) {
         className="h-full w-full object-cover object-center"
       />
     </button>
+  );
+}
+
+interface OgunLoaderProps {
+  size?: 'xs' | 'sm' | 'md' | 'lg';
+  label?: string;
+  className?: string;
+}
+
+const LOADER_SIZES: Record<NonNullable<OgunLoaderProps['size']>, string> = {
+  xs: 'h-5 w-6 rounded-md',
+  sm: 'h-12 w-16 rounded-lg',
+  md: 'h-20 w-28 rounded-xl',
+  lg: 'h-32 w-44 rounded-2xl',
+};
+
+export function OgunLoader({ size = 'md', label, className = '' }: OgunLoaderProps) {
+  const prefersReducedMotion = usePrefersReducedMotion();
+  const src = prefersReducedMotion ? OGUN_LOGO_STATIC_SRC : OGUN_LOGO_ANIMATED_SRC;
+
+  if (!label) {
+    return (
+      <img
+        src={src}
+        alt=""
+        aria-hidden="true"
+        decoding="async"
+        className={`${LOADER_SIZES[size]} shrink-0 border border-border-default bg-[#1F2224] object-cover object-center ${className}`}
+      />
+    );
+  }
+
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className={`flex flex-col items-center justify-center gap-3 ${className}`}
+    >
+      <img
+        src={src}
+        alt="Loading"
+        decoding="async"
+        className={`${LOADER_SIZES[size]} border border-border-default bg-[#1F2224] object-cover object-center shadow-sm`}
+      />
+      <span className="text-sm font-medium text-text-muted">{label}</span>
+    </div>
   );
 }

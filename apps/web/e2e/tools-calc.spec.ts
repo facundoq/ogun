@@ -72,7 +72,7 @@ test.describe('Calculators, Network & Barcode Tools', () => {
     await expect(page.getByText('chmod 755 <file>')).toBeVisible();
 
     // Change octal mode to 644 -> rw-r--r--
-    const octalInput = page.locator('input[type="text"]').first();
+    const octalInput = page.locator('main input[type="text"]').first();
     await octalInput.fill('644');
     await expect(page.getByText('rw-r--r--', { exact: true })).toBeVisible({ timeout: 10_000 });
 
@@ -127,7 +127,7 @@ test.describe('Calculators, Network & Barcode Tools', () => {
 
     // WCAG default passes AA & AAA
     await expect(page.getByText('PASS', { exact: true }).first()).toBeVisible({ timeout: 15_000 });
-    await page.locator('input[type="text"]').nth(0).fill('#F8FAFC');
+    await page.locator('main input[type="text"]').nth(0).fill('#F8FAFC');
     await expect(page.getByText('FAIL', { exact: true }).first()).toBeVisible({ timeout: 10_000 });
 
     // Aspect/DPI: 1920x1080 -> 16:9

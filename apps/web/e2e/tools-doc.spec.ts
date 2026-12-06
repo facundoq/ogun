@@ -36,32 +36,73 @@ test.describe('Documents & Citations Tools', () => {
     await expectCliCommand(page, /\$ ogun doc data input\.csv --from csv --to xlsx -o output\.xlsx/);
   });
 
-  test('doc-citations: cleans & sorts BibTeX and converts BibTeX to RIS and CSL-JSON', async ({
+  test('doc-bibtex: live-cleans, sorts, and validates BibTeX on input change', async ({
     page,
   }) => {
     await page.goto('/bibtex');
     await expect(
-      page.getByRole('heading', { level: 1, name: 'Academic Citations (BibTeX / RIS / CSL-JSON)' }),
+      page.getByRole('heading', { level: 1, name: 'BibTeX Cleaner & Validator' }),
     ).toBeVisible();
 
-    const output = page.locator('textarea[readonly]').first();
+    const input = page.locator('main textarea:not([readonly])').first();
+    const output = page.locator('main textarea[readonly]').first();
 
-    // Clean & Validate BibTeX (sorts knuth1968 before turing1950)
-    await page.locator('main').getByRole('button', { name: 'Clean & Validate BibTeX' }).click();
+    // Auto-cleans & sorts default BibTeX without pressing a button
     await expect(output).toHaveValue(/@book\{knuth1968[\s\S]*@article\{turing1950/, {
       timeout: 15_000,
     });
-    await expectCliCommand(page, /\$ ogun doc bibtex refs\.bib --sort --dedupe/);
 
-    // Convert BibTeX -> RIS
-    await page.getByRole('radio', { name: 'Convert Format', exact: true }).click();
-    await page.locator('main').getByRole('button', { name: 'Convert BIBTEX → RIS' }).click();
+    // Editing input live-updates cleaned output automatically
+    await input.fill(
+      '@misc{zeta2026,\n  author = {Ada},\n  title = {Zeta},\n  year = {2026}\n}\n@misc{alpha2025,\n  author = {Alan},\n  title = {Alpha},\n  year = {2025}\n}',
+    );
+    await expect(output).toHaveValue(/@misc\{alpha2025[\s\S]*@misc\{zeta2026/, {
+      timeout: 10_000,
+    });
+    await expectCliCommand(page, /\$ ogun doc bibtex refs\.bib --sort --dedupe/);
+  });
+
+  test('doc-citations: live-converts BibTeX to APA, Chicago, IEEE, MLA, RIS, and CSL-JSON (one-way styles)', async ({
+    page,
+  }) => {
+    await page.goto('/cite');
+    await expect(
+      page.getByRole('heading', {
+        level: 1,
+        name: 'Citation Converter (APA, Chicago, IEEE, MLA, RIS & CSL)',
+      }),
+    ).toBeVisible();
+
+    const fromGroup = page.getByRole('radiogroup', { name: 'From' });
+    const toGroup = page.getByRole('radiogroup', { name: 'To' });
+    const output = page.locator('main textarea[readonly]').first();
+
+    // APA/Chicago/IEEE are output-only (not present in From)
+    await expect(fromGroup.getByRole('radio', { name: 'APA', exact: true })).toHaveCount(0);
+    await expect(fromGroup.getByRole('radio', { name: 'IEEE', exact: true })).toHaveCount(0);
+    await expect(fromGroup.getByRole('radio', { name: 'Chicago', exact: true })).toHaveCount(0);
+
+    // Default To = APA
+    await expect(output).toHaveValue(/Turing, A\. \(1950\)/, { timeout: 15_000 });
+    await expect(output).toHaveValue(/Knuth, D\. E\. \(1968\)/);
+
+    // Switch To -> Chicago
+    await toGroup.getByRole('radio', { name: 'Chicago', exact: true }).click();
+    await expect(output).toHaveValue(/Turing, Alan\. 1950\./, { timeout: 10_000 });
+
+    // Switch To -> IEEE
+    await toGroup.getByRole('radio', { name: 'IEEE', exact: true }).click();
+    await expect(output).toHaveValue(/\[1\] A\. Turing/, { timeout: 10_000 });
+
+    // Switch To -> MLA
+    await toGroup.getByRole('radio', { name: 'MLA', exact: true }).click();
+    await expect(output).toHaveValue(/Knuth, Donald E\..*1968\./, { timeout: 10_000 });
+
+    // Switch To -> RIS & CSL-JSON
+    await toGroup.getByRole('radio', { name: 'RIS', exact: true }).click();
     await expect(output).toHaveValue(/TY {2}-[\s\S]*ER {2}-/, { timeout: 10_000 });
 
-    // Convert BibTeX -> CSL-JSON
-    const toGroup = page.getByRole('radiogroup', { name: 'To' });
     await toGroup.getByRole('radio', { name: 'CSL-JSON', exact: true }).click();
-    await page.locator('main').getByRole('button', { name: 'Convert BIBTEX → CSLJSON' }).click();
     await expect(output).toHaveValue(/^\s*\[/, { timeout: 10_000 });
 
     await expectCliCommand(page, /\$ ogun doc cite refs\.bib --from bibtex --to csljson/);

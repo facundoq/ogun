@@ -1,6 +1,7 @@
 import { Check, Copy, Download, Share2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { copyText, saveFile, shareFile } from '../../platform';
+import { OgunLoader } from './OgunLogo';
 
 export interface ActionBarBinary {
   bytes: Uint8Array;
@@ -49,7 +50,7 @@ export function ActionBar({
           disabled={primaryDisabled || primaryBusy}
           className="inline-flex min-h-11 flex-1 sm:flex-none items-center justify-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-canvas"
         >
-          {primaryIcon}
+          {primaryBusy ? <OgunLoader size="xs" /> : primaryIcon}
           <span>{primaryBusy ? 'Working...' : primaryLabel}</span>
         </button>
       )}

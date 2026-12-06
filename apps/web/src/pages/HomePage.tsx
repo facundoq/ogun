@@ -1,7 +1,7 @@
-import { ArrowRight, Clock, Lock, Search, Terminal } from 'lucide-react';
+import { ArrowRight, Clock, Lock, Terminal } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AppFooter, GlobalAppBar, OgunHeroLogo } from '../components/ui';
+import { AppFooter, GlobalAppBar, OgunHeroLogo, ToolIcon } from '../components/ui';
 import {
   getRecentToolIds,
   searchTools,
@@ -25,24 +25,9 @@ export default function HomePage() {
 
   return (
     <div className="min-h-dvh flex flex-col bg-surface-canvas text-text-primary">
-      <GlobalAppBar />
+      <GlobalAppBar searchQuery={query} onSearchChange={setQuery} />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
-        {/* Search Bar */}
-        <section className="mb-6">
-          <div className="flex items-center gap-3 rounded-2xl border border-border-default bg-surface-card px-4 py-3 shadow-xs focus-within:border-accent">
-            <Search className="h-5 w-5 shrink-0 text-text-muted" aria-hidden="true" />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search tools by name, format, or keyword..."
-              aria-label="Filter tools"
-              className="w-full bg-transparent text-sm sm:text-base text-text-primary placeholder:text-text-muted focus:outline-none"
-            />
-          </div>
-        </section>
-
         {/* Recently Used */}
         {recentTools.length > 0 && !query && category === 'all' && (
           <section className="mb-7">
@@ -59,7 +44,7 @@ export default function HomePage() {
                   to={tool.path}
                   className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-border-default bg-surface-card px-3.5 py-2 text-sm font-medium text-text-primary hover:border-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
-                  <span aria-hidden="true">{tool.emoji}</span>
+                  <ToolIcon name={tool.icon} size="sm" />
                   <span>{tool.name}</span>
                 </Link>
               ))}
@@ -109,9 +94,7 @@ export default function HomePage() {
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-2xl" aria-hidden="true">
-                        {tool.emoji}
-                      </span>
+                      <ToolIcon name={tool.icon} size="md" badge />
                       <span className="rounded-lg border border-border-default bg-surface-subtle px-2 py-0.5 font-mono text-[11px] uppercase text-text-muted">
                         {tool.engineDomain}
                       </span>

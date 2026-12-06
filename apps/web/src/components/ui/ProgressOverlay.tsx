@@ -1,5 +1,6 @@
 import { XCircle } from 'lucide-react';
 import type { ToolProgress } from '../../engines/types';
+import { OgunLoader } from './OgunLogo';
 
 interface ProgressOverlayProps {
   visible: boolean;
@@ -22,13 +23,16 @@ export function ProgressOverlay({ visible, progress, onCancel }: ProgressOverlay
       className="rounded-xl border border-border-default bg-surface-card p-4"
     >
       <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-text-primary">
-            {progress?.stage || 'Processing locally...'}
-          </p>
-          <p className="mt-0.5 font-mono text-xs tabular-nums text-text-muted">
-            {pct !== null ? `${pct}%` : 'Working...'}
-          </p>
+        <div className="flex min-w-0 items-center gap-3">
+          <OgunLoader size="sm" />
+          <div className="min-w-0">
+            <p className="truncate text-sm font-medium text-text-primary">
+              {progress?.stage || 'Processing locally...'}
+            </p>
+            <p className="mt-0.5 font-mono text-xs tabular-nums text-text-muted">
+              {pct !== null ? `${pct}%` : 'Working...'}
+            </p>
+          </div>
         </div>
         {onCancel && (
           <button

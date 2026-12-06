@@ -2,11 +2,11 @@ import {
   ArrowLeft,
   Check,
   Copy,
+  Github,
   HardDriveDownload,
   Lock,
   Monitor,
   Moon,
-  Search,
   Smartphone,
   Sun,
   Terminal,
@@ -16,12 +16,15 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { copyText } from '../../platform';
 import { recordRecentTool, type ToolDescriptor } from '../../registry/tools';
-import { CommandPalette } from './CommandPalette';
+import { HeaderSearchBar } from './HeaderSearchBar';
 import { OgunLogoMark } from './OgunLogo';
+import { ToolIcon } from './ToolIcon';
 import { useOnlineStatus, useTheme } from './ThemeContext';
 
+export const GITHUB_REPO_URL =
+  import.meta.env.VITE_GITHUB_REPO_URL || 'https://github.com/facundoq/ogun';
 export const ANDROID_APK_URL =
-  import.meta.env.VITE_ANDROID_APK_URL || 'https://github.com/facundoq/ogun/releases/latest';
+  import.meta.env.VITE_ANDROID_APK_URL || `${GITHUB_REPO_URL}/releases/latest`;
 
 export function AppFooter({ hasMobileActionBar = false }: { hasMobileActionBar?: boolean }) {
   const online = useOnlineStatus();
@@ -61,6 +64,17 @@ export function AppFooter({ hasMobileActionBar = false }: { hasMobileActionBar?:
             <Smartphone className="h-4 w-4 text-accent" aria-hidden="true" />
             <span>Android APK</span>
           </a>
+
+          <a
+            href={GITHUB_REPO_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="View Ogun source code on GitHub"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-default bg-surface-card px-3.5 text-xs font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <Github className="h-4 w-4 text-accent" aria-hidden="true" />
+            <span>GitHub</span>
+          </a>
         </div>
 
         <span className="text-xs text-text-muted">
@@ -73,76 +87,56 @@ export function AppFooter({ hasMobileActionBar = false }: { hasMobileActionBar?:
 
 interface AppBarProps {
   showBack?: boolean;
+  searchQuery?: string;
+  onSearchChange?: (value: string) => void;
 }
 
-export function GlobalAppBar({ showBack = false }: AppBarProps) {
+export function GlobalAppBar({
+  showBack = false,
+  searchQuery,
+  onSearchChange,
+}: AppBarProps) {
   const { mode, cycleMode } = useTheme();
-  const [paletteOpen, setPaletteOpen] = useState(false);
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setPaletteOpen((v) => !v);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
-
   const ThemeIcon = mode === 'dark' ? Moon : mode === 'light' ? Sun : Monitor;
 
   return (
-    <>
-      <header className="sticky top-0 z-30 border-b border-border-default bg-surface-canvas/90 backdrop-blur-sm pt-[env(safe-area-inset-top)]">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-2.5 sm:px-6">
-          <div className="flex items-center gap-2">
-            {showBack && (
-              <Link
-                to="/"
-                aria-label="Back to all tools"
-                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border-default bg-surface-card text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                <ArrowLeft className="h-4 w-4" />
-              </Link>
-            )}
+    <header className="sticky top-0 z-30 border-b border-border-default bg-surface-canvas/90 backdrop-blur-sm pt-[env(safe-area-inset-top)]">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 sm:gap-3 px-4 py-2.5 sm:px-6">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {showBack && (
             <Link
               to="/"
-              className="inline-flex min-h-11 items-center gap-2.5 rounded-xl px-2 font-semibold tracking-tight text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              <OgunLogoMark />
-              <span className="text-base">Ogun</span>
-            </Link>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setPaletteOpen(true)}
-              aria-label="Search tools (Ctrl+K)"
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-default bg-surface-card px-3 text-xs font-medium text-text-muted hover:border-border-strong hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              <Search className="h-4 w-4" />
-              <span className="hidden sm:inline">Search tools</span>
-              <kbd className="hidden sm:inline rounded border border-border-default bg-surface-subtle px-1.5 py-0.5 font-mono text-[10px]">
-                ⌘K
-              </kbd>
-            </button>
-
-            <button
-              type="button"
-              onClick={cycleMode}
-              title={`Theme: ${mode}`}
-              aria-label={`Switch theme (current: ${mode})`}
+              aria-label="Back to all tools"
               className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border-default bg-surface-card text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              <ThemeIcon className="h-4 w-4" />
-            </button>
-          </div>
+              <ArrowLeft className="h-4 w-4" />
+            </Link>
+          )}
+          <Link
+            to="/"
+            aria-label="Ogun home"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl px-1.5 sm:px-2 font-semibold tracking-tight text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <OgunLogoMark />
+            <span className="hidden sm:inline text-base">Ogun</span>
+          </Link>
         </div>
-      </header>
-      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
-    </>
+
+        <HeaderSearchBar query={searchQuery} onQueryChange={onSearchChange} />
+
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={cycleMode}
+            title={`Theme: ${mode}`}
+            aria-label={`Switch theme (current: ${mode})`}
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border-default bg-surface-card text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <ThemeIcon className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+    </header>
   );
 }
 
@@ -187,10 +181,8 @@ export function ToolShell({
         {/* Tool Header */}
         <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <div className="flex items-center gap-2.5">
-              <span className="text-2xl" aria-hidden="true">
-                {tool.emoji}
-              </span>
+            <div className="flex items-center gap-3">
+              <ToolIcon name={tool.icon} size="lg" badge />
               <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-text-primary">
                 {tool.name}
               </h1>

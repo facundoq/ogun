@@ -1,7 +1,7 @@
 class Ogun < Formula
   desc "100% local, offline-first developer & media multitool powered by Rust"
   homepage "https://github.com/ogun-dev/ogun"
-  version "0.2.0"
+  version "0.3.0"
   license "MIT"
 
   on_macos do

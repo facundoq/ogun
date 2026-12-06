@@ -4,8 +4,12 @@ import { describe, expect, it } from 'vitest';
 import {
   ANDROID_APK_URL,
   ErrorBanner,
+  GITHUB_REPO_URL,
   OGUN_LOGO_ANIMATED_SRC,
+  OGUN_LOGO_MARK_SRC,
   OGUN_LOGO_STATIC_SRC,
+  OgunLoader,
+  ProgressOverlay,
   ResultStatBar,
   ThemeProvider,
 } from '../components/ui';
@@ -44,16 +48,31 @@ describe('Tool Registry & Core UI Primitives', () => {
     // Footer contains Pre-install and Android APK links (removed from top header)
     const header = screen.getByRole('banner');
     expect(header).not.toHaveTextContent(/Offline Ready/i);
+    const navIcon = header.querySelector('img');
+    expect(navIcon?.getAttribute('src')).toBe(OGUN_LOGO_MARK_SRC);
+    expect(OGUN_LOGO_MARK_SRC).toMatch(/favicon\.svg$/);
     const footer = screen.getByRole('contentinfo');
     const preInstallLink = screen.getByRole('link', { name: /Pre-install/i });
     const apkLink = screen.getByRole('link', { name: /Android APK/i });
+    const githubLink = screen.getByRole('link', { name: /GitHub/i });
     expect(footer).toContainElement(preInstallLink);
     expect(footer).toContainElement(apkLink);
+    expect(footer).toContainElement(githubLink);
     expect(preInstallLink).toHaveAttribute('href', '/offline');
     expect(apkLink).toHaveAttribute('href', ANDROID_APK_URL);
+    expect(githubLink).toHaveAttribute('href', GITHUB_REPO_URL);
 
-    // Search bar appears before Categories, which appears before Ogun explanation
-    const searchInput = screen.getByLabelText('Filter tools');
+    // Address-style search bar lives in the header (no duplicate search bar in main)
+    const searchInput = screen.getByRole('combobox', { name: /Search tools or enter path/i });
+    expect(header).toContainElement(searchInput);
+    expect(screen.queryByLabelText('Filter tools')).not.toBeInTheDocument();
+
+    fireEvent.focus(searchInput);
+    fireEvent.change(searchInput, { target: { value: '/barcode' } });
+    expect(screen.getByRole('listbox', { name: 'Matching tools' })).toHaveTextContent(
+      'QR Code & Barcode Generator / Scanner',
+    );
+
     const categoriesHeading = screen.getByRole('heading', { name: /Categories/i });
     const aboutHeading = screen.getByRole('heading', { name: 'Your Precision Offline Multitool' });
     expect(
@@ -69,11 +88,17 @@ describe('Tool Registry & Core UI Primitives', () => {
       <>
         <ErrorBanner error={{ code: 'UnsupportedFormat', message: 'Not a GIF' }} />
         <ResultStatBar beforeBytes={2048} afterBytes={1024} durationMs={14} />
+        <ProgressOverlay visible progress={{ current: 1, total: 2, stage: 'Hashing...' }} />
+        <OgunLoader size="lg" label="Loading tool..." />
       </>,
     );
     expect(screen.getByRole('alert')).toHaveTextContent('Not a GIF');
     expect(screen.getByText('(-50%)')).toBeInTheDocument();
     expect(screen.getByText('14 ms')).toBeInTheDocument();
+    expect(screen.getByText('Hashing...')).toBeInTheDocument();
+    expect(screen.getByText('Loading tool...')).toBeInTheDocument();
+    const loaderImg = screen.getByAltText('Loading') as HTMLImageElement;
+    expect(loaderImg.getAttribute('src')).toBe(OGUN_LOGO_ANIMATED_SRC);
   });
 
   it('covers all Phase 0-3 categories, native router threshold, and AI model catalog', () => {

@@ -1,3 +1,5 @@
+import type { ToolIconName } from '../components/ui/ToolIcon';
+
 export type ToolCategory =
   | 'crypto'
   | 'gif'
@@ -14,7 +16,7 @@ export interface ToolDescriptor {
   id: string;
   name: string;
   category: ToolCategory;
-  emoji: string;
+  icon: ToolIconName;
   description: string;
   path: string;
   aliases: string[];
@@ -44,7 +46,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     id: 'crypto-hash',
     name: 'Hash & Checksum Generator',
     category: 'crypto',
-    emoji: '#️⃣',
+    icon: 'hash',
     description: 'Compute and verify BLAKE3, SHA-256, SHA-512, SHA-1, and MD5 hashes locally for text or files.',
     path: '/hash',
     aliases: ['/checksum', '/sha256', '/blake3', '/md5'],
@@ -63,7 +65,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     id: 'crypto-id',
     name: 'UUID, ULID, NanoID & Password Studio',
     category: 'crypto',
-    emoji: '🔑',
+    icon: 'password-fingerprint',
     description: 'Generate bulk UUID v4/v7, ULIDs, custom NanoIDs, high-entropy passwords, Diceware passphrases, and PINs.',
     path: '/uuid',
     aliases: ['/id', '/ulid', '/nanoid', '/password', '/passphrase', '/pin'],
@@ -92,7 +94,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     id: 'crypto-jwt',
     name: 'JWT Decoder & Inspector',
     category: 'crypto',
-    emoji: '🪪',
+    icon: 'certificate',
     description: 'Decode JWT headers/payloads, inspect expiration countdowns, and verify HS256/384/512 signatures offline.',
     path: '/jwt',
     aliases: ['/token'],
@@ -104,7 +106,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     id: 'crypto-encode',
     name: 'Base64, Base58, Hex & URL Encoder',
     category: 'crypto',
-    emoji: '🔀',
+    icon: 'binary',
     description: 'Encode or decode text and binary files into Base64, Base64URL, Base58, Hex, URL encoding, and Data URIs.',
     path: '/base64',
     aliases: ['/encode', '/decode', '/base58', '/hex', '/urlencode'],
@@ -118,7 +120,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     id: 'crypto-encrypt',
     name: 'Local File Encryption (Age & AES-256)',
     category: 'crypto',
-    emoji: '🛡️',
+    icon: 'shield-lock',
     description: 'Encrypt and decrypt sensitive files or notes locally with standard Age or AES-256-GCM.',
     path: '/encrypt',
     aliases: ['/decrypt', '/age', '/aes'],
@@ -134,7 +136,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     id: 'crypto-keygen',
     name: 'SSH Keypair Generator (Ed25519)',
     category: 'crypto',
-    emoji: '🗝️',
+    icon: 'key',
     description: 'Generate local OpenSSH Ed25519 public/private keypairs and SHA-256 fingerprints offline.',
     path: '/ssh',
     aliases: ['/keygen', '/ed25519'],
@@ -148,7 +150,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     id: 'text-formatter',
     name: 'Code & Data Formatter + SVGO',
     category: 'text',
-    emoji: '🧹',
+    icon: 'braces',
     description: 'Pretty-print, minify, and optimize JSON, YAML, XML, SQL, JS/TS, HTML, CSS, CSV, and SVG.',
     path: '/format',
     aliases: ['/fmt', '/json', '/yaml', '/xml', '/sql', '/svgo', '/prettier'],
@@ -161,7 +163,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     id: 'text-counter-case',
     name: 'Word Counter & Case Converter',
     category: 'text',
-    emoji: '🔤',
+    icon: 'letter-case',
     description: 'Unicode grapheme/word/sentence counter, reading time, and 10 instant code/writing case transforms.',
     path: '/count',
     aliases: ['/words', '/case', '/counter'],
@@ -173,7 +175,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     id: 'text-diff',
     name: 'Text & File Diff Checker',
     category: 'text',
-    emoji: '🆚',
+    icon: 'git-compare',
     description: 'Compare two text blocks with Myers or Patience diff algorithms and copy unified patches.',
     path: '/diff',
     aliases: ['/compare', '/patch'],
@@ -186,7 +188,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     id: 'text-regex',
     name: 'Regex Tester & AST Explainer',
     category: 'text',
-    emoji: '🔍',
+    icon: 'regex',
     description: 'Test Rust or JS regular expressions with capture groups, replacement preview, and AST explanation.',
     path: '/regex',
     aliases: ['/regexp'],
@@ -199,7 +201,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     id: 'text-cron',
     name: 'Cron Parser & Schedule Preview',
     category: 'text',
-    emoji: '⏰',
+    icon: 'clock-code',
     description: 'Translate cron expressions to plain English and inspect upcoming UTC execution timestamps.',
     path: '/cron',
     aliases: ['/crontab', '/schedule'],
@@ -212,7 +214,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     id: 'text-utilities',
     name: 'Lines, Find/Replace, Slug, Lorem & MD Table',
     category: 'text',
-    emoji: '📑',
+    icon: 'list-details',
     description: 'Deduplicate/sort lines, regex find & replace, URL slugs, diacritics stripper, mock JSON, and Markdown tables.',
     path: '/text',
     aliases: ['/lines', '/replace', '/slug', '/lorem', '/accents', '/md-table'],
@@ -231,7 +233,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     id: 'calc-math-units',
     name: 'Scientific, Programmer Calc & Unit Converter',
     category: 'calc',
-    emoji: '🧪',
+    icon: 'calculator',
     description: 'Scientific math expressions, HEX/BIN/OCT bitwise calculator, and 8-category unit converter.',
     path: '/calc',
     aliases: ['/math', '/units', '/convert', '/programmer'],
@@ -246,7 +248,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     id: 'calc-datetime',
     name: 'Date Calculator, Timestamps & World Clock',
     category: 'calc',
-    emoji: '🌍',
+    icon: 'calendar-time',
     description: 'Calculate date differences, ISO week numbers, Unix timestamps, and compare global timezones.',
     path: '/date',
     aliases: ['/time', '/timestamp', '/unix', '/clock', '/timezone'],
@@ -259,7 +261,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     id: 'calc-chmod',
     name: 'Chmod / Unix Permission Calculator',
     category: 'calc',
-    emoji: '⚙️',
+    icon: 'lock-access',
     description: 'Interactive Unix permission matrix converting between octal (755) and symbolic (rwxr-xr-x).',
     path: '/chmod',
     aliases: ['/permissions'],
@@ -271,7 +273,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     id: 'calc-network',
     name: 'Network, CIDR Subnet & IP Inspector',
     category: 'calc',
-    emoji: '🌐',
+    icon: 'network',
     description: 'Compute IPv4/IPv6 CIDR subnets, host ranges, netmasks, User-Agent details, and opt-in public IP.',
     path: '/subnet',
     aliases: ['/cidr', '/ip', '/network'],
@@ -283,7 +285,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     id: 'calc-design-everyday',
     name: 'WCAG Contrast, Aspect/DPI, Split Bill & Pomodoro',
     category: 'calc',
-    emoji: '👁️',
+    icon: 'contrast',
     description: 'Verify WCAG AA/AAA contrast ratios, compute aspect ratios & PPI, split bills, and run an offline Pomodoro timer.',
     path: '/contrast',
     aliases: ['/wcag', '/aspect', '/dpi', '/ppi', '/bill', '/tip', '/pomodoro', '/timer'],
@@ -298,7 +300,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     id: 'barcode-studio',
     name: 'QR Code & Barcode Generator / Scanner',
     category: 'calc',
-    emoji: '📱',
+    icon: 'qrcode',
     description: 'Generate crisp SVG/PNG QR, Code 128, EAN-13, UPC-A, and DataMatrix codes — or decode from images.',
     path: '/qr',
     aliases: ['/barcode', '/qrcode', '/ean', '/upc', '/scan'],
@@ -314,7 +316,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     id: 'doc-data-converter',
     name: 'Structured Data Converter (CSV / JSON / YAML / XLSX)',
     category: 'doc',
-    emoji: '📊',
+    icon: 'table-export',
     description: 'Convert bidirectionally between CSV, TSV, JSON, YAML, TOML, XML, and Excel (.xlsx) offline.',
     path: '/csv',
     aliases: ['/data', '/xlsx', '/excel', '/tsv', '/toml'],
@@ -325,25 +327,53 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
       `ogun doc data input.${opts.from ?? 'csv'} --from ${opts.from ?? 'csv'} --to ${opts.to ?? 'json'} -o output.${opts.to ?? 'json'}`,
   },
   {
-    id: 'doc-citations',
-    name: 'Academic Citations (BibTeX / RIS / CSL-JSON)',
+    id: 'doc-bibtex',
+    name: 'BibTeX Cleaner & Validator',
     category: 'doc',
-    emoji: '📚',
-    description: 'Clean, deduplicate, sort, and validate BibTeX files or convert between BibTeX, RIS, and CSL-JSON.',
+    icon: 'book',
+    description: 'Clean, deduplicate, sort, and validate BibTeX bibliography entries live offline.',
     path: '/bibtex',
-    aliases: ['/cite', '/citations', '/ris', '/csl'],
+    aliases: ['/bib', '/bibtex-clean'],
     engineDomain: 'doc',
-    keywords: ['bibtex', 'bib', 'ris', 'csl', 'csl-json', 'citations', 'bibliography', 'academic'],
+    keywords: ['bibtex', 'bib', 'clean', 'validate', 'dedupe', 'sort', 'bibliography', 'academic'],
     cliTemplate: (opts = {}) =>
-      opts.mode === 'clean'
-        ? `ogun doc bibtex refs.bib --sort --dedupe`
-        : `ogun doc cite refs.bib --from ${opts.from ?? 'bibtex'} --to ${opts.to ?? 'ris'}`,
+      `ogun doc bibtex refs.bib${opts.sort === false ? '' : ' --sort'}${opts.dedupe === false ? '' : ' --dedupe'}`,
+  },
+  {
+    id: 'doc-citations',
+    name: 'Citation Converter (APA, Chicago, IEEE, MLA, RIS & CSL)',
+    category: 'doc',
+    icon: 'quote',
+    description:
+      'Convert BibTeX, RIS, or CSL-JSON live into APA, Chicago, IEEE, MLA, Harvard, Vancouver, RIS, or CSL-JSON offline.',
+    path: '/cite',
+    aliases: ['/citations', '/apa', '/chicago', '/ieee', '/mla', '/harvard', '/vancouver', '/ris', '/csl'],
+    engineDomain: 'doc',
+    keywords: [
+      'bibtex',
+      'bib',
+      'apa',
+      'chicago',
+      'ieee',
+      'mla',
+      'harvard',
+      'vancouver',
+      'ris',
+      'csl',
+      'csl-json',
+      'citations',
+      'convert',
+      'bibliography',
+      'academic',
+    ],
+    cliTemplate: (opts = {}) =>
+      `ogun doc cite refs.bib --from ${opts.from ?? 'bibtex'} --to ${opts.to ?? 'ris'}`,
   },
   {
     id: 'doc-converter',
     name: 'Universal Document Converter (MD / HTML / DOCX / PDF)',
     category: 'doc',
-    emoji: '📝',
+    icon: 'file-export',
     description: 'Convert locally between TXT, Markdown, HTML, Word (.docx), and PDF documents.',
     path: '/doc',
     aliases: ['/markdown', '/md', '/docx', '/html'],
@@ -359,7 +389,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     id: 'gif-inspector',
     name: 'GIF Player & Inspector',
     category: 'gif',
-    emoji: '🎞️',
+    icon: 'keyframes',
     description: 'Step frame-by-frame, inspect delays, FPS, transparency, and embedded color palettes.',
     path: '/gif-info',
     aliases: ['/gif-inspect', '/gif-player'],
@@ -372,7 +402,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     id: 'gif-reverse-speed',
     name: 'GIF Reverse & Speed Controller',
     category: 'gif',
-    emoji: '⏩',
+    icon: 'gauge',
     description: 'Reverse animated GIFs or scale playback speed and FPS with live before/after preview.',
     path: '/gif-speed',
     aliases: ['/gif-reverse', '/reverse-gif'],
@@ -395,7 +425,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     id: 'gif-studio',
     name: 'GIF Studio (Frames, Sprites, FX, Palette & Creator)',
     category: 'gif',
-    emoji: '🪄',
+    icon: 'gif',
     description:
       'Complete GIF workbench: frame splitter ZIP, sprite sheets, boomerang, palette/dither optimizer, shape masks, chroma key, filters, text overlays & generator.',
     path: '/gif',
@@ -430,7 +460,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     id: 'img-studio',
     name: 'Image Studio (Convert, Compress, EXIF, Colors & Favicons)',
     category: 'image',
-    emoji: '🖼️',
+    icon: 'photo-edit',
     description:
       'Convert & compress PNG/JPG/WebP/GIF/ICO, resize/crop/mask/watermark, strip EXIF losslessly, convert HEX/OKLCH palettes, and generate Favicon ZIP packs.',
     path: '/image',
@@ -467,7 +497,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     id: 'pdf-studio',
     name: 'PDF Studio (Merge, Split, Rotate, Stamp, Compress & Img→PDF)',
     category: 'pdf',
-    emoji: '📄',
+    icon: 'file-pdf',
     description:
       'Merge & split PDFs, rotate pages, compress streams, stamp page numbers & watermarks, extract embedded images, bundle images to PDF, and unlock PDFs locally.',
     path: '/pdf',
@@ -501,7 +531,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     id: 'archive-studio',
     name: 'Archive Inspector, Extractor & Compressor (.zip / .tar.gz / .7z)',
     category: 'archive',
-    emoji: '📦',
+    icon: 'file-zip',
     description:
       'Inspect file trees & selectively extract files from .zip, .tar, .tar.gz, .gz, and .7z archives, or pack local files offline.',
     path: '/zip',
@@ -520,7 +550,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     id: 'video-audio-studio',
     name: 'Video & Audio Studio (Convert, Crop, Trim & Extract Audio)',
     category: 'media',
-    emoji: '🎬',
+    icon: 'movie',
     description:
       'Transcode MP4/WebM/MOV/MKV/AVI/GIF, crop to 9:16/1:1/16:9 social presets, trim with target MB budgets, and extract MP3/WAV/OGG/FLAC/M4A audio locally.',
     path: '/video',
@@ -563,7 +593,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     id: 'ai-ocr',
     name: 'Local OCR (Image to Text)',
     category: 'ai',
-    emoji: '🔎',
+    icon: 'text-scan',
     description:
       'Extract text from screenshots, receipts, and scanned pages offline using on-demand cached Tesseract.js WASM language packs.',
     path: '/ocr',
@@ -577,7 +607,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     id: 'ai-bg-remove',
     name: 'Local Background & Chroma Key Remover',
     category: 'ai',
-    emoji: '✂️',
+    icon: 'background',
     description:
       'Remove solid or green/blue-screen backgrounds locally with alpha edge cleanup and instant transparent checkerboard preview.',
     path: '/bg-remove',
@@ -598,18 +628,54 @@ export function getToolById(id: string): ToolDescriptor {
   return found;
 }
 
+export function resolveDirectRoute(rawInput: string): string | null {
+  const trimmed = rawInput.trim().toLowerCase();
+  if (!trimmed) return null;
+  const normalized = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  if (normalized === '/' || normalized === '/offline' || normalized === '/pre-install') {
+    return normalized;
+  }
+  for (const tool of TOOL_REGISTRY) {
+    if (tool.path === normalized || tool.aliases.includes(normalized)) {
+      return normalized;
+    }
+  }
+  return null;
+}
+
 export function searchTools(
   query: string,
   category: 'all' | ToolCategory = 'all',
 ): ToolDescriptor[] {
   const q = query.trim().toLowerCase();
-  return TOOL_REGISTRY.filter((tool) => {
+  const normalizedPath = q.startsWith('/') ? q : `/${q}`;
+
+  const matched = TOOL_REGISTRY.filter((tool) => {
     if (category !== 'all' && tool.category !== category) return false;
     if (!q) return true;
     const haystack =
-      `${tool.name} ${tool.description} ${tool.category} ${tool.keywords.join(' ')}`.toLowerCase();
-    return q.split(/\s+/).every((part) => haystack.includes(part));
+      `${tool.name} ${tool.description} ${tool.category} ${tool.path} ${tool.aliases.join(' ')} ${tool.keywords.join(' ')}`.toLowerCase();
+    return q.split(/\s+/).every((part) => {
+      const bare = part.startsWith('/') ? part.slice(1) : part;
+      return haystack.includes(part) || (bare.length > 0 && haystack.includes(bare));
+    });
   });
+
+  if (!q) return matched;
+
+  const score = (tool: ToolDescriptor): number => {
+    if (tool.path === normalizedPath || tool.aliases.includes(normalizedPath)) return 0;
+    if (
+      tool.path.startsWith(normalizedPath) ||
+      tool.aliases.some((a) => a.startsWith(normalizedPath))
+    ) {
+      return 1;
+    }
+    if (tool.name.toLowerCase().includes(q)) return 2;
+    return 3;
+  };
+
+  return [...matched].sort((a, b) => score(a) - score(b));
 }
 
 const RECENT_KEY = 'ogun-recent-tools';

@@ -186,5 +186,16 @@ test.describe('Crypto & Security Tools', () => {
       page.getByRole('heading', { level: 1, name: 'Hash & Checksum Generator' }),
     ).toBeVisible();
     expect(new URL(page.url()).pathname).toBe('/hash');
+
+    // Header address bar jumps directly to a tool via Enter
+    const addressBar = page.getByRole('combobox', { name: /Search tools or enter path/i });
+    await expect(addressBar).toHaveValue('/hash');
+    await addressBar.click();
+    await addressBar.fill('/barcode');
+    await addressBar.press('Enter');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'QR Code & Barcode Generator / Scanner' }),
+    ).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe('/barcode');
   });
 });
