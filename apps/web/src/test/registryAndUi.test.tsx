@@ -62,6 +62,7 @@ describe('Tool Registry & Core UI Primitives', () => {
     expect(footer).toContainElement(apkLink);
     expect(footer).toContainElement(githubLink);
     expect(footer).toContainElement(themeToggle);
+    expect(within(footer).getByText(/^v\d+\.\d+\.\d+/)).toBeInTheDocument();
     expect(within(header).queryByRole('button', { name: /Switch theme/i })).not.toBeInTheDocument();
     expect(preInstallLink).toHaveAttribute('href', '/offline');
     expect(apkLink).toHaveAttribute('href', ANDROID_APK_URL);

@@ -25,6 +25,7 @@ export const GITHUB_REPO_URL =
   import.meta.env.VITE_GITHUB_REPO_URL || 'https://github.com/facundoq/ogun';
 export const ANDROID_APK_URL =
   import.meta.env.VITE_ANDROID_APK_URL || `${GITHUB_REPO_URL}/releases/latest`;
+export const APP_VERSION = __APP_VERSION__;
 
 export function AppFooter({
   hasMobileActionBar = false,
@@ -155,6 +156,10 @@ export function AppFooter({
               <ThemeIcon className="h-4 w-4 text-accent" aria-hidden="true" />
               <span>{themeLabel}</span>
             </button>
+
+            <span className="px-1 font-mono text-xs tabular-nums text-text-muted">
+              v{APP_VERSION}
+            </span>
           </div>
         </div>
       </div>
