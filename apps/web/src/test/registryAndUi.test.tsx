@@ -38,7 +38,7 @@ describe('Tool Registry & Core UI Primitives', () => {
         </MemoryRouter>
       </ThemeProvider>,
     );
-    expect(screen.getByText('Your Precision Offline Multitool')).toBeInTheDocument();
+    expect(screen.getByText('Ogun: Offline Tool Collection')).toBeInTheDocument();
     expect(screen.getByText('Hash & Checksum Generator')).toBeInTheDocument();
     expect(screen.getByText('GIF Player & Inspector')).toBeInTheDocument();
 
@@ -62,7 +62,10 @@ describe('Tool Registry & Core UI Primitives', () => {
     expect(footer).toContainElement(apkLink);
     expect(footer).toContainElement(githubLink);
     expect(footer).toContainElement(themeToggle);
+    expect(footer).toHaveTextContent(/Powered by Rust WebAssembly/i);
+    expect(within(footer).getByRole('link', { name: 'CLI' })).toBeInTheDocument();
     expect(within(footer).getByText(/^v\d+\.\d+\.\d+/)).toBeInTheDocument();
+    expect(screen.getByRole('main')).not.toHaveTextContent(/WebAssembly|Rust WASM|\$ ogun/i);
     expect(within(header).queryByRole('button', { name: /Switch theme/i })).not.toBeInTheDocument();
     expect(preInstallLink).toHaveAttribute('href', '/offline');
     expect(apkLink).toHaveAttribute('href', ANDROID_APK_URL);
@@ -80,7 +83,7 @@ describe('Tool Registry & Core UI Primitives', () => {
     );
 
     const categoriesHeading = screen.getByRole('heading', { name: /Categories/i });
-    const aboutHeading = screen.getByRole('heading', { name: 'Your Precision Offline Multitool' });
+    const aboutHeading = screen.getByRole('heading', { name: 'Ogun: Offline Tool Collection' });
     expect(
       Boolean(searchInput.compareDocumentPosition(aboutHeading) & Node.DOCUMENT_POSITION_FOLLOWING),
     ).toBe(true);

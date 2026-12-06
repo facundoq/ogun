@@ -7,7 +7,7 @@ test.describe('Phase 0 Vertical Slice — Desktop, Mobile, Theme & Offline PWA',
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
 
-    await expect(page.getByText('Your Precision Offline Multitool')).toBeVisible();
+    await expect(page.getByText('Ogun: Offline Tool Collection')).toBeVisible();
 
     // Test Light/Dark theme toggle
     const themeBtn = page.getByRole('button', { name: /Switch theme/i });

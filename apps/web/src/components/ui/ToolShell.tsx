@@ -139,9 +139,9 @@ export function AppFooter({
                 type="button"
                 onClick={() => setCliOpen((v) => !v)}
                 aria-expanded={cliOpen}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border-default bg-surface-card px-3 font-mono text-xs text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border-default bg-surface-card px-3 font-mono text-xs text-text-muted hover:border-border-strong hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
-                <Terminal className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+                <Terminal className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>CLI</span>
               </button>
             )}
@@ -157,8 +157,23 @@ export function AppFooter({
               <span>{themeLabel}</span>
             </button>
 
-            <span className="px-1 font-mono text-xs tabular-nums text-text-muted">
-              v{APP_VERSION}
+            <span className="px-1 text-xs text-text-muted">
+              Powered by Rust WebAssembly
+              {!cliCommand && (
+                <>
+                  {' '}
+                  ·{' '}
+                  <a
+                    href={`${GITHUB_REPO_URL}/releases/latest`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-mono hover:text-text-primary hover:underline"
+                  >
+                    CLI
+                  </a>
+                </>
+              )}{' '}
+              · <span className="font-mono tabular-nums">v{APP_VERSION}</span>
             </span>
           </div>
         </div>

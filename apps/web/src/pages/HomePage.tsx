@@ -1,4 +1,4 @@
-import { ArrowRight, Clock, Lock, Terminal } from 'lucide-react';
+import { ArrowRight, Clock, Lock } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AppFooter, GlobalAppBar, OgunHeroLogo, ToolIcon } from '../components/ui';
@@ -61,19 +61,14 @@ export default function HomePage() {
                   <Lock className="h-3.5 w-3.5" aria-hidden="true" />
                   100% Local & Offline-First
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-border-default bg-surface-subtle px-3 py-1 font-mono text-xs text-text-muted">
-                  <Terminal className="h-3.5 w-3.5" aria-hidden="true" />
-                  Rust WASM + $ ogun CLI
-                </span>
               </div>
               <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-text-primary">
-                Your Precision Offline Multitool
+                Ogun: Offline Tool Collection
               </h1>
               <p className="mt-2 max-w-2xl text-sm sm:text-base text-text-muted">
-                Ogun is a fast, 100% local utility suite for web, mobile, and the command line.
-                Every hash, password, PDF, image, and GIF frame runs strictly on your hardware via
-                lazy-loaded Rust WebAssembly Workers — zero uploads, zero tracking, instant offline
-                boot.
+                Ogun is a fast, 100% local utility suite for web and mobile. Every hash, password,
+                PDF, image, and GIF runs directly on your device — zero uploads, zero tracking,
+                instant offline boot.
               </p>
             </div>
             <OgunHeroLogo className="mx-auto w-44 shrink-0 sm:mx-0 sm:w-48 md:w-56" />
@@ -134,7 +129,7 @@ export default function HomePage() {
                   </div>
 
                   <div className="mt-4 flex items-center justify-between border-t border-border-default pt-3 text-xs font-medium text-text-muted">
-                    <code className="truncate font-mono text-[11px]">$ {tool.cliTemplate()}</code>
+                    <span className="truncate font-mono text-[11px]">{tool.path}</span>
                     <ArrowRight className="ml-2 h-4 w-4 shrink-0 text-accent transition-transform group-hover:translate-x-0.5" />
                   </div>
                 </Link>
