@@ -1,6 +1,6 @@
 {
   "name": "@ogun/capacitor-ogun-native",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Selective native Capacitor plugin (UniFFI -> Swift/Kotlin) for streaming >200 MB disk-to-disk crypto and archive operations on iOS/Android",
   "type": "module",
   "main": "src/index.ts",

@@ -155,7 +155,8 @@ pub fn encode_data_uri(bytes: &[u8], mime_type: &str) -> String {
 #[wasm_bindgen]
 pub fn decode_jwt(token: &str) -> Result<JsValue, JsValue> {
     let res = core_decode_jwt(token, None).map_err(to_js_err)?;
-    serde_wasm_bindgen::to_value(&res).map_err(|e| JsValue::from_str(&e.to_string()))
+    serde::Serialize::serialize(&res, &serde_wasm_bindgen::Serializer::json_compatible())
+        .map_err(|e| JsValue::from_str(&e.to_string()))
 }
 
 #[wasm_bindgen]

@@ -1,7 +1,14 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
-import { ErrorBanner, ResultStatBar, ThemeProvider } from '../components/ui';
+import {
+  ANDROID_APK_URL,
+  ErrorBanner,
+  OGUN_LOGO_ANIMATED_SRC,
+  OGUN_LOGO_STATIC_SRC,
+  ResultStatBar,
+  ThemeProvider,
+} from '../components/ui';
 import { MOBILE_NATIVE_THRESHOLD_BYTES, shouldUseNativeStreaming } from '../engines/nativeRouter';
 import HomePage from '../pages/HomePage';
 import { AI_MODEL_CATALOG, formatModelSize } from '../platform/modelCache';
@@ -28,6 +35,33 @@ describe('Tool Registry & Core UI Primitives', () => {
     expect(screen.getByText('Your Precision Offline Multitool')).toBeInTheDocument();
     expect(screen.getByText('Hash & Checksum Generator')).toBeInTheDocument();
     expect(screen.getByText('GIF Player & Inspector')).toBeInTheDocument();
+
+    const heroLogo = screen.getByAltText('Ogun logo') as HTMLImageElement;
+    expect(heroLogo.getAttribute('src')).toBe(OGUN_LOGO_ANIMATED_SRC);
+    fireEvent.click(heroLogo.closest('button')!);
+    expect(heroLogo.getAttribute('src')).toBe(OGUN_LOGO_STATIC_SRC);
+
+    // Footer contains Pre-install and Android APK links (removed from top header)
+    const header = screen.getByRole('banner');
+    expect(header).not.toHaveTextContent(/Offline Ready/i);
+    const footer = screen.getByRole('contentinfo');
+    const preInstallLink = screen.getByRole('link', { name: /Pre-install/i });
+    const apkLink = screen.getByRole('link', { name: /Android APK/i });
+    expect(footer).toContainElement(preInstallLink);
+    expect(footer).toContainElement(apkLink);
+    expect(preInstallLink).toHaveAttribute('href', '/settings/offline');
+    expect(apkLink).toHaveAttribute('href', ANDROID_APK_URL);
+
+    // Search bar appears before Categories, which appears before Ogun explanation
+    const searchInput = screen.getByLabelText('Filter tools');
+    const categoriesHeading = screen.getByRole('heading', { name: /Categories/i });
+    const aboutHeading = screen.getByRole('heading', { name: 'Your Precision Offline Multitool' });
+    expect(
+      Boolean(searchInput.compareDocumentPosition(categoriesHeading) & Node.DOCUMENT_POSITION_FOLLOWING),
+    ).toBe(true);
+    expect(
+      Boolean(categoriesHeading.compareDocumentPosition(aboutHeading) & Node.DOCUMENT_POSITION_FOLLOWING),
+    ).toBe(true);
   });
 
   it('renders ErrorBanner and ResultStatBar cleanly', () => {

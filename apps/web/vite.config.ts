@@ -13,7 +13,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'theme-init.js', 'icons/*.svg', 'fonts/*.woff2'],
+      includeAssets: ['favicon.svg', 'theme-init.js', 'icons/*', 'fonts/*.woff2'],
       manifest: {
         name: 'Ogun — Local Offline Multitool',
         short_name: 'Ogun',
@@ -26,21 +26,27 @@ export default defineConfig({
         scope: base,
         icons: [
           {
-            src: `${base}icons/icon-192.svg`,
+            src: `${base}icons/icon-192.png`,
             sizes: '192x192',
-            type: 'image/svg+xml',
+            type: 'image/png',
             purpose: 'any maskable',
           },
           {
-            src: `${base}icons/icon-512.svg`,
+            src: `${base}icons/icon-512.png`,
             sizes: '512x512',
-            type: 'image/svg+xml',
+            type: 'image/png',
             purpose: 'any maskable',
+          },
+          {
+            src: `${base}favicon.svg`,
+            sizes: 'any',
+            type: 'image/svg+xml',
+            purpose: 'any',
           },
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,json}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,jpg,gif,woff2,json}'],
         navigateFallback: `${base}index.html`,
         maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
         runtimeCaching: [

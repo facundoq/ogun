@@ -1,5 +1,9 @@
 apply plugin: 'com.android.application'
 
+def envVersionCode = System.getenv("OGUN_VERSION_CODE")
+def envVersionName = System.getenv("OGUN_VERSION_NAME")
+def envKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+
 android {
     namespace "dev.ogun.app"
     compileSdk rootProject.ext.compileSdkVersion
@@ -7,8 +11,8 @@ android {
         applicationId "dev.ogun.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode envVersionCode ? envVersionCode.toInteger() : 2
+        versionName envVersionName ?: "0.2.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,10 +20,23 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (envKeystorePath) {
+                storeFile file(envKeystorePath)
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (envKeystorePath) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 }

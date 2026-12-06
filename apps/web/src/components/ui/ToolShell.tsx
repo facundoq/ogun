@@ -2,13 +2,14 @@ import {
   ArrowLeft,
   Check,
   Copy,
+  HardDriveDownload,
   Lock,
   Monitor,
   Moon,
   Search,
+  Smartphone,
   Sun,
   Terminal,
-  Wifi,
   WifiOff,
 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -16,7 +17,59 @@ import { Link } from 'react-router-dom';
 import { copyText } from '../../platform';
 import { recordRecentTool, type ToolDescriptor } from '../../registry/tools';
 import { CommandPalette } from './CommandPalette';
+import { OgunLogoMark } from './OgunLogo';
 import { useOnlineStatus, useTheme } from './ThemeContext';
+
+export const ANDROID_APK_URL =
+  import.meta.env.VITE_ANDROID_APK_URL || 'https://github.com/facundoq/ogun/releases/latest';
+
+export function AppFooter({ hasMobileActionBar = false }: { hasMobileActionBar?: boolean }) {
+  const online = useOnlineStatus();
+
+  return (
+    <footer
+      className={`border-t border-border-default bg-surface-canvas/80 ${
+        hasMobileActionBar ? 'pb-24 lg:pb-0' : ''
+      }`}
+    >
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to="/settings/offline"
+            title={
+              online
+                ? 'Pre-install offline WASM packs and models'
+                : 'Offline mode active — manage pre-installed packs'
+            }
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-default bg-surface-card px-3.5 text-xs font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            {online ? (
+              <HardDriveDownload className="h-4 w-4 text-accent" aria-hidden="true" />
+            ) : (
+              <WifiOff className="h-4 w-4 text-status-warning" aria-hidden="true" />
+            )}
+            <span>{online ? 'Pre-install' : 'Pre-install (Offline)'}</span>
+          </Link>
+
+          <a
+            href={ANDROID_APK_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Download the Android APK from GitHub Releases"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-default bg-surface-card px-3.5 text-xs font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <Smartphone className="h-4 w-4 text-accent" aria-hidden="true" />
+            <span>Android APK</span>
+          </a>
+        </div>
+
+        <span className="text-xs text-text-muted">
+          100% local · Zero uploads · Powered by Rust WASM
+        </span>
+      </div>
+    </footer>
+  );
+}
 
 interface AppBarProps {
   showBack?: boolean;
@@ -24,7 +77,6 @@ interface AppBarProps {
 
 export function GlobalAppBar({ showBack = false }: AppBarProps) {
   const { mode, cycleMode } = useTheme();
-  const online = useOnlineStatus();
   const [paletteOpen, setPaletteOpen] = useState(false);
 
   useEffect(() => {
@@ -56,14 +108,9 @@ export function GlobalAppBar({ showBack = false }: AppBarProps) {
             )}
             <Link
               to="/"
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl px-2 font-semibold tracking-tight text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="inline-flex min-h-11 items-center gap-2.5 rounded-xl px-2 font-semibold tracking-tight text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              <span
-                className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent text-xs font-bold text-accent-foreground"
-                aria-hidden="true"
-              >
-                OG
-              </span>
+              <OgunLogoMark />
               <span className="text-base">Ogun</span>
             </Link>
           </div>
@@ -81,19 +128,6 @@ export function GlobalAppBar({ showBack = false }: AppBarProps) {
                 ⌘K
               </kbd>
             </button>
-
-            <Link
-              to="/settings/offline"
-              title={online ? 'Manage Offline WASM Packs' : 'Offline mode active — manage cached packs'}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border-default bg-surface-card px-3 text-xs font-medium text-text-muted hover:border-border-strong hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              {online ? (
-                <Wifi className="h-3.5 w-3.5 text-status-success" aria-hidden="true" />
-              ) : (
-                <WifiOff className="h-3.5 w-3.5 text-status-warning" aria-hidden="true" />
-              )}
-              <span className="hidden sm:inline">{online ? 'Offline Ready' : 'Offline'}</span>
-            </Link>
 
             <button
               type="button"
@@ -223,6 +257,8 @@ export function ToolShell({
           </div>
         )}
       </main>
+
+      <AppFooter hasMobileActionBar={Boolean(mobileActionBar)} />
 
       {/* Sticky Mobile Bottom Action Bar */}
       {mobileActionBar && (

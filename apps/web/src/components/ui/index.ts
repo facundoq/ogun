@@ -2,6 +2,13 @@ export { ActionBar, type ActionBarBinary } from './ActionBar';
 export { CommandPalette } from './CommandPalette';
 export { ErrorBanner } from './ErrorBanner';
 export { FileDropzone, type LoadedFile } from './FileDropzone';
+export {
+  OGUN_LOGO_ANIMATED_SRC,
+  OGUN_LOGO_MARK_SRC,
+  OGUN_LOGO_STATIC_SRC,
+  OgunHeroLogo,
+  OgunLogoMark,
+} from './OgunLogo';
 export { AdvancedAccordion, OptionGroup, ToggleField } from './OptionGroup';
 export { PreviewCanvas } from './PreviewCanvas';
 export { ProgressOverlay } from './ProgressOverlay';
@@ -16,4 +23,4 @@ export {
   useTheme,
   type ThemeMode,
 } from './ThemeContext';
-export { GlobalAppBar, ToolShell } from './ToolShell';
+export { ANDROID_APK_URL, AppFooter, GlobalAppBar, ToolShell } from './ToolShell';

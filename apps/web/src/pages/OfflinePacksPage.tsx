@@ -1,6 +1,6 @@
 import { CheckCircle2, CloudDownload, Cpu, HardDrive, RefreshCw, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { ErrorBanner, GlobalAppBar } from '../components/ui';
+import { AppFooter, ErrorBanner, GlobalAppBar } from '../components/ui';
 import { formatBytes } from '../platform';
 import {
   AI_MODEL_CATALOG,
@@ -431,6 +431,7 @@ export default function OfflinePacksPage() {
           </div>
         </section>
       </main>
+      <AppFooter />
     </div>
   );
 }
