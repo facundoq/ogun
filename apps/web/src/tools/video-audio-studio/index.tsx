@@ -20,16 +20,22 @@ import {
 import type { BinaryResult, ToolProgress } from '../../engines/types';
 import { getToolById } from '../../registry/tools';
 
-const TOOL = getToolById('video-audio-studio');
+type MediaMode = 'convert' | 'resize' | 'trim' | 'audio';
 
-type MediaTab = 'convert' | 'resize' | 'trim' | 'audio';
+const EMPTY_HINTS: Record<MediaMode, string> = {
+  convert: 'Drop a video clip to transcode between MP4, WebM, MOV, MKV, AVI, WMV, or GIF locally.',
+  resize: 'Drop a video clip to crop and resize for 9:16, 1:1, or 16:9 social formats locally.',
+  trim: 'Drop a video clip to trim by start/duration and compress to a target MB size locally.',
+  audio: 'Drop a video or audio file to extract or convert audio to MP3, WAV, OGG, FLAC, or M4A locally.',
+};
 
-export default function VideoAudioStudioTool() {
-  const [tab, setTab] = useState<MediaTab>('convert');
+function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string }) {
+  const tool = getToolById(toolId);
+
   const [file, setFile] = useState<LoadedFile | null>(null);
   const [videoFmt, setVideoFmt] = useState<VideoOutputFormat>('mp4');
   const [audioFmt, setAudioFmt] = useState<AudioOutputFormat>('mp3');
-  const [aspectPreset, setAspectPreset] = useState<'original' | '16:9' | '1:1' | '9:16'>('original');
+  const [aspectPreset, setAspectPreset] = useState<'original' | '16:9' | '1:1' | '9:16'>('9:16');
   const [scaleWidth, setScaleWidth] = useState(1280);
   const [startSec, setStartSec] = useState(0);
   const [durSec, setDurSec] = useState(10);
@@ -51,7 +57,7 @@ export default function VideoAudioStudioTool() {
     setError(null);
     try {
       const out =
-        tab === 'audio'
+        mode === 'audio'
           ? await mediaEngine.extractAudio(file.bytes, file.name, audioFmt, {
               signal: ac.signal,
               onProgress: setProgress,
@@ -61,11 +67,11 @@ export default function VideoAudioStudioTool() {
               file.name,
               {
                 outputFormat: videoFmt,
-                aspectPreset: tab === 'resize' ? aspectPreset : 'original',
-                scaleWidth: tab === 'resize' ? scaleWidth : undefined,
-                startSeconds: tab === 'trim' ? startSec : undefined,
-                durationSeconds: tab === 'trim' ? durSec : undefined,
-                targetSizeMb: tab === 'trim' ? targetMb : undefined,
+                aspectPreset: mode === 'resize' ? aspectPreset : 'original',
+                scaleWidth: mode === 'resize' ? scaleWidth : undefined,
+                startSeconds: mode === 'trim' ? startSec : undefined,
+                durationSeconds: mode === 'trim' ? durSec : undefined,
+                targetSizeMb: mode === 'trim' ? targetMb : undefined,
               },
               { signal: ac.signal, onProgress: setProgress },
             );
@@ -78,12 +84,21 @@ export default function VideoAudioStudioTool() {
     }
   };
 
-  const outName = `ogun-media.${result?.suggestedExt ?? (tab === 'audio' ? audioFmt : videoFmt)}`;
+  const outName = `ogun-media.${result?.suggestedExt ?? (mode === 'audio' ? audioFmt : videoFmt)}`;
+
+  const primaryLabel =
+    mode === 'audio'
+      ? `Extract ${audioFmt.toUpperCase()}`
+      : mode === 'resize'
+        ? `Crop & Export ${videoFmt.toUpperCase()}`
+        : mode === 'trim'
+          ? `Trim & Compress ${videoFmt.toUpperCase()}`
+          : `Convert to ${videoFmt.toUpperCase()}`;
 
   const actions = (
     <ActionBar
-      primaryLabel={tab === 'audio' ? `Extract ${audioFmt.toUpperCase()}` : 'Process Video'}
-      primaryIcon={tab === 'audio' ? <Music className="h-4 w-4" /> : <Film className="h-4 w-4" />}
+      primaryLabel={primaryLabel}
+      primaryIcon={mode === 'audio' ? <Music className="h-4 w-4" /> : <Film className="h-4 w-4" />}
       onPrimary={() => void handleRun()}
       primaryDisabled={!file}
       primaryBusy={busy}
@@ -94,22 +109,12 @@ export default function VideoAudioStudioTool() {
   const inputPanel = (
     <>
       <OptionGroup
-        title="Video & Audio Engine (FFmpeg WASM)"
+        title="FFmpeg WASM Engine"
         description={`Runtime: ${mediaEngine.isMultiThreaded() ? 'Multi-Threaded SharedArrayBuffer' : 'Single-Threaded (no COOP/COEP required)'}. Core loads on-demand (~31 MB) on first run.`}
       >
-        <SegmentedControl
-          options={[
-            { value: 'convert', label: 'Convert' },
-            { value: 'resize', label: 'Resize/Crop' },
-            { value: 'trim', label: 'Trim/Compress' },
-            { value: 'audio', label: 'Audio' },
-          ]}
-          value={tab}
-          onChange={setTab}
-        />
         <FileDropzone
-          accept="video/*,audio/*"
-          label="Drop a video or audio clip"
+          accept={mode === 'audio' ? 'video/*,audio/*' : 'video/*'}
+          label={mode === 'audio' ? 'Drop a video or audio clip' : 'Drop a video clip'}
           file={file}
           onFile={(f) => {
             setFile(f);
@@ -122,8 +127,8 @@ export default function VideoAudioStudioTool() {
         />
       </OptionGroup>
 
-      <OptionGroup title="Transcode Settings">
-        {tab === 'audio' ? (
+      <OptionGroup title={mode === 'audio' ? 'Audio Output Settings' : 'Transcode Settings'}>
+        {mode === 'audio' ? (
           <SegmentedControl
             label="Audio Format"
             options={[
@@ -153,7 +158,7 @@ export default function VideoAudioStudioTool() {
           />
         )}
 
-        {tab === 'resize' && (
+        {mode === 'resize' && (
           <>
             <SegmentedControl
               label="Social Aspect Ratio"
@@ -166,15 +171,48 @@ export default function VideoAudioStudioTool() {
               value={aspectPreset}
               onChange={setAspectPreset}
             />
-            <SliderField label="Output Width" value={scaleWidth} min={240} max={1920} step={80} defaultValue={1280} unit="px" onChange={setScaleWidth} />
+            <SliderField
+              label="Output Width"
+              value={scaleWidth}
+              min={240}
+              max={1920}
+              step={80}
+              defaultValue={1280}
+              unit="px"
+              onChange={setScaleWidth}
+            />
           </>
         )}
 
-        {tab === 'trim' && (
+        {mode === 'trim' && (
           <>
-            <SliderField label="Start Time" value={startSec} min={0} max={300} defaultValue={0} unit="s" onChange={setStartSec} />
-            <SliderField label="Clip Duration" value={durSec} min={1} max={180} defaultValue={10} unit="s" onChange={setDurSec} />
-            <SliderField label="Target Size Budget" value={targetMb} min={1} max={100} defaultValue={8} unit="MB" onChange={setTargetMb} />
+            <SliderField
+              label="Start Time"
+              value={startSec}
+              min={0}
+              max={300}
+              defaultValue={0}
+              unit="s"
+              onChange={setStartSec}
+            />
+            <SliderField
+              label="Clip Duration"
+              value={durSec}
+              min={1}
+              max={180}
+              defaultValue={10}
+              unit="s"
+              onChange={setDurSec}
+            />
+            <SliderField
+              label="Target Size Budget"
+              value={targetMb}
+              min={1}
+              max={100}
+              defaultValue={8}
+              unit="MB"
+              onChange={setTargetMb}
+            />
           </>
         )}
 
@@ -202,7 +240,7 @@ export default function VideoAudioStudioTool() {
         </OptionGroup>
       ) : (
         <div className="flex min-h-56 items-center justify-center rounded-2xl border border-border-default bg-surface-card p-8 text-center text-sm text-text-muted">
-          Drop a video or audio file to transcode, crop for social formats, trim, or extract audio locally.
+          {EMPTY_HINTS[mode]}
         </div>
       )}
     </>
@@ -210,11 +248,29 @@ export default function VideoAudioStudioTool() {
 
   return (
     <ToolShell
-      tool={TOOL}
-      cliCommand={TOOL.cliTemplate({ tab, videoFmt, audioFmt })}
+      tool={tool}
+      cliCommand={tool.cliTemplate({ videoFmt, audioFmt })}
       inputPanel={inputPanel}
       outputPanel={outputPanel}
       mobileActionBar={actions}
     />
   );
 }
+
+export function VideoConvertTool() {
+  return <MediaOperationTool mode="convert" toolId="video-convert" />;
+}
+
+export function VideoCropTool() {
+  return <MediaOperationTool mode="resize" toolId="video-crop" />;
+}
+
+export function VideoTrimTool() {
+  return <MediaOperationTool mode="trim" toolId="video-trim" />;
+}
+
+export function AudioExtractTool() {
+  return <MediaOperationTool mode="audio" toolId="audio-extract" />;
+}
+
+export default VideoConvertTool;

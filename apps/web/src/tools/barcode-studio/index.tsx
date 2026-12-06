@@ -13,20 +13,17 @@ import {
 import { engines, type BarcodeGenerated, type DecodedBarcode } from '../../engines';
 import { getToolById } from '../../registry/tools';
 
-const TOOL = getToolById('barcode-studio');
+const GENERATE_TOOL = getToolById('barcode-generate');
+const SCAN_TOOL = getToolById('barcode-scan');
 
-export default function BarcodeStudioTool() {
-  const [mode, setMode] = useState<'generate' | 'scan'>('generate');
+export function BarcodeGenerateTool() {
   const [format, setFormat] = useState<'qr' | 'code128' | 'ean13' | 'upca' | 'datamatrix'>('qr');
   const [content, setContent] = useState('https://ogun.local');
   const [scale, setScale] = useState(6);
   const [generated, setGenerated] = useState<BarcodeGenerated | null>(null);
-  const [scanFile, setScanFile] = useState<LoadedFile | null>(null);
-  const [decoded, setDecoded] = useState<DecodedBarcode | null>(null);
   const [error, setError] = useState<unknown>(null);
 
   useEffect(() => {
-    if (mode !== 'generate') return;
     const timer = setTimeout(async () => {
       if (!content.trim()) {
         setGenerated(null);
@@ -42,32 +39,14 @@ export default function BarcodeStudioTool() {
       }
     }, 100);
     return () => clearTimeout(timer);
-  }, [mode, format, content, scale]);
+  }, [format, content, scale]);
 
-  const handleScanFile = async (f: LoadedFile) => {
-    setScanFile(f);
-    setError(null);
-    try {
-      setDecoded(await engines.util.decodeBarcode(f.bytes));
-    } catch (err) {
-      setDecoded(null);
-      setError(err);
-    }
-  };
-
-  const inputPanel = (
-    <OptionGroup title="Barcode & QR Studio">
-      <SegmentedControl
-        options={[
-          { value: 'generate', label: 'Generate' },
-          { value: 'scan', label: 'Decode Image' },
-        ]}
-        value={mode}
-        onChange={setMode}
-      />
-
-      {mode === 'generate' ? (
-        <>
+  return (
+    <ToolShell
+      tool={GENERATE_TOOL}
+      cliCommand={GENERATE_TOOL.cliTemplate({ format, content })}
+      inputPanel={
+        <OptionGroup title="Barcode & QR Settings">
           <SegmentedControl
             label="Symbology"
             options={[
@@ -93,69 +72,100 @@ export default function BarcodeStudioTool() {
             placeholder="URL, text, or numeric barcode..."
             className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none"
           />
-          <SliderField label="Module Scale" value={scale} min={2} max={12} defaultValue={6} unit="px" onChange={setScale} />
-        </>
-      ) : (
-        <FileDropzone
-          accept="image/*"
-          label="Drop an image containing a QR code or barcode"
-          file={scanFile}
-          onFile={(f) => void handleScanFile(f)}
-          onClear={() => {
-            setScanFile(null);
-            setDecoded(null);
-          }}
-        />
-      )}
-    </OptionGroup>
-  );
-
-  const outputPanel = (
-    <>
-      <ErrorBanner error={error} onDismiss={() => setError(null)} />
-      {mode === 'generate' && generated && (
-        <>
-          <ResultStatBar
-            items={[
-              { label: 'Format', value: format.toUpperCase() },
-              { label: 'PNG Size', value: `${generated.width}×${generated.height}` },
-            ]}
+          <SliderField
+            label="Module Scale"
+            value={scale}
+            min={2}
+            max={12}
+            defaultValue={6}
+            unit="px"
+            onChange={setScale}
           />
-          <div className="flex flex-col items-center gap-4 rounded-2xl border border-border-default bg-surface-card p-6">
-            <div
-              className="max-w-full overflow-auto rounded-xl border border-border-default bg-surface-card p-4"
-              dangerouslySetInnerHTML={{ __html: generated.svg }}
-            />
-            <ActionBar
-              copyValue={generated.svg}
-              binary={{
-                bytes: generated.pngBytes,
-                filename: `ogun-${format}.png`,
-                mimeType: 'image/png',
-              }}
-            />
-          </div>
-        </>
-      )}
-
-      {mode === 'scan' && decoded && (
-        <OptionGroup title="Decoded Payload">
-          <ResultStatBar items={[{ label: 'Detected', value: decoded.format, tone: 'success' }]} />
-          <p className="break-all rounded-xl border border-border-default bg-surface-subtle p-4 font-mono text-sm text-text-primary">
-            {decoded.text}
-          </p>
-          <ActionBar copyValue={decoded.text} />
         </OptionGroup>
-      )}
-    </>
-  );
-
-  return (
-    <ToolShell
-      tool={TOOL}
-      cliCommand={TOOL.cliTemplate({ format, content })}
-      inputPanel={inputPanel}
-      outputPanel={outputPanel}
+      }
+      outputPanel={
+        <>
+          <ErrorBanner error={error} onDismiss={() => setError(null)} />
+          {generated && (
+            <>
+              <ResultStatBar
+                items={[
+                  { label: 'Format', value: format.toUpperCase() },
+                  { label: 'PNG Size', value: `${generated.width}×${generated.height}` },
+                ]}
+              />
+              <div className="flex flex-col items-center gap-4 rounded-2xl border border-border-default bg-surface-card p-6">
+                <div
+                  className="max-w-full overflow-auto rounded-xl border border-border-default bg-surface-card p-4"
+                  dangerouslySetInnerHTML={{ __html: generated.svg }}
+                />
+                <ActionBar
+                  copyValue={generated.svg}
+                  binary={{
+                    bytes: generated.pngBytes,
+                    filename: `ogun-${format}.png`,
+                    mimeType: 'image/png',
+                  }}
+                />
+              </div>
+            </>
+          )}
+        </>
+      }
     />
   );
 }
+
+export function BarcodeScanTool() {
+  const [scanFile, setScanFile] = useState<LoadedFile | null>(null);
+  const [decoded, setDecoded] = useState<DecodedBarcode | null>(null);
+  const [error, setError] = useState<unknown>(null);
+
+  const handleScanFile = async (f: LoadedFile) => {
+    setScanFile(f);
+    setError(null);
+    try {
+      setDecoded(await engines.util.decodeBarcode(f.bytes));
+    } catch (err) {
+      setDecoded(null);
+      setError(err);
+    }
+  };
+
+  return (
+    <ToolShell
+      tool={SCAN_TOOL}
+      cliCommand={SCAN_TOOL.cliTemplate()}
+      inputPanel={
+        <OptionGroup title="Image to Scan">
+          <FileDropzone
+            accept="image/*"
+            label="Drop an image containing a QR code or barcode"
+            file={scanFile}
+            onFile={(f) => void handleScanFile(f)}
+            onClear={() => {
+              setScanFile(null);
+              setDecoded(null);
+            }}
+          />
+        </OptionGroup>
+      }
+      outputPanel={
+        <>
+          <ErrorBanner error={error} onDismiss={() => setError(null)} />
+          {decoded && (
+            <OptionGroup title="Decoded Payload">
+              <ResultStatBar items={[{ label: 'Detected', value: decoded.format, tone: 'success' }]} />
+              <p className="break-all rounded-xl border border-border-default bg-surface-subtle p-4 font-mono text-sm text-text-primary">
+                {decoded.text}
+              </p>
+              <ActionBar copyValue={decoded.text} />
+            </OptionGroup>
+          )}
+        </>
+      }
+    />
+  );
+}
+
+export default BarcodeGenerateTool;

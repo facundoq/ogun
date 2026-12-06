@@ -7,49 +7,213 @@ import { TOOL_REGISTRY } from './registry/tools';
 const OfflinePacksPage = lazy(() => import('./pages/OfflinePacksPage'));
 
 const TOOL_COMPONENTS: Record<string, ComponentType> = {
-  // Crypto
+  // Crypto & Security (7)
   'crypto-hash': lazy(() => import('./tools/crypto-hash')),
-  'crypto-id': lazy(() => import('./tools/crypto-id')),
+  'crypto-id': lazy(() =>
+    import('./tools/crypto-id').then((m) => ({ default: m.CryptoIdTool })),
+  ),
+  'crypto-password': lazy(() =>
+    import('./tools/crypto-id').then((m) => ({ default: m.CryptoPasswordTool })),
+  ),
   'crypto-jwt': lazy(() => import('./tools/crypto-jwt')),
   'crypto-encode': lazy(() => import('./tools/crypto-encode')),
   'crypto-encrypt': lazy(() => import('./tools/crypto-encrypt')),
   'crypto-keygen': lazy(() => import('./tools/crypto-keygen')),
 
-  // Text
-  'text-formatter': lazy(() => import('./tools/text-formatter')),
-  'text-counter-case': lazy(() => import('./tools/text-counter-case')),
+  // Text & Code (12)
+  'text-formatter': lazy(() =>
+    import('./tools/text-formatter').then((m) => ({ default: m.TextFormatterTool })),
+  ),
+  'text-counter': lazy(() =>
+    import('./tools/text-counter-case').then((m) => ({ default: m.TextCounterTool })),
+  ),
+  'text-case': lazy(() =>
+    import('./tools/text-counter-case').then((m) => ({ default: m.TextCaseTool })),
+  ),
   'text-diff': lazy(() => import('./tools/text-diff')),
   'text-regex': lazy(() => import('./tools/text-regex')),
   'text-cron': lazy(() => import('./tools/text-cron')),
-  'text-utilities': lazy(() => import('./tools/text-utilities')),
+  'text-lines': lazy(() =>
+    import('./tools/text-utilities').then((m) => ({ default: m.TextLinesTool })),
+  ),
+  'text-replace': lazy(() =>
+    import('./tools/text-utilities').then((m) => ({ default: m.TextReplaceTool })),
+  ),
+  'text-slug': lazy(() =>
+    import('./tools/text-utilities').then((m) => ({ default: m.TextSlugTool })),
+  ),
+  'text-accents': lazy(() =>
+    import('./tools/text-utilities').then((m) => ({ default: m.TextAccentsTool })),
+  ),
+  'text-lorem': lazy(() =>
+    import('./tools/text-utilities').then((m) => ({ default: m.TextLoremTool })),
+  ),
+  'text-md-table': lazy(() =>
+    import('./tools/text-utilities').then((m) => ({ default: m.TextMdTableTool })),
+  ),
 
-  // Calc & Barcodes
-  'calc-math-units': lazy(() => import('./tools/calc-math-units')),
-  'calc-datetime': lazy(() => import('./tools/calc-datetime')),
+  // Math, Network & Dev (7)
+  'calc-scientific': lazy(() =>
+    import('./tools/calc-math-units').then((m) => ({ default: m.CalcScientificTool })),
+  ),
+  'calc-programmer': lazy(() =>
+    import('./tools/calc-math-units').then((m) => ({ default: m.CalcProgrammerTool })),
+  ),
   'calc-chmod': lazy(() => import('./tools/calc-chmod')),
-  'calc-network': lazy(() => import('./tools/calc-network')),
-  'calc-design-everyday': lazy(() => import('./tools/calc-design-everyday')),
-  'barcode-studio': lazy(() => import('./tools/barcode-studio')),
+  'calc-subnet': lazy(() =>
+    import('./tools/calc-network').then((m) => ({ default: m.CalcSubnetTool })),
+  ),
+  'calc-ip': lazy(() =>
+    import('./tools/calc-network').then((m) => ({ default: m.CalcIpTool })),
+  ),
+  'barcode-generate': lazy(() =>
+    import('./tools/barcode-studio').then((m) => ({ default: m.BarcodeGenerateTool })),
+  ),
+  'barcode-scan': lazy(() =>
+    import('./tools/barcode-studio').then((m) => ({ default: m.BarcodeScanTool })),
+  ),
 
-  // Documents & Citations
+  // Time & Everyday (6)
+  'calc-units': lazy(() =>
+    import('./tools/calc-math-units').then((m) => ({ default: m.CalcUnitsTool })),
+  ),
+  'calc-date': lazy(() =>
+    import('./tools/calc-datetime').then((m) => ({ default: m.CalcDateTool })),
+  ),
+  'calc-timestamp': lazy(() =>
+    import('./tools/calc-datetime').then((m) => ({ default: m.CalcTimestampTool })),
+  ),
+  'calc-clock': lazy(() =>
+    import('./tools/calc-datetime').then((m) => ({ default: m.CalcClockTool })),
+  ),
+  'calc-bill': lazy(() =>
+    import('./tools/calc-design-everyday').then((m) => ({ default: m.CalcBillTool })),
+  ),
+  'calc-pomodoro': lazy(() =>
+    import('./tools/calc-design-everyday').then((m) => ({ default: m.CalcPomodoroTool })),
+  ),
+
+  // Design & Color (5)
+  'design-contrast': lazy(() =>
+    import('./tools/calc-design-everyday').then((m) => ({ default: m.DesignContrastTool })),
+  ),
+  'design-aspect': lazy(() =>
+    import('./tools/calc-design-everyday').then((m) => ({ default: m.DesignAspectTool })),
+  ),
+  'design-color': lazy(() =>
+    import('./tools/img-studio').then((m) => ({ default: m.DesignColorTool })),
+  ),
+  'design-favicon': lazy(() =>
+    import('./tools/img-studio').then((m) => ({ default: m.DesignFaviconTool })),
+  ),
+  'design-svgo': lazy(() =>
+    import('./tools/text-formatter').then((m) => ({ default: m.DesignSvgoTool })),
+  ),
+
+  // Docs & Data (4)
   'doc-data-converter': lazy(() => import('./tools/doc-data-converter')),
   'doc-bibtex': lazy(() => import('./tools/doc-bibtex')),
   'doc-citations': lazy(() => import('./tools/doc-citations')),
   'doc-converter': lazy(() => import('./tools/doc-converter')),
 
-  // GIF Studio & Phase 2 Media / PDF / Archive
-  'gif-inspector': lazy(() => import('./tools/gif-inspector')),
-  'gif-reverse-speed': lazy(() => import('./tools/gif-reverse-speed')),
-  'gif-studio': lazy(() => import('./tools/gif-studio')),
-  'img-studio': lazy(() => import('./tools/img-studio')),
-  'pdf-studio': lazy(() => import('./tools/pdf-studio')),
-  'archive-studio': lazy(() => import('./tools/archive-studio')),
-
-  // Phase 3 Video/Audio & Local AI/OCR
-  'video-audio-studio': lazy(() => import('./tools/video-audio-studio')),
+  // Images (4)
+  'img-convert': lazy(() =>
+    import('./tools/img-studio').then((m) => ({ default: m.ImgConvertTool })),
+  ),
+  'img-exif': lazy(() =>
+    import('./tools/img-studio').then((m) => ({ default: m.ImgExifTool })),
+  ),
   'ai-ocr': lazy(() => import('./tools/ai-ocr')),
   'ai-bg-remove': lazy(() => import('./tools/ai-bg-remove')),
+
+  // GIF (8)
+  'gif-inspector': lazy(() => import('./tools/gif-inspector')),
+  'gif-reverse': lazy(() =>
+    import('./tools/gif-reverse-speed').then((m) => ({ default: m.GifReverseTool })),
+  ),
+  'gif-speed': lazy(() =>
+    import('./tools/gif-reverse-speed').then((m) => ({ default: m.GifSpeedTool })),
+  ),
+  'gif-edit': lazy(() =>
+    import('./tools/gif-studio').then((m) => ({ default: m.GifEditTool })),
+  ),
+  'gif-optimize': lazy(() =>
+    import('./tools/gif-studio').then((m) => ({ default: m.GifOptimizeTool })),
+  ),
+  'gif-frames': lazy(() =>
+    import('./tools/gif-studio').then((m) => ({ default: m.GifFramesTool })),
+  ),
+  'gif-spritesheet': lazy(() =>
+    import('./tools/gif-studio').then((m) => ({ default: m.GifSpritesheetTool })),
+  ),
+  'gif-create': lazy(() =>
+    import('./tools/gif-studio').then((m) => ({ default: m.GifCreateTool })),
+  ),
+
+  // PDF (8)
+  'pdf-merge': lazy(() =>
+    import('./tools/pdf-studio').then((m) => ({ default: m.PdfMergeTool })),
+  ),
+  'pdf-split': lazy(() =>
+    import('./tools/pdf-studio').then((m) => ({ default: m.PdfSplitTool })),
+  ),
+  'pdf-rotate': lazy(() =>
+    import('./tools/pdf-studio').then((m) => ({ default: m.PdfRotateTool })),
+  ),
+  'pdf-compress': lazy(() =>
+    import('./tools/pdf-studio').then((m) => ({ default: m.PdfCompressTool })),
+  ),
+  'pdf-stamp': lazy(() =>
+    import('./tools/pdf-studio').then((m) => ({ default: m.PdfStampTool })),
+  ),
+  'pdf-images': lazy(() =>
+    import('./tools/pdf-studio').then((m) => ({ default: m.PdfImagesTool })),
+  ),
+  'pdf-from-images': lazy(() =>
+    import('./tools/pdf-studio').then((m) => ({ default: m.PdfFromImagesTool })),
+  ),
+  'pdf-unlock': lazy(() =>
+    import('./tools/pdf-studio').then((m) => ({ default: m.PdfUnlockTool })),
+  ),
+
+  // Archives (2)
+  'archive-extract': lazy(() =>
+    import('./tools/archive-studio').then((m) => ({ default: m.ArchiveExtractTool })),
+  ),
+  'archive-create': lazy(() =>
+    import('./tools/archive-studio').then((m) => ({ default: m.ArchiveCreateTool })),
+  ),
+
+  // Video & Audio (4)
+  'video-convert': lazy(() =>
+    import('./tools/video-audio-studio').then((m) => ({ default: m.VideoConvertTool })),
+  ),
+  'video-crop': lazy(() =>
+    import('./tools/video-audio-studio').then((m) => ({ default: m.VideoCropTool })),
+  ),
+  'video-trim': lazy(() =>
+    import('./tools/video-audio-studio').then((m) => ({ default: m.VideoTrimTool })),
+  ),
+  'audio-extract': lazy(() =>
+    import('./tools/video-audio-studio').then((m) => ({ default: m.AudioExtractTool })),
+  ),
 };
+
+const LEGACY_TOOL_REDIRECTS: [string, string][] = [
+  ['/tools/calc-design-everyday', '/contrast'],
+  ['/tools/calc-math-units', '/calc'],
+  ['/tools/calc-datetime', '/date'],
+  ['/tools/calc-network', '/subnet'],
+  ['/tools/barcode-studio', '/qr'],
+  ['/tools/text-counter-case', '/count'],
+  ['/tools/text-utilities', '/lines'],
+  ['/tools/img-studio', '/image'],
+  ['/tools/gif-reverse-speed', '/gif-speed'],
+  ['/tools/gif-studio', '/gif'],
+  ['/tools/pdf-studio', '/pdf-merge'],
+  ['/tools/archive-studio', '/unzip'],
+  ['/tools/video-audio-studio', '/video'],
+];
 
 function LoadingFallback() {
   return (
@@ -83,6 +247,10 @@ export default function App() {
                 </Fragment>
               );
             })}
+
+            {LEGACY_TOOL_REDIRECTS.map(([from, to]) => (
+              <Route key={from} path={from} element={<Navigate to={to} replace />} />
+            ))}
 
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

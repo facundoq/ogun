@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import {
@@ -12,11 +12,12 @@ import {
   ProgressOverlay,
   ResultStatBar,
   ThemeProvider,
+  ToolShell,
 } from '../components/ui';
 import { MOBILE_NATIVE_THRESHOLD_BYTES, shouldUseNativeStreaming } from '../engines/nativeRouter';
 import HomePage from '../pages/HomePage';
 import { AI_MODEL_CATALOG, formatModelSize } from '../platform/modelCache';
-import { searchTools, TOOL_CATEGORIES, TOOL_REGISTRY } from '../registry/tools';
+import { getToolById, searchTools, TOOL_CATEGORIES, TOOL_REGISTRY } from '../registry/tools';
 
 describe('Tool Registry & Core UI Primitives', () => {
   it('registers all 4 Phase 0 pilot tools with valid CLI templates', () => {
@@ -25,7 +26,8 @@ describe('Tool Registry & Core UI Primitives', () => {
       expect(tool.cliTemplate()).toMatch(/^ogun /);
     }
     expect(searchTools('blake3').map((t) => t.id)).toContain('crypto-hash');
-    expect(searchTools('reverse', 'gif').map((t) => t.id)).toContain('gif-reverse-speed');
+    expect(searchTools('reverse', 'gif').map((t) => t.id)).toContain('gif-reverse');
+    expect(searchTools('speed', 'gif').map((t) => t.id)).toContain('gif-speed');
   });
 
   it('renders HomePage with all pilot tools', () => {
@@ -52,12 +54,15 @@ describe('Tool Registry & Core UI Primitives', () => {
     expect(navIcon?.getAttribute('src')).toBe(OGUN_LOGO_MARK_SRC);
     expect(OGUN_LOGO_MARK_SRC).toMatch(/favicon\.svg$/);
     const footer = screen.getByRole('contentinfo');
-    const preInstallLink = screen.getByRole('link', { name: /Pre-install/i });
-    const apkLink = screen.getByRole('link', { name: /Android APK/i });
-    const githubLink = screen.getByRole('link', { name: /GitHub/i });
+    const preInstallLink = within(footer).getByRole('link', { name: /Pre-install/i });
+    const apkLink = within(footer).getByRole('link', { name: /Android APK/i });
+    const githubLink = within(footer).getByRole('link', { name: /GitHub/i });
+    const themeToggle = within(footer).getByRole('button', { name: /Switch theme/i });
     expect(footer).toContainElement(preInstallLink);
     expect(footer).toContainElement(apkLink);
     expect(footer).toContainElement(githubLink);
+    expect(footer).toContainElement(themeToggle);
+    expect(within(header).queryByRole('button', { name: /Switch theme/i })).not.toBeInTheDocument();
     expect(preInstallLink).toHaveAttribute('href', '/offline');
     expect(apkLink).toHaveAttribute('href', ANDROID_APK_URL);
     expect(githubLink).toHaveAttribute('href', GITHUB_REPO_URL);
@@ -70,7 +75,7 @@ describe('Tool Registry & Core UI Primitives', () => {
     fireEvent.focus(searchInput);
     fireEvent.change(searchInput, { target: { value: '/barcode' } });
     expect(screen.getByRole('listbox', { name: 'Matching tools' })).toHaveTextContent(
-      'QR Code & Barcode Generator / Scanner',
+      'QR Code & Barcode Generator',
     );
 
     const categoriesHeading = screen.getByRole('heading', { name: /Categories/i });
@@ -101,12 +106,37 @@ describe('Tool Registry & Core UI Primitives', () => {
     expect(loaderImg.getAttribute('src')).toBe(OGUN_LOGO_ANIMATED_SRC);
   });
 
-  it('covers all Phase 0-3 categories, native router threshold, and AI model catalog', () => {
-    expect(TOOL_CATEGORIES.length).toBeGreaterThanOrEqual(11);
-    expect(TOOL_REGISTRY.length).toBeGreaterThanOrEqual(27);
-    expect(searchTools('ffmpeg', 'media').map((t) => t.id)).toContain('video-audio-studio');
-    expect(searchTools('ocr', 'ai').map((t) => t.id)).toContain('ai-ocr');
-    expect(searchTools('chroma', 'ai').map((t) => t.id)).toContain('ai-bg-remove');
+  it('places Local badge and CLI toggle inside the ToolShell footer', () => {
+    const hashTool = getToolById('crypto-hash');
+    render(
+      <ThemeProvider>
+        <MemoryRouter initialEntries={['/hash']}>
+          <ToolShell
+            tool={hashTool}
+            cliCommand="ogun crypto hash - --all"
+            inputPanel={<div>input</div>}
+            outputPanel={<div>output</div>}
+          />
+        </MemoryRouter>
+      </ThemeProvider>,
+    );
+
+    const main = screen.getByRole('main');
+    const footer = screen.getByRole('contentinfo');
+    expect(within(main).queryByRole('button', { name: 'CLI' })).not.toBeInTheDocument();
+    expect(within(footer).getByText('Local')).toBeInTheDocument();
+
+    const cliBtn = within(footer).getByRole('button', { name: 'CLI' });
+    fireEvent.click(cliBtn);
+    expect(within(footer).getByText('$ ogun crypto hash - --all')).toBeInTheDocument();
+  });
+
+  it('covers all categories, 67 separated tools, native router threshold, and AI model catalog', () => {
+    expect(TOOL_CATEGORIES).toHaveLength(12);
+    expect(TOOL_REGISTRY).toHaveLength(67);
+    expect(searchTools('ffmpeg', 'media').map((t) => t.id)).toContain('video-convert');
+    expect(searchTools('ocr', 'image').map((t) => t.id)).toContain('ai-ocr');
+    expect(searchTools('chroma', 'image').map((t) => t.id)).toContain('ai-bg-remove');
 
     // Web runtime never invokes native mobile streaming even above threshold
     expect(MOBILE_NATIVE_THRESHOLD_BYTES).toBe(200 * 1024 * 1024);

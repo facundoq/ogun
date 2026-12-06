@@ -1,5 +1,5 @@
 import { Sparkles } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActionBar,
   ErrorBanner,
@@ -14,9 +14,19 @@ import {
 import { engines } from '../../engines';
 import { getToolById } from '../../registry/tools';
 
-const TOOL = getToolById('text-formatter');
+const FORMATTER_TOOL = getToolById('text-formatter');
+const SVGO_TOOL = getToolById('design-svgo');
 
-type Lang = 'json' | 'yaml' | 'xml' | 'sql' | 'csv' | 'javascript' | 'typescript' | 'html' | 'css' | 'svg';
+type Lang =
+  | 'json'
+  | 'yaml'
+  | 'xml'
+  | 'sql'
+  | 'csv'
+  | 'javascript'
+  | 'typescript'
+  | 'html'
+  | 'css';
 
 const LANG_OPTIONS = [
   { value: 'json', label: 'JSON' },
@@ -27,18 +37,19 @@ const LANG_OPTIONS = [
   { value: 'typescript', label: 'TS' },
   { value: 'html', label: 'HTML' },
   { value: 'css', label: 'CSS' },
-  { value: 'svg', label: 'SVGO' },
   { value: 'csv', label: 'CSV' },
 ] as const;
 
 const SAMPLES: Partial<Record<Lang, string>> = {
-  json: '{"ogun":{"offline":true,"engines":["rust-wasm","cli"],"tools":60}}',
+  json: '{"ogun":{"offline":true,"engines":["rust-wasm","cli"],"tools":67}}',
   sql: 'select id, name, email from users where active = 1 order by created_at desc limit 10',
-  svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><!-- editor comment --><g><rect x="4" y="4" width="56" height="56" rx="8" fill="#ea580c"/></g></svg>',
   javascript: 'export function greet(name){const msg="Hello, "+name;return msg.trim()}',
 };
 
-export default function TextFormatterTool() {
+const SAMPLE_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><!-- editor comment --><g><rect x="4" y="4" width="56" height="56" rx="8" fill="#ea580c"/></g></svg>';
+
+export function TextFormatterTool() {
   const [lang, setLang] = useState<Lang>('json');
   const [input, setInput] = useState(SAMPLES.json ?? '');
   const [output, setOutput] = useState('');
@@ -55,10 +66,7 @@ export default function TextFormatterTool() {
     try {
       const before = new TextEncoder().encode(input).byteLength;
       let res: string;
-      if (lang === 'svg') {
-        const opt = await engines.text.optimizeSvg(input, true);
-        res = opt.data;
-      } else if (['javascript', 'typescript', 'html', 'css', 'sql'].includes(lang) && !minify) {
+      if (['javascript', 'typescript', 'html', 'css', 'sql'].includes(lang) && !minify) {
         res = await engines.text.formatCodeJs(input, lang, indent);
       } else {
         const rustLang = ['json', 'yaml', 'xml', 'sql', 'csv'].includes(lang) ? lang : 'json';
@@ -79,7 +87,7 @@ export default function TextFormatterTool() {
 
   const actions = (
     <ActionBar
-      primaryLabel={lang === 'svg' ? 'Optimize SVG' : minify ? 'Minify' : 'Format'}
+      primaryLabel={minify ? 'Minify' : 'Format'}
       primaryIcon={<Sparkles className="h-4 w-4" />}
       onPrimary={() => void runFormat()}
       primaryBusy={busy}
@@ -87,19 +95,22 @@ export default function TextFormatterTool() {
     />
   );
 
-  const inputPanel = (
-    <OptionGroup title="Formatter & SVGO Settings">
-      <SegmentedControl
-        label="Language"
-        options={LANG_OPTIONS}
-        value={lang}
-        onChange={(next) => {
-          setLang(next);
-          if (SAMPLES[next]) setInput(SAMPLES[next]!);
-        }}
-      />
-      {lang !== 'svg' && (
-        <>
+  return (
+    <ToolShell
+      tool={FORMATTER_TOOL}
+      layout="stacked"
+      cliCommand={FORMATTER_TOOL.cliTemplate({ lang, minify })}
+      inputPanel={
+        <OptionGroup title="Formatter Settings">
+          <SegmentedControl
+            label="Language"
+            options={LANG_OPTIONS}
+            value={lang}
+            onChange={(next) => {
+              setLang(next);
+              if (SAMPLES[next]) setInput(SAMPLES[next]!);
+            }}
+          />
           <SliderField
             label="Indent Spaces"
             value={indent}
@@ -112,38 +123,105 @@ export default function TextFormatterTool() {
           {['json', 'xml', 'sql'].includes(lang) && (
             <ToggleField label="Minify output" checked={minify} onChange={setMinify} />
           )}
+          <div className="hidden lg:block">{actions}</div>
+        </OptionGroup>
+      }
+      outputPanel={
+        <>
+          <ErrorBanner error={error} onDismiss={() => setError(null)} />
+          {stats && (
+            <ResultStatBar beforeBytes={stats.before} afterBytes={stats.after} durationMs={stats.ms} />
+          )}
+          <TextWorkbench
+            inputLabel={`Source (${lang.toUpperCase()})`}
+            outputLabel="Formatted Output"
+            inputValue={input}
+            onInputChange={setInput}
+            outputValue={output}
+            downloadFilename={`formatted.${lang === 'javascript' ? 'js' : lang === 'typescript' ? 'ts' : lang}`}
+            rows={12}
+          />
         </>
-      )}
-      <div className="hidden lg:block">{actions}</div>
-    </OptionGroup>
-  );
-
-  const outputPanel = (
-    <>
-      <ErrorBanner error={error} onDismiss={() => setError(null)} />
-      {stats && (
-        <ResultStatBar beforeBytes={stats.before} afterBytes={stats.after} durationMs={stats.ms} />
-      )}
-      <TextWorkbench
-        inputLabel={`Source (${lang.toUpperCase()})`}
-        outputLabel={lang === 'svg' ? 'Optimized SVG' : 'Formatted Output'}
-        inputValue={input}
-        onInputChange={setInput}
-        outputValue={output}
-        downloadFilename={`formatted.${lang === 'javascript' ? 'js' : lang === 'typescript' ? 'ts' : lang}`}
-        rows={12}
-      />
-    </>
-  );
-
-  return (
-    <ToolShell
-      tool={TOOL}
-      layout="stacked"
-      cliCommand={TOOL.cliTemplate({ lang, minify })}
-      inputPanel={inputPanel}
-      outputPanel={outputPanel}
+      }
       mobileActionBar={actions}
     />
   );
 }
+
+export function DesignSvgoTool() {
+  const [input, setInput] = useState(SAMPLE_SVG);
+  const [multipass, setMultipass] = useState(true);
+  const [output, setOutput] = useState('');
+  const [stats, setStats] = useState<{ before: number; after: number; ms: number } | null>(null);
+  const [error, setError] = useState<unknown>(null);
+
+  useEffect(() => {
+    const timer = setTimeout(async () => {
+      if (!input.trim()) {
+        setOutput('');
+        setStats(null);
+        return;
+      }
+      const start = performance.now();
+      try {
+        setError(null);
+        const before = new TextEncoder().encode(input).byteLength;
+        const opt = await engines.text.optimizeSvg(input, multipass);
+        setOutput(opt.data);
+        setStats({
+          before,
+          after: new TextEncoder().encode(opt.data).byteLength,
+          ms: performance.now() - start,
+        });
+      } catch (err) {
+        setError(err);
+      }
+    }, 100);
+    return () => clearTimeout(timer);
+  }, [input, multipass]);
+
+  const actions = <ActionBar copyValue={output || null} />;
+
+  return (
+    <ToolShell
+      tool={SVGO_TOOL}
+      layout="stacked"
+      cliCommand={SVGO_TOOL.cliTemplate()}
+      inputPanel={
+        <OptionGroup title="SVGO Optimizer Options">
+          <ToggleField
+            label="Multipass optimization"
+            description="Run SVGO passes repeatedly until size converges"
+            checked={multipass}
+            onChange={setMultipass}
+          />
+          <div className="hidden lg:block">{actions}</div>
+        </OptionGroup>
+      }
+      outputPanel={
+        <>
+          <ErrorBanner error={error} onDismiss={() => setError(null)} />
+          {stats && (
+            <ResultStatBar
+              beforeBytes={stats.before}
+              afterBytes={stats.after}
+              durationMs={stats.ms}
+            />
+          )}
+          <TextWorkbench
+            inputLabel="Source SVG"
+            outputLabel="Optimized SVG"
+            inputValue={input}
+            onInputChange={setInput}
+            outputValue={output}
+            downloadFilename="optimized.svg"
+            rows={12}
+          />
+        </>
+      }
+      mobileActionBar={actions}
+    />
+  );
+}
+
+export default TextFormatterTool;

@@ -22,15 +22,29 @@ import {
 } from '../../engines';
 import { getToolById } from '../../registry/tools';
 
-const TOOL = getToolById('img-studio');
+const CONVERT_TOOL = getToolById('img-convert');
+const EXIF_TOOL = getToolById('img-exif');
+const COLOR_TOOL = getToolById('design-color');
+const FAVICON_TOOL = getToolById('design-favicon');
 
-type ImgTab = 'convert' | 'exif' | 'colors' | 'favicons';
+function useBlobUrl(bytes: Uint8Array | null, mimeType: string | null): string | null {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!bytes || !mimeType || mimeType === 'application/zip') {
+      setUrl(null);
+      return;
+    }
+    const copy = new Uint8Array(bytes.byteLength);
+    copy.set(bytes);
+    const next = URL.createObjectURL(new Blob([copy.buffer], { type: mimeType }));
+    setUrl(next);
+    return () => URL.revokeObjectURL(next);
+  }, [bytes, mimeType]);
+  return url;
+}
 
-export default function ImgStudioTool() {
-  const [tab, setTab] = useState<ImgTab>('convert');
+export function ImgConvertTool() {
   const [file, setFile] = useState<LoadedFile | null>(null);
-
-  // Convert / Compress / Transform options
   const [format, setFormat] = useState<'png' | 'jpeg' | 'webp' | 'gif' | 'bmp' | 'ico'>('webp');
   const [quality, setQuality] = useState(82);
   const [targetWidth, setTargetWidth] = useState(0);
@@ -39,67 +53,13 @@ export default function ImgStudioTool() {
   const [watermark, setWatermark] = useState('');
   const [shapeMask, setShapeMask] = useState<'none' | 'circle' | 'rounded' | 'polaroid'>('none');
 
-  // Colors & Palette
-  const [hexColor, setHexColor] = useState('#EA580C');
-  const [colorModels, setColorModels] = useState<ColorModels | null>(null);
-  const [palette, setPalette] = useState<ColorModels[]>([]);
-
-  // EXIF & Favicons
-  const [metaReport, setMetaReport] = useState<ImageMetadataReport | null>(null);
-  const [appName, setAppName] = useState('Ogun App');
-
-  const [beforeUrl, setBeforeUrl] = useState<string | null>(null);
-  const [afterUrl, setAfterUrl] = useState<string | null>(null);
   const [result, setResult] = useState<BinaryResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [durationMs, setDurationMs] = useState<number | undefined>(undefined);
   const [error, setError] = useState<unknown>(null);
 
-  useEffect(() => {
-    if (!file) return setBeforeUrl(null);
-    const copy = new Uint8Array(file.bytes.byteLength);
-    copy.set(file.bytes);
-    const url = URL.createObjectURL(new Blob([copy.buffer], { type: file.type }));
-    setBeforeUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
-
-  useEffect(() => {
-    if (!result || result.mimeType === 'application/zip') return setAfterUrl(null);
-    const copy = new Uint8Array(result.bytes.byteLength);
-    copy.set(result.bytes);
-    const url = URL.createObjectURL(new Blob([copy.buffer], { type: result.mimeType }));
-    setAfterUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [result]);
-
-  useEffect(() => {
-    if (tab !== 'colors') return;
-    const t = setTimeout(async () => {
-      try {
-        setColorModels(await engines.img.convertColor(hexColor));
-      } catch {
-        // ignore partial hex
-      }
-    }, 80);
-    return () => clearTimeout(t);
-  }, [tab, hexColor]);
-
-  const handleFile = async (loaded: LoadedFile) => {
-    setFile(loaded);
-    setResult(null);
-    setError(null);
-    try {
-      const [meta, pal] = await Promise.all([
-        engines.img.inspectMetadata(loaded.bytes),
-        engines.img.extractPalette(loaded.bytes, 6),
-      ]);
-      setMetaReport(meta);
-      setPalette(pal);
-    } catch (err) {
-      setError(err);
-    }
-  };
+  const beforeUrl = useBlobUrl(file?.bytes ?? null, file?.type ?? null);
+  const afterUrl = useBlobUrl(result?.bytes ?? null, result?.mimeType ?? null);
 
   const handleRun = async () => {
     if (!file) return;
@@ -107,22 +67,15 @@ export default function ImgStudioTool() {
     setError(null);
     const start = performance.now();
     try {
-      let out: BinaryResult;
-      if (tab === 'convert') {
-        out = await engines.img.processImage(file.bytes, {
-          format,
-          quality,
-          width: targetWidth > 0 ? targetWidth : undefined,
-          rotateDeg: rotateDeg || undefined,
-          shapeMask: shapeMask === 'none' ? undefined : shapeMask,
-          filters: { grayscale },
-          watermarkText: watermark.trim() || undefined,
-        });
-      } else if (tab === 'exif') {
-        out = await engines.img.stripMetadata(file.bytes);
-      } else {
-        out = await engines.img.generateFaviconPack(file.bytes, appName);
-      }
+      const out = await engines.img.processImage(file.bytes, {
+        format,
+        quality,
+        width: targetWidth > 0 ? targetWidth : undefined,
+        rotateDeg: rotateDeg || undefined,
+        shapeMask: shapeMask === 'none' ? undefined : shapeMask,
+        filters: { grayscale },
+        watermarkText: watermark.trim() || undefined,
+      });
       setResult(out);
       setDurationMs(performance.now() - start);
     } catch (err) {
@@ -132,59 +85,42 @@ export default function ImgStudioTool() {
     }
   };
 
-  const outName =
-    tab === 'favicons'
-      ? 'favicon-pack.zip'
-      : `ogun-image.${result?.suggestedExt ?? format}`;
+  const outName = `ogun-image.${result?.suggestedExt ?? format}`;
+  const actions = (
+    <ActionBar
+      primaryLabel={`Convert & Export ${format.toUpperCase()}`}
+      primaryIcon={<ImageIcon className="h-4 w-4" />}
+      onPrimary={() => void handleRun()}
+      primaryDisabled={!file}
+      primaryBusy={busy}
+      binary={result ? { bytes: result.bytes, filename: outName, mimeType: result.mimeType } : null}
+    />
+  );
 
-  const actions =
-    tab === 'colors' ? null : (
-      <ActionBar
-        primaryLabel={
-          tab === 'exif'
-            ? 'Strip EXIF Losslessly'
-            : tab === 'favicons'
-              ? 'Generate Favicon ZIP Pack'
-              : `Convert & Export ${format.toUpperCase()}`
-        }
-        primaryIcon={<ImageIcon className="h-4 w-4" />}
-        onPrimary={() => void handleRun()}
-        primaryDisabled={!file}
-        primaryBusy={busy}
-        binary={result ? { bytes: result.bytes, filename: outName, mimeType: result.mimeType } : null}
-      />
-    );
+  return (
+    <ToolShell
+      tool={CONVERT_TOOL}
+      cliCommand={CONVERT_TOOL.cliTemplate({ format })}
+      inputPanel={
+        <>
+          <OptionGroup title="Source Image">
+            <FileDropzone
+              accept="image/*"
+              label="Drop an image (PNG, JPG, WebP, GIF, BMP)"
+              file={file}
+              onFile={(loaded) => {
+                setFile(loaded);
+                setResult(null);
+                setError(null);
+              }}
+              onClear={() => {
+                setFile(null);
+                setResult(null);
+              }}
+            />
+          </OptionGroup>
 
-  const inputPanel = (
-    <>
-      <OptionGroup title="Image & Graphics Studio">
-        <SegmentedControl
-          options={[
-            { value: 'convert', label: 'Convert/Edit' },
-            { value: 'exif', label: 'EXIF Strip' },
-            { value: 'colors', label: 'Color/Palette' },
-            { value: 'favicons', label: 'Favicons' },
-          ]}
-          value={tab}
-          onChange={setTab}
-        />
-        <FileDropzone
-          accept="image/*"
-          label="Drop an image (PNG, JPG, WebP, GIF, BMP)"
-          file={file}
-          onFile={(f) => void handleFile(f)}
-          onClear={() => {
-            setFile(null);
-            setResult(null);
-            setMetaReport(null);
-            setPalette([]);
-          }}
-        />
-      </OptionGroup>
-
-      <OptionGroup title="Settings">
-        {tab === 'convert' && (
-          <>
+          <OptionGroup title="Export & Transform Settings">
             <SegmentedControl
               label="Output Format"
               options={[
@@ -197,10 +133,36 @@ export default function ImgStudioTool() {
               value={format}
               onChange={setFormat}
             />
-            <SliderField label="Quality" value={quality} min={10} max={100} defaultValue={82} unit="%" onChange={setQuality} />
-            <SliderField label="Resize Width (0 = keep)" value={targetWidth} min={0} max={4096} step={16} defaultValue={0} unit="px" onChange={setTargetWidth} />
+            <SliderField
+              label="Quality"
+              value={quality}
+              min={10}
+              max={100}
+              defaultValue={82}
+              unit="%"
+              onChange={setQuality}
+            />
+            <SliderField
+              label="Resize Width (0 = keep)"
+              value={targetWidth}
+              min={0}
+              max={4096}
+              step={16}
+              defaultValue={0}
+              unit="px"
+              onChange={setTargetWidth}
+            />
             <AdvancedAccordion title="Transform, Framing & Watermark">
-              <SliderField label="Rotate" value={rotateDeg} min={0} max={270} step={90} defaultValue={0} unit="°" onChange={setRotateDeg} />
+              <SliderField
+                label="Rotate"
+                value={rotateDeg}
+                min={0}
+                max={270}
+                step={90}
+                defaultValue={0}
+                unit="°"
+                onChange={setRotateDeg}
+              />
               <SegmentedControl
                 label="Shape Mask"
                 options={[
@@ -221,99 +183,18 @@ export default function ImgStudioTool() {
                 className="min-h-11 rounded-xl border border-border-default bg-surface-card px-3 font-mono text-xs text-text-primary"
               />
             </AdvancedAccordion>
-          </>
-        )}
-
-        {tab === 'colors' && (
-          <div className="flex items-center gap-3">
-            <input type="color" value={hexColor} onChange={(e) => setHexColor(e.target.value)} className="h-11 w-12 rounded-lg border border-border-default" />
-            <input
-              type="text"
-              value={hexColor}
-              onChange={(e) => setHexColor(e.target.value)}
-              className="min-h-11 flex-1 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-sm text-text-primary"
-            />
-          </div>
-        )}
-
-        {tab === 'favicons' && (
-          <input
-            type="text"
-            value={appName}
-            onChange={(e) => setAppName(e.target.value)}
-            placeholder="App name for site.webmanifest"
-            className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 text-sm text-text-primary"
-          />
-        )}
-
-        {tab === 'exif' && metaReport && (
-          <div className="text-xs font-mono text-text-muted">
-            <p>
-              {metaReport.format} · {metaReport.width}×{metaReport.height} ·{' '}
-              {metaReport.metadataChunks.length} metadata chunks detected
-            </p>
-            {metaReport.metadataChunks.map((c, i) => (
-              <p key={i} className="mt-1 text-status-warning">
-                • {c}
-              </p>
-            ))}
-          </div>
-        )}
-
-        {actions && <div className="hidden lg:block pt-1">{actions}</div>}
-      </OptionGroup>
-    </>
-  );
-
-  const outputPanel = (
-    <>
-      <ErrorBanner error={error} onDismiss={() => setError(null)} />
-      {tab === 'colors' ? (
-        <>
-          {colorModels && (
-            <OptionGroup title="Color Space Conversions">
-              <div className="h-16 rounded-xl border border-border-default" style={{ backgroundColor: colorModels.hex }} />
-              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 font-mono text-xs">
-                {[
-                  ['HEX', colorModels.hex],
-                  ['RGB', `rgb(${colorModels.rgb.join(', ')})`],
-                  ['HSL', colorModels.hsl],
-                  ['CMYK', colorModels.cmyk],
-                  ['OKLCH', colorModels.oklch],
-                ].map(([k, v]) => (
-                  <div key={k} className="rounded-xl border border-border-default bg-surface-subtle p-2.5">
-                    <dt className="text-text-muted">{k}</dt>
-                    <dd className="mt-0.5 font-semibold text-text-primary">{v}</dd>
-                  </div>
-                ))}
-              </dl>
-            </OptionGroup>
-          )}
-          {palette.length > 0 && (
-            <OptionGroup title="Extracted Dominant Image Palette">
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                {palette.map((c) => (
-                  <button
-                    key={c.hex}
-                    type="button"
-                    onClick={() => setHexColor(c.hex)}
-                    className="flex items-center gap-2 rounded-xl border border-border-default bg-surface-subtle p-2 text-left font-mono text-xs"
-                  >
-                    <span className="h-7 w-7 shrink-0 rounded-lg border border-border-strong" style={{ backgroundColor: c.hex }} />
-                    <span>{c.hex}</span>
-                  </button>
-                ))}
-              </div>
-            </OptionGroup>
-          )}
+            <div className="hidden lg:block pt-1">{actions}</div>
+          </OptionGroup>
         </>
-      ) : (
+      }
+      outputPanel={
         <>
+          <ErrorBanner error={error} onDismiss={() => setError(null)} />
           <PreviewCanvas
             beforeUrl={beforeUrl}
             afterUrl={afterUrl ?? beforeUrl}
             alt={outName}
-            emptyState="Drop an image to convert, compress, strip EXIF, or generate a Favicon Pack."
+            emptyState="Drop an image to convert, compress, resize, or apply effects."
           />
           {result && (
             <ResultStatBar
@@ -329,17 +210,332 @@ export default function ImgStudioTool() {
             />
           )}
         </>
-      )}
-    </>
-  );
-
-  return (
-    <ToolShell
-      tool={TOOL}
-      cliCommand={TOOL.cliTemplate({ tab, format, hexColor })}
-      inputPanel={inputPanel}
-      outputPanel={outputPanel}
+      }
       mobileActionBar={actions}
     />
   );
 }
+
+export function ImgExifTool() {
+  const [file, setFile] = useState<LoadedFile | null>(null);
+  const [metaReport, setMetaReport] = useState<ImageMetadataReport | null>(null);
+  const [result, setResult] = useState<BinaryResult | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [durationMs, setDurationMs] = useState<number | undefined>(undefined);
+  const [error, setError] = useState<unknown>(null);
+
+  const beforeUrl = useBlobUrl(file?.bytes ?? null, file?.type ?? null);
+  const afterUrl = useBlobUrl(result?.bytes ?? null, result?.mimeType ?? null);
+
+  const handleFile = async (loaded: LoadedFile) => {
+    setFile(loaded);
+    setResult(null);
+    setError(null);
+    try {
+      setMetaReport(await engines.img.inspectMetadata(loaded.bytes));
+    } catch (err) {
+      setError(err);
+    }
+  };
+
+  const handleStrip = async () => {
+    if (!file) return;
+    setBusy(true);
+    setError(null);
+    const start = performance.now();
+    try {
+      setResult(await engines.img.stripMetadata(file.bytes));
+      setDurationMs(performance.now() - start);
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const outName = `clean.${result?.suggestedExt ?? 'png'}`;
+  const actions = (
+    <ActionBar
+      primaryLabel="Strip EXIF Losslessly"
+      primaryIcon={<ImageIcon className="h-4 w-4" />}
+      onPrimary={() => void handleStrip()}
+      primaryDisabled={!file}
+      primaryBusy={busy}
+      binary={result ? { bytes: result.bytes, filename: outName, mimeType: result.mimeType } : null}
+    />
+  );
+
+  return (
+    <ToolShell
+      tool={EXIF_TOOL}
+      cliCommand={EXIF_TOOL.cliTemplate()}
+      inputPanel={
+        <OptionGroup title="Inspect & Clean Image Metadata">
+          <FileDropzone
+            accept="image/*"
+            label="Drop a photo (JPG, PNG, WebP)"
+            file={file}
+            onFile={(f) => void handleFile(f)}
+            onClear={() => {
+              setFile(null);
+              setMetaReport(null);
+              setResult(null);
+            }}
+          />
+          {metaReport && (
+            <div className="rounded-xl border border-border-default bg-surface-subtle p-3 text-xs font-mono text-text-muted">
+              <p className="font-semibold text-text-primary">
+                {metaReport.format} · {metaReport.width}×{metaReport.height} ·{' '}
+                {metaReport.metadataChunks.length} metadata chunks detected
+              </p>
+              {metaReport.metadataChunks.map((c, i) => (
+                <p key={i} className="mt-1 text-status-warning">
+                  • {c}
+                </p>
+              ))}
+            </div>
+          )}
+          <div className="hidden lg:block pt-1">{actions}</div>
+        </OptionGroup>
+      }
+      outputPanel={
+        <>
+          <ErrorBanner error={error} onDismiss={() => setError(null)} />
+          <PreviewCanvas
+            beforeUrl={beforeUrl}
+            afterUrl={afterUrl ?? beforeUrl}
+            alt={outName}
+            emptyState="Drop a photo to inspect embedded EXIF tags and strip metadata."
+          />
+          {result && (
+            <ResultStatBar
+              beforeBytes={file?.size}
+              afterBytes={result.bytes.byteLength}
+              durationMs={durationMs}
+              items={[{ label: 'Output', value: result.suggestedExt.toUpperCase(), tone: 'success' }]}
+            />
+          )}
+        </>
+      }
+      mobileActionBar={actions}
+    />
+  );
+}
+
+export function DesignColorTool() {
+  const [hexColor, setHexColor] = useState('#EA580C');
+  const [colorModels, setColorModels] = useState<ColorModels | null>(null);
+  const [file, setFile] = useState<LoadedFile | null>(null);
+  const [palette, setPalette] = useState<ColorModels[]>([]);
+  const [error, setError] = useState<unknown>(null);
+
+  useEffect(() => {
+    const t = setTimeout(async () => {
+      try {
+        setColorModels(await engines.img.convertColor(hexColor));
+      } catch {
+        // ignore partial hex
+      }
+    }, 80);
+    return () => clearTimeout(t);
+  }, [hexColor]);
+
+  const handleFile = async (loaded: LoadedFile) => {
+    setFile(loaded);
+    setError(null);
+    try {
+      setPalette(await engines.img.extractPalette(loaded.bytes, 6));
+    } catch (err) {
+      setError(err);
+    }
+  };
+
+  return (
+    <ToolShell
+      tool={COLOR_TOOL}
+      cliCommand={COLOR_TOOL.cliTemplate({ hexColor })}
+      inputPanel={
+        <>
+          <OptionGroup title="Pick or Enter Color">
+            <div className="flex items-center gap-3">
+              <input
+                type="color"
+                value={hexColor}
+                onChange={(e) => setHexColor(e.target.value)}
+                className="h-11 w-12 rounded-lg border border-border-default"
+              />
+              <input
+                type="text"
+                value={hexColor}
+                onChange={(e) => setHexColor(e.target.value)}
+                className="min-h-11 flex-1 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-sm text-text-primary"
+              />
+            </div>
+          </OptionGroup>
+
+          <OptionGroup
+            title="Extract Dominant Palette from Image"
+            description="Optional: drop any photo to pull its top 6 dominant colors."
+          >
+            <FileDropzone
+              accept="image/*"
+              label="Drop an image to extract a color palette"
+              file={file}
+              onFile={(f) => void handleFile(f)}
+              onClear={() => {
+                setFile(null);
+                setPalette([]);
+              }}
+            />
+          </OptionGroup>
+        </>
+      }
+      outputPanel={
+        <>
+          <ErrorBanner error={error} onDismiss={() => setError(null)} />
+          {colorModels && (
+            <OptionGroup title="Color Space Conversions">
+              <div
+                className="h-16 rounded-xl border border-border-default"
+                style={{ backgroundColor: colorModels.hex }}
+              />
+              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 font-mono text-xs">
+                {[
+                  ['HEX', colorModels.hex],
+                  ['RGB', `rgb(${colorModels.rgb.join(', ')})`],
+                  ['HSL', colorModels.hsl],
+                  ['CMYK', colorModels.cmyk],
+                  ['OKLCH', colorModels.oklch],
+                ].map(([k, v]) => (
+                  <div
+                    key={k}
+                    className="rounded-xl border border-border-default bg-surface-subtle p-2.5"
+                  >
+                    <dt className="text-text-muted">{k}</dt>
+                    <dd className="mt-0.5 font-semibold text-text-primary">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </OptionGroup>
+          )}
+          {palette.length > 0 && (
+            <OptionGroup title="Extracted Dominant Image Palette">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                {palette.map((c) => (
+                  <button
+                    key={c.hex}
+                    type="button"
+                    onClick={() => setHexColor(c.hex)}
+                    className="flex items-center gap-2 rounded-xl border border-border-default bg-surface-subtle p-2 text-left font-mono text-xs hover:border-accent"
+                  >
+                    <span
+                      className="h-7 w-7 shrink-0 rounded-lg border border-border-strong"
+                      style={{ backgroundColor: c.hex }}
+                    />
+                    <span>{c.hex}</span>
+                  </button>
+                ))}
+              </div>
+            </OptionGroup>
+          )}
+        </>
+      }
+    />
+  );
+}
+
+export function DesignFaviconTool() {
+  const [file, setFile] = useState<LoadedFile | null>(null);
+  const [appName, setAppName] = useState('Ogun App');
+  const [result, setResult] = useState<BinaryResult | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [durationMs, setDurationMs] = useState<number | undefined>(undefined);
+  const [error, setError] = useState<unknown>(null);
+
+  const beforeUrl = useBlobUrl(file?.bytes ?? null, file?.type ?? null);
+
+  const handleGenerate = async () => {
+    if (!file) return;
+    setBusy(true);
+    setError(null);
+    const start = performance.now();
+    try {
+      setResult(await engines.img.generateFaviconPack(file.bytes, appName));
+      setDurationMs(performance.now() - start);
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const actions = (
+    <ActionBar
+      primaryLabel="Generate Favicon ZIP Pack"
+      primaryIcon={<ImageIcon className="h-4 w-4" />}
+      onPrimary={() => void handleGenerate()}
+      primaryDisabled={!file}
+      primaryBusy={busy}
+      binary={
+        result
+          ? { bytes: result.bytes, filename: 'favicon-pack.zip', mimeType: result.mimeType }
+          : null
+      }
+    />
+  );
+
+  return (
+    <ToolShell
+      tool={FAVICON_TOOL}
+      cliCommand={FAVICON_TOOL.cliTemplate()}
+      inputPanel={
+        <OptionGroup title="Source Icon & App Manifest">
+          <FileDropzone
+            accept="image/*"
+            label="Drop a square logo or icon (PNG, JPG, WebP)"
+            file={file}
+            onFile={(loaded) => {
+              setFile(loaded);
+              setResult(null);
+              setError(null);
+            }}
+            onClear={() => {
+              setFile(null);
+              setResult(null);
+            }}
+          />
+          <input
+            type="text"
+            value={appName}
+            onChange={(e) => setAppName(e.target.value)}
+            placeholder="App name for site.webmanifest"
+            className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 text-sm text-text-primary"
+          />
+          <div className="hidden lg:block pt-1">{actions}</div>
+        </OptionGroup>
+      }
+      outputPanel={
+        <>
+          <ErrorBanner error={error} onDismiss={() => setError(null)} />
+          <PreviewCanvas
+            beforeUrl={beforeUrl}
+            afterUrl={beforeUrl}
+            alt="favicon-pack.zip"
+            emptyState="Drop a source icon to generate favicon.ico, Apple/Android PNG icons, and site.webmanifest."
+          />
+          {result && (
+            <ResultStatBar
+              beforeBytes={file?.size}
+              afterBytes={result.bytes.byteLength}
+              durationMs={durationMs}
+              items={[{ label: 'Output', value: 'ZIP', tone: 'success' }]}
+            />
+          )}
+        </>
+      }
+      mobileActionBar={actions}
+    />
+  );
+}
+
+export default ImgConvertTool;

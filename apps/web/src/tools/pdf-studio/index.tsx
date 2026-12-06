@@ -15,12 +15,41 @@ import { engines, type BinaryResult, type PdfInfo } from '../../engines';
 import { formatBytes } from '../../platform';
 import { getToolById } from '../../registry/tools';
 
-const TOOL = getToolById('pdf-studio');
+type PdfOp =
+  | 'merge'
+  | 'split'
+  | 'rotate'
+  | 'compress'
+  | 'stamp'
+  | 'extract'
+  | 'fromImages'
+  | 'unlock';
 
-type PdfOp = 'merge' | 'split' | 'rotate' | 'compress' | 'stamp' | 'extract' | 'fromImages' | 'unlock';
+const PRIMARY_LABELS: Record<PdfOp, string> = {
+  merge: 'Merge PDFs',
+  split: 'Extract Pages',
+  rotate: 'Rotate PDF',
+  compress: 'Compress PDF',
+  stamp: 'Apply Watermark & Numbers',
+  extract: 'Extract Embedded Images',
+  fromImages: 'Create PDF from Images',
+  unlock: 'Unlock PDF',
+};
 
-export default function PdfStudioTool() {
-  const [op, setOp] = useState<PdfOp>('merge');
+const EMPTY_HINTS: Record<PdfOp, string> = {
+  merge: 'Add two or more PDF files on the left to combine them locally.',
+  split: 'Drop a PDF document and enter the page ranges (e.g. 1-3,5) to extract.',
+  rotate: 'Drop a PDF document and choose a rotation angle (90°, 180°, or 270°).',
+  compress: 'Drop a PDF document to compress its object streams locally.',
+  stamp: 'Drop a PDF document to add a watermark and/or footer page numbers.',
+  extract: 'Drop a PDF document to extract all embedded images as a ZIP archive.',
+  fromImages: 'Add PNG or JPG images on the left to bundle them into a multi-page PDF.',
+  unlock: 'Drop a password-protected PDF and enter its password to produce an unlocked copy.',
+};
+
+function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
+  const tool = getToolById(toolId);
+
   const [files, setFiles] = useState<LoadedFile[]>([]);
   const [info, setInfo] = useState<PdfInfo | null>(null);
 
@@ -38,6 +67,7 @@ export default function PdfStudioTool() {
 
   const addFile = async (f: LoadedFile) => {
     setError(null);
+    setResult(null);
     if (op === 'merge' || op === 'fromImages') {
       setFiles((prev) => [...prev, f]);
     } else {
@@ -73,7 +103,11 @@ export default function PdfStudioTool() {
           out = await engines.pdf.compress(files[0].bytes);
           break;
         case 'stamp':
-          out = await engines.pdf.stamp(files[0].bytes, watermark.trim() || undefined, pageNumbers);
+          out = await engines.pdf.stamp(
+            files[0].bytes,
+            watermark.trim() || undefined,
+            pageNumbers,
+          );
           break;
         case 'extract':
           out = await engines.pdf.extractImages(files[0].bytes);
@@ -101,7 +135,7 @@ export default function PdfStudioTool() {
 
   const actions = (
     <ActionBar
-      primaryLabel={`Run PDF ${op}`}
+      primaryLabel={PRIMARY_LABELS[op]}
       primaryIcon={<FileText className="h-4 w-4" />}
       onPrimary={() => void handleRun()}
       primaryDisabled={files.length === 0}
@@ -112,25 +146,7 @@ export default function PdfStudioTool() {
 
   const inputPanel = (
     <>
-      <OptionGroup title="PDF Operation">
-        <SegmentedControl
-          options={[
-            { value: 'merge', label: 'Merge' },
-            { value: 'split', label: 'Split' },
-            { value: 'rotate', label: 'Rotate' },
-            { value: 'compress', label: 'Compress' },
-            { value: 'stamp', label: 'Stamp' },
-            { value: 'extract', label: 'Extract Img' },
-            { value: 'fromImages', label: 'Img→PDF' },
-            { value: 'unlock', label: 'Unlock' },
-          ]}
-          value={op}
-          onChange={(next) => {
-            setOp(next);
-            setResult(null);
-            setError(null);
-          }}
-        />
+      <OptionGroup title={op === 'fromImages' ? 'Source Images' : 'Source PDF'}>
         <FileDropzone
           accept={op === 'fromImages' ? 'image/*' : 'application/pdf,.pdf'}
           label={
@@ -197,11 +213,19 @@ export default function PdfStudioTool() {
               placeholder="Watermark text (optional)"
               className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary"
             />
-            <ToggleField label="Stamp footer page numbers (Page X / N)" checked={pageNumbers} onChange={setPageNumbers} />
+            <ToggleField
+              label="Stamp footer page numbers (Page X / N)"
+              checked={pageNumbers}
+              onChange={setPageNumbers}
+            />
           </>
         )}
         {op === 'fromImages' && (
-          <ToggleField label="Fit page to image size (off = A4 portrait)" checked={fitPage} onChange={setFitPage} />
+          <ToggleField
+            label="Fit page to image size (off = A4 portrait)"
+            checked={fitPage}
+            onChange={setFitPage}
+          />
         )}
         {op === 'unlock' && (
           <input
@@ -252,7 +276,7 @@ export default function PdfStudioTool() {
       ) : (
         <div className="flex min-h-56 flex-col items-center justify-center gap-2 rounded-2xl border border-border-default bg-surface-card p-8 text-center text-sm text-text-muted">
           <Plus className="h-6 w-6 text-accent" />
-          <p>Add PDF or image files on the left to merge, split, rotate, compress, or stamp locally.</p>
+          <p>{EMPTY_HINTS[op]}</p>
         </div>
       )}
     </>
@@ -260,11 +284,45 @@ export default function PdfStudioTool() {
 
   return (
     <ToolShell
-      tool={TOOL}
-      cliCommand={TOOL.cliTemplate({ op, range, degrees })}
+      tool={tool}
+      cliCommand={tool.cliTemplate({ range, degrees })}
       inputPanel={inputPanel}
       outputPanel={outputPanel}
       mobileActionBar={actions}
     />
   );
 }
+
+export function PdfMergeTool() {
+  return <PdfOperationTool op="merge" toolId="pdf-merge" />;
+}
+
+export function PdfSplitTool() {
+  return <PdfOperationTool op="split" toolId="pdf-split" />;
+}
+
+export function PdfRotateTool() {
+  return <PdfOperationTool op="rotate" toolId="pdf-rotate" />;
+}
+
+export function PdfCompressTool() {
+  return <PdfOperationTool op="compress" toolId="pdf-compress" />;
+}
+
+export function PdfStampTool() {
+  return <PdfOperationTool op="stamp" toolId="pdf-stamp" />;
+}
+
+export function PdfImagesTool() {
+  return <PdfOperationTool op="extract" toolId="pdf-images" />;
+}
+
+export function PdfFromImagesTool() {
+  return <PdfOperationTool op="fromImages" toolId="pdf-from-images" />;
+}
+
+export function PdfUnlockTool() {
+  return <PdfOperationTool op="unlock" toolId="pdf-unlock" />;
+}
+
+export default PdfMergeTool;

@@ -109,9 +109,10 @@ export function createMinimalPdf(label = 'Ogun Test PDF'): Buffer {
 }
 
 export async function expectCliCommand(page: Page, pattern: RegExp): Promise<void> {
-  const cliBtn = page.getByRole('button', { name: 'CLI', exact: true });
+  const footer = page.locator('footer');
+  const cliBtn = footer.getByRole('button', { name: 'CLI', exact: true });
   if ((await cliBtn.getAttribute('aria-expanded')) !== 'true') {
     await cliBtn.click();
   }
-  await expect(page.locator('main code').filter({ hasText: pattern }).first()).toBeVisible();
+  await expect(footer.locator('code').filter({ hasText: pattern }).first()).toBeVisible();
 }

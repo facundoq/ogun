@@ -6,16 +6,25 @@ const TINY_GREEN_PNG = Buffer.from(
   'base64',
 );
 
-test('Phase 3: Video/Audio Studio, OCR, AI Background Remover & On-Demand Models UI', async ({
+test('Phase 3: Separated Video/Audio Tools, OCR, Background Remover & On-Demand Models UI', async ({
   page,
 }) => {
-  // 1. Video & Audio Studio renders tabs & live CLI command
+  // 1. Separated Video & Audio tools render focused UIs & live CLI commands
   await page.goto('/video');
-  await expect(page.getByRole('heading', { level: 1, name: /Video & Audio Studio/i })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Video Format Converter' })).toBeVisible();
+
+  await page.goto('/video-crop');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Video Crop & Social Resizer' }),
+  ).toBeVisible();
   await page.getByRole('button', { name: 'CLI', exact: true }).click();
-  await page.getByRole('radio', { name: 'Resize/Crop' }).click();
   await expect(page.getByText(/ogun video resize/i)).toBeVisible();
-  await page.getByRole('radio', { name: 'Audio' }).click();
+
+  await page.goto('/audio');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Audio Extractor & Converter' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'CLI', exact: true }).click();
   await expect(page.getByText(/ogun audio extract/i)).toBeVisible();
 
   // 2. Local OCR renders language selector & CLI command
@@ -25,9 +34,11 @@ test('Phase 3: Video/Audio Studio, OCR, AI Background Remover & On-Demand Models
   await page.getByRole('radio', { name: 'Spanish' }).click();
   await expect(page.getByText(/ogun ocr page\.png --lang spa/i)).toBeVisible();
 
-  // 3. Local Background Remover runs real Rust WASM chroma-key cutout
+  // 3. Background & Chroma Key Remover runs real Rust WASM chroma-key cutout
   await page.goto('/bg-remove');
-  await expect(page.getByRole('heading', { level: 1, name: /Local Background/i })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Background & Chroma Key Remover' }),
+  ).toBeVisible();
   await page.locator('input[type="file"]').setInputFiles({
     name: 'green.png',
     mimeType: 'image/png',

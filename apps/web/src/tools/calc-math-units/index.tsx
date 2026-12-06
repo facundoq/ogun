@@ -9,7 +9,9 @@ import {
 import { engines, type ProgrammerBases, type UnitConversionResult } from '../../engines';
 import { getToolById } from '../../registry/tools';
 
-const TOOL = getToolById('calc-math-units');
+const SCIENTIFIC_TOOL = getToolById('calc-scientific');
+const PROGRAMMER_TOOL = getToolById('calc-programmer');
+const UNITS_TOOL = getToolById('calc-units');
 
 const UNIT_CATEGORIES: Record<string, string[]> = {
   length: ['m', 'km', 'cm', 'mm', 'mi', 'yd', 'ft', 'in', 'nmi'],
@@ -22,228 +24,272 @@ const UNIT_CATEGORIES: Record<string, string[]> = {
   time: ['ms', 's', 'min', 'h', 'd', 'wk', 'yr'],
 };
 
-export default function CalcMathUnitsTool() {
-  const [tab, setTab] = useState<'scientific' | 'programmer' | 'units'>('scientific');
-
-  // Scientific
+export function CalcScientificTool() {
   const [expr, setExpr] = useState('sqrt(144) + 2^8 - pi * 2');
   const [evalRes, setEvalRes] = useState<number | null>(null);
-
-  // Programmer
-  const [progA, setProgA] = useState('0xFF');
-  const [progOp, setProgOp] = useState<'none' | 'and' | 'or' | 'xor' | 'shl' | 'shr' | 'not'>('none');
-  const [progB, setProgB] = useState('0x0F');
-  const [progRes, setProgRes] = useState<ProgrammerBases | null>(null);
-
-  // Units
-  const [unitCat, setUnitCat] = useState<string>('length');
-  const [unitVal, setUnitVal] = useState('1');
-  const [unitFrom, setUnitFrom] = useState('km');
-  const [unitTo, setUnitTo] = useState('mi');
-  const [unitRes, setUnitRes] = useState<UnitConversionResult | null>(null);
-
   const [error, setError] = useState<unknown>(null);
 
   useEffect(() => {
     const timer = setTimeout(async () => {
       try {
         setError(null);
-        if (tab === 'scientific') {
-          if (!expr.trim()) return setEvalRes(null);
-          setEvalRes(await engines.util.evalExpression(expr));
-        } else if (tab === 'programmer') {
-          if (progOp === 'none') {
-            setProgRes(await engines.util.programmerConvert(progA));
-          } else {
-            setProgRes(await engines.util.programmerBitwise(progA, progOp, progB));
-          }
+        if (!expr.trim()) return setEvalRes(null);
+        setEvalRes(await engines.util.evalExpression(expr));
+      } catch (err) {
+        setError(err);
+      }
+    }, 80);
+    return () => clearTimeout(timer);
+  }, [expr]);
+
+  return (
+    <ToolShell
+      tool={SCIENTIFIC_TOOL}
+      cliCommand={SCIENTIFIC_TOOL.cliTemplate({ expr })}
+      inputPanel={
+        <OptionGroup title="Math Expression">
+          <div className="flex flex-col gap-2">
+            <label className="text-sm font-medium">Expression</label>
+            <input
+              type="text"
+              value={expr}
+              onChange={(e) => setExpr(e.target.value)}
+              placeholder="e.g. (12 + 4) * sqrt(81) / 3"
+              className="min-h-12 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none"
+            />
+            <p className="text-xs text-text-muted">
+              Supports +, -, *, /, ^, %, sin, cos, tan, sqrt, ln, log10, log2, pow, min, max, pi, e, tau.
+            </p>
+          </div>
+        </OptionGroup>
+      }
+      outputPanel={
+        <>
+          <ErrorBanner error={error} onDismiss={() => setError(null)} />
+          {evalRes !== null && (
+            <OptionGroup title="Result">
+              <p className="font-mono text-3xl font-bold tabular-nums text-accent break-all">
+                {Number(evalRes.toPrecision(12))}
+              </p>
+            </OptionGroup>
+          )}
+        </>
+      }
+    />
+  );
+}
+
+export function CalcProgrammerTool() {
+  const [progA, setProgA] = useState('0xFF');
+  const [progOp, setProgOp] = useState<'none' | 'and' | 'or' | 'xor' | 'shl' | 'shr' | 'not'>('none');
+  const [progB, setProgB] = useState('0x0F');
+  const [progRes, setProgRes] = useState<ProgrammerBases | null>(null);
+  const [error, setError] = useState<unknown>(null);
+
+  useEffect(() => {
+    const timer = setTimeout(async () => {
+      try {
+        setError(null);
+        if (progOp === 'none') {
+          setProgRes(await engines.util.programmerConvert(progA));
         } else {
-          const v = Number(unitVal);
-          if (!Number.isFinite(v)) return;
-          setUnitRes(await engines.util.convertUnit(unitCat, v, unitFrom, unitTo));
+          setProgRes(await engines.util.programmerBitwise(progA, progOp, progB));
         }
       } catch (err) {
         setError(err);
       }
     }, 80);
     return () => clearTimeout(timer);
-  }, [tab, expr, progA, progOp, progB, unitCat, unitVal, unitFrom, unitTo]);
+  }, [progA, progOp, progB]);
 
-  const inputPanel = (
-    <OptionGroup title="Calculator Mode">
-      <SegmentedControl
-        options={[
-          { value: 'scientific', label: 'Scientific' },
-          { value: 'programmer', label: 'Programmer' },
-          { value: 'units', label: 'Units' },
-        ]}
-        value={tab}
-        onChange={setTab}
-      />
-
-      {tab === 'scientific' && (
-        <div className="flex flex-col gap-2">
-          <label className="text-sm font-medium">Math Expression</label>
-          <input
-            type="text"
-            value={expr}
-            onChange={(e) => setExpr(e.target.value)}
-            placeholder="e.g. (12 + 4) * sqrt(81) / 3"
-            className="min-h-12 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none"
-          />
-          <p className="text-xs text-text-muted">
-            Supports +, -, *, /, ^, %, sin, cos, tan, sqrt, ln, log10, log2, pow, min, max, pi, e, tau.
-          </p>
-        </div>
-      )}
-
-      {tab === 'programmer' && (
-        <div className="flex flex-col gap-3">
-          <input
-            type="text"
-            value={progA}
-            onChange={(e) => setProgA(e.target.value)}
-            placeholder="Value A (decimal, 0xFF, 0b1010, 0o755)"
-            className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none"
-          />
-          <SegmentedControl
-            label="Bitwise Operation"
-            options={[
-              { value: 'none', label: 'Convert' },
-              { value: 'and', label: 'AND' },
-              { value: 'or', label: 'OR' },
-              { value: 'xor', label: 'XOR' },
-              { value: 'shl', label: '<<' },
-              { value: 'shr', label: '>>' },
-              { value: 'not', label: 'NOT' },
-            ]}
-            value={progOp}
-            onChange={setProgOp}
-          />
-          {progOp !== 'none' && progOp !== 'not' && (
-            <input
-              type="text"
-              value={progB}
-              onChange={(e) => setProgB(e.target.value)}
-              placeholder="Value B"
-              className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none"
-            />
-          )}
-        </div>
-      )}
-
-      {tab === 'units' && (
-        <div className="flex flex-col gap-3">
-          <select
-            value={unitCat}
-            onChange={(e) => {
-              const next = e.target.value;
-              setUnitCat(next);
-              const list = UNIT_CATEGORIES[next];
-              setUnitFrom(list[0]);
-              setUnitTo(list[1] ?? list[0]);
-            }}
-            aria-label="Unit category"
-            className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3 text-sm text-text-primary"
-          >
-            {Object.keys(UNIT_CATEGORIES).map((c) => (
-              <option key={c} value={c}>
-                {c.toUpperCase()}
-              </option>
-            ))}
-          </select>
-          <input
-            type="number"
-            value={unitVal}
-            onChange={(e) => setUnitVal(e.target.value)}
-            className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm tabular-nums text-text-primary"
-          />
-          <div className="grid grid-cols-2 gap-2.5">
-            <select
-              value={unitFrom}
-              onChange={(e) => setUnitFrom(e.target.value)}
-              aria-label="From unit"
-              className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-sm text-text-primary"
-            >
-              {UNIT_CATEGORIES[unitCat].map((u) => (
-                <option key={u} value={u}>
-                  {u}
-                </option>
-              ))}
-            </select>
-            <select
-              value={unitTo}
-              onChange={(e) => setUnitTo(e.target.value)}
-              aria-label="To unit"
-              className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-sm text-text-primary"
-            >
-              {UNIT_CATEGORIES[unitCat].map((u) => (
-                <option key={u} value={u}>
-                  {u}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-      )}
-    </OptionGroup>
-  );
-
-  const outputPanel = (
-    <>
-      <ErrorBanner error={error} onDismiss={() => setError(null)} />
-      {tab === 'scientific' && evalRes !== null && (
-        <OptionGroup title="Result">
-          <p className="font-mono text-3xl font-bold tabular-nums text-accent break-all">
-            {Number(evalRes.toPrecision(12))}
-          </p>
-        </OptionGroup>
-      )}
-      {tab === 'programmer' && progRes && (
-        <OptionGroup title="Base Representations">
-          <dl className="flex flex-col gap-2.5 font-mono text-sm tabular-nums">
-            {[
-              ['DEC (signed)', progRes.decimal],
-              ['DEC (u64)', progRes.unsigned],
-              ['HEX', progRes.hex],
-              ['BIN', progRes.binary],
-              ['OCT', progRes.octal],
-            ].map(([label, val]) => (
-              <div
-                key={label}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-default bg-surface-subtle px-3.5 py-2.5"
-              >
-                <dt className="text-xs font-semibold text-text-muted">{label}</dt>
-                <dd className="break-all font-semibold text-text-primary">{val}</dd>
-              </div>
-            ))}
-          </dl>
-        </OptionGroup>
-      )}
-      {tab === 'units' && unitRes && (
-        <>
-          <ResultStatBar
-            items={[
-              { label: 'Category', value: unitRes.category.toUpperCase() },
-              { label: 'Pair', value: `${unitRes.from} → ${unitRes.to}` },
-            ]}
-          />
-          <OptionGroup title="Converted Value">
-            <p className="font-mono text-3xl font-bold tabular-nums text-accent break-all">
-              {Number(unitRes.output.toPrecision(10))} {unitRes.to}
-            </p>
-          </OptionGroup>
-        </>
-      )}
-    </>
-  );
+  const opSymbol: Record<string, string> = {
+    and: '&',
+    or: '|',
+    xor: '^',
+    shl: '<<',
+    shr: '>>',
+  };
+  const cliExpr =
+    progOp === 'none'
+      ? progA
+      : progOp === 'not'
+        ? `~${progA}`
+        : `${progA} ${opSymbol[progOp]} ${progB}`;
 
   return (
     <ToolShell
-      tool={TOOL}
-      cliCommand={TOOL.cliTemplate({ tab, expr, unitCat, unitVal, unitFrom, unitTo })}
-      inputPanel={inputPanel}
-      outputPanel={outputPanel}
+      tool={PROGRAMMER_TOOL}
+      cliCommand={PROGRAMMER_TOOL.cliTemplate({ expr: cliExpr })}
+      inputPanel={
+        <OptionGroup title="Integer & Bitwise Input">
+          <div className="flex flex-col gap-3">
+            <input
+              type="text"
+              value={progA}
+              onChange={(e) => setProgA(e.target.value)}
+              placeholder="Value A (decimal, 0xFF, 0b1010, 0o755)"
+              className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none"
+            />
+            <SegmentedControl
+              label="Bitwise Operation"
+              options={[
+                { value: 'none', label: 'Convert' },
+                { value: 'and', label: 'AND' },
+                { value: 'or', label: 'OR' },
+                { value: 'xor', label: 'XOR' },
+                { value: 'shl', label: '<<' },
+                { value: 'shr', label: '>>' },
+                { value: 'not', label: 'NOT' },
+              ]}
+              value={progOp}
+              onChange={setProgOp}
+            />
+            {progOp !== 'none' && progOp !== 'not' && (
+              <input
+                type="text"
+                value={progB}
+                onChange={(e) => setProgB(e.target.value)}
+                placeholder="Value B"
+                className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none"
+              />
+            )}
+          </div>
+        </OptionGroup>
+      }
+      outputPanel={
+        <>
+          <ErrorBanner error={error} onDismiss={() => setError(null)} />
+          {progRes && (
+            <OptionGroup title="Base Representations">
+              <dl className="flex flex-col gap-2.5 font-mono text-sm tabular-nums">
+                {[
+                  ['DEC (signed)', progRes.decimal],
+                  ['DEC (u64)', progRes.unsigned],
+                  ['HEX', progRes.hex],
+                  ['BIN', progRes.binary],
+                  ['OCT', progRes.octal],
+                ].map(([label, val]) => (
+                  <div
+                    key={label}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-default bg-surface-subtle px-3.5 py-2.5"
+                  >
+                    <dt className="text-xs font-semibold text-text-muted">{label}</dt>
+                    <dd className="break-all font-semibold text-text-primary">{val}</dd>
+                  </div>
+                ))}
+              </dl>
+            </OptionGroup>
+          )}
+        </>
+      }
     />
   );
 }
+
+export function CalcUnitsTool() {
+  const [unitCat, setUnitCat] = useState<string>('length');
+  const [unitVal, setUnitVal] = useState('1');
+  const [unitFrom, setUnitFrom] = useState('km');
+  const [unitTo, setUnitTo] = useState('mi');
+  const [unitRes, setUnitRes] = useState<UnitConversionResult | null>(null);
+  const [error, setError] = useState<unknown>(null);
+
+  useEffect(() => {
+    const timer = setTimeout(async () => {
+      try {
+        setError(null);
+        const v = Number(unitVal);
+        if (!Number.isFinite(v)) return;
+        setUnitRes(await engines.util.convertUnit(unitCat, v, unitFrom, unitTo));
+      } catch (err) {
+        setError(err);
+      }
+    }, 80);
+    return () => clearTimeout(timer);
+  }, [unitCat, unitVal, unitFrom, unitTo]);
+
+  return (
+    <ToolShell
+      tool={UNITS_TOOL}
+      cliCommand={UNITS_TOOL.cliTemplate({ unitCat, unitVal, unitFrom, unitTo })}
+      inputPanel={
+        <OptionGroup title="Unit Conversion">
+          <div className="flex flex-col gap-3">
+            <select
+              value={unitCat}
+              onChange={(e) => {
+                const next = e.target.value;
+                setUnitCat(next);
+                const list = UNIT_CATEGORIES[next];
+                setUnitFrom(list[0]);
+                setUnitTo(list[1] ?? list[0]);
+              }}
+              aria-label="Unit category"
+              className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3 text-sm text-text-primary"
+            >
+              {Object.keys(UNIT_CATEGORIES).map((c) => (
+                <option key={c} value={c}>
+                  {c.toUpperCase()}
+                </option>
+              ))}
+            </select>
+            <input
+              type="number"
+              value={unitVal}
+              onChange={(e) => setUnitVal(e.target.value)}
+              className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm tabular-nums text-text-primary"
+            />
+            <div className="grid grid-cols-2 gap-2.5">
+              <select
+                value={unitFrom}
+                onChange={(e) => setUnitFrom(e.target.value)}
+                aria-label="From unit"
+                className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-sm text-text-primary"
+              >
+                {UNIT_CATEGORIES[unitCat].map((u) => (
+                  <option key={u} value={u}>
+                    {u}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={unitTo}
+                onChange={(e) => setUnitTo(e.target.value)}
+                aria-label="To unit"
+                className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-sm text-text-primary"
+              >
+                {UNIT_CATEGORIES[unitCat].map((u) => (
+                  <option key={u} value={u}>
+                    {u}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </OptionGroup>
+      }
+      outputPanel={
+        <>
+          <ErrorBanner error={error} onDismiss={() => setError(null)} />
+          {unitRes && (
+            <>
+              <ResultStatBar
+                items={[
+                  { label: 'Category', value: unitRes.category.toUpperCase() },
+                  { label: 'Pair', value: `${unitRes.from} → ${unitRes.to}` },
+                ]}
+              />
+              <OptionGroup title="Converted Value">
+                <p className="font-mono text-3xl font-bold tabular-nums text-accent break-all">
+                  {Number(unitRes.output.toPrecision(10))} {unitRes.to}
+                </p>
+              </OptionGroup>
+            </>
+          )}
+        </>
+      }
+    />
+  );
+}
+
+export default CalcScientificTool;

@@ -38,12 +38,10 @@ test.describe('Crypto & Security Tools', () => {
     await expectCliCommand(page, /\$ ogun crypto hash sample\.txt --all/);
   });
 
-  test('crypto-id: generates UUID v7, ULID, NanoID, Password, Passphrase & PIN', async ({
-    page,
-  }) => {
+  test('crypto-id: generates UUID v7, UUID v4, ULID & NanoID', async ({ page }) => {
     await page.goto('/uuid');
     await expect(
-      page.getByRole('heading', { level: 1, name: 'UUID, ULID, NanoID & Password Studio' }),
+      page.getByRole('heading', { level: 1, name: 'UUID, ULID & NanoID Generator' }),
     ).toBeVisible();
 
     const output = page.locator('textarea[readonly]').first();
@@ -56,19 +54,37 @@ test.describe('Crypto & Security Tools', () => {
     await page.getByRole('radio', { name: 'ULID', exact: true }).click();
     await expect(output).toHaveValue(/^[0-9A-HJKMNP-TV-Z]{26}$/im, { timeout: 10_000 });
 
-    // PIN (6 digits)
-    await page.getByRole('radio', { name: 'PIN', exact: true }).click();
-    await expect(output).toHaveValue(/^\d{6}$/m, { timeout: 10_000 });
+    // NanoID
+    await page.getByRole('radio', { name: 'NanoID', exact: true }).click();
+    await expect(output).toHaveValue(/^.{21}$/m, { timeout: 10_000 });
+    await expectCliCommand(page, /\$ ogun crypto nanoid --length 21 --count 5/);
+  });
+
+  test('crypto-password: generates Password, Passphrase & PIN with entropy stats', async ({
+    page,
+  }) => {
+    await page.goto('/password');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Password, Passphrase & PIN Generator' }),
+    ).toBeVisible();
+
+    const output = page.locator('textarea[readonly]').first();
+    await expect(output).toHaveValue(/^.{24}$/m, { timeout: 15_000 });
     await expect(page.getByText(/bits/i)).toBeVisible();
 
-    // Password + Regenerate changes value
-    await page.getByRole('radio', { name: 'Password', exact: true }).click();
-    await expect(output).toHaveValue(/^.{24}$/m, { timeout: 10_000 });
+    // Regenerate changes value
     const firstBatch = await output.inputValue();
     await page.locator('main').getByRole('button', { name: 'Regenerate', exact: true }).click();
     await expect(output).not.toHaveValue(firstBatch);
 
-    await expectCliCommand(page, /\$ ogun crypto password --length 24 --count 5/);
+    // PIN (6 digits)
+    await page.getByRole('radio', { name: 'PIN', exact: true }).click();
+    await expect(output).toHaveValue(/^\d{6}$/m, { timeout: 10_000 });
+
+    // Passphrase
+    await page.getByRole('radio', { name: 'Passphrase', exact: true }).click();
+    await expect(output).toHaveValue(/-/, { timeout: 10_000 });
+    await expectCliCommand(page, /\$ ogun crypto passphrase --words 6 --count 5/);
   });
 
   test('crypto-jwt: decodes sample JWT, checks HMAC verification, and flags invalid JWT', async ({
@@ -173,12 +189,12 @@ test.describe('Crypto & Security Tools', () => {
   });
 
   test('short URL aliases and legacy /tools/* redirects work cleanly', async ({ page }) => {
-    // Alias /password renders UUID/Password studio directly
-    await page.goto('/password');
+    // Alias /passphrase renders Password Generator directly
+    await page.goto('/passphrase');
     await expect(
-      page.getByRole('heading', { level: 1, name: 'UUID, ULID, NanoID & Password Studio' }),
+      page.getByRole('heading', { level: 1, name: 'Password, Passphrase & PIN Generator' }),
     ).toBeVisible();
-    expect(new URL(page.url()).pathname).toBe('/password');
+    expect(new URL(page.url()).pathname).toBe('/passphrase');
 
     // Legacy /tools/crypto-hash redirects to /hash
     await page.goto('/tools/crypto-hash');
@@ -187,14 +203,21 @@ test.describe('Crypto & Security Tools', () => {
     ).toBeVisible();
     expect(new URL(page.url()).pathname).toBe('/hash');
 
+    // Legacy bundled /tools/calc-design-everyday redirects to /contrast
+    await page.goto('/tools/calc-design-everyday');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'WCAG Contrast Checker' }),
+    ).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe('/contrast');
+
     // Header address bar jumps directly to a tool via Enter
     const addressBar = page.getByRole('combobox', { name: /Search tools or enter path/i });
-    await expect(addressBar).toHaveValue('/hash');
+    await expect(addressBar).toHaveValue('/contrast');
     await addressBar.click();
     await addressBar.fill('/barcode');
     await addressBar.press('Enter');
     await expect(
-      page.getByRole('heading', { level: 1, name: 'QR Code & Barcode Generator / Scanner' }),
+      page.getByRole('heading', { level: 1, name: 'QR Code & Barcode Generator' }),
     ).toBeVisible();
     expect(new URL(page.url()).pathname).toBe('/barcode');
   });

@@ -19,18 +19,35 @@ import { engines, type BinaryResult, type ToolProgress } from '../../engines';
 import { getToolById } from '../../registry/tools';
 import { createSampleAnimatedGif } from '../gif-inspector/sampleGif';
 
-const TOOL = getToolById('gif-studio');
-
 type StudioMode = 'transform' | 'optimize' | 'frames' | 'spritesheet' | 'generator';
 
-export default function GifStudioTool() {
-  const [mode, setMode] = useState<StudioMode>('transform');
+const PRIMARY_LABELS: Record<StudioMode, string> = {
+  transform: 'Apply GIF Edits',
+  optimize: 'Optimize Palette',
+  frames: 'Process Frames',
+  spritesheet: 'Build Sprite Sheet',
+  generator: 'Generate GIF',
+};
+
+const EMPTY_STATES: Record<StudioMode, string> = {
+  transform: 'Load a GIF (or tap Load Sample) to apply shape masks, filters, captions, or FX.',
+  optimize: 'Load a GIF (or tap Load Sample) to quantize and optimize its color palette.',
+  frames: 'Load a GIF (or tap Load Sample) to create a boomerang loop, decimate, or export PNG frames.',
+  spritesheet: 'Load a GIF (or tap Load Sample) to pack all frames into a single PNG sprite sheet.',
+  generator: 'Configure your utility GIF settings and click Generate GIF.',
+};
+
+function GifStudioWorkspace({ mode, toolId }: { mode: StudioMode; toolId: string }) {
+  const tool = getToolById(toolId);
+
   const [file, setFile] = useState<LoadedFile | null>(null);
 
   // Transform / Filter / Overlay / Chroma options
   const [rotateDeg, setRotateDeg] = useState(0);
   const [flipH, setFlipH] = useState(false);
-  const [shapeMask, setShapeMask] = useState<'none' | 'circle' | 'rounded' | 'star' | 'wavy' | 'polaroid'>('none');
+  const [shapeMask, setShapeMask] = useState<
+    'none' | 'circle' | 'rounded' | 'star' | 'wavy' | 'polaroid'
+  >('none');
   const [grayscale, setGrayscale] = useState(false);
   const [invert, setInvert] = useState(false);
   const [glitchShift, setGlitchShift] = useState(0);
@@ -51,7 +68,9 @@ export default function GifStudioTool() {
   const [sheetCols, setSheetCols] = useState(3);
 
   // Utility Generator options
-  const [genKind, setGenKind] = useState<'gradient' | 'solid' | 'noise' | 'placeholder' | 'spacer'>('gradient');
+  const [genKind, setGenKind] = useState<'gradient' | 'solid' | 'noise' | 'placeholder' | 'spacer'>(
+    'gradient',
+  );
   const [genWidth, setGenWidth] = useState(128);
   const [genLabel, setGenLabel] = useState('OGUN');
 
@@ -163,7 +182,7 @@ export default function GifStudioTool() {
 
   const actions = (
     <ActionBar
-      primaryLabel={mode === 'generator' ? 'Generate GIF' : 'Process GIF'}
+      primaryLabel={PRIMARY_LABELS[mode]}
       primaryIcon={<Wand2 className="h-4 w-4" />}
       onPrimary={() => void handleRun()}
       primaryDisabled={mode !== 'generator' && !file}
@@ -174,47 +193,33 @@ export default function GifStudioTool() {
 
   const inputPanel = (
     <>
-      <OptionGroup title="GIF Studio Workspace">
-        <SegmentedControl
-          options={[
-            { value: 'transform', label: 'Edit/FX' },
-            { value: 'optimize', label: 'Palette' },
-            { value: 'frames', label: 'Frames' },
-            { value: 'spritesheet', label: 'Sprite' },
-            { value: 'generator', label: 'Create' },
-          ]}
-          value={mode}
-          onChange={setMode}
-        />
-
-        {mode !== 'generator' && (
-          <>
-            <FileDropzone
-              accept="image/gif,.gif"
-              label="Drop an animated GIF or browse"
-              file={file}
-              onFile={(f) => {
-                setFile(f);
-                setResult(null);
-              }}
-              onClear={() => {
-                setFile(null);
-                setResult(null);
-              }}
-            />
-            {!file && (
-              <button
-                type="button"
-                onClick={loadSample}
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border-default bg-surface-subtle px-4 text-sm font-medium text-text-primary hover:border-accent"
-              >
-                <Sparkles className="h-4 w-4 text-accent" />
-                Load Sample Animated GIF
-              </button>
-            )}
-          </>
-        )}
-      </OptionGroup>
+      {mode !== 'generator' && (
+        <OptionGroup title="Source GIF">
+          <FileDropzone
+            accept="image/gif,.gif"
+            label="Drop an animated GIF or browse"
+            file={file}
+            onFile={(f) => {
+              setFile(f);
+              setResult(null);
+            }}
+            onClear={() => {
+              setFile(null);
+              setResult(null);
+            }}
+          />
+          {!file && (
+            <button
+              type="button"
+              onClick={loadSample}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border-default bg-surface-subtle px-4 text-sm font-medium text-text-primary hover:border-accent"
+            >
+              <Sparkles className="h-4 w-4 text-accent" />
+              Load Sample Animated GIF
+            </button>
+          )}
+        </OptionGroup>
+      )}
 
       <OptionGroup title="Controls">
         {mode === 'transform' && (
@@ -231,7 +236,16 @@ export default function GifStudioTool() {
               value={shapeMask}
               onChange={setShapeMask}
             />
-            <SliderField label="Rotate" value={rotateDeg} min={0} max={270} step={90} defaultValue={0} unit="°" onChange={setRotateDeg} />
+            <SliderField
+              label="Rotate"
+              value={rotateDeg}
+              min={0}
+              max={270}
+              step={90}
+              defaultValue={0}
+              unit="°"
+              onChange={setRotateDeg}
+            />
             <input
               type="text"
               value={caption}
@@ -246,7 +260,15 @@ export default function GifStudioTool() {
               <ToggleField label="Scrolling marquee caption" checked={marquee} onChange={setMarquee} />
               <ToggleField label="Overlay live timer" checked={showTimer} onChange={setShowTimer} />
               <ToggleField label="Overlay frame counter" checked={showCounter} onChange={setShowCounter} />
-              <SliderField label="RGB Glitch Shift" value={glitchShift} min={0} max={12} defaultValue={0} unit="px" onChange={setGlitchShift} />
+              <SliderField
+                label="RGB Glitch Shift"
+                value={glitchShift}
+                min={0}
+                max={12}
+                defaultValue={0}
+                unit="px"
+                onChange={setGlitchShift}
+              />
               <input
                 type="text"
                 value={chromaHex}
@@ -273,7 +295,14 @@ export default function GifStudioTool() {
               onChange={setPreset}
             />
             {preset === 'auto' && (
-              <SliderField label="Max Palette Colors" value={maxColors} min={2} max={64} defaultValue={32} onChange={setMaxColors} />
+              <SliderField
+                label="Max Palette Colors"
+                value={maxColors}
+                min={2}
+                max={64}
+                defaultValue={32}
+                onChange={setMaxColors}
+              />
             )}
             <ToggleField label="Floyd-Steinberg dithering" checked={dither} onChange={setDither} />
           </>
@@ -292,13 +321,27 @@ export default function GifStudioTool() {
               onChange={setFrameAction}
             />
             {frameAction === 'decimate' && (
-              <SliderField label="Keep Every Nth Frame" value={step} min={2} max={10} defaultValue={2} onChange={setStep} />
+              <SliderField
+                label="Keep Every Nth Frame"
+                value={step}
+                min={2}
+                max={10}
+                defaultValue={2}
+                onChange={setStep}
+              />
             )}
           </>
         )}
 
         {mode === 'spritesheet' && (
-          <SliderField label="Sprite Sheet Columns" value={sheetCols} min={1} max={12} defaultValue={3} onChange={setSheetCols} />
+          <SliderField
+            label="Sprite Sheet Columns"
+            value={sheetCols}
+            min={1}
+            max={12}
+            defaultValue={3}
+            onChange={setSheetCols}
+          />
         )}
 
         {mode === 'generator' && (
@@ -316,7 +359,16 @@ export default function GifStudioTool() {
               onChange={setGenKind}
             />
             {genKind !== 'spacer' && (
-              <SliderField label="Size" value={genWidth} min={16} max={512} step={16} defaultValue={128} unit="px" onChange={setGenWidth} />
+              <SliderField
+                label="Size"
+                value={genWidth}
+                min={16}
+                max={512}
+                step={16}
+                defaultValue={128}
+                unit="px"
+                onChange={setGenWidth}
+              />
             )}
             {genKind === 'placeholder' && (
               <input
@@ -346,7 +398,7 @@ export default function GifStudioTool() {
         emptyState={
           result?.mimeType === 'application/zip'
             ? `Exported ZIP archive (${result.bytes.byteLength} bytes). Use Save to download all PNG frames.`
-            : 'Load a GIF (or switch to Create) and run any studio operation.'
+            : EMPTY_STATES[mode]
         }
       />
       {result && (
@@ -367,11 +419,36 @@ export default function GifStudioTool() {
 
   return (
     <ToolShell
-      tool={TOOL}
-      cliCommand={TOOL.cliTemplate({ mode })}
+      tool={tool}
+      cliCommand={tool.cliTemplate({
+        op: frameAction === 'zip' ? 'extract' : 'boomerang',
+        columns: sheetCols,
+      })}
       inputPanel={inputPanel}
       outputPanel={outputPanel}
       mobileActionBar={actions}
     />
   );
 }
+
+export function GifEditTool() {
+  return <GifStudioWorkspace mode="transform" toolId="gif-edit" />;
+}
+
+export function GifOptimizeTool() {
+  return <GifStudioWorkspace mode="optimize" toolId="gif-optimize" />;
+}
+
+export function GifFramesTool() {
+  return <GifStudioWorkspace mode="frames" toolId="gif-frames" />;
+}
+
+export function GifSpritesheetTool() {
+  return <GifStudioWorkspace mode="spritesheet" toolId="gif-spritesheet" />;
+}
+
+export function GifCreateTool() {
+  return <GifStudioWorkspace mode="generator" toolId="gif-create" />;
+}
+
+export default GifEditTool;

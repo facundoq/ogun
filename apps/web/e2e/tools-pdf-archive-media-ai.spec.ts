@@ -1,49 +1,56 @@
 import { expect, test } from '@playwright/test';
 import { createMinimalPdf, createMinimalZip, expectCliCommand, TINY_GREEN_PNG } from './helpers';
 
-test.describe('PDF, Archive, Video/Audio & AI Tools', () => {
+test.describe('PDF, Archive, Video/Audio & Image AI Tools', () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
   });
 
-  test('pdf-studio: inspects & rotates a PDF and bundles an image into a PDF', async ({ page }) => {
-    await page.goto('/pdf');
-    await expect(page.getByRole('heading', { level: 1, name: /PDF Studio/i })).toBeVisible();
-
-    // Rotate a minimal 1-page PDF
-    await page.getByRole('radio', { name: 'Rotate', exact: true }).click();
+  test('all 8 separated PDF tools load and execute key Rust WASM operations', async ({ page }) => {
+    // 1. PDF Rotate
+    await page.goto('/pdf-rotate');
+    await expect(page.getByRole('heading', { level: 1, name: 'PDF Rotate' })).toBeVisible();
     await page.locator('input[type="file"]').setInputFiles({
       name: 'sample.pdf',
       mimeType: 'application/pdf',
       buffer: createMinimalPdf('Ogun Rotate Test'),
     });
-    await page.locator('main').getByRole('button', { name: 'Run PDF rotate' }).click();
+    await page.locator('main').getByRole('button', { name: 'Rotate PDF' }).click();
     await expect(page.getByText('PDF Output Ready')).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText('ogun-rotate.pdf')).toBeVisible();
 
-    // Clear previous PDF before switching to Img -> PDF
-    await page.getByRole('button', { name: 'Remove file' }).first().click();
-
-    // Img -> PDF
-    await page.getByRole('radio', { name: 'Img→PDF', exact: true }).click();
+    // 2. Images to PDF
+    await page.goto('/img-to-pdf');
+    await expect(page.getByRole('heading', { level: 1, name: 'Images to PDF' })).toBeVisible();
     await page.locator('input[type="file"]').setInputFiles({
       name: 'page1.png',
       mimeType: 'image/png',
       buffer: TINY_GREEN_PNG,
     });
-    await page.locator('main').getByRole('button', { name: 'Run PDF fromImages' }).click();
+    await page.locator('main').getByRole('button', { name: 'Create PDF from Images' }).click();
     await expect(page.getByText('ogun-fromImages.pdf')).toBeVisible({ timeout: 15_000 });
-
     await expectCliCommand(page, /\$ ogun pdf from-images/);
+
+    // 3. Remaining 6 separated PDF routes render their dedicated UIs
+    for (const [path, heading] of [
+      ['/pdf-merge', 'PDF Merge'],
+      ['/pdf-split', 'PDF Split & Extract Pages'],
+      ['/pdf-compress', 'PDF Compress'],
+      ['/pdf-stamp', 'PDF Watermark & Page Numbers'],
+      ['/pdf-images', 'PDF Image Extractor'],
+      ['/pdf-unlock', 'PDF Unlocker'],
+    ] as const) {
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
+    }
   });
 
-  test('archive-studio: inspects a ZIP archive and packs files into a new ZIP', async ({
-    page,
-  }) => {
-    await page.goto('/zip');
-    await expect(page.getByRole('heading', { level: 1, name: /Archive Inspector/i })).toBeVisible();
-
+  test('archive-extract & archive-create run as independent tools', async ({ page }) => {
     // Inspect & Extract
+    await page.goto('/unzip');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Archive Inspector & Extractor' }),
+    ).toBeVisible();
     await page.locator('input[type="file"]').setInputFiles({
       name: 'bundle.zip',
       mimeType: 'application/zip',
@@ -52,8 +59,11 @@ test.describe('PDF, Archive, Video/Audio & AI Tools', () => {
     await expect(page.getByText('notes/readme.txt')).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole('button', { name: 'Extract', exact: true }).first()).toBeVisible();
 
-    // Compress / Pack
-    await page.getByRole('radio', { name: 'Compress / Pack', exact: true }).click();
+    // Create Archive
+    await page.goto('/zip');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Archive Creator (ZIP / TAR / TAR.GZ)' }),
+    ).toBeVisible();
     await page.locator('input[type="file"]').setInputFiles({
       name: 'hello.txt',
       mimeType: 'text/plain',
@@ -62,35 +72,44 @@ test.describe('PDF, Archive, Video/Audio & AI Tools', () => {
     await page.locator('main').getByRole('button', { name: 'Build .zip Archive' }).click();
     await expect(page.getByText('Archive Built Successfully')).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText('ogun-archive.zip')).toBeVisible();
-
     await expectCliCommand(page, /\$ ogun archive create .* --format zip/);
   });
 
-  test('video-audio-studio: switches tabs/formats, updates CLI command, and enables run on file load', async ({
+  test('all 4 separated Video & Audio tools render dedicated controls and CLI templates', async ({
     page,
   }) => {
+    // 1. Video Format Converter
     await page.goto('/video');
     await expect(
-      page.getByRole('heading', { level: 1, name: /Video & Audio Studio/i }),
+      page.getByRole('heading', { level: 1, name: 'Video Format Converter' }),
     ).toBeVisible();
+    await expect(page.locator('main').getByRole('button', { name: 'Convert to MP4' })).toBeDisabled();
 
-    const primaryBtn = page.locator('main').getByRole('button', { name: 'Process Video' });
-    await expect(primaryBtn).toBeDisabled();
-
-    // Switch through Resize/Crop, Trim/Compress, and Audio tabs
-    await page.getByRole('radio', { name: 'Resize/Crop', exact: true }).click();
+    // 2. Video Crop & Social Resizer
+    await page.goto('/video-crop');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Video Crop & Social Resizer' }),
+    ).toBeVisible();
     await expect(page.getByRole('radio', { name: '9:16', exact: true })).toBeVisible();
     await expectCliCommand(page, /\$ ogun video resize clip\.mp4 --aspect 9:16/);
 
-    await page.getByRole('radio', { name: 'Trim/Compress', exact: true }).click();
+    // 3. Video Trimmer & Size Compressor
+    await page.goto('/video-trim');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Video Trimmer & Size Compressor' }),
+    ).toBeVisible();
     await expectCliCommand(page, /\$ ogun video trim clip\.mp4 --start 0/);
 
-    await page.getByRole('radio', { name: 'Audio', exact: true }).click();
+    // 4. Audio Extractor & Converter
+    await page.goto('/audio');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Audio Extractor & Converter' }),
+    ).toBeVisible();
     await page.getByRole('radio', { name: 'WAV', exact: true }).click();
     await expect(page.locator('main').getByRole('button', { name: 'Extract WAV' })).toBeDisabled();
     await expectCliCommand(page, /\$ ogun audio extract clip\.mp4 --format wav/);
 
-    // Loading a clip enables the action button (without downloading external FFmpeg core)
+    // Loading a clip enables the action button
     await page.locator('input[type="file"]').setInputFiles({
       name: 'clip.mp4',
       mimeType: 'video/mp4',
@@ -111,7 +130,6 @@ test.describe('PDF, Archive, Video/Audio & AI Tools', () => {
     await page.getByRole('radio', { name: 'French', exact: true }).click();
     await expectCliCommand(page, /\$ ogun ocr page\.png --lang fra/);
 
-    // Loading an image enables the OCR trigger (offline-safe without fetching traineddata CDN)
     await page.locator('input[type="file"]').setInputFiles({
       name: 'receipt.png',
       mimeType: 'image/png',
@@ -126,7 +144,7 @@ test.describe('PDF, Archive, Video/Audio & AI Tools', () => {
   }) => {
     await page.goto('/bg-remove');
     await expect(
-      page.getByRole('heading', { level: 1, name: /Local Background & Chroma Key Remover/i }),
+      page.getByRole('heading', { level: 1, name: 'Background & Chroma Key Remover' }),
     ).toBeVisible();
 
     const runBtn = page.locator('main').getByRole('button', { name: 'Remove Background (PNG)' });

@@ -6,8 +6,8 @@ test.describe('Phase 1 Suites — Text, Calc, Barcode, Doc & Offline Packs', () 
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    // 1. Text Counter & Case Converter
-    await page.goto('/count');
+    // 1. Separated Case Converter
+    await page.goto('/case');
     await expect(page.getByText(/ogunOfflineMultitool/)).toBeVisible({
       timeout: 15_000,
     });
@@ -19,11 +19,11 @@ test.describe('Phase 1 Suites — Text, Calc, Barcode, Doc & Offline Packs', () 
 
     // 3. Barcode & QR Generator
     await page.goto('/qr');
-    await expect(page.locator('svg path').first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('main svg path').first()).toBeVisible({ timeout: 15_000 });
 
     // 4. Structured Data Converter (CSV -> JSON)
     await page.goto('/csv');
-    await page.getByRole('button', { name: /Convert CSV → JSON/i }).click();
+    await page.locator('main').getByRole('button', { name: /Convert CSV → JSON/i }).click();
     await expect(page.locator('textarea').last()).toHaveValue(/Ada Lovelace/, {
       timeout: 15_000,
     });

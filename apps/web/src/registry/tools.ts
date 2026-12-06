@@ -2,15 +2,16 @@ import type { ToolIconName } from '../components/ui/ToolIcon';
 
 export type ToolCategory =
   | 'crypto'
-  | 'gif'
   | 'text'
-  | 'calc'
+  | 'dev'
+  | 'everyday'
+  | 'design'
   | 'doc'
   | 'image'
+  | 'gif'
   | 'pdf'
   | 'archive'
-  | 'media'
-  | 'ai';
+  | 'media';
 
 export interface ToolDescriptor {
   id: string;
@@ -30,18 +31,19 @@ export const TOOL_CATEGORIES: { id: 'all' | ToolCategory; label: string }[] = [
   { id: 'all', label: 'All Tools' },
   { id: 'crypto', label: 'Crypto & Security' },
   { id: 'text', label: 'Text & Code' },
-  { id: 'calc', label: 'Calc, Network & QR' },
-  { id: 'doc', label: 'Docs & Citations' },
-  { id: 'gif', label: 'GIF Studio' },
-  { id: 'image', label: 'Image Studio' },
-  { id: 'pdf', label: 'PDF Powerhouse' },
+  { id: 'dev', label: 'Math, Network & Dev' },
+  { id: 'everyday', label: 'Time & Everyday' },
+  { id: 'design', label: 'Design & Color' },
+  { id: 'doc', label: 'Docs & Data' },
+  { id: 'image', label: 'Images' },
+  { id: 'gif', label: 'GIF' },
+  { id: 'pdf', label: 'PDF' },
   { id: 'archive', label: 'Archives' },
   { id: 'media', label: 'Video & Audio' },
-  { id: 'ai', label: 'AI & OCR' },
 ];
 
 export const TOOL_REGISTRY: ToolDescriptor[] = [
-  // ── Crypto & Security ──
+  // ── Crypto & Security (7) ──
   {
     id: 'crypto-hash',
     name: 'Hash & Checksum Generator',
@@ -63,31 +65,44 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
   },
   {
     id: 'crypto-id',
-    name: 'UUID, ULID, NanoID & Password Studio',
+    name: 'UUID, ULID & NanoID Generator',
     category: 'crypto',
     icon: 'password-fingerprint',
-    description: 'Generate bulk UUID v4/v7, ULIDs, custom NanoIDs, high-entropy passwords, Diceware passphrases, and PINs.',
+    description: 'Generate bulk UUID v4/v7, ULIDs, and custom NanoIDs locally with zero network calls.',
     path: '/uuid',
-    aliases: ['/id', '/ulid', '/nanoid', '/password', '/passphrase', '/pin'],
+    aliases: ['/id', '/ulid', '/nanoid'],
     engineDomain: 'crypto',
-    keywords: ['uuid', 'uuidv4', 'uuidv7', 'ulid', 'nanoid', 'password', 'passphrase', 'pin', 'entropy', 'random'],
+    keywords: ['uuid', 'uuidv4', 'uuidv7', 'ulid', 'nanoid', 'id', 'identifier', 'random'],
     cliTemplate: (opts = {}) => {
       const mode = opts.mode ?? 'uuidv7';
       const count = opts.count ?? 5;
-      if (mode === 'password') {
-        return `ogun crypto password --length ${opts.length ?? 24} --count ${count}`;
-      }
-      if (mode === 'passphrase') {
-        return `ogun crypto passphrase --words ${opts.words ?? 6} --count ${count}`;
-      }
-      if (mode === 'pin') {
-        return `ogun crypto pin --length 6 --count ${count}`;
-      }
       if (mode === 'nanoid') {
         return `ogun crypto nanoid --length ${opts.length ?? 21} --count ${count}`;
       }
       if (mode === 'ulid') return `ogun crypto ulid --count ${count}`;
       return `ogun crypto uuid --version ${mode === 'uuidv7' ? 7 : 4} --count ${count}`;
+    },
+  },
+  {
+    id: 'crypto-password',
+    name: 'Password, Passphrase & PIN Generator',
+    category: 'crypto',
+    icon: 'password',
+    description: 'Generate cryptographically secure passwords, Diceware passphrases, and numeric PINs with entropy stats.',
+    path: '/password',
+    aliases: ['/passphrase', '/pin'],
+    engineDomain: 'crypto',
+    keywords: ['password', 'passphrase', 'diceware', 'pin', 'entropy', 'random', 'secret'],
+    cliTemplate: (opts = {}) => {
+      const mode = opts.mode ?? 'password';
+      const count = opts.count ?? 5;
+      if (mode === 'passphrase') {
+        return `ogun crypto passphrase --words ${opts.words ?? 6} --count ${count}`;
+      }
+      if (mode === 'pin') {
+        return `ogun crypto pin --length ${opts.length ?? 6} --count ${count}`;
+      }
+      return `ogun crypto password --length ${opts.length ?? 24} --count ${count}`;
     },
   },
   {
@@ -145,31 +160,43 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     cliTemplate: (opts = {}) => `ogun crypto keygen --comment "${opts.comment ?? 'user@ogun.local'}"`,
   },
 
-  // ── Text & Code ──
+  // ── Text & Code (12) ──
   {
     id: 'text-formatter',
-    name: 'Code & Data Formatter + SVGO',
+    name: 'Code & Data Formatter',
     category: 'text',
     icon: 'braces',
-    description: 'Pretty-print, minify, and optimize JSON, YAML, XML, SQL, JS/TS, HTML, CSS, CSV, and SVG.',
+    description: 'Pretty-print and minify JSON, YAML, XML, SQL, JS/TS, HTML, CSS, and CSV offline.',
     path: '/format',
-    aliases: ['/fmt', '/json', '/yaml', '/xml', '/sql', '/svgo', '/prettier'],
+    aliases: ['/fmt', '/json', '/yaml', '/xml', '/sql', '/prettier'],
     engineDomain: 'text',
-    keywords: ['format', 'prettier', 'json', 'yaml', 'xml', 'sql', 'svgo', 'svg', 'minify', 'beautify'],
+    keywords: ['format', 'prettier', 'json', 'yaml', 'xml', 'sql', 'minify', 'beautify', 'code'],
     cliTemplate: (opts = {}) =>
       `ogun text fmt - --lang ${opts.lang ?? 'json'}${opts.minify ? ' --minify' : ''}`,
   },
   {
-    id: 'text-counter-case',
-    name: 'Word Counter & Case Converter',
+    id: 'text-counter',
+    name: 'Word & Character Counter',
+    category: 'text',
+    icon: 'typography',
+    description: 'Live Unicode grapheme, word, character, sentence, paragraph, line, and reading/speaking time metrics.',
+    path: '/count',
+    aliases: ['/words', '/counter'],
+    engineDomain: 'text',
+    keywords: ['word count', 'character', 'grapheme', 'reading time', 'sentences', 'lines', 'stats'],
+    cliTemplate: () => `ogun text stats - --json`,
+  },
+  {
+    id: 'text-case',
+    name: 'Case Converter',
     category: 'text',
     icon: 'letter-case',
-    description: 'Unicode grapheme/word/sentence counter, reading time, and 10 instant code/writing case transforms.',
-    path: '/count',
-    aliases: ['/words', '/case', '/counter'],
+    description: 'Convert text instantly across 10 writing and code cases: camelCase, PascalCase, snake_case, kebab-case, and more.',
+    path: '/case',
+    aliases: ['/camelcase', '/snakecase'],
     engineDomain: 'text',
-    keywords: ['word count', 'character', 'case', 'camelcase', 'snake_case', 'kebab-case', 'title'],
-    cliTemplate: () => `ogun text stats - --json`,
+    keywords: ['case', 'camelcase', 'pascalcase', 'snake_case', 'kebab-case', 'uppercase', 'lowercase', 'title case'],
+    cliTemplate: () => `ogun text case - --all`,
   },
   {
     id: 'text-diff',
@@ -211,56 +238,108 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
       `ogun text cron "${opts.expr ?? '*/15 * * * *'}" --count ${opts.count ?? 5}`,
   },
   {
-    id: 'text-utilities',
-    name: 'Lines, Find/Replace, Slug, Lorem & MD Table',
+    id: 'text-lines',
+    name: 'Line Sorter & Deduplicator',
     category: 'text',
-    icon: 'list-details',
-    description: 'Deduplicate/sort lines, regex find & replace, URL slugs, diacritics stripper, mock JSON, and Markdown tables.',
-    path: '/text',
-    aliases: ['/lines', '/replace', '/slug', '/lorem', '/accents', '/md-table'],
+    icon: 'sort-lines',
+    description: 'Sort lines alphabetically or numerically, deduplicate, trim whitespace, and remove blank lines live.',
+    path: '/lines',
+    aliases: ['/sort-lines', '/dedupe'],
     engineDomain: 'text',
-    keywords: ['lines', 'dedupe', 'sort', 'replace', 'slug', 'diacritics', 'accents', 'lorem', 'fake', 'markdown table'],
-    cliTemplate: (opts = {}) => {
-      if (opts.sub === 'slug') return `ogun text slug "Hello World!"`;
-      if (opts.sub === 'lorem') return `ogun text lorem --count 3`;
-      if (opts.sub === 'mdtable') return `ogun text md-table data.csv`;
-      return `ogun text lines - --dedupe --sort asc`;
-    },
+    keywords: ['lines', 'dedupe', 'sort', 'unique', 'trim', 'reverse', 'list'],
+    cliTemplate: (opts = {}) =>
+      `ogun text lines -${opts.dedupe === false ? '' : ' --dedupe'} --sort ${opts.sort ?? 'asc'}`,
+  },
+  {
+    id: 'text-replace',
+    name: 'Find & Replace',
+    category: 'text',
+    icon: 'replace',
+    description: 'Search and replace plain text or regular expressions live with instant preview.',
+    path: '/replace',
+    aliases: ['/find-replace'],
+    engineDomain: 'text',
+    keywords: ['find', 'replace', 'search', 'substitute', 'regex', 'text'],
+    cliTemplate: () => `ogun text replace - --find "foo" --replace "bar"`,
+  },
+  {
+    id: 'text-slug',
+    name: 'URL Slug & Safe Filename Generator',
+    category: 'text',
+    icon: 'link',
+    description: 'Turn titles and Unicode strings into clean URL slugs and cross-platform safe filenames.',
+    path: '/slug',
+    aliases: ['/filename'],
+    engineDomain: 'text',
+    keywords: ['slug', 'url', 'permalink', 'filename', 'sanitize'],
+    cliTemplate: () => `ogun text slug "Hello World!"`,
+  },
+  {
+    id: 'text-accents',
+    name: 'Accent & Diacritics Stripper',
+    category: 'text',
+    icon: 'abc',
+    description: 'Strip accents and diacritics from Unicode text to produce clean ASCII output.',
+    path: '/accents',
+    aliases: ['/diacritics'],
+    engineDomain: 'text',
+    keywords: ['accents', 'diacritics', 'ascii', 'normalize', 'unicode', 'strip'],
+    cliTemplate: () => `ogun text strip-accents -`,
+  },
+  {
+    id: 'text-lorem',
+    name: 'Lorem Ipsum & Mock JSON Generator',
+    category: 'text',
+    icon: 'pilcrow',
+    description: 'Generate placeholder paragraphs, sentences, words, or structured mock JSON datasets offline.',
+    path: '/lorem',
+    aliases: ['/mock-json', '/fake-data'],
+    engineDomain: 'text',
+    keywords: ['lorem', 'ipsum', 'placeholder', 'mock', 'fake', 'json', 'dummy'],
+    cliTemplate: (opts = {}) => `ogun text lorem --count ${opts.count ?? 3}`,
+  },
+  {
+    id: 'text-md-table',
+    name: 'CSV to Markdown Table',
+    category: 'text',
+    icon: 'table',
+    description: 'Convert CSV or tabular data into cleanly aligned GitHub-flavored Markdown tables.',
+    path: '/md-table',
+    aliases: ['/markdown-table'],
+    engineDomain: 'text',
+    keywords: ['markdown', 'table', 'csv', 'gfm', 'pipe'],
+    cliTemplate: () => `ogun text md-table data.csv`,
   },
 
-  // ── Calculators, Network & Barcodes ──
+  // ── Math, Network & Dev (7) ──
   {
-    id: 'calc-math-units',
-    name: 'Scientific, Programmer Calc & Unit Converter',
-    category: 'calc',
+    id: 'calc-scientific',
+    name: 'Scientific Calculator',
+    category: 'dev',
     icon: 'calculator',
-    description: 'Scientific math expressions, HEX/BIN/OCT bitwise calculator, and 8-category unit converter.',
+    description: 'Evaluate scientific math expressions with trig, logarithms, roots, powers, and constants locally.',
     path: '/calc',
-    aliases: ['/math', '/units', '/convert', '/programmer'],
+    aliases: ['/math'],
     engineDomain: 'util',
-    keywords: ['calculator', 'math', 'scientific', 'programmer', 'hex', 'binary', 'bitwise', 'unit', 'convert'],
-    cliTemplate: (opts = {}) =>
-      opts.tab === 'units'
-        ? `ogun calc unit ${opts.unitCat ?? 'length'} ${opts.unitVal ?? 1} ${opts.unitFrom ?? 'km'} ${opts.unitTo ?? 'mi'}`
-        : `ogun calc eval "${opts.expr ?? '2 + 3 * 4'}"`,
+    keywords: ['calculator', 'math', 'scientific', 'expression', 'eval', 'trig', 'sqrt'],
+    cliTemplate: (opts = {}) => `ogun calc eval "${opts.expr ?? '2 + 3 * 4'}"`,
   },
   {
-    id: 'calc-datetime',
-    name: 'Date Calculator, Timestamps & World Clock',
-    category: 'calc',
-    icon: 'calendar-time',
-    description: 'Calculate date differences, ISO week numbers, Unix timestamps, and compare global timezones.',
-    path: '/date',
-    aliases: ['/time', '/timestamp', '/unix', '/clock', '/timezone'],
+    id: 'calc-programmer',
+    name: 'Programmer & Bitwise Calculator',
+    category: 'dev',
+    icon: 'binary',
+    description: 'Convert integers across DEC, HEX, BIN, and OCT and run bitwise AND, OR, XOR, NOT, and shift ops.',
+    path: '/programmer',
+    aliases: ['/bitwise'],
     engineDomain: 'util',
-    keywords: ['date', 'time', 'unix', 'timestamp', 'world clock', 'timezone', 'iso week'],
-    cliTemplate: (opts = {}) =>
-      `ogun calc date-diff ${opts.fromDate ?? '2026-01-01'} ${opts.toDate ?? '2026-12-31'}`,
+    keywords: ['programmer', 'bitwise', 'hex', 'binary', 'octal', 'decimal', 'xor', 'shift'],
+    cliTemplate: (opts = {}) => `ogun calc eval "${opts.expr ?? '0xFF & 0x0F'}"`,
   },
   {
     id: 'calc-chmod',
     name: 'Chmod / Unix Permission Calculator',
-    category: 'calc',
+    category: 'dev',
     icon: 'lock-access',
     description: 'Interactive Unix permission matrix converting between octal (755) and symbolic (rwxr-xr-x).',
     path: '/chmod',
@@ -270,48 +349,197 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     cliTemplate: (opts = {}) => `ogun calc chmod ${opts.mode ?? '755'}`,
   },
   {
-    id: 'calc-network',
-    name: 'Network, CIDR Subnet & IP Inspector',
-    category: 'calc',
+    id: 'calc-subnet',
+    name: 'CIDR & Subnet Calculator',
+    category: 'dev',
     icon: 'network',
-    description: 'Compute IPv4/IPv6 CIDR subnets, host ranges, netmasks, User-Agent details, and opt-in public IP.',
+    description: 'Compute IPv4 and IPv6 CIDR subnets, host ranges, broadcast addresses, netmasks, and wildcards.',
     path: '/subnet',
-    aliases: ['/cidr', '/ip', '/network'],
+    aliases: ['/cidr', '/network'],
     engineDomain: 'util',
-    keywords: ['cidr', 'subnet', 'ip', 'ipv4', 'ipv6', 'netmask', 'network', 'user-agent'],
+    keywords: ['cidr', 'subnet', 'ipv4', 'ipv6', 'netmask', 'wildcard', 'network'],
     cliTemplate: (opts = {}) => `ogun calc subnet ${opts.cidr ?? '192.168.1.42/24'} --json`,
   },
   {
-    id: 'calc-design-everyday',
-    name: 'WCAG Contrast, Aspect/DPI, Split Bill & Pomodoro',
-    category: 'calc',
-    icon: 'contrast',
-    description: 'Verify WCAG AA/AAA contrast ratios, compute aspect ratios & PPI, split bills, and run an offline Pomodoro timer.',
-    path: '/contrast',
-    aliases: ['/wcag', '/aspect', '/dpi', '/ppi', '/bill', '/tip', '/pomodoro', '/timer'],
+    id: 'calc-ip',
+    name: 'IP & User-Agent Inspector',
+    category: 'dev',
+    icon: 'device-analytics',
+    description: 'Inspect your local browser User-Agent breakdown and optionally look up your public IP on demand.',
+    path: '/ip',
+    aliases: ['/user-agent'],
     engineDomain: 'util',
-    keywords: ['wcag', 'contrast', 'accessibility', 'aspect ratio', 'dpi', 'ppi', 'split bill', 'tip', 'pomodoro', 'timer'],
-    cliTemplate: (opts = {}) =>
-      opts.tab === 'aspect'
-        ? `ogun calc aspect ${opts.width ?? 1920} ${opts.height ?? 1080}`
-        : `ogun calc wcag "${opts.fg ?? '#0F172A'}" "${opts.bg ?? '#F8FAFC'}"`,
+    keywords: ['ip', 'public ip', 'user-agent', 'browser', 'os', 'device', 'inspector'],
+    cliTemplate: () => `ogun calc ua "$USER_AGENT" --json`,
   },
   {
-    id: 'barcode-studio',
-    name: 'QR Code & Barcode Generator / Scanner',
-    category: 'calc',
+    id: 'barcode-generate',
+    name: 'QR Code & Barcode Generator',
+    category: 'dev',
     icon: 'qrcode',
-    description: 'Generate crisp SVG/PNG QR, Code 128, EAN-13, UPC-A, and DataMatrix codes — or decode from images.',
+    description: 'Generate crisp SVG and PNG QR, Code 128, EAN-13, UPC-A, and DataMatrix codes offline.',
     path: '/qr',
-    aliases: ['/barcode', '/qrcode', '/ean', '/upc', '/scan'],
+    aliases: ['/barcode', '/qrcode', '/ean', '/upc'],
     engineDomain: 'util',
-    keywords: ['qr', 'qrcode', 'barcode', 'ean13', 'upca', 'code128', 'datamatrix', 'scan', 'decode'],
-    acceptedMimeTypes: ['image/*'],
+    keywords: ['qr', 'qrcode', 'barcode', 'ean13', 'upca', 'code128', 'datamatrix', 'generate'],
     cliTemplate: (opts = {}) =>
       `ogun barcode generate "${opts.content ?? 'https://ogun.local'}" --format ${opts.format ?? 'qr'} -o code.png`,
   },
+  {
+    id: 'barcode-scan',
+    name: 'QR & Barcode Scanner',
+    category: 'dev',
+    icon: 'scan',
+    description: 'Decode QR codes and 1D/2D barcodes directly from local images without uploading.',
+    path: '/scan',
+    aliases: ['/barcode-scan', '/qr-scan'],
+    engineDomain: 'util',
+    keywords: ['qr', 'barcode', 'scan', 'decode', 'reader', 'image'],
+    acceptedMimeTypes: ['image/*'],
+    cliTemplate: () => `ogun barcode decode photo.png`,
+  },
 
-  // ── Documents & Citations ──
+  // ── Time & Everyday (6) ──
+  {
+    id: 'calc-units',
+    name: 'Unit Converter',
+    category: 'everyday',
+    icon: 'ruler',
+    description: 'Convert length, weight, temperature, volume, speed, area, digital data, and time units offline.',
+    path: '/units',
+    aliases: ['/convert'],
+    engineDomain: 'util',
+    keywords: ['unit', 'convert', 'length', 'weight', 'temperature', 'volume', 'speed', 'area', 'data'],
+    cliTemplate: (opts = {}) =>
+      `ogun calc unit ${opts.unitCat ?? 'length'} ${opts.unitVal ?? 1} ${opts.unitFrom ?? 'km'} ${opts.unitTo ?? 'mi'}`,
+  },
+  {
+    id: 'calc-date',
+    name: 'Date Difference Calculator',
+    category: 'everyday',
+    icon: 'calendar-time',
+    description: 'Calculate exact day, week, and ISO week differences between any two calendar dates.',
+    path: '/date',
+    aliases: ['/date-diff'],
+    engineDomain: 'util',
+    keywords: ['date', 'days', 'weeks', 'iso week', 'difference', 'calendar', 'duration'],
+    cliTemplate: (opts = {}) =>
+      `ogun calc date-diff ${opts.fromDate ?? '2026-01-01'} ${opts.toDate ?? '2026-12-31'}`,
+  },
+  {
+    id: 'calc-timestamp',
+    name: 'Unix Timestamp Converter',
+    category: 'everyday',
+    icon: 'clock',
+    description: 'Convert Unix epoch seconds, ISO-8601 UTC strings, and RFC-2822 dates with ISO week numbers.',
+    path: '/timestamp',
+    aliases: ['/unix'],
+    engineDomain: 'util',
+    keywords: ['unix', 'epoch', 'timestamp', 'iso8601', 'rfc2822', 'utc', 'time'],
+    cliTemplate: (opts = {}) => `ogun calc timestamp ${opts.ts ?? 'now'}`,
+  },
+  {
+    id: 'calc-clock',
+    name: 'World Clock & Timezones',
+    category: 'everyday',
+    icon: 'world',
+    description: 'Compare any timestamp or current time simultaneously across major global IANA timezones.',
+    path: '/clock',
+    aliases: ['/timezone', '/time'],
+    engineDomain: 'util',
+    keywords: ['world clock', 'timezone', 'iana', 'utc', 'tokyo', 'london', 'new york', 'time'],
+    cliTemplate: () => `ogun calc world-clock`,
+  },
+  {
+    id: 'calc-bill',
+    name: 'Bill & Tip Splitter',
+    category: 'everyday',
+    icon: 'receipt',
+    description: 'Split restaurant or group bills with tax, tip percentage, discounts, and per-person totals.',
+    path: '/bill',
+    aliases: ['/tip', '/split-bill'],
+    engineDomain: 'util',
+    keywords: ['bill', 'split', 'tip', 'tax', 'discount', 'restaurant', 'per person'],
+    cliTemplate: () => `ogun calc split-bill 120 --tax 8 --tip 15 --people 4`,
+  },
+  {
+    id: 'calc-pomodoro',
+    name: 'Pomodoro Focus Timer',
+    category: 'everyday',
+    icon: 'hourglass',
+    description: 'Distraction-free offline Pomodoro focus timer with customizable session length and local count.',
+    path: '/pomodoro',
+    aliases: ['/timer'],
+    engineDomain: 'util',
+    keywords: ['pomodoro', 'timer', 'focus', 'countdown', 'productivity', 'study'],
+    cliTemplate: () => `ogun calc eval "25 * 60"`,
+  },
+
+  // ── Design & Color (5) ──
+  {
+    id: 'design-contrast',
+    name: 'WCAG Contrast Checker',
+    category: 'design',
+    icon: 'contrast',
+    description: 'Check foreground/background color contrast ratios against WCAG AA and AAA accessibility levels.',
+    path: '/contrast',
+    aliases: ['/wcag'],
+    engineDomain: 'util',
+    keywords: ['wcag', 'contrast', 'accessibility', 'a11y', 'aa', 'aaa', 'color'],
+    cliTemplate: (opts = {}) => `ogun calc wcag "${opts.fg ?? '#0F172A'}" "${opts.bg ?? '#F8FAFC'}"`,
+  },
+  {
+    id: 'design-aspect',
+    name: 'Aspect Ratio & DPI/PPI Calculator',
+    category: 'design',
+    icon: 'aspect',
+    description: 'Compute simplified aspect ratios, decimal ratios, megapixels, and screen pixel density (PPI).',
+    path: '/aspect',
+    aliases: ['/dpi', '/ppi'],
+    engineDomain: 'util',
+    keywords: ['aspect ratio', 'dpi', 'ppi', 'resolution', 'screen', '16:9', 'pixels'],
+    cliTemplate: (opts = {}) => `ogun calc aspect ${opts.width ?? 1920} ${opts.height ?? 1080}`,
+  },
+  {
+    id: 'design-color',
+    name: 'Color & OKLCH Palette Converter',
+    category: 'design',
+    icon: 'palette',
+    description: 'Convert colors across HEX, RGB, HSL, CMYK, and OKLCH and extract dominant palettes from images.',
+    path: '/color',
+    aliases: ['/oklch', '/palette'],
+    engineDomain: 'img',
+    keywords: ['color', 'hex', 'rgb', 'hsl', 'cmyk', 'oklch', 'palette', 'swatch'],
+    acceptedMimeTypes: ['image/*'],
+    cliTemplate: (opts = {}) => `ogun img color "${opts.hexColor ?? '#EA580C'}" --json`,
+  },
+  {
+    id: 'design-favicon',
+    name: 'Favicon & App Icon Pack Generator',
+    category: 'design',
+    icon: 'app-window',
+    description: 'Turn any source image into a complete ZIP bundle of web/iOS/Android favicons and site.webmanifest.',
+    path: '/favicon',
+    aliases: ['/favicons'],
+    engineDomain: 'img',
+    keywords: ['favicon', 'ico', 'app icon', 'webmanifest', 'pwa', 'apple-touch-icon'],
+    acceptedMimeTypes: ['image/*'],
+    cliTemplate: () => `ogun img favicon-pack logo.png -o favicons.zip`,
+  },
+  {
+    id: 'design-svgo',
+    name: 'SVG Optimizer (SVGO)',
+    category: 'design',
+    icon: 'vector',
+    description: 'Minify and optimize SVG markup offline with SVGO, stripping editor metadata and comments.',
+    path: '/svgo',
+    aliases: ['/svg-optimize'],
+    engineDomain: 'text',
+    keywords: ['svg', 'svgo', 'optimize', 'minify', 'vector', 'icon'],
+    cliTemplate: () => `ogun text fmt - --lang svg`,
+  },
+
+  // ── Docs & Data (4) ──
   {
     id: 'doc-data-converter',
     name: 'Structured Data Converter (CSV / JSON / YAML / XLSX)',
@@ -384,7 +612,65 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
       `ogun doc convert input.${opts.from ?? 'md'} --from ${opts.from ?? 'markdown'} --to ${opts.to ?? 'html'} -o out.${opts.to ?? 'html'}`,
   },
 
-  // ── GIF Studio ──
+  // ── Images (4 — includes Local OCR & Background Remover) ──
+  {
+    id: 'img-convert',
+    name: 'Image Converter, Compressor & Editor',
+    category: 'image',
+    icon: 'photo-edit',
+    description: 'Convert & compress PNG/JPG/WebP/GIF/ICO, resize, rotate, mask shapes, grayscale, and watermark locally.',
+    path: '/image',
+    aliases: ['/img', '/photo', '/webp'],
+    engineDomain: 'img',
+    keywords: ['image', 'convert', 'compress', 'resize', 'webp', 'png', 'jpg', 'ico', 'watermark', 'rotate'],
+    acceptedMimeTypes: ['image/*'],
+    cliTemplate: (opts = {}) =>
+      `ogun img convert photo.png --format ${opts.format ?? 'webp'} -o out.${opts.format ?? 'webp'}`,
+  },
+  {
+    id: 'img-exif',
+    name: 'EXIF Metadata Inspector & Stripper',
+    category: 'image',
+    icon: 'file-info',
+    description: 'Inspect embedded camera/GPS metadata and strip EXIF tags losslessly before sharing photos.',
+    path: '/exif',
+    aliases: ['/strip-exif'],
+    engineDomain: 'img',
+    keywords: ['exif', 'metadata', 'privacy', 'strip', 'gps', 'camera', 'photo'],
+    acceptedMimeTypes: ['image/*'],
+    cliTemplate: () => `ogun img strip-exif photo.jpg -o clean.jpg`,
+  },
+  {
+    id: 'ai-ocr',
+    name: 'Local OCR (Image to Text)',
+    category: 'image',
+    icon: 'text-scan',
+    description:
+      'Extract text from screenshots, receipts, and scanned pages offline using on-demand cached Tesseract.js WASM language packs.',
+    path: '/ocr',
+    aliases: ['/tesseract', '/image-to-text'],
+    engineDomain: 'ai',
+    keywords: ['ocr', 'text', 'scan', 'tesseract', 'image to text', 'receipt', 'screenshot', 'ai'],
+    acceptedMimeTypes: ['image/*'],
+    cliTemplate: (opts = {}) => `ogun ocr page.png --lang ${opts.lang ?? 'eng'}`,
+  },
+  {
+    id: 'ai-bg-remove',
+    name: 'Background & Chroma Key Remover',
+    category: 'image',
+    icon: 'background',
+    description:
+      'Remove solid or green/blue-screen backgrounds locally with alpha edge cleanup and instant transparent checkerboard preview.',
+    path: '/bg-remove',
+    aliases: ['/remove-bg', '/cutout', '/chroma-key', '/greenscreen'],
+    engineDomain: 'img',
+    keywords: ['background', 'remove', 'cutout', 'transparent', 'chroma key', 'green screen', 'alpha'],
+    acceptedMimeTypes: ['image/*'],
+    cliTemplate: (opts = {}) =>
+      `ogun img chroma-key photo.png --color "${opts.keyColor ?? '#00FF00'}" --tolerance 55 -o cutout.png`,
+  },
+
+  // ── GIF (8) ──
   {
     id: 'gif-inspector',
     name: 'GIF Player & Inspector',
@@ -399,22 +685,33 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     cliTemplate: (opts = {}) => `ogun gif info ${opts.file ?? 'input.gif'} --json`,
   },
   {
-    id: 'gif-reverse-speed',
-    name: 'GIF Reverse & Speed Controller',
+    id: 'gif-reverse',
+    name: 'GIF Reverser',
+    category: 'gif',
+    icon: 'arrow-back',
+    description: 'Reverse animated GIF frame order locally with instant before/after comparison.',
+    path: '/gif-reverse',
+    aliases: ['/reverse-gif'],
+    engineDomain: 'gif',
+    keywords: ['gif', 'reverse', 'backwards', 'rewind'],
+    acceptedMimeTypes: ['image/gif'],
+    cliTemplate: (opts = {}) =>
+      `ogun gif reverse ${opts.file ?? 'input.gif'} -o ${opts.output ?? 'animation-reversed.gif'}`,
+  },
+  {
+    id: 'gif-speed',
+    name: 'GIF Speed & FPS Controller',
     category: 'gif',
     icon: 'gauge',
-    description: 'Reverse animated GIFs or scale playback speed and FPS with live before/after preview.',
+    description: 'Speed up or slow down animated GIFs by multiplier or target FPS with minimum delay floor.',
     path: '/gif-speed',
-    aliases: ['/gif-reverse', '/reverse-gif'],
+    aliases: ['/gif-fps'],
     engineDomain: 'gif',
-    keywords: ['gif', 'reverse', 'speed', 'fps', 'slow', 'fast', 'boomerang', 'delay'],
+    keywords: ['gif', 'speed', 'fps', 'slow', 'fast', 'delay', 'timing'],
     acceptedMimeTypes: ['image/gif'],
     cliTemplate: (opts = {}) => {
       const file = opts.file ?? 'input.gif';
-      const out = opts.output ?? 'output.gif';
-      if (opts.operation === 'reverse') {
-        return `ogun gif reverse ${file} -o ${out}`;
-      }
+      const out = opts.output ?? 'animation-speed.gif';
       if (opts.targetFps) {
         return `ogun gif speed ${file} --fps ${opts.targetFps} -o ${out}`;
       }
@@ -422,201 +719,263 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     },
   },
   {
-    id: 'gif-studio',
-    name: 'GIF Studio (Frames, Sprites, FX, Palette & Creator)',
+    id: 'gif-edit',
+    name: 'GIF Editor, Masks & FX',
     category: 'gif',
     icon: 'gif',
-    description:
-      'Complete GIF workbench: frame splitter ZIP, sprite sheets, boomerang, palette/dither optimizer, shape masks, chroma key, filters, text overlays & generator.',
+    description: 'Apply shape masks, Polaroid frames, rotation, filters, glitch FX, chroma key, captions, and timers to GIFs.',
     path: '/gif',
-    aliases: ['/spritesheet', '/boomerang'],
+    aliases: ['/gif-edit'],
     engineDomain: 'gif',
-    keywords: [
-      'gif',
-      'studio',
-      'spritesheet',
-      'boomerang',
-      'optimize',
-      'quantize',
-      'palette',
-      'gameboy',
-      'chroma key',
-      'mask',
-      'polaroid',
-      'caption',
-      'marquee',
-      'placeholder',
-    ],
-    acceptedMimeTypes: ['image/gif', 'image/png'],
-    cliTemplate: (opts = {}) => {
-      if (opts.mode === 'spritesheet') return `ogun gif spritesheet input.gif --columns 4 -o sheet.png`;
-      if (opts.mode === 'frames') return `ogun gif boomerang input.gif -o boomerang.gif`;
-      return `ogun gif extract-frames input.gif -o frames.zip`;
-    },
+    keywords: ['gif', 'edit', 'mask', 'polaroid', 'caption', 'marquee', 'chroma key', 'glitch', 'rotate'],
+    acceptedMimeTypes: ['image/gif'],
+    cliTemplate: () => `ogun gif edit input.gif -o edited.gif`,
   },
-
-  // ── Image & Graphics Studio ──
   {
-    id: 'img-studio',
-    name: 'Image Studio (Convert, Compress, EXIF, Colors & Favicons)',
-    category: 'image',
-    icon: 'photo-edit',
-    description:
-      'Convert & compress PNG/JPG/WebP/GIF/ICO, resize/crop/mask/watermark, strip EXIF losslessly, convert HEX/OKLCH palettes, and generate Favicon ZIP packs.',
-    path: '/image',
-    aliases: ['/img', '/photo', '/webp', '/exif', '/color', '/oklch', '/favicon', '/favicons'],
-    engineDomain: 'img',
-    keywords: [
-      'image',
-      'convert',
-      'compress',
-      'resize',
-      'webp',
-      'png',
-      'jpg',
-      'ico',
-      'exif',
-      'strip',
-      'color',
-      'oklch',
-      'palette',
-      'favicon',
-      'watermark',
-    ],
-    acceptedMimeTypes: ['image/*'],
-    cliTemplate: (opts = {}) => {
-      if (opts.tab === 'exif') return `ogun img strip-exif photo.jpg -o clean.jpg`;
-      if (opts.tab === 'favicons') return `ogun img favicon-pack logo.png -o favicons.zip`;
-      if (opts.tab === 'colors') return `ogun img color "${opts.hexColor ?? '#EA580C'}" --json`;
-      return `ogun img convert photo.png --format ${opts.format ?? 'webp'} -o out.${opts.format ?? 'webp'}`;
-    },
+    id: 'gif-optimize',
+    name: 'GIF Palette Optimizer & Quantizer',
+    category: 'gif',
+    icon: 'sparkles',
+    description: 'Optimize GIF size and quantize palettes with Floyd-Steinberg dithering or GameBoy/PICO-8/CGA presets.',
+    path: '/gif-optimize',
+    aliases: ['/gif-palette'],
+    engineDomain: 'gif',
+    keywords: ['gif', 'optimize', 'compress', 'quantize', 'palette', 'dither', 'gameboy', 'pico-8'],
+    acceptedMimeTypes: ['image/gif'],
+    cliTemplate: () => `ogun gif optimize input.gif --colors 32 -o optimized.gif`,
   },
-
-  // ── PDF Powerhouse ──
   {
-    id: 'pdf-studio',
-    name: 'PDF Studio (Merge, Split, Rotate, Stamp, Compress & Img→PDF)',
-    category: 'pdf',
-    icon: 'file-pdf',
-    description:
-      'Merge & split PDFs, rotate pages, compress streams, stamp page numbers & watermarks, extract embedded images, bundle images to PDF, and unlock PDFs locally.',
-    path: '/pdf',
-    aliases: ['/pdf-merge', '/pdf-split'],
-    engineDomain: 'pdf',
-    keywords: [
-      'pdf',
-      'merge',
-      'split',
-      'rotate',
-      'compress',
-      'watermark',
-      'page numbers',
-      'extract images',
-      'image to pdf',
-      'unlock',
-    ],
-    acceptedMimeTypes: ['application/pdf', 'image/*'],
-    cliTemplate: (opts = {}) => {
-      if (opts.op === 'split') return `ogun pdf split input.pdf --pages ${opts.range ?? '1-3'} -o split.pdf`;
-      if (opts.op === 'rotate') return `ogun pdf rotate input.pdf --degrees ${opts.degrees ?? 90} -o rotated.pdf`;
-      if (opts.op === 'compress') return `ogun pdf compress input.pdf -o compressed.pdf`;
-      if (opts.op === 'stamp') return `ogun pdf stamp input.pdf --page-numbers --watermark CONFIDENTIAL -o stamped.pdf`;
-      if (opts.op === 'fromImages') return `ogun pdf from-images page1.png page2.png -o bundle.pdf`;
-      return `ogun pdf merge a.pdf b.pdf -o merged.pdf`;
-    },
-  },
-
-  // ── Archives ──
-  {
-    id: 'archive-studio',
-    name: 'Archive Inspector, Extractor & Compressor (.zip / .tar.gz / .7z)',
-    category: 'archive',
-    icon: 'file-zip',
-    description:
-      'Inspect file trees & selectively extract files from .zip, .tar, .tar.gz, .gz, and .7z archives, or pack local files offline.',
-    path: '/zip',
-    aliases: ['/archive', '/tar', '/unzip', '/7z', '/gzip'],
-    engineDomain: 'archive',
-    keywords: ['archive', 'zip', 'tar', 'gzip', 'tar.gz', '7z', 'extract', 'compress', 'unpack'],
-    acceptedMimeTypes: ['.zip', '.tar', '.gz', '.tgz', '.7z'],
+    id: 'gif-frames',
+    name: 'GIF Frame Splitter & Boomerang',
+    category: 'gif',
+    icon: 'repeat',
+    description: 'Create seamless boomerang loops, decimate frames, or export every frame as a PNG ZIP archive.',
+    path: '/gif-frames',
+    aliases: ['/boomerang'],
+    engineDomain: 'gif',
+    keywords: ['gif', 'frames', 'boomerang', 'decimate', 'split', 'extract', 'zip'],
+    acceptedMimeTypes: ['image/gif'],
     cliTemplate: (opts = {}) =>
-      opts.mode === 'create'
-        ? `ogun archive create a.txt b.txt --format ${opts.packFormat ?? 'zip'} -o bundle.${opts.packFormat ?? 'zip'}`
-        : `ogun archive inspect archive.zip --json`,
+      opts.op === 'extract'
+        ? `ogun gif extract-frames input.gif -o frames.zip`
+        : `ogun gif boomerang input.gif -o boomerang.gif`,
+  },
+  {
+    id: 'gif-spritesheet',
+    name: 'GIF to Sprite Sheet',
+    category: 'gif',
+    icon: 'layout-grid',
+    description: 'Pack all frames of an animated GIF into a single PNG sprite sheet grid with custom columns.',
+    path: '/spritesheet',
+    aliases: ['/gif-sprite'],
+    engineDomain: 'gif',
+    keywords: ['gif', 'spritesheet', 'sprite', 'grid', 'png', 'gamedev'],
+    acceptedMimeTypes: ['image/gif'],
+    cliTemplate: (opts = {}) =>
+      `ogun gif spritesheet input.gif --columns ${opts.columns ?? 3} -o sheet.png`,
+  },
+  {
+    id: 'gif-create',
+    name: 'Utility GIF Creator',
+    category: 'gif',
+    icon: 'photo-plus',
+    description: 'Generate animated gradient, solid, noise, labeled placeholder, or 1×1 transparent spacer GIFs.',
+    path: '/gif-create',
+    aliases: ['/gif-maker'],
+    engineDomain: 'gif',
+    keywords: ['gif', 'create', 'generate', 'placeholder', 'gradient', 'noise', 'spacer'],
+    cliTemplate: () => `ogun gif create --kind gradient --size 128 -o generated.gif`,
   },
 
-  // ── Video & Audio ──
+  // ── PDF (8) ──
   {
-    id: 'video-audio-studio',
-    name: 'Video & Audio Studio (Convert, Crop, Trim & Extract Audio)',
+    id: 'pdf-merge',
+    name: 'PDF Merge',
+    category: 'pdf',
+    icon: 'files',
+    description: 'Combine multiple PDF documents into a single file 100% locally in Rust WASM.',
+    path: '/pdf-merge',
+    aliases: ['/pdf', '/merge-pdf'],
+    engineDomain: 'pdf',
+    keywords: ['pdf', 'merge', 'combine', 'join', 'concat'],
+    acceptedMimeTypes: ['application/pdf'],
+    cliTemplate: () => `ogun pdf merge a.pdf b.pdf -o merged.pdf`,
+  },
+  {
+    id: 'pdf-split',
+    name: 'PDF Split & Extract Pages',
+    category: 'pdf',
+    icon: 'cut',
+    description: 'Extract specific page ranges (e.g. 1-3,5) from any PDF document offline.',
+    path: '/pdf-split',
+    aliases: ['/split-pdf'],
+    engineDomain: 'pdf',
+    keywords: ['pdf', 'split', 'extract', 'pages', 'range'],
+    acceptedMimeTypes: ['application/pdf'],
+    cliTemplate: (opts = {}) => `ogun pdf split input.pdf --pages ${opts.range ?? '1-3'} -o split.pdf`,
+  },
+  {
+    id: 'pdf-rotate',
+    name: 'PDF Rotate',
+    category: 'pdf',
+    icon: 'rotate',
+    description: 'Rotate PDF pages by 90°, 180°, or 270° locally without re-encoding content.',
+    path: '/pdf-rotate',
+    aliases: ['/rotate-pdf'],
+    engineDomain: 'pdf',
+    keywords: ['pdf', 'rotate', 'orientation', '90', '180', '270'],
+    acceptedMimeTypes: ['application/pdf'],
+    cliTemplate: (opts = {}) =>
+      `ogun pdf rotate input.pdf --degrees ${opts.degrees ?? 90} -o rotated.pdf`,
+  },
+  {
+    id: 'pdf-compress',
+    name: 'PDF Compress',
+    category: 'pdf',
+    icon: 'minimize',
+    description: 'Compress PDF object streams to shrink document file size locally.',
+    path: '/pdf-compress',
+    aliases: ['/compress-pdf'],
+    engineDomain: 'pdf',
+    keywords: ['pdf', 'compress', 'shrink', 'optimize', 'reduce size'],
+    acceptedMimeTypes: ['application/pdf'],
+    cliTemplate: () => `ogun pdf compress input.pdf -o compressed.pdf`,
+  },
+  {
+    id: 'pdf-stamp',
+    name: 'PDF Watermark & Page Numbers',
+    category: 'pdf',
+    icon: 'stamp',
+    description: 'Stamp diagonal text watermarks and footer page numbers onto every page of a PDF.',
+    path: '/pdf-stamp',
+    aliases: ['/pdf-watermark'],
+    engineDomain: 'pdf',
+    keywords: ['pdf', 'watermark', 'stamp', 'page numbers', 'footer'],
+    acceptedMimeTypes: ['application/pdf'],
+    cliTemplate: () =>
+      `ogun pdf stamp input.pdf --page-numbers --watermark CONFIDENTIAL -o stamped.pdf`,
+  },
+  {
+    id: 'pdf-images',
+    name: 'PDF Image Extractor',
+    category: 'pdf',
+    icon: 'photo-down',
+    description: 'Extract all embedded images from a PDF document into a downloadable ZIP archive.',
+    path: '/pdf-images',
+    aliases: ['/extract-pdf-images'],
+    engineDomain: 'pdf',
+    keywords: ['pdf', 'extract', 'images', 'photos', 'zip'],
+    acceptedMimeTypes: ['application/pdf'],
+    cliTemplate: () => `ogun pdf extract-images input.pdf -o images.zip`,
+  },
+  {
+    id: 'pdf-from-images',
+    name: 'Images to PDF',
+    category: 'pdf',
+    icon: 'file-plus',
+    description: 'Bundle PNG or JPG images into a multi-page PDF document (A4 portrait or fitted to image size).',
+    path: '/img-to-pdf',
+    aliases: ['/images-to-pdf'],
+    engineDomain: 'pdf',
+    keywords: ['pdf', 'image to pdf', 'png', 'jpg', 'bundle', 'convert'],
+    acceptedMimeTypes: ['image/*'],
+    cliTemplate: () => `ogun pdf from-images page1.png page2.png -o bundle.pdf`,
+  },
+  {
+    id: 'pdf-unlock',
+    name: 'PDF Unlocker',
+    category: 'pdf',
+    icon: 'lock-open',
+    description: 'Decrypt a password-protected PDF locally using your password to produce an unlocked copy.',
+    path: '/pdf-unlock',
+    aliases: ['/unlock-pdf'],
+    engineDomain: 'pdf',
+    keywords: ['pdf', 'unlock', 'decrypt', 'password', 'remove password'],
+    acceptedMimeTypes: ['application/pdf'],
+    cliTemplate: () => `ogun pdf unlock locked.pdf --password "..." -o unlocked.pdf`,
+  },
+
+  // ── Archives (2) ──
+  {
+    id: 'archive-extract',
+    name: 'Archive Inspector & Extractor',
+    category: 'archive',
+    icon: 'package-export',
+    description: 'Inspect file trees and selectively extract files from .zip, .tar, .tar.gz, .gz, and .7z archives.',
+    path: '/unzip',
+    aliases: ['/archive', '/extract'],
+    engineDomain: 'archive',
+    keywords: ['archive', 'unzip', 'extract', 'inspect', 'zip', 'tar', 'gzip', '7z'],
+    acceptedMimeTypes: ['.zip', '.tar', '.gz', '.tgz', '.7z'],
+    cliTemplate: () => `ogun archive inspect archive.zip --json`,
+  },
+  {
+    id: 'archive-create',
+    name: 'Archive Creator (ZIP / TAR / TAR.GZ)',
+    category: 'archive',
+    icon: 'package-import',
+    description: 'Pack and compress local files into .zip, .tar.gz, or .tar archives 100% offline.',
+    path: '/zip',
+    aliases: ['/tar', '/gzip', '/pack'],
+    engineDomain: 'archive',
+    keywords: ['archive', 'zip', 'tar', 'tar.gz', 'compress', 'pack', 'bundle'],
+    cliTemplate: (opts = {}) =>
+      `ogun archive create a.txt b.txt --format ${opts.packFormat ?? 'zip'} -o bundle.${opts.packFormat ?? 'zip'}`,
+  },
+
+  // ── Video & Audio (4) ──
+  {
+    id: 'video-convert',
+    name: 'Video Format Converter',
     category: 'media',
     icon: 'movie',
-    description:
-      'Transcode MP4/WebM/MOV/MKV/AVI/GIF, crop to 9:16/1:1/16:9 social presets, trim with target MB budgets, and extract MP3/WAV/OGG/FLAC/M4A audio locally.',
+    description: 'Transcode video clips locally between MP4, WebM, MOV, MKV, AVI, WMV, and GIF via FFmpeg WASM.',
     path: '/video',
-    aliases: ['/audio', '/media', '/ffmpeg', '/mp4', '/mp3'],
+    aliases: ['/video-convert', '/mp4', '/ffmpeg'],
     engineDomain: 'media',
-    keywords: [
-      'video',
-      'audio',
-      'ffmpeg',
-      'mp4',
-      'webm',
-      'mov',
-      'mkv',
-      'avi',
-      'mp3',
-      'wav',
-      'flac',
-      'trim',
-      'crop',
-      'compress',
-      'extract',
-    ],
+    keywords: ['video', 'convert', 'transcode', 'ffmpeg', 'mp4', 'webm', 'mov', 'mkv', 'avi', 'gif'],
+    acceptedMimeTypes: ['video/*'],
+    cliTemplate: (opts = {}) => `ogun video convert clip.mp4 -o out.${opts.videoFmt ?? 'mp4'}`,
+  },
+  {
+    id: 'video-crop',
+    name: 'Video Crop & Social Resizer',
+    category: 'media',
+    icon: 'crop',
+    description: 'Crop and resize videos for 9:16 Reels/TikTok, 1:1 square, or 16:9 widescreen presets locally.',
+    path: '/video-crop',
+    aliases: ['/video-resize'],
+    engineDomain: 'media',
+    keywords: ['video', 'crop', 'resize', 'aspect', '9:16', '1:1', '16:9', 'social', 'reels'],
+    acceptedMimeTypes: ['video/*'],
+    cliTemplate: () => `ogun video resize clip.mp4 --aspect 9:16 --width 1080 -o vertical.mp4`,
+  },
+  {
+    id: 'video-trim',
+    name: 'Video Trimmer & Size Compressor',
+    category: 'media',
+    icon: 'scissors',
+    description: 'Trim video clips by start time & duration and target an exact MB budget locally.',
+    path: '/video-trim',
+    aliases: ['/video-compress'],
+    engineDomain: 'media',
+    keywords: ['video', 'trim', 'cut', 'clip', 'compress', 'target mb', 'discord'],
+    acceptedMimeTypes: ['video/*'],
+    cliTemplate: () => `ogun video trim clip.mp4 --start 0 --duration 10 --target-mb 8 -o trimmed.mp4`,
+  },
+  {
+    id: 'audio-extract',
+    name: 'Audio Extractor & Converter',
+    category: 'media',
+    icon: 'music',
+    description: 'Extract audio tracks from videos or convert audio files to MP3, WAV, OGG, FLAC, and M4A locally.',
+    path: '/audio',
+    aliases: ['/mp3', '/extract-audio'],
+    engineDomain: 'media',
+    keywords: ['audio', 'extract', 'mp3', 'wav', 'ogg', 'flac', 'm4a', 'sound', 'ffmpeg'],
     acceptedMimeTypes: ['video/*', 'audio/*'],
-    cliTemplate: (opts = {}) => {
-      if (opts.tab === 'audio') {
-        return `ogun audio extract clip.mp4 --format ${opts.audioFmt ?? 'mp3'} -o audio.${opts.audioFmt ?? 'mp3'}`;
-      }
-      if (opts.tab === 'resize') {
-        return `ogun video resize clip.mp4 --aspect 9:16 --width 1080 -o vertical.mp4`;
-      }
-      if (opts.tab === 'trim') {
-        return `ogun video trim clip.mp4 --start 0 --duration 10 --target-mb 8 -o trimmed.mp4`;
-      }
-      return `ogun video convert clip.mp4 -o out.${opts.videoFmt ?? 'mp4'}`;
-    },
-  },
-
-  // ── Local AI & OCR ──
-  {
-    id: 'ai-ocr',
-    name: 'Local OCR (Image to Text)',
-    category: 'ai',
-    icon: 'text-scan',
-    description:
-      'Extract text from screenshots, receipts, and scanned pages offline using on-demand cached Tesseract.js WASM language packs.',
-    path: '/ocr',
-    aliases: ['/tesseract', '/image-to-text'],
-    engineDomain: 'ai',
-    keywords: ['ocr', 'text', 'scan', 'tesseract', 'image to text', 'receipt', 'screenshot', 'ai'],
-    acceptedMimeTypes: ['image/*'],
-    cliTemplate: (opts = {}) => `ogun ocr page.png --lang ${opts.lang ?? 'eng'}`,
-  },
-  {
-    id: 'ai-bg-remove',
-    name: 'Local Background & Chroma Key Remover',
-    category: 'ai',
-    icon: 'background',
-    description:
-      'Remove solid or green/blue-screen backgrounds locally with alpha edge cleanup and instant transparent checkerboard preview.',
-    path: '/bg-remove',
-    aliases: ['/remove-bg', '/cutout', '/chroma-key', '/greenscreen'],
-    engineDomain: 'img',
-    keywords: ['background', 'remove', 'cutout', 'transparent', 'chroma key', 'green screen', 'alpha', 'ai'],
-    acceptedMimeTypes: ['image/*'],
     cliTemplate: (opts = {}) =>
-      `ogun img chroma-key photo.png --color "${opts.keyColor ?? '#00FF00'}" --tolerance 55 -o cutout.png`,
+      `ogun audio extract clip.mp4 --format ${opts.audioFmt ?? 'mp3'} -o audio.${opts.audioFmt ?? 'mp3'}`,
   },
 ];
 

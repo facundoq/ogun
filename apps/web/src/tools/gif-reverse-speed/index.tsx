@@ -18,21 +18,18 @@ import { engines, type BinaryResult, type GifMetadata, type ToolProgress } from 
 import { getToolById } from '../../registry/tools';
 import { createSampleAnimatedGif } from '../gif-inspector/sampleGif';
 
-const TOOL = getToolById('gif-reverse-speed');
-
-const OP_OPTIONS = [
-  { value: 'reverse', label: 'Reverse' },
-  { value: 'speed', label: 'Speed' },
-] as const;
+const REVERSE_TOOL = getToolById('gif-reverse');
+const SPEED_TOOL = getToolById('gif-speed');
 
 const SPEED_MODE_OPTIONS = [
   { value: 'factor', label: 'Multiplier' },
   { value: 'fps', label: 'Target FPS' },
 ] as const;
 
-export default function GifReverseSpeedTool() {
+function GifTimingWorkspace({ operation }: { operation: 'reverse' | 'speed' }) {
+  const tool = operation === 'reverse' ? REVERSE_TOOL : SPEED_TOOL;
+
   const [file, setFile] = useState<LoadedFile | null>(null);
-  const [operation, setOperation] = useState<'reverse' | 'speed'>('reverse');
   const [speedMode, setSpeedMode] = useState<'factor' | 'fps'>('factor');
   const [factor, setFactor] = useState(2.0);
   const [targetFps, setTargetFps] = useState(15);
@@ -130,10 +127,9 @@ export default function GifReverseSpeedTool() {
   const baseName = (file?.name ?? 'animation.gif').replace(/\.gif$/i, '');
   const outName = `${baseName}-${operation === 'reverse' ? 'reversed' : 'speed'}.gif`;
 
-  const cliCommand = TOOL.cliTemplate({
+  const cliCommand = tool.cliTemplate({
     file: file?.name ?? 'input.gif',
     output: outName,
-    operation,
     factor: speedMode === 'factor' ? factor : undefined,
     targetFps: speedMode === 'fps' ? targetFps : undefined,
   });
@@ -185,14 +181,7 @@ export default function GifReverseSpeedTool() {
         )}
       </OptionGroup>
 
-      <OptionGroup title="Operation">
-        <SegmentedControl
-          label="Mode"
-          options={OP_OPTIONS}
-          value={operation}
-          onChange={setOperation}
-        />
-
+      <OptionGroup title={operation === 'reverse' ? 'Reverse Controls' : 'Speed & FPS Controls'}>
         {operation === 'speed' && (
           <>
             <SegmentedControl
@@ -257,7 +246,11 @@ export default function GifReverseSpeedTool() {
         beforeUrl={beforeUrl}
         afterUrl={afterUrl ?? beforeUrl}
         alt={outName}
-        emptyState="Drop a GIF (or load the sample GIF) and run Reverse or Speed."
+        emptyState={
+          operation === 'reverse'
+            ? 'Drop a GIF (or load the sample GIF) and run Reverse GIF.'
+            : 'Drop a GIF (or load the sample GIF) and adjust its speed or target FPS.'
+        }
       />
 
       {result && file && (
@@ -281,7 +274,7 @@ export default function GifReverseSpeedTool() {
 
   return (
     <ToolShell
-      tool={TOOL}
+      tool={tool}
       cliCommand={cliCommand}
       inputPanel={inputPanel}
       outputPanel={outputPanel}
@@ -289,3 +282,13 @@ export default function GifReverseSpeedTool() {
     />
   );
 }
+
+export function GifReverseTool() {
+  return <GifTimingWorkspace operation="reverse" />;
+}
+
+export function GifSpeedTool() {
+  return <GifTimingWorkspace operation="speed" />;
+}
+
+export default GifReverseTool;
