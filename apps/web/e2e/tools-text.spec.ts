@@ -6,19 +6,17 @@ test.describe('Text & Code Tools (+ SVGO)', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
   });
 
-  test('text-formatter: formats and minifies JSON', async ({ page }) => {
+  test('text-formatter: auto-formats and auto-minifies JSON live', async ({ page }) => {
     await page.goto('/format');
     await expect(
       page.getByRole('heading', { level: 1, name: 'Code & Data Formatter' }),
     ).toBeVisible();
 
     const output = page.locator('textarea[readonly]').first();
-    await page.locator('main').getByRole('button', { name: 'Format', exact: true }).click();
     await expect(output).toHaveValue(/"offline": true/, { timeout: 15_000 });
 
-    // Minify toggle (Rust serde_json sorts object keys alphabetically)
+    // Minify toggle auto-minifies live (Rust serde_json sorts object keys alphabetically)
     await page.getByRole('switch', { name: /Minify output/i }).click();
-    await page.locator('main').getByRole('button', { name: 'Minify', exact: true }).click();
     await expect(output).toHaveValue(
       '{"ogun":{"engines":["rust-wasm","cli"],"offline":true,"tools":67}}',
       { timeout: 10_000 },

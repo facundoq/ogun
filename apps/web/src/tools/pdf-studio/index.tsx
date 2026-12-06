@@ -135,6 +135,7 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
 
   const actions = (
     <ActionBar
+      verticalOnDesktop
       primaryLabel={PRIMARY_LABELS[op]}
       primaryIcon={<FileText className="h-4 w-4" />}
       onPrimary={() => void handleRun()}
@@ -182,62 +183,63 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
         )}
       </OptionGroup>
 
-      <OptionGroup title="Options">
-        {op === 'split' && (
-          <input
-            type="text"
-            value={range}
-            onChange={(e) => setRange(e.target.value)}
-            placeholder="Pages e.g. 1-3,5"
-            className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary"
-          />
-        )}
-        {op === 'rotate' && (
-          <SegmentedControl
-            label="Rotation Angle"
-            options={[
-              { value: '90', label: '90°' },
-              { value: '180', label: '180°' },
-              { value: '270', label: '270°' },
-            ]}
-            value={String(degrees)}
-            onChange={(v) => setDegrees(Number(v))}
-          />
-        )}
-        {op === 'stamp' && (
-          <>
+      {['split', 'rotate', 'stamp', 'fromImages', 'unlock'].includes(op) && (
+        <OptionGroup title="Options">
+          {op === 'split' && (
             <input
               type="text"
-              value={watermark}
-              onChange={(e) => setWatermark(e.target.value)}
-              placeholder="Watermark text (optional)"
+              value={range}
+              onChange={(e) => setRange(e.target.value)}
+              placeholder="Pages e.g. 1-3,5"
               className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary"
             />
-            <ToggleField
-              label="Stamp footer page numbers (Page X / N)"
-              checked={pageNumbers}
-              onChange={setPageNumbers}
+          )}
+          {op === 'rotate' && (
+            <SegmentedControl
+              label="Rotation Angle"
+              options={[
+                { value: '90', label: '90°' },
+                { value: '180', label: '180°' },
+                { value: '270', label: '270°' },
+              ]}
+              value={String(degrees)}
+              onChange={(v) => setDegrees(Number(v))}
             />
-          </>
-        )}
-        {op === 'fromImages' && (
-          <ToggleField
-            label="Fit page to image size (off = A4 portrait)"
-            checked={fitPage}
-            onChange={setFitPage}
-          />
-        )}
-        {op === 'unlock' && (
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="PDF password..."
-            className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary"
-          />
-        )}
-        <div className="hidden lg:block">{actions}</div>
-      </OptionGroup>
+          )}
+          {op === 'stamp' && (
+            <>
+              <input
+                type="text"
+                value={watermark}
+                onChange={(e) => setWatermark(e.target.value)}
+                placeholder="Watermark text (optional)"
+                className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary"
+              />
+              <ToggleField
+                label="Stamp footer page numbers (Page X / N)"
+                checked={pageNumbers}
+                onChange={setPageNumbers}
+              />
+            </>
+          )}
+          {op === 'fromImages' && (
+            <ToggleField
+              label="Fit page to image size (off = A4 portrait)"
+              checked={fitPage}
+              onChange={setFitPage}
+            />
+          )}
+          {op === 'unlock' && (
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="PDF password..."
+              className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary"
+            />
+          )}
+        </OptionGroup>
+      )}
     </>
   );
 
@@ -288,7 +290,7 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
       cliCommand={tool.cliTemplate({ range, degrees })}
       inputPanel={inputPanel}
       outputPanel={outputPanel}
-      mobileActionBar={actions}
+      actionBar={actions}
     />
   );
 }

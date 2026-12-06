@@ -26,6 +26,8 @@ export const GITHUB_REPO_URL =
 export const ANDROID_APK_URL =
   import.meta.env.VITE_ANDROID_APK_URL || `${GITHUB_REPO_URL}/releases/latest`;
 export const APP_VERSION = __APP_VERSION__;
+export const APP_BUILD_TIME = __APP_BUILD_TIME__;
+export const APP_GIT_COMMIT = __APP_GIT_COMMIT__;
 
 export function AppFooter({
   hasMobileActionBar = false,
@@ -42,6 +44,10 @@ export function AppFooter({
   const themeLabel = mode === 'dark' ? 'Dark' : mode === 'light' ? 'Light' : 'System';
   const [cliOpen, setCliOpen] = useState(false);
   const [cliCopied, setCliCopied] = useState(false);
+  const [versionOpen, setVersionOpen] = useState(false);
+
+  const shortCommit = APP_GIT_COMMIT.slice(0, 7);
+  const formattedBuildTime = APP_BUILD_TIME.replace('T', ' ').replace(/\.\d+Z$/, ' UTC');
 
   const handleCopyCli = async () => {
     if (!cliCommand) return;
@@ -81,6 +87,36 @@ export function AppFooter({
                 </>
               )}
             </button>
+          </div>
+        )}
+
+        {versionOpen && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-default bg-surface-card px-4 py-2.5 text-xs text-text-muted">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono tabular-nums">
+              <span>
+                <span className="text-text-muted/80">Version:</span>{' '}
+                <strong className="font-semibold text-text-primary">v{APP_VERSION}</strong>
+              </span>
+              <span>
+                <span className="text-text-muted/80">Built:</span>{' '}
+                <span className="text-text-primary">{formattedBuildTime}</span>
+              </span>
+              <span>
+                <span className="text-text-muted/80">Commit:</span>{' '}
+                {APP_GIT_COMMIT !== 'dev' ? (
+                  <a
+                    href={`${GITHUB_REPO_URL}/commit/${APP_GIT_COMMIT}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-accent hover:underline"
+                  >
+                    {shortCommit}
+                  </a>
+                ) : (
+                  <span className="text-text-primary">{shortCommit}</span>
+                )}
+              </span>
+            </div>
           </div>
         )}
 
@@ -173,7 +209,16 @@ export function AppFooter({
                   </a>
                 </>
               )}{' '}
-              · <span className="font-mono tabular-nums">v{APP_VERSION}</span>
+              ·{' '}
+              <button
+                type="button"
+                onClick={() => setVersionOpen((v) => !v)}
+                aria-expanded={versionOpen}
+                title="Show build date, time, and commit"
+                className="font-mono tabular-nums hover:text-text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded"
+              >
+                v{APP_VERSION}
+              </button>
             </span>
           </div>
         </div>
@@ -227,6 +272,9 @@ interface ToolShellProps {
   cliCommand?: string;
   inputPanel: ReactNode;
   outputPanel: ReactNode;
+  /** Primary action controls rendered directly between input and output */
+  actionBar?: ReactNode;
+  /** @deprecated Use actionBar instead; rendered between input and output */
   mobileActionBar?: ReactNode;
   layout?: 'split' | 'stacked';
 }
@@ -236,6 +284,7 @@ export function ToolShell({
   cliCommand,
   inputPanel,
   outputPanel,
+  actionBar,
   mobileActionBar,
   layout = 'split',
 }: ToolShellProps) {
@@ -243,15 +292,17 @@ export function ToolShell({
     recordRecentTool(tool.id);
   }, [tool.id]);
 
+  const middleActions = actionBar ?? mobileActionBar;
+
   return (
     <div className="min-h-dvh flex flex-col bg-surface-canvas text-text-primary">
       <GlobalAppBar showBack />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-4 sm:px-6 sm:py-6 pb-28 lg:pb-8">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-4 sm:px-6 sm:py-6 pb-8">
         {/* Tool Header */}
         <div className="mb-5">
           <div className="flex items-center gap-3">
-            <ToolIcon name={tool.icon} size="lg" badge />
+            <ToolIcon name={tool.icon} category={tool.category} size="lg" badge />
             <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-text-primary">
               {tool.name}
             </h1>
@@ -259,32 +310,32 @@ export function ToolShell({
           <p className="mt-1 text-sm text-text-muted">{tool.description}</p>
         </div>
 
-        {/* 2-Zone Workbench Grid (5/12 + 7/12 on Desktop, Stacked on Mobile) */}
+        {/* Workbench Grid — Action bar sits directly between Input and Output */}
         {layout === 'split' ? (
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start">
-            <div className="flex flex-col gap-4 lg:col-span-5">{inputPanel}</div>
-            <div className="flex flex-col gap-4 lg:col-span-7">{outputPanel}</div>
-          </div>
+          middleActions ? (
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,5fr)_auto_minmax(0,7fr)] items-start">
+              <div className="flex flex-col gap-4">{inputPanel}</div>
+              <div className="flex items-center justify-center lg:sticky lg:top-20 lg:self-start lg:pt-2">
+                {middleActions}
+              </div>
+              <div className="flex flex-col gap-4">{outputPanel}</div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start">
+              <div className="flex flex-col gap-4 lg:col-span-5">{inputPanel}</div>
+              <div className="flex flex-col gap-4 lg:col-span-7">{outputPanel}</div>
+            </div>
+          )
         ) : (
           <div className="flex flex-col gap-5">
             {inputPanel}
+            {middleActions && <div className="flex justify-center">{middleActions}</div>}
             {outputPanel}
           </div>
         )}
       </main>
 
-      <AppFooter
-        hasMobileActionBar={Boolean(mobileActionBar)}
-        showLocalBadge
-        cliCommand={cliCommand}
-      />
-
-      {/* Sticky Mobile Bottom Action Bar */}
-      {mobileActionBar && (
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border-default bg-surface-card/95 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-sm backdrop-blur-sm lg:hidden">
-          {mobileActionBar}
-        </div>
-      )}
+      <AppFooter showLocalBadge cliCommand={cliCommand} />
     </div>
   );
 }

@@ -138,7 +138,7 @@ test.describe('Crypto & Security Tools', () => {
     await expectCliCommand(page, /\$ ogun crypto decode - --format base64/);
   });
 
-  test('crypto-encrypt: encrypts and decrypts text round-trip with Age (ASCII)', async ({
+  test('crypto-encrypt: auto-encrypts and auto-decrypts text live (AES-256-GCM & Age)', async ({
     page,
   }) => {
     await page.goto('/encrypt');
@@ -149,27 +149,27 @@ test.describe('Crypto & Security Tools', () => {
     const passInput = page.getByPlaceholder('Enter strong passphrase...');
     const textInput = page.locator('textarea:not([readonly])').first();
     const output = page.locator('textarea[readonly]').first();
-    const encryptBtn = page.locator('main').getByRole('button', { name: 'Encrypt Locally' });
 
-    await expect(encryptBtn).toBeDisabled();
+    // Auto-runs live when passphrase & text are provided (no Run button needed)
     await passInput.fill('ogun-e2e-passphrase');
     await textInput.fill('Top secret Ogun round-trip payload');
-    await expect(encryptBtn).toBeEnabled();
-    await encryptBtn.click();
 
     await expect(output).toHaveValue(/-----BEGIN AGE ENCRYPTED FILE-----/, { timeout: 15_000 });
     const armored = await output.inputValue();
 
-    // Round-trip decrypt
+    // Switch to AES-256-GCM -> live re-encrypts automatically
+    await page.getByRole('radio', { name: 'AES-256-GCM', exact: true }).click();
+    await expect(page.getByText('aes256gcm', { exact: true })).toBeVisible({ timeout: 10_000 });
+
+    // Round-trip auto-decrypt Age armored ciphertext
     await page.getByRole('radio', { name: 'Decrypt', exact: true }).click();
     await page.locator('textarea:not([readonly])').first().fill(armored);
-    await page.locator('main').getByRole('button', { name: 'Decrypt Locally' }).click();
     await expect(output).toHaveValue('Top secret Ogun round-trip payload', { timeout: 15_000 });
 
     await expectCliCommand(page, /\$ ogun crypto decrypt input\.age/);
   });
 
-  test('crypto-keygen: generates OpenSSH Ed25519 keypair with custom comment and fingerprint', async ({
+  test('crypto-keygen: auto-generates OpenSSH Ed25519 keypair and regenerates on demand', async ({
     page,
   }) => {
     await page.goto('/ssh');
@@ -178,12 +178,17 @@ test.describe('Crypto & Security Tools', () => {
     ).toBeVisible();
 
     await page.getByPlaceholder('you@hostname').fill('ci@ogun.dev');
-    await page.locator('main').getByRole('button', { name: 'Generate Ed25519 Keypair' }).click();
 
     await expect(page.getByText(/SHA256:/)).toBeVisible({ timeout: 15_000 });
     const readonlyAreas = page.locator('textarea[readonly]');
-    await expect(readonlyAreas.nth(0)).toHaveValue(/^ssh-ed25519 .+ ci@ogun\.dev$/);
+    await expect(readonlyAreas.nth(0)).toHaveValue(/^ssh-ed25519 .+ ci@ogun\.dev$/, {
+      timeout: 10_000,
+    });
     await expect(readonlyAreas.nth(1)).toHaveValue(/-----BEGIN OPENSSH PRIVATE KEY-----/);
+
+    const firstPub = await readonlyAreas.nth(0).inputValue();
+    await page.locator('main').getByRole('button', { name: 'Regenerate', exact: true }).click();
+    await expect(readonlyAreas.nth(0)).not.toHaveValue(firstPub, { timeout: 10_000 });
 
     await expectCliCommand(page, /\$ ogun crypto keygen --comment "ci@ogun\.dev"/);
   });

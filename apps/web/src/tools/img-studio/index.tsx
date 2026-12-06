@@ -88,6 +88,7 @@ export function ImgConvertTool() {
   const outName = `ogun-image.${result?.suggestedExt ?? format}`;
   const actions = (
     <ActionBar
+      verticalOnDesktop
       primaryLabel={`Convert & Export ${format.toUpperCase()}`}
       primaryIcon={<ImageIcon className="h-4 w-4" />}
       onPrimary={() => void handleRun()}
@@ -101,6 +102,7 @@ export function ImgConvertTool() {
     <ToolShell
       tool={CONVERT_TOOL}
       cliCommand={CONVERT_TOOL.cliTemplate({ format })}
+      actionBar={actions}
       inputPanel={
         <>
           <OptionGroup title="Source Image">
@@ -183,7 +185,6 @@ export function ImgConvertTool() {
                 className="min-h-11 rounded-xl border border-border-default bg-surface-card px-3 font-mono text-xs text-text-primary"
               />
             </AdvancedAccordion>
-            <div className="hidden lg:block pt-1">{actions}</div>
           </OptionGroup>
         </>
       }
@@ -211,7 +212,6 @@ export function ImgConvertTool() {
           )}
         </>
       }
-      mobileActionBar={actions}
     />
   );
 }
@@ -220,7 +220,6 @@ export function ImgExifTool() {
   const [file, setFile] = useState<LoadedFile | null>(null);
   const [metaReport, setMetaReport] = useState<ImageMetadataReport | null>(null);
   const [result, setResult] = useState<BinaryResult | null>(null);
-  const [busy, setBusy] = useState(false);
   const [durationMs, setDurationMs] = useState<number | undefined>(undefined);
   const [error, setError] = useState<unknown>(null);
 
@@ -231,46 +230,31 @@ export function ImgExifTool() {
     setFile(loaded);
     setResult(null);
     setError(null);
-    try {
-      setMetaReport(await engines.img.inspectMetadata(loaded.bytes));
-    } catch (err) {
-      setError(err);
-    }
-  };
-
-  const handleStrip = async () => {
-    if (!file) return;
-    setBusy(true);
-    setError(null);
     const start = performance.now();
     try {
-      setResult(await engines.img.stripMetadata(file.bytes));
+      const [meta, stripped] = await Promise.all([
+        engines.img.inspectMetadata(loaded.bytes),
+        engines.img.stripMetadata(loaded.bytes),
+      ]);
+      setMetaReport(meta);
+      setResult(stripped);
       setDurationMs(performance.now() - start);
     } catch (err) {
       setError(err);
-    } finally {
-      setBusy(false);
     }
   };
 
   const outName = `clean.${result?.suggestedExt ?? 'png'}`;
-  const actions = (
-    <ActionBar
-      primaryLabel="Strip EXIF Losslessly"
-      primaryIcon={<ImageIcon className="h-4 w-4" />}
-      onPrimary={() => void handleStrip()}
-      primaryDisabled={!file}
-      primaryBusy={busy}
-      binary={result ? { bytes: result.bytes, filename: outName, mimeType: result.mimeType } : null}
-    />
-  );
 
   return (
     <ToolShell
       tool={EXIF_TOOL}
       cliCommand={EXIF_TOOL.cliTemplate()}
       inputPanel={
-        <OptionGroup title="Inspect & Clean Image Metadata">
+        <OptionGroup
+          title="Inspect & Clean Image Metadata"
+          description="Automatically inspects EXIF chunks and produces a clean, metadata-free copy as soon as you drop a photo."
+        >
           <FileDropzone
             accept="image/*"
             label="Drop a photo (JPG, PNG, WebP)"
@@ -295,7 +279,6 @@ export function ImgExifTool() {
               ))}
             </div>
           )}
-          <div className="hidden lg:block pt-1">{actions}</div>
         </OptionGroup>
       }
       outputPanel={
@@ -305,19 +288,23 @@ export function ImgExifTool() {
             beforeUrl={beforeUrl}
             afterUrl={afterUrl ?? beforeUrl}
             alt={outName}
-            emptyState="Drop a photo to inspect embedded EXIF tags and strip metadata."
+            emptyState="Drop a photo to inspect embedded EXIF tags and strip metadata automatically."
           />
           {result && (
-            <ResultStatBar
-              beforeBytes={file?.size}
-              afterBytes={result.bytes.byteLength}
-              durationMs={durationMs}
-              items={[{ label: 'Output', value: result.suggestedExt.toUpperCase(), tone: 'success' }]}
-            />
+            <>
+              <ResultStatBar
+                beforeBytes={file?.size}
+                afterBytes={result.bytes.byteLength}
+                durationMs={durationMs}
+                items={[{ label: 'Output', value: result.suggestedExt.toUpperCase(), tone: 'success' }]}
+              />
+              <ActionBar
+                binary={{ bytes: result.bytes, filename: outName, mimeType: result.mimeType }}
+              />
+            </>
           )}
         </>
       }
-      mobileActionBar={actions}
     />
   );
 }
@@ -471,6 +458,7 @@ export function DesignFaviconTool() {
 
   const actions = (
     <ActionBar
+      verticalOnDesktop
       primaryLabel="Generate Favicon ZIP Pack"
       primaryIcon={<ImageIcon className="h-4 w-4" />}
       onPrimary={() => void handleGenerate()}
@@ -488,6 +476,7 @@ export function DesignFaviconTool() {
     <ToolShell
       tool={FAVICON_TOOL}
       cliCommand={FAVICON_TOOL.cliTemplate()}
+      actionBar={actions}
       inputPanel={
         <OptionGroup title="Source Icon & App Manifest">
           <FileDropzone
@@ -511,7 +500,6 @@ export function DesignFaviconTool() {
             placeholder="App name for site.webmanifest"
             className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 text-sm text-text-primary"
           />
-          <div className="hidden lg:block pt-1">{actions}</div>
         </OptionGroup>
       }
       outputPanel={
@@ -533,7 +521,6 @@ export function DesignFaviconTool() {
           )}
         </>
       }
-      mobileActionBar={actions}
     />
   );
 }

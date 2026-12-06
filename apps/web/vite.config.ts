@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
@@ -10,6 +11,21 @@ import { VitePWA } from 'vite-plugin-pwa';
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
   version: string;
 };
+
+function resolveGitCommit(): string {
+  const envSha = process.env.GITHUB_SHA?.trim();
+  if (envSha) return envSha;
+  try {
+    return execSync('git rev-parse HEAD', { stdio: ['ignore', 'pipe', 'ignore'] })
+      .toString('utf8')
+      .trim();
+  } catch {
+    return 'dev';
+  }
+}
+
+const buildTime = new Date().toISOString();
+const gitCommit = resolveGitCommit();
 
 const rawBase = process.env.VITE_BASE_PATH || '/';
 const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
@@ -61,6 +77,8 @@ export default defineConfig({
   base,
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
+    __APP_BUILD_TIME__: JSON.stringify(buildTime),
+    __APP_GIT_COMMIT__: JSON.stringify(gitCommit),
   },
   plugins: [
     react(),

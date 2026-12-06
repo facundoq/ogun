@@ -17,19 +17,16 @@ test.describe('Documents & Citations Tools', () => {
 
     const output = page.locator('textarea[readonly]').first();
 
-    // CSV -> JSON
-    await page.locator('main').getByRole('button', { name: 'Convert CSV → JSON' }).click();
+    // CSV -> JSON auto-converts live
     await expect(output).toHaveValue(/"Ada Lovelace"/, { timeout: 15_000 });
 
-    // CSV -> YAML
+    // CSV -> YAML auto-converts live
     const toGroup = page.getByRole('radiogroup', { name: 'To Format' });
     await toGroup.getByRole('radio', { name: 'YAML', exact: true }).click();
-    await page.locator('main').getByRole('button', { name: 'Convert CSV → YAML' }).click();
     await expect(output).toHaveValue(/Ada Lovelace/, { timeout: 10_000 });
 
-    // CSV -> XLSX binary generation
+    // CSV -> XLSX binary generation auto-converts live
     await toGroup.getByRole('radio', { name: 'XLSX', exact: true }).click();
-    await page.locator('main').getByRole('button', { name: 'Convert CSV → XLSX' }).click();
     await expect(output).toHaveValue(/Generated Excel spreadsheet/, { timeout: 10_000 });
     await expect(page.locator('main').getByRole('button', { name: 'Save', exact: true })).toBeVisible();
 
@@ -119,21 +116,18 @@ test.describe('Documents & Citations Tools', () => {
 
     const output = page.locator('textarea[readonly]').first();
 
-    // Markdown -> HTML
-    await page.locator('main').getByRole('button', { name: 'Convert to HTML' }).click();
+    // Markdown -> HTML auto-converts live
     await expect(output).toHaveValue(/<h1>Ogun Document Converter<\/h1>/, { timeout: 15_000 });
     await expect(output).toHaveValue(/<strong>Markdown<\/strong>/);
 
-    // Markdown -> PDF
+    // Markdown -> PDF auto-converts live
     const toGroup = page.getByRole('radiogroup', { name: 'To' });
     await toGroup.getByRole('radio', { name: 'PDF', exact: true }).click();
-    await page.locator('main').getByRole('button', { name: 'Convert to PDF' }).click();
     await expect(output).toHaveValue(/Generated PDF binary/, { timeout: 15_000 });
     await expect(page.locator('main').getByRole('button', { name: 'Save', exact: true })).toBeVisible();
 
-    // Markdown -> DOCX
+    // Markdown -> DOCX auto-converts live
     await toGroup.getByRole('radio', { name: 'DOCX', exact: true }).click();
-    await page.locator('main').getByRole('button', { name: 'Convert to DOCX' }).click();
     await expect(output).toHaveValue(/Generated DOCX binary/, { timeout: 15_000 });
 
     await expectCliCommand(

@@ -97,6 +97,7 @@ function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string 
 
   const actions = (
     <ActionBar
+      verticalOnDesktop
       primaryLabel={primaryLabel}
       primaryIcon={mode === 'audio' ? <Music className="h-4 w-4" /> : <Film className="h-4 w-4" />}
       onPrimary={() => void handleRun()}
@@ -216,7 +217,6 @@ function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string 
           </>
         )}
 
-        <div className="hidden lg:block">{actions}</div>
       </OptionGroup>
     </>
   );
@@ -252,7 +252,7 @@ function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string 
       cliCommand={tool.cliTemplate({ videoFmt, audioFmt })}
       inputPanel={inputPanel}
       outputPanel={outputPanel}
-      mobileActionBar={actions}
+      actionBar={actions}
     />
   );
 }

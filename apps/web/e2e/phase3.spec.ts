@@ -34,7 +34,7 @@ test('Phase 3: Separated Video/Audio Tools, OCR, Background Remover & On-Demand 
   await page.getByRole('radio', { name: 'Spanish' }).click();
   await expect(page.getByText(/ogun ocr page\.png --lang spa/i)).toBeVisible();
 
-  // 3. Background & Chroma Key Remover runs real Rust WASM chroma-key cutout
+  // 3. Background & Chroma Key Remover auto-runs real Rust WASM chroma-key cutout on upload
   await page.goto('/bg-remove');
   await expect(
     page.getByRole('heading', { level: 1, name: 'Background & Chroma Key Remover' }),
@@ -44,7 +44,6 @@ test('Phase 3: Separated Video/Audio Tools, OCR, Background Remover & On-Demand 
     mimeType: 'image/png',
     buffer: TINY_GREEN_PNG,
   });
-  await page.getByRole('button', { name: /Remove Background \(PNG\)/i }).first().click();
   await expect(page.getByRole('button', { name: 'Save', exact: true }).first()).toBeVisible({
     timeout: 20_000,
   });

@@ -18,6 +18,7 @@ interface ActionBarProps {
   binary?: ActionBarBinary | null;
   copyValue?: string | null;
   extra?: ReactNode;
+  verticalOnDesktop?: boolean;
 }
 
 export function ActionBar({
@@ -29,6 +30,7 @@ export function ActionBar({
   binary,
   copyValue,
   extra,
+  verticalOnDesktop = false,
 }: ActionBarProps) {
   const [copied, setCopied] = useState(false);
 
@@ -42,13 +44,19 @@ export function ActionBar({
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-2.5">
+    <div
+      className={`flex flex-wrap items-center gap-2.5 ${
+        verticalOnDesktop ? 'lg:flex-col lg:items-stretch lg:w-44' : ''
+      }`}
+    >
       {primaryLabel && onPrimary && (
         <button
           type="button"
           onClick={onPrimary}
           disabled={primaryDisabled || primaryBusy}
-          className="inline-flex min-h-11 flex-1 sm:flex-none items-center justify-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-canvas"
+          className={`inline-flex min-h-11 flex-1 sm:flex-none items-center justify-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-center text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-canvas ${
+            verticalOnDesktop ? 'lg:w-full lg:px-4' : ''
+          }`}
         >
           {primaryBusy ? <OgunLoader size="xs" /> : primaryIcon}
           <span>{primaryBusy ? 'Working...' : primaryLabel}</span>
@@ -60,7 +68,9 @@ export function ActionBar({
           <button
             type="button"
             onClick={() => void saveFile(binary.bytes, binary.filename, binary.mimeType)}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border-default bg-surface-card px-4 py-2.5 text-sm font-medium text-text-primary hover:border-border-strong hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-canvas"
+            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border-default bg-surface-card px-4 py-2.5 text-sm font-medium text-text-primary hover:border-border-strong hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-canvas ${
+              verticalOnDesktop ? 'lg:w-full' : ''
+            }`}
           >
             <Download className="h-4 w-4" />
             Save
@@ -68,7 +78,9 @@ export function ActionBar({
           <button
             type="button"
             onClick={() => void shareFile(binary.bytes, binary.filename, binary.mimeType)}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border-default bg-surface-card px-4 py-2.5 text-sm font-medium text-text-primary hover:border-border-strong hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-canvas"
+            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border-default bg-surface-card px-4 py-2.5 text-sm font-medium text-text-primary hover:border-border-strong hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-canvas ${
+              verticalOnDesktop ? 'lg:w-full' : ''
+            }`}
           >
             <Share2 className="h-4 w-4" />
             Share
@@ -80,7 +92,9 @@ export function ActionBar({
         <button
           type="button"
           onClick={() => void handleCopy()}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border-default bg-surface-card px-4 py-2.5 text-sm font-medium text-text-primary hover:border-border-strong hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-canvas"
+          className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border-default bg-surface-card px-4 py-2.5 text-sm font-medium text-text-primary hover:border-border-strong hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-canvas ${
+            verticalOnDesktop ? 'lg:w-full' : ''
+          }`}
         >
           {copied ? (
             <>

@@ -70,6 +70,7 @@ export function CryptoIdTool() {
 
   const actionButtons = (
     <ActionBar
+      verticalOnDesktop
       primaryLabel="Regenerate"
       primaryIcon={<RefreshCw className="h-4 w-4" />}
       onPrimary={() => void generate()}
@@ -125,7 +126,6 @@ export function CryptoIdTool() {
             />
           )}
 
-          <div className="hidden lg:block pt-1">{actionButtons}</div>
         </OptionGroup>
       }
       outputPanel={
@@ -148,7 +148,7 @@ export function CryptoIdTool() {
           />
         </>
       }
-      mobileActionBar={actionButtons}
+      actionBar={actionButtons}
     />
   );
 }
@@ -244,6 +244,7 @@ export function CryptoPasswordTool() {
 
   const actionButtons = (
     <ActionBar
+      verticalOnDesktop
       primaryLabel="Regenerate"
       primaryIcon={<RefreshCw className="h-4 w-4" />}
       onPrimary={() => void generate()}
@@ -346,7 +347,6 @@ export function CryptoPasswordTool() {
             />
           )}
 
-          <div className="hidden lg:block pt-1">{actionButtons}</div>
         </OptionGroup>
       }
       outputPanel={
@@ -379,7 +379,7 @@ export function CryptoPasswordTool() {
           />
         </>
       }
-      mobileActionBar={actionButtons}
+      actionBar={actionButtons}
     />
   );
 }

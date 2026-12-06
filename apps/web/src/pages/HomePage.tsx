@@ -3,6 +3,8 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AppFooter, GlobalAppBar, OgunHeroLogo, ToolIcon } from '../components/ui';
 import {
+  CATEGORY_COLORS,
+  CATEGORY_LABELS,
   getRecentToolIds,
   searchTools,
   TOOL_CATEGORIES,
@@ -44,7 +46,7 @@ export default function HomePage() {
                   to={tool.path}
                   className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-border-default bg-surface-card px-3.5 py-2 text-sm font-medium text-text-primary hover:border-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
-                  <ToolIcon name={tool.icon} size="sm" />
+                  <ToolIcon name={tool.icon} category={tool.category} size="sm" />
                   <span>{tool.name}</span>
                 </Link>
               ))}
@@ -86,15 +88,35 @@ export default function HomePage() {
           <div className="mb-5 flex flex-wrap gap-2">
             {TOOL_CATEGORIES.map((cat) => {
               const active = category === cat.id;
+              const colors = cat.id === 'all' ? null : CATEGORY_COLORS[cat.id];
               return (
                 <button
                   key={cat.id}
                   type="button"
                   onClick={() => setCategory(cat.id)}
-                  className={`min-h-10 rounded-full border px-4 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                    active
-                      ? 'border-accent bg-accent-soft text-accent'
-                      : 'border-border-default bg-surface-card text-text-muted hover:border-border-strong hover:text-text-primary'
+                  style={
+                    colors
+                      ? active
+                        ? {
+                            backgroundColor: colors.color,
+                            borderColor: colors.color,
+                            color: colors.onSolid,
+                          }
+                        : {
+                            backgroundColor: colors.soft,
+                            borderColor: colors.border,
+                            color: colors.color,
+                          }
+                      : undefined
+                  }
+                  className={`min-h-10 rounded-full border px-4 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                    colors
+                      ? active
+                        ? 'shadow-xs'
+                        : 'hover:brightness-95 dark:hover:brightness-110'
+                      : active
+                        ? 'border-text-primary bg-text-primary text-surface-canvas'
+                        : 'border-border-default bg-surface-card text-text-muted hover:border-border-strong hover:text-text-primary'
                   }`}
                 >
                   {cat.label}
@@ -109,31 +131,44 @@ export default function HomePage() {
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {filtered.map((tool) => (
-                <Link
-                  key={tool.id}
-                  to={tool.path}
-                  className="group flex flex-col justify-between rounded-2xl border border-border-default bg-surface-card p-5 transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <ToolIcon name={tool.icon} size="md" badge />
-                      <span className="rounded-lg border border-border-default bg-surface-subtle px-2 py-0.5 font-mono text-[11px] uppercase text-text-muted">
-                        {tool.engineDomain}
-                      </span>
+              {filtered.map((tool) => {
+                const colors = CATEGORY_COLORS[tool.category];
+                return (
+                  <Link
+                    key={tool.id}
+                    to={tool.path}
+                    className="group flex flex-col justify-between rounded-2xl border border-border-default bg-surface-card p-5 transition-colors hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <ToolIcon name={tool.icon} category={tool.category} size="md" badge />
+                        <span
+                          style={{
+                            color: colors.color,
+                            backgroundColor: colors.soft,
+                            borderColor: colors.border,
+                          }}
+                          className="rounded-lg border px-2.5 py-0.5 text-[11px] font-semibold"
+                        >
+                          {CATEGORY_LABELS[tool.category]}
+                        </span>
+                      </div>
+                      <h3 className="mt-3 text-base font-semibold tracking-tight text-text-primary transition-colors">
+                        {tool.name}
+                      </h3>
+                      <p className="mt-1.5 text-sm text-text-muted">{tool.description}</p>
                     </div>
-                    <h3 className="mt-3 text-base font-semibold tracking-tight text-text-primary group-hover:text-accent transition-colors">
-                      {tool.name}
-                    </h3>
-                    <p className="mt-1.5 text-sm text-text-muted">{tool.description}</p>
-                  </div>
 
-                  <div className="mt-4 flex items-center justify-between border-t border-border-default pt-3 text-xs font-medium text-text-muted">
-                    <span className="truncate font-mono text-[11px]">{tool.path}</span>
-                    <ArrowRight className="ml-2 h-4 w-4 shrink-0 text-accent transition-transform group-hover:translate-x-0.5" />
-                  </div>
-                </Link>
-              ))}
+                    <div className="mt-4 flex items-center justify-between border-t border-border-default pt-3 text-xs font-medium text-text-muted">
+                      <span className="truncate font-mono text-[11px]">{tool.path}</span>
+                      <ArrowRight
+                        style={{ color: colors.color }}
+                        className="ml-2 h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5"
+                      />
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
           )}
         </section>

@@ -107,7 +107,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                         : 'text-text-primary hover:bg-surface-subtle'
                     }`}
                   >
-                    <ToolIcon name={tool.icon} size="sm" badge />
+                    <ToolIcon name={tool.icon} category={tool.category} size="sm" badge />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{tool.name}</p>
                       <p className="truncate text-xs text-text-muted">{tool.description}</p>

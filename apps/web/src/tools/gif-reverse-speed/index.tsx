@@ -136,6 +136,7 @@ function GifTimingWorkspace({ operation }: { operation: 'reverse' | 'speed' }) {
 
   const actionButtons = (
     <ActionBar
+      verticalOnDesktop
       primaryLabel={operation === 'reverse' ? 'Reverse GIF' : 'Apply Speed'}
       primaryIcon={<Play className="h-4 w-4" />}
       onPrimary={() => void handleRun()}
@@ -228,7 +229,11 @@ function GifTimingWorkspace({ operation }: { operation: 'reverse' | 'speed' }) {
           </>
         )}
 
-        <div className="hidden lg:block pt-1">{actionButtons}</div>
+        {operation === 'reverse' && (
+          <p className="text-xs text-text-muted">
+            Reverses the frame order of your animated GIF while preserving per-frame delays.
+          </p>
+        )}
       </OptionGroup>
     </>
   );
@@ -278,7 +283,7 @@ function GifTimingWorkspace({ operation }: { operation: 'reverse' | 'speed' }) {
       cliCommand={cliCommand}
       inputPanel={inputPanel}
       outputPanel={outputPanel}
-      mobileActionBar={actionButtons}
+      actionBar={actionButtons}
     />
   );
 }

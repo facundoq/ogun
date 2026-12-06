@@ -17,7 +17,14 @@ import {
 import { MOBILE_NATIVE_THRESHOLD_BYTES, shouldUseNativeStreaming } from '../engines/nativeRouter';
 import HomePage from '../pages/HomePage';
 import { AI_MODEL_CATALOG, formatModelSize } from '../platform/modelCache';
-import { getToolById, searchTools, TOOL_CATEGORIES, TOOL_REGISTRY } from '../registry/tools';
+import {
+  CATEGORY_COLORS,
+  getToolById,
+  searchTools,
+  TOOL_CATEGORIES,
+  TOOL_REGISTRY,
+  type ToolCategory,
+} from '../registry/tools';
 
 describe('Tool Registry & Core UI Primitives', () => {
   it('registers all 4 Phase 0 pilot tools with valid CLI templates', () => {
@@ -64,7 +71,13 @@ describe('Tool Registry & Core UI Primitives', () => {
     expect(footer).toContainElement(themeToggle);
     expect(footer).toHaveTextContent(/Powered by Rust WebAssembly/i);
     expect(within(footer).getByRole('link', { name: 'CLI' })).toBeInTheDocument();
-    expect(within(footer).getByText(/^v\d+\.\d+\.\d+/)).toBeInTheDocument();
+    const versionBtn = within(footer).getByRole('button', { name: /^v\d+\.\d+\.\d+/ });
+    expect(versionBtn).toBeInTheDocument();
+    expect(within(footer).queryByText(/Built:/i)).not.toBeInTheDocument();
+    fireEvent.click(versionBtn);
+    expect(within(footer).getByText(/Built:/i)).toBeInTheDocument();
+    expect(within(footer).getByText(/Commit:/i)).toBeInTheDocument();
+    expect(within(footer).getByText(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC/)).toBeInTheDocument();
     expect(screen.getByRole('main')).not.toHaveTextContent(/WebAssembly|Rust WASM|\$ ogun/i);
     expect(within(header).queryByRole('button', { name: /Switch theme/i })).not.toBeInTheDocument();
     expect(preInstallLink).toHaveAttribute('href', '/offline');
@@ -112,7 +125,7 @@ describe('Tool Registry & Core UI Primitives', () => {
     expect(loaderImg.getAttribute('src')).toBe(OGUN_LOGO_ANIMATED_SRC);
   });
 
-  it('places Local badge and CLI toggle inside the ToolShell footer', () => {
+  it('places Local badge and CLI toggle inside the ToolShell footer and actionBar between input and output', () => {
     const hashTool = getToolById('crypto-hash');
     render(
       <ThemeProvider>
@@ -120,8 +133,9 @@ describe('Tool Registry & Core UI Primitives', () => {
           <ToolShell
             tool={hashTool}
             cliCommand="ogun crypto hash - --all"
-            inputPanel={<div>input</div>}
-            outputPanel={<div>output</div>}
+            inputPanel={<div>input-zone</div>}
+            actionBar={<button type="button">Run Action</button>}
+            outputPanel={<div>output-zone</div>}
           />
         </MemoryRouter>
       </ThemeProvider>,
@@ -132,6 +146,12 @@ describe('Tool Registry & Core UI Primitives', () => {
     expect(within(main).queryByRole('button', { name: 'CLI' })).not.toBeInTheDocument();
     expect(within(footer).getByText('Local')).toBeInTheDocument();
 
+    const inputEl = within(main).getByText('input-zone');
+    const actionBtn = within(main).getByRole('button', { name: 'Run Action' });
+    const outputEl = within(main).getByText('output-zone');
+    expect(Boolean(inputEl.compareDocumentPosition(actionBtn) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+    expect(Boolean(actionBtn.compareDocumentPosition(outputEl) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+
     const cliBtn = within(footer).getByRole('button', { name: 'CLI' });
     fireEvent.click(cliBtn);
     expect(within(footer).getByText('$ ogun crypto hash - --all')).toBeInTheDocument();
@@ -140,6 +160,12 @@ describe('Tool Registry & Core UI Primitives', () => {
   it('covers all categories, 67 separated tools, native router threshold, and AI model catalog', () => {
     expect(TOOL_CATEGORIES).toHaveLength(12);
     expect(TOOL_REGISTRY).toHaveLength(67);
+    const categoryColorSet = new Set(
+      TOOL_CATEGORIES.filter((c): c is { id: ToolCategory; label: string } => c.id !== 'all').map(
+        (c) => CATEGORY_COLORS[c.id].color,
+      ),
+    );
+    expect(categoryColorSet.size).toBe(11);
     expect(searchTools('ffmpeg', 'media').map((t) => t.id)).toContain('video-convert');
     expect(searchTools('ocr', 'image').map((t) => t.id)).toContain('ai-ocr');
     expect(searchTools('chroma', 'image').map((t) => t.id)).toContain('ai-bg-remove');

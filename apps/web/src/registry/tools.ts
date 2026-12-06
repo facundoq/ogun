@@ -42,6 +42,96 @@ export const TOOL_CATEGORIES: { id: 'all' | ToolCategory; label: string }[] = [
   { id: 'media', label: 'Video & Audio' },
 ];
 
+export interface CategoryColorTokens {
+  color: string;
+  soft: string;
+  border: string;
+  onSolid: string;
+}
+
+export const CATEGORY_COLORS: Record<ToolCategory, CategoryColorTokens> = {
+  crypto: {
+    color: 'var(--cat-crypto)',
+    soft: 'var(--cat-crypto-soft)',
+    border: 'var(--cat-crypto-border)',
+    onSolid: 'var(--cat-on-solid)',
+  },
+  text: {
+    color: 'var(--cat-text)',
+    soft: 'var(--cat-text-soft)',
+    border: 'var(--cat-text-border)',
+    onSolid: 'var(--cat-on-solid)',
+  },
+  dev: {
+    color: 'var(--cat-dev)',
+    soft: 'var(--cat-dev-soft)',
+    border: 'var(--cat-dev-border)',
+    onSolid: 'var(--cat-on-solid)',
+  },
+  everyday: {
+    color: 'var(--cat-everyday)',
+    soft: 'var(--cat-everyday-soft)',
+    border: 'var(--cat-everyday-border)',
+    onSolid: 'var(--cat-on-solid)',
+  },
+  design: {
+    color: 'var(--cat-design)',
+    soft: 'var(--cat-design-soft)',
+    border: 'var(--cat-design-border)',
+    onSolid: 'var(--cat-on-solid)',
+  },
+  doc: {
+    color: 'var(--cat-doc)',
+    soft: 'var(--cat-doc-soft)',
+    border: 'var(--cat-doc-border)',
+    onSolid: 'var(--cat-on-solid)',
+  },
+  image: {
+    color: 'var(--cat-image)',
+    soft: 'var(--cat-image-soft)',
+    border: 'var(--cat-image-border)',
+    onSolid: 'var(--cat-on-solid)',
+  },
+  gif: {
+    color: 'var(--cat-gif)',
+    soft: 'var(--cat-gif-soft)',
+    border: 'var(--cat-gif-border)',
+    onSolid: 'var(--cat-on-solid)',
+  },
+  pdf: {
+    color: 'var(--cat-pdf)',
+    soft: 'var(--cat-pdf-soft)',
+    border: 'var(--cat-pdf-border)',
+    onSolid: 'var(--cat-on-solid)',
+  },
+  archive: {
+    color: 'var(--cat-archive)',
+    soft: 'var(--cat-archive-soft)',
+    border: 'var(--cat-archive-border)',
+    onSolid: 'var(--cat-on-solid)',
+  },
+  media: {
+    color: 'var(--cat-media)',
+    soft: 'var(--cat-media-soft)',
+    border: 'var(--cat-media-border)',
+    onSolid: 'var(--cat-on-solid)',
+  },
+};
+
+export const CATEGORY_LABELS: Record<ToolCategory, string> = {
+  crypto: 'Crypto & Security',
+  text: 'Text & Code',
+  dev: 'Math, Network & Dev',
+  everyday: 'Time & Everyday',
+  design: 'Design & Color',
+  doc: 'Docs & Data',
+  image: 'Images',
+  gif: 'GIF',
+  pdf: 'PDF',
+  archive: 'Archives',
+  media: 'Video & Audio',
+};
+
 export const TOOL_REGISTRY: ToolDescriptor[] = [
   // ── Crypto & Security (7) ──
   {

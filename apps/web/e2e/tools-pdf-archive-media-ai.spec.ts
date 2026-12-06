@@ -188,7 +188,7 @@ test.describe('PDF, Archive, Video/Audio & Image AI Tools', () => {
     }
   });
 
-  test('ai-bg-remove: runs local Rust WASM chroma-key background removal on green PNG', async ({
+  test('ai-bg-remove: auto-runs local Rust WASM chroma-key background removal on upload', async ({
     page,
   }) => {
     await page.goto('/bg-remove');
@@ -196,16 +196,11 @@ test.describe('PDF, Archive, Video/Audio & Image AI Tools', () => {
       page.getByRole('heading', { level: 1, name: 'Background & Chroma Key Remover' }),
     ).toBeVisible();
 
-    const runBtn = page.locator('main').getByRole('button', { name: 'Remove Background (PNG)' });
-    await expect(runBtn).toBeDisabled();
-
     await page.locator('input[type="file"]').setInputFiles({
       name: 'greenscreen.png',
       mimeType: 'image/png',
       buffer: TINY_GREEN_PNG,
     });
-    await expect(runBtn).toBeEnabled();
-    await runBtn.click();
 
     await expect(page.locator('main').getByRole('button', { name: 'Save', exact: true })).toBeVisible({
       timeout: 20_000,

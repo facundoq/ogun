@@ -143,8 +143,12 @@ export const TOOL_ICON_MAP = {
 
 export type ToolIconName = keyof typeof TOOL_ICON_MAP;
 
+import type { ToolCategory } from '../../registry/tools';
+import { CATEGORY_COLORS } from '../../registry/tools';
+
 interface ToolIconProps {
   name: ToolIconName;
+  category?: ToolCategory;
   size?: 'sm' | 'md' | 'lg';
   badge?: boolean;
   className?: string;
@@ -162,9 +166,16 @@ const BADGE_SIZES: Record<NonNullable<ToolIconProps['size']>, string> = {
   lg: 'h-11 w-11 rounded-xl',
 };
 
-export function ToolIcon({ name, size = 'md', badge = false, className = '' }: ToolIconProps) {
+export function ToolIcon({
+  name,
+  category,
+  size = 'md',
+  badge = false,
+  className = '',
+}: ToolIconProps) {
   const IconComponent = TOOL_ICON_MAP[name];
   const px = ICON_SIZES[size];
+  const catColors = category ? CATEGORY_COLORS[category] : null;
 
   if (!badge) {
     return (
@@ -172,7 +183,8 @@ export function ToolIcon({ name, size = 'md', badge = false, className = '' }: T
         size={px}
         stroke={1.75}
         aria-hidden="true"
-        className={`shrink-0 text-accent ${className}`}
+        style={catColors ? { color: catColors.color } : undefined}
+        className={`shrink-0 ${catColors ? '' : 'text-accent'} ${className}`}
       />
     );
   }
@@ -180,7 +192,18 @@ export function ToolIcon({ name, size = 'md', badge = false, className = '' }: T
   return (
     <span
       aria-hidden="true"
-      className={`inline-flex shrink-0 items-center justify-center border border-border-default bg-surface-subtle text-accent ${BADGE_SIZES[size]} ${className}`}
+      style={
+        catColors
+          ? {
+              color: catColors.color,
+              backgroundColor: catColors.soft,
+              borderColor: catColors.border,
+            }
+          : undefined
+      }
+      className={`inline-flex shrink-0 items-center justify-center border ${
+        catColors ? '' : 'border-border-default bg-surface-subtle text-accent'
+      } ${BADGE_SIZES[size]} ${className}`}
     >
       <IconComponent size={px} stroke={1.75} />
     </span>

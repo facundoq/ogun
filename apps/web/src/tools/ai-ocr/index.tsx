@@ -89,6 +89,7 @@ export default function AiOcrTool() {
 
   const actions = (
     <ActionBar
+      verticalOnDesktop
       primaryLabel="Extract Text (OCR)"
       primaryIcon={<ScanText className="h-4 w-4" />}
       onPrimary={() => void handleRun()}
@@ -124,7 +125,6 @@ export default function AiOcrTool() {
           />
         </div>
       )}
-      <div className="hidden lg:block">{actions}</div>
     </OptionGroup>
   );
 
@@ -161,7 +161,7 @@ export default function AiOcrTool() {
       cliCommand={TOOL.cliTemplate({ lang })}
       inputPanel={inputPanel}
       outputPanel={outputPanel}
-      mobileActionBar={actions}
+      actionBar={actions}
     />
   );
 }

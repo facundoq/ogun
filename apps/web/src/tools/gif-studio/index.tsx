@@ -182,6 +182,7 @@ function GifStudioWorkspace({ mode, toolId }: { mode: StudioMode; toolId: string
 
   const actions = (
     <ActionBar
+      verticalOnDesktop
       primaryLabel={PRIMARY_LABELS[mode]}
       primaryIcon={<Wand2 className="h-4 w-4" />}
       onPrimary={() => void handleRun()}
@@ -382,7 +383,6 @@ function GifStudioWorkspace({ mode, toolId }: { mode: StudioMode; toolId: string
           </>
         )}
 
-        <div className="hidden lg:block pt-1">{actions}</div>
       </OptionGroup>
     </>
   );
@@ -426,7 +426,7 @@ function GifStudioWorkspace({ mode, toolId }: { mode: StudioMode; toolId: string
       })}
       inputPanel={inputPanel}
       outputPanel={outputPanel}
-      mobileActionBar={actions}
+      actionBar={actions}
     />
   );
 }

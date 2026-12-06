@@ -21,9 +21,8 @@ test.describe('Phase 1 Suites — Text, Calc, Barcode, Doc & Offline Packs', () 
     await page.goto('/qr');
     await expect(page.locator('main svg path').first()).toBeVisible({ timeout: 15_000 });
 
-    // 4. Structured Data Converter (CSV -> JSON)
+    // 4. Structured Data Converter (CSV -> JSON auto-converts live)
     await page.goto('/csv');
-    await page.locator('main').getByRole('button', { name: /Convert CSV → JSON/i }).click();
     await expect(page.locator('textarea').last()).toHaveValue(/Ada Lovelace/, {
       timeout: 15_000,
     });

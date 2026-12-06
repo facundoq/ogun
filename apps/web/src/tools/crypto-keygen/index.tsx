@@ -1,5 +1,5 @@
-import { KeyRound } from 'lucide-react';
-import { useState } from 'react';
+import { RefreshCw } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActionBar,
   ErrorBanner,
@@ -19,8 +19,10 @@ export default function CryptoKeygenTool() {
   const [keypair, setKeypair] = useState<SshKeypairResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const runIdRef = useRef(0);
 
-  const handleGenerate = async () => {
+  const generate = useCallback(async () => {
+    const id = ++runIdRef.current;
     setBusy(true);
     setError(null);
     try {
@@ -28,19 +30,29 @@ export default function CryptoKeygenTool() {
         comment,
         passphrase: passphrase || undefined,
       });
+      if (runIdRef.current !== id) return;
       setKeypair(res);
     } catch (err) {
+      if (runIdRef.current !== id) return;
       setError(err);
     } finally {
-      setBusy(false);
+      if (runIdRef.current === id) setBusy(false);
     }
-  };
+  }, [comment, passphrase]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void generate();
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [generate]);
 
   const actions = (
     <ActionBar
-      primaryLabel="Generate Ed25519 Keypair"
-      primaryIcon={<KeyRound className="h-4 w-4" />}
-      onPrimary={() => void handleGenerate()}
+      verticalOnDesktop
+      primaryLabel="Regenerate"
+      primaryIcon={<RefreshCw className="h-4 w-4" />}
+      onPrimary={() => void generate()}
       primaryBusy={busy}
       copyValue={keypair?.publicKeyOpenssh ?? null}
       binary={
@@ -55,71 +67,71 @@ export default function CryptoKeygenTool() {
     />
   );
 
-  const inputPanel = (
-    <OptionGroup title="SSH Keypair Options" description="Generated locally via Rust ed25519-dalek + ssh-key.">
-      <div className="flex flex-col gap-1.5">
-        <label className="text-sm font-medium text-text-primary">Key Comment</label>
-        <input
-          type="text"
-          value={comment}
-          onChange={(e) => setComment(e.target.value)}
-          placeholder="you@hostname"
-          className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none"
-        />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <label className="text-sm font-medium text-text-primary">Private Key Passphrase (Optional)</label>
-        <input
-          type="password"
-          value={passphrase}
-          onChange={(e) => setPassphrase(e.target.value)}
-          placeholder="Leave blank for unencrypted key"
-          className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none"
-        />
-      </div>
-      <div className="hidden lg:block">{actions}</div>
-    </OptionGroup>
-  );
-
-  const outputPanel = (
-    <>
-      <ErrorBanner error={error} onDismiss={() => setError(null)} />
-      {keypair && (
-        <>
-          <ResultStatBar
-            items={[
-              { label: 'Type', value: keypair.algorithm },
-              { label: 'Fingerprint', value: keypair.fingerprintSha256 },
-            ]}
-          />
-          <TextWorkbench
-            singlePane
-            readOnlyInput
-            inputLabel="Public Key (id_ed25519.pub)"
-            inputValue={keypair.publicKeyOpenssh}
-            downloadFilename="id_ed25519.pub"
-            rows={3}
-          />
-          <TextWorkbench
-            singlePane
-            readOnlyInput
-            inputLabel="Private Key (id_ed25519)"
-            inputValue={keypair.privateKeyOpenssh}
-            downloadFilename="id_ed25519"
-            rows={8}
-          />
-        </>
-      )}
-    </>
-  );
-
   return (
     <ToolShell
       tool={TOOL}
       cliCommand={TOOL.cliTemplate({ comment })}
-      inputPanel={inputPanel}
-      outputPanel={outputPanel}
-      mobileActionBar={actions}
+      actionBar={actions}
+      inputPanel={
+        <OptionGroup
+          title="SSH Keypair Options"
+          description="Generates a fresh Ed25519 keypair automatically whenever options change."
+        >
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-medium text-text-primary">Key Comment</label>
+            <input
+              type="text"
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              placeholder="you@hostname"
+              className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none"
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-medium text-text-primary">
+              Private Key Passphrase (Optional)
+            </label>
+            <input
+              type="password"
+              value={passphrase}
+              onChange={(e) => setPassphrase(e.target.value)}
+              placeholder="Leave blank for unencrypted key"
+              className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none"
+            />
+          </div>
+        </OptionGroup>
+      }
+      outputPanel={
+        <>
+          <ErrorBanner error={error} onDismiss={() => setError(null)} />
+          {keypair && (
+            <>
+              <ResultStatBar
+                items={[
+                  { label: 'Type', value: keypair.algorithm },
+                  { label: 'Fingerprint', value: keypair.fingerprintSha256 },
+                ]}
+              />
+              <TextWorkbench
+                singlePane
+                readOnlyInput
+                inputLabel="Public Key (id_ed25519.pub)"
+                inputValue={keypair.publicKeyOpenssh}
+                downloadFilename="id_ed25519.pub"
+                rows={3}
+              />
+              <TextWorkbench
+                singlePane
+                readOnlyInput
+                inputLabel="Private Key (id_ed25519)"
+                inputValue={keypair.privateKeyOpenssh}
+                downloadFilename="id_ed25519"
+                rows={8}
+              />
+            </>
+          )}
+        </>
+      }
     />
   );
 }

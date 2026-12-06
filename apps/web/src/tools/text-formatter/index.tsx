@@ -1,5 +1,4 @@
-import { Sparkles } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActionBar,
   ErrorBanner,
@@ -56,44 +55,43 @@ export function TextFormatterTool() {
   const [minify, setMinify] = useState(false);
   const [indent, setIndent] = useState(2);
   const [stats, setStats] = useState<{ before: number; after: number; ms: number } | null>(null);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const runIdRef = useRef(0);
 
-  const runFormat = async () => {
-    setBusy(true);
-    setError(null);
-    const start = performance.now();
-    try {
-      const before = new TextEncoder().encode(input).byteLength;
-      let res: string;
-      if (['javascript', 'typescript', 'html', 'css', 'sql'].includes(lang) && !minify) {
-        res = await engines.text.formatCodeJs(input, lang, indent);
-      } else {
-        const rustLang = ['json', 'yaml', 'xml', 'sql', 'csv'].includes(lang) ? lang : 'json';
-        res = await engines.text.formatRust(input, rustLang, minify, indent);
+  useEffect(() => {
+    const id = ++runIdRef.current;
+    const timer = setTimeout(async () => {
+      if (!input.trim()) {
+        setOutput('');
+        setStats(null);
+        setError(null);
+        return;
       }
-      setOutput(res);
-      setStats({
-        before,
-        after: new TextEncoder().encode(res).byteLength,
-        ms: performance.now() - start,
-      });
-    } catch (err) {
-      setError(err);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const actions = (
-    <ActionBar
-      primaryLabel={minify ? 'Minify' : 'Format'}
-      primaryIcon={<Sparkles className="h-4 w-4" />}
-      onPrimary={() => void runFormat()}
-      primaryBusy={busy}
-      copyValue={output || null}
-    />
-  );
+      const start = performance.now();
+      try {
+        setError(null);
+        const before = new TextEncoder().encode(input).byteLength;
+        let res: string;
+        if (['javascript', 'typescript', 'html', 'css', 'sql'].includes(lang) && !minify) {
+          res = await engines.text.formatCodeJs(input, lang, indent);
+        } else {
+          const rustLang = ['json', 'yaml', 'xml', 'sql', 'csv'].includes(lang) ? lang : 'json';
+          res = await engines.text.formatRust(input, rustLang, minify, indent);
+        }
+        if (runIdRef.current !== id) return;
+        setOutput(res);
+        setStats({
+          before,
+          after: new TextEncoder().encode(res).byteLength,
+          ms: performance.now() - start,
+        });
+      } catch (err) {
+        if (runIdRef.current !== id) return;
+        setError(err);
+      }
+    }, 120);
+    return () => clearTimeout(timer);
+  }, [lang, input, minify, indent]);
 
   return (
     <ToolShell
@@ -123,7 +121,6 @@ export function TextFormatterTool() {
           {['json', 'xml', 'sql'].includes(lang) && (
             <ToggleField label="Minify output" checked={minify} onChange={setMinify} />
           )}
-          <div className="hidden lg:block">{actions}</div>
         </OptionGroup>
       }
       outputPanel={
@@ -134,16 +131,16 @@ export function TextFormatterTool() {
           )}
           <TextWorkbench
             inputLabel={`Source (${lang.toUpperCase()})`}
-            outputLabel="Formatted Output"
+            outputLabel={minify ? 'Minified Output' : 'Formatted Output'}
             inputValue={input}
             onInputChange={setInput}
             outputValue={output}
             downloadFilename={`formatted.${lang === 'javascript' ? 'js' : lang === 'typescript' ? 'ts' : lang}`}
             rows={12}
           />
+          {output && <ActionBar copyValue={output} />}
         </>
       }
-      mobileActionBar={actions}
     />
   );
 }
@@ -180,8 +177,6 @@ export function DesignSvgoTool() {
     return () => clearTimeout(timer);
   }, [input, multipass]);
 
-  const actions = <ActionBar copyValue={output || null} />;
-
   return (
     <ToolShell
       tool={SVGO_TOOL}
@@ -195,7 +190,6 @@ export function DesignSvgoTool() {
             checked={multipass}
             onChange={setMultipass}
           />
-          <div className="hidden lg:block">{actions}</div>
         </OptionGroup>
       }
       outputPanel={
@@ -217,9 +211,9 @@ export function DesignSvgoTool() {
             downloadFilename="optimized.svg"
             rows={12}
           />
+          {output && <ActionBar copyValue={output} />}
         </>
       }
-      mobileActionBar={actions}
     />
   );
 }

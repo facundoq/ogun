@@ -135,7 +135,7 @@ test.describe('GIF, Image & Design Tools', () => {
     });
     await expect(page.getByText('4×4')).toBeVisible();
 
-    // 3. EXIF Metadata Inspector & Stripper
+    // 3. EXIF Metadata Inspector & Stripper (auto-inspects & strips on upload)
     await page.goto('/exif');
     await expect(
       page.getByRole('heading', { level: 1, name: 'EXIF Metadata Inspector & Stripper' }),
@@ -146,7 +146,6 @@ test.describe('GIF, Image & Design Tools', () => {
       buffer: TINY_GREEN_PNG,
     });
     await expect(page.getByText(/metadata chunks detected/i)).toBeVisible({ timeout: 15_000 });
-    await page.locator('main').getByRole('button', { name: 'Strip EXIF Losslessly' }).click();
     await expect(page.locator('main').getByRole('button', { name: 'Save', exact: true })).toBeVisible({
       timeout: 15_000,
     });

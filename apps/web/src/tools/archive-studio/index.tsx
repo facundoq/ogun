@@ -143,6 +143,7 @@ export function ArchiveCreateTool() {
   const outName = `ogun-archive.${packed?.suggestedExt ?? packFormat}`;
   const actions = (
     <ActionBar
+      verticalOnDesktop
       primaryLabel={`Build .${packFormat} Archive`}
       primaryIcon={<Archive className="h-4 w-4" />}
       onPrimary={() => void handleCreate()}
@@ -156,6 +157,7 @@ export function ArchiveCreateTool() {
     <ToolShell
       tool={CREATE_TOOL}
       cliCommand={CREATE_TOOL.cliTemplate({ packFormat })}
+      actionBar={actions}
       inputPanel={
         <OptionGroup title="Create Archive (.zip / .tar.gz / .tar)">
           <SegmentedControl
@@ -194,7 +196,6 @@ export function ArchiveCreateTool() {
               ))}
             </ul>
           )}
-          <div className="hidden lg:block">{actions}</div>
         </OptionGroup>
       }
       outputPanel={
@@ -217,7 +218,6 @@ export function ArchiveCreateTool() {
           )}
         </>
       }
-      mobileActionBar={actions}
     />
   );
 }
