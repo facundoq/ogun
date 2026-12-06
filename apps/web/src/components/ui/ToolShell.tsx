@@ -35,7 +35,7 @@ export function AppFooter({ hasMobileActionBar = false }: { hasMobileActionBar?:
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            to="/settings/offline"
+            to="/offline"
             title={
               online
                 ? 'Pre-install offline WASM packs and models'

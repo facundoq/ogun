@@ -9,7 +9,7 @@ test.describe('Text & Code Tools', () => {
   test('text-formatter: formats JSON, minifies JSON, and optimizes SVG via SVGO', async ({
     page,
   }) => {
-    await page.goto('/tools/text-formatter');
+    await page.goto('/format');
     await expect(
       page.getByRole('heading', { level: 1, name: 'Code & Data Formatter + SVGO' }),
     ).toBeVisible();
@@ -39,7 +39,7 @@ test.describe('Text & Code Tools', () => {
   test('text-counter-case: computes Unicode metrics and 10 live case conversions', async ({
     page,
   }) => {
-    await page.goto('/tools/text-counter-case');
+    await page.goto('/count');
     await expect(
       page.getByRole('heading', { level: 1, name: 'Word Counter & Case Converter' }),
     ).toBeVisible();
@@ -58,7 +58,7 @@ test.describe('Text & Code Tools', () => {
   });
 
   test('text-diff: diffs Myers & Patience and updates added/removed stats', async ({ page }) => {
-    await page.goto('/tools/text-diff');
+    await page.goto('/diff');
     await expect(
       page.getByRole('heading', { level: 1, name: 'Text & File Diff Checker' }),
     ).toBeVisible();
@@ -81,7 +81,7 @@ test.describe('Text & Code Tools', () => {
   test('text-regex: tests Rust regex, capture replacement, JS engine, and error handling', async ({
     page,
   }) => {
-    await page.goto('/tools/text-regex');
+    await page.goto('/regex');
     await expect(
       page.getByRole('heading', { level: 1, name: 'Regex Tester & AST Explainer' }),
     ).toBeVisible();
@@ -111,7 +111,7 @@ test.describe('Text & Code Tools', () => {
   test('text-cron: parses presets, updates execution count, and flags invalid expressions', async ({
     page,
   }) => {
-    await page.goto('/tools/text-cron');
+    await page.goto('/cron');
     await expect(
       page.getByRole('heading', { level: 1, name: 'Cron Parser & Schedule Preview' }),
     ).toBeVisible();
@@ -139,7 +139,7 @@ test.describe('Text & Code Tools', () => {
   test('text-utilities: exercises Lines, Find/Replace, Slug, Accents, Lorem/Fake & MD Table', async ({
     page,
   }) => {
-    await page.goto('/tools/text-utilities');
+    await page.goto('/text');
     await expect(
       page.getByRole('heading', { level: 1, name: 'Lines, Find/Replace, Slug, Lorem & MD Table' }),
     ).toBeVisible();

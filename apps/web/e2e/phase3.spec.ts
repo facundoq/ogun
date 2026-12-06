@@ -10,7 +10,7 @@ test('Phase 3: Video/Audio Studio, OCR, AI Background Remover & On-Demand Models
   page,
 }) => {
   // 1. Video & Audio Studio renders tabs & live CLI command
-  await page.goto('/tools/video-audio-studio');
+  await page.goto('/video');
   await expect(page.getByRole('heading', { level: 1, name: /Video & Audio Studio/i })).toBeVisible();
   await page.getByRole('button', { name: 'CLI', exact: true }).click();
   await page.getByRole('radio', { name: 'Resize/Crop' }).click();
@@ -19,14 +19,14 @@ test('Phase 3: Video/Audio Studio, OCR, AI Background Remover & On-Demand Models
   await expect(page.getByText(/ogun audio extract/i)).toBeVisible();
 
   // 2. Local OCR renders language selector & CLI command
-  await page.goto('/tools/ai-ocr');
+  await page.goto('/ocr');
   await expect(page.getByRole('heading', { level: 1, name: /Local OCR/i })).toBeVisible();
   await page.getByRole('button', { name: 'CLI', exact: true }).click();
   await page.getByRole('radio', { name: 'Spanish' }).click();
   await expect(page.getByText(/ogun ocr page\.png --lang spa/i)).toBeVisible();
 
   // 3. Local Background Remover runs real Rust WASM chroma-key cutout
-  await page.goto('/tools/ai-bg-remove');
+  await page.goto('/bg-remove');
   await expect(page.getByRole('heading', { level: 1, name: /Local Background/i })).toBeVisible();
   await page.locator('input[type="file"]').setInputFiles({
     name: 'green.png',
@@ -39,7 +39,7 @@ test('Phase 3: Video/Audio Studio, OCR, AI Background Remover & On-Demand Models
   });
 
   // 4. Offline Packs page shows both 8 WASM packs and On-Demand AI/Media models with upfront sizes
-  await page.goto('/settings/offline');
+  await page.goto('/offline');
   await expect(page.getByRole('heading', { name: /Offline WASM Packs/i })).toBeVisible();
   await expect(page.getByRole('heading', { name: /On-Demand AI & Media Models/i })).toBeVisible();
   await expect(page.getByRole('heading', { name: /FFmpeg WASM Core/i })).toBeVisible();

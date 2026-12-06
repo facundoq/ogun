@@ -7,7 +7,7 @@ test.describe('Documents & Citations Tools', () => {
   });
 
   test('doc-data-converter: converts CSV to JSON, YAML, and XLSX', async ({ page }) => {
-    await page.goto('/tools/doc-data-converter');
+    await page.goto('/csv');
     await expect(
       page.getByRole('heading', {
         level: 1,
@@ -39,7 +39,7 @@ test.describe('Documents & Citations Tools', () => {
   test('doc-citations: cleans & sorts BibTeX and converts BibTeX to RIS and CSL-JSON', async ({
     page,
   }) => {
-    await page.goto('/tools/doc-citations');
+    await page.goto('/bibtex');
     await expect(
       page.getByRole('heading', { level: 1, name: 'Academic Citations (BibTeX / RIS / CSL-JSON)' }),
     ).toBeVisible();
@@ -68,7 +68,7 @@ test.describe('Documents & Citations Tools', () => {
   });
 
   test('doc-converter: converts Markdown to HTML, PDF, and DOCX', async ({ page }) => {
-    await page.goto('/tools/doc-converter');
+    await page.goto('/doc');
     await expect(
       page.getByRole('heading', {
         level: 1,

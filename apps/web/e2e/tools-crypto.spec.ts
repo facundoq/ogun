@@ -9,7 +9,7 @@ test.describe('Crypto & Security Tools', () => {
   test('crypto-hash: computes digests for text & file and verifies checksum match/mismatch', async ({
     page,
   }) => {
-    await page.goto('/tools/crypto-hash');
+    await page.goto('/hash');
     await expect(page.getByRole('heading', { level: 1, name: 'Hash & Checksum Generator' })).toBeVisible();
 
     const textarea = page.getByPlaceholder('Type or paste text to hash live...');
@@ -41,7 +41,7 @@ test.describe('Crypto & Security Tools', () => {
   test('crypto-id: generates UUID v7, ULID, NanoID, Password, Passphrase & PIN', async ({
     page,
   }) => {
-    await page.goto('/tools/crypto-id');
+    await page.goto('/uuid');
     await expect(
       page.getByRole('heading', { level: 1, name: 'UUID, ULID, NanoID & Password Studio' }),
     ).toBeVisible();
@@ -74,7 +74,7 @@ test.describe('Crypto & Security Tools', () => {
   test('crypto-jwt: decodes sample JWT, checks HMAC verification, and flags invalid JWT', async ({
     page,
   }) => {
-    await page.goto('/tools/crypto-jwt');
+    await page.goto('/jwt');
     await expect(
       page.getByRole('heading', { level: 1, name: 'JWT Decoder & Inspector' }),
     ).toBeVisible();
@@ -95,7 +95,7 @@ test.describe('Crypto & Security Tools', () => {
   });
 
   test('crypto-encode: encodes and decodes Base64 and Hex accurately', async ({ page }) => {
-    await page.goto('/tools/crypto-encode');
+    await page.goto('/base64');
     await expect(
       page.getByRole('heading', { level: 1, name: 'Base64, Base58, Hex & URL Encoder' }),
     ).toBeVisible();
@@ -125,7 +125,7 @@ test.describe('Crypto & Security Tools', () => {
   test('crypto-encrypt: encrypts and decrypts text round-trip with Age (ASCII)', async ({
     page,
   }) => {
-    await page.goto('/tools/crypto-encrypt');
+    await page.goto('/encrypt');
     await expect(
       page.getByRole('heading', { level: 1, name: 'Local File Encryption (Age & AES-256)' }),
     ).toBeVisible();
@@ -156,7 +156,7 @@ test.describe('Crypto & Security Tools', () => {
   test('crypto-keygen: generates OpenSSH Ed25519 keypair with custom comment and fingerprint', async ({
     page,
   }) => {
-    await page.goto('/tools/crypto-keygen');
+    await page.goto('/ssh');
     await expect(
       page.getByRole('heading', { level: 1, name: 'SSH Keypair Generator (Ed25519)' }),
     ).toBeVisible();
@@ -170,5 +170,21 @@ test.describe('Crypto & Security Tools', () => {
     await expect(readonlyAreas.nth(1)).toHaveValue(/-----BEGIN OPENSSH PRIVATE KEY-----/);
 
     await expectCliCommand(page, /\$ ogun crypto keygen --comment "ci@ogun\.dev"/);
+  });
+
+  test('short URL aliases and legacy /tools/* redirects work cleanly', async ({ page }) => {
+    // Alias /password renders UUID/Password studio directly
+    await page.goto('/password');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'UUID, ULID, NanoID & Password Studio' }),
+    ).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe('/password');
+
+    // Legacy /tools/crypto-hash redirects to /hash
+    await page.goto('/tools/crypto-hash');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Hash & Checksum Generator' }),
+    ).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe('/hash');
   });
 });

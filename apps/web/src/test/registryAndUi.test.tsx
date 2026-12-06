@@ -49,7 +49,7 @@ describe('Tool Registry & Core UI Primitives', () => {
     const apkLink = screen.getByRole('link', { name: /Android APK/i });
     expect(footer).toContainElement(preInstallLink);
     expect(footer).toContainElement(apkLink);
-    expect(preInstallLink).toHaveAttribute('href', '/settings/offline');
+    expect(preInstallLink).toHaveAttribute('href', '/offline');
     expect(apkLink).toHaveAttribute('href', ANDROID_APK_URL);
 
     // Search bar appears before Categories, which appears before Ogun explanation
@@ -90,6 +90,20 @@ describe('Tool Registry & Core UI Primitives', () => {
     expect(AI_MODEL_CATALOG.length).toBeGreaterThanOrEqual(3);
     for (const model of AI_MODEL_CATALOG) {
       expect(formatModelSize(model)).toMatch(/^~/);
+    }
+
+    // All tool paths and aliases are short (no /tools/ prefix) and globally unique
+    const seen = new Set<string>(['/', '/offline', '/pre-install', '/settings/offline']);
+    for (const tool of TOOL_REGISTRY) {
+      expect(tool.path).toMatch(/^\/[a-z0-9-]+$/);
+      expect(tool.path).not.toMatch(/^\/tools\//);
+      expect(seen.has(tool.path)).toBe(false);
+      seen.add(tool.path);
+      for (const alias of tool.aliases) {
+        expect(alias).toMatch(/^\/[a-z0-9-]+$/);
+        expect(seen.has(alias)).toBe(false);
+        seen.add(alias);
+      }
     }
   });
 });

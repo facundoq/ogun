@@ -36,20 +36,20 @@ test.describe('Phase 0 Vertical Slice — Desktop, Mobile, Theme & Offline PWA',
     await expect(page.getByText(/\$ ogun crypto hash/i)).toBeVisible();
 
     // Test UUID / Password tool
-    await page.goto('/tools/crypto-id');
+    await page.goto('/uuid');
     await expect(page.getByRole('heading', { name: /UUID, ULID.*Password/i })).toBeVisible();
     await page.getByRole('radio', { name: 'Password' }).click();
     await expect(page.getByText(/bits/i)).toBeVisible({ timeout: 10_000 });
 
     // Test GIF Inspector with sample animated GIF
-    await page.goto('/tools/gif-inspector');
+    await page.goto('/gif-info');
     await page.getByRole('button', { name: /Load Sample Animated GIF/i }).click();
     await expect(page.getByText('32 × 32')).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText('#EA580C')).toBeVisible();
     await expect(page.getByText(/Frame 1\/3|Frame 2\/3|Frame 3\/3/)).toBeVisible();
 
     // Test GIF Reverse & Speed
-    await page.goto('/tools/gif-reverse-speed');
+    await page.goto('/gif-speed');
     await page.getByRole('button', { name: /Load Sample Animated GIF/i }).click();
     await page.getByRole('button', { name: /Reverse GIF/i }).click();
     await expect(page.getByText('900 ms')).toBeVisible({ timeout: 15_000 });
@@ -62,7 +62,7 @@ test.describe('Phase 0 Vertical Slice — Desktop, Mobile, Theme & Offline PWA',
 
   test('mobile (390x844) layout + offline reload after caching', async ({ page, context }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/tools/crypto-hash');
+    await page.goto('/hash');
 
     // Wait for WASM crypto worker to load and compute hash (caches WASM in SW)
     const textarea = page.locator('textarea').first();

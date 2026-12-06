@@ -7,7 +7,7 @@ test.describe('PDF, Archive, Video/Audio & AI Tools', () => {
   });
 
   test('pdf-studio: inspects & rotates a PDF and bundles an image into a PDF', async ({ page }) => {
-    await page.goto('/tools/pdf-studio');
+    await page.goto('/pdf');
     await expect(page.getByRole('heading', { level: 1, name: /PDF Studio/i })).toBeVisible();
 
     // Rotate a minimal 1-page PDF
@@ -40,7 +40,7 @@ test.describe('PDF, Archive, Video/Audio & AI Tools', () => {
   test('archive-studio: inspects a ZIP archive and packs files into a new ZIP', async ({
     page,
   }) => {
-    await page.goto('/tools/archive-studio');
+    await page.goto('/zip');
     await expect(page.getByRole('heading', { level: 1, name: /Archive Inspector/i })).toBeVisible();
 
     // Inspect & Extract
@@ -69,7 +69,7 @@ test.describe('PDF, Archive, Video/Audio & AI Tools', () => {
   test('video-audio-studio: switches tabs/formats, updates CLI command, and enables run on file load', async ({
     page,
   }) => {
-    await page.goto('/tools/video-audio-studio');
+    await page.goto('/video');
     await expect(
       page.getByRole('heading', { level: 1, name: /Video & Audio Studio/i }),
     ).toBeVisible();
@@ -102,7 +102,7 @@ test.describe('PDF, Archive, Video/Audio & AI Tools', () => {
   test('ai-ocr: selects language packs, updates CLI command, and enables OCR on image upload', async ({
     page,
   }) => {
-    await page.goto('/tools/ai-ocr');
+    await page.goto('/ocr');
     await expect(page.getByRole('heading', { level: 1, name: /Local OCR/i })).toBeVisible();
 
     const extractBtn = page.locator('main').getByRole('button', { name: 'Extract Text (OCR)' });
@@ -124,7 +124,7 @@ test.describe('PDF, Archive, Video/Audio & AI Tools', () => {
   test('ai-bg-remove: runs local Rust WASM chroma-key background removal on green PNG', async ({
     page,
   }) => {
-    await page.goto('/tools/ai-bg-remove');
+    await page.goto('/bg-remove');
     await expect(
       page.getByRole('heading', { level: 1, name: /Local Background & Chroma Key Remover/i }),
     ).toBeVisible();

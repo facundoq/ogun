@@ -9,7 +9,7 @@ test.describe('GIF & Image Studio Tools', () => {
   test('gif-inspector: decodes sample GIF, inspects metadata/palette, and steps frames', async ({
     page,
   }) => {
-    await page.goto('/tools/gif-inspector');
+    await page.goto('/gif-info');
     await expect(
       page.getByRole('heading', { level: 1, name: 'GIF Player & Inspector' }),
     ).toBeVisible();
@@ -36,7 +36,7 @@ test.describe('GIF & Image Studio Tools', () => {
   test('gif-reverse-speed: reverses sample GIF and applies 2x speed multiplier', async ({
     page,
   }) => {
-    await page.goto('/tools/gif-reverse-speed');
+    await page.goto('/gif-speed');
     await expect(
       page.getByRole('heading', { level: 1, name: 'GIF Reverse & Speed Controller' }),
     ).toBeVisible();
@@ -59,7 +59,7 @@ test.describe('GIF & Image Studio Tools', () => {
   test('gif-studio: creates gradient GIF and builds sprite sheet from sample GIF', async ({
     page,
   }) => {
-    await page.goto('/tools/gif-studio');
+    await page.goto('/gif');
     await expect(
       page.getByRole('heading', { level: 1, name: /GIF Studio/i }),
     ).toBeVisible();
@@ -82,7 +82,7 @@ test.describe('GIF & Image Studio Tools', () => {
   test('img-studio: converts PNG to WebP, generates favicon pack, and converts HEX/OKLCH colors', async ({
     page,
   }) => {
-    await page.goto('/tools/img-studio');
+    await page.goto('/image');
     await expect(
       page.getByRole('heading', { level: 1, name: /Image Studio/i }),
     ).toBeVisible();

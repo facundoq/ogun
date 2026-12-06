@@ -9,7 +9,7 @@ test.describe('Calculators, Network & Barcode Tools', () => {
   test('calc-math-units: evaluates Scientific, Programmer bitwise, and Unit conversions', async ({
     page,
   }) => {
-    await page.goto('/tools/calc-math-units');
+    await page.goto('/calc');
     await expect(
       page.getByRole('heading', { level: 1, name: 'Scientific, Programmer Calc & Unit Converter' }),
     ).toBeVisible();
@@ -38,7 +38,7 @@ test.describe('Calculators, Network & Barcode Tools', () => {
   test('calc-datetime: computes date diff, parses Unix timestamp, and renders World Clock', async ({
     page,
   }) => {
-    await page.goto('/tools/calc-datetime');
+    await page.goto('/date');
     await expect(
       page.getByRole('heading', { level: 1, name: 'Date Calculator, Timestamps & World Clock' }),
     ).toBeVisible();
@@ -63,7 +63,7 @@ test.describe('Calculators, Network & Barcode Tools', () => {
   test('calc-chmod: syncs octal input, symbolic mode, and interactive permission switches', async ({
     page,
   }) => {
-    await page.goto('/tools/calc-chmod');
+    await page.goto('/chmod');
     await expect(
       page.getByRole('heading', { level: 1, name: 'Chmod / Unix Permission Calculator' }),
     ).toBeVisible();
@@ -87,7 +87,7 @@ test.describe('Calculators, Network & Barcode Tools', () => {
   test('calc-network: calculates IPv4 & IPv6 CIDR subnets and handles invalid CIDR', async ({
     page,
   }) => {
-    await page.goto('/tools/calc-network');
+    await page.goto('/subnet');
     await expect(
       page.getByRole('heading', { level: 1, name: 'Network, CIDR Subnet & IP Inspector' }),
     ).toBeVisible();
@@ -117,7 +117,7 @@ test.describe('Calculators, Network & Barcode Tools', () => {
   test('calc-design-everyday: verifies WCAG contrast, Aspect/DPI, Split Bill & Pomodoro', async ({
     page,
   }) => {
-    await page.goto('/tools/calc-design-everyday');
+    await page.goto('/contrast');
     await expect(
       page.getByRole('heading', {
         level: 1,
@@ -152,7 +152,7 @@ test.describe('Calculators, Network & Barcode Tools', () => {
   test('barcode-studio: generates QR, EAN-13, Code 128 barcodes and renders Decode mode', async ({
     page,
   }) => {
-    await page.goto('/tools/barcode-studio');
+    await page.goto('/qr');
     await expect(
       page.getByRole('heading', { level: 1, name: 'QR Code & Barcode Generator / Scanner' }),
     ).toBeVisible();
@@ -177,5 +177,12 @@ test.describe('Calculators, Network & Barcode Tools', () => {
     // Switch to Decode Image mode
     await page.getByRole('radio', { name: 'Decode Image', exact: true }).click();
     await expect(page.getByText(/Drop an image containing a QR code or barcode/i)).toBeVisible();
+
+    // Alias /barcode opens the same tool directly
+    await page.goto('/barcode');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'QR Code & Barcode Generator / Scanner' }),
+    ).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe('/barcode');
   });
 });
