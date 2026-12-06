@@ -165,6 +165,13 @@ test.describe('PDF, Archive, Video/Audio & Image AI Tools', () => {
     await expect(extractBtn).toBeEnabled();
     await expect(page.getByText('receipt.png')).toBeVisible();
 
+    const previewImg = page.getByAltText('Uploaded image preview: receipt.png');
+    await expect(previewImg).toBeVisible();
+    const box = await previewImg.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.height).toBeGreaterThan(20);
+    expect(box!.height).toBeLessThanOrEqual(165);
+
     await extractBtn.click();
 
     const output = page.locator('main textarea[readonly]').first();
