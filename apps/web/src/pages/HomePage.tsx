@@ -52,6 +52,34 @@ export default function HomePage() {
           </section>
         )}
 
+        {/* What is Ogun */}
+        <section className="mb-8 rounded-2xl border border-border-default bg-surface-card p-5 sm:p-8">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0 flex-1">
+              <div className="mb-3 flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-border-default bg-accent-soft px-3 py-1 text-xs font-semibold text-accent">
+                  <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                  100% Local & Offline-First
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-border-default bg-surface-subtle px-3 py-1 font-mono text-xs text-text-muted">
+                  <Terminal className="h-3.5 w-3.5" aria-hidden="true" />
+                  Rust WASM + $ ogun CLI
+                </span>
+              </div>
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-text-primary">
+                Your Precision Offline Multitool
+              </h1>
+              <p className="mt-2 max-w-2xl text-sm sm:text-base text-text-muted">
+                Ogun is a fast, 100% local utility suite for web, mobile, and the command line.
+                Every hash, password, PDF, image, and GIF frame runs strictly on your hardware via
+                lazy-loaded Rust WebAssembly Workers — zero uploads, zero tracking, instant offline
+                boot.
+              </p>
+            </div>
+            <OgunHeroLogo className="mx-auto w-44 shrink-0 sm:mx-0 sm:w-48 md:w-56" />
+          </div>
+        </section>
+
         {/* Categories & Tool Grid */}
         <section className="mb-10">
           <div className="mb-3 flex items-center justify-between">
@@ -113,34 +141,6 @@ export default function HomePage() {
               ))}
             </div>
           )}
-        </section>
-
-        {/* What is Ogun */}
-        <section className="rounded-2xl border border-border-default bg-surface-card p-5 sm:p-8">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0 flex-1">
-              <div className="mb-3 flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-border-default bg-accent-soft px-3 py-1 text-xs font-semibold text-accent">
-                  <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                  100% Local & Offline-First
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-border-default bg-surface-subtle px-3 py-1 font-mono text-xs text-text-muted">
-                  <Terminal className="h-3.5 w-3.5" aria-hidden="true" />
-                  Rust WASM + $ ogun CLI
-                </span>
-              </div>
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-text-primary">
-                Your Precision Offline Multitool
-              </h1>
-              <p className="mt-2 max-w-2xl text-sm sm:text-base text-text-muted">
-                Ogun is a fast, 100% local utility suite for web, mobile, and the command line.
-                Every hash, password, PDF, image, and GIF frame runs strictly on your hardware via
-                lazy-loaded Rust WebAssembly Workers — zero uploads, zero tracking, instant offline
-                boot.
-              </p>
-            </div>
-            <OgunHeroLogo className="mx-auto w-44 shrink-0 sm:mx-0 sm:w-48 md:w-56" />
-          </div>
         </section>
       </main>
 

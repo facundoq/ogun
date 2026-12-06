@@ -81,10 +81,12 @@ describe('Tool Registry & Core UI Primitives', () => {
     const categoriesHeading = screen.getByRole('heading', { name: /Categories/i });
     const aboutHeading = screen.getByRole('heading', { name: 'Your Precision Offline Multitool' });
     expect(
-      Boolean(searchInput.compareDocumentPosition(categoriesHeading) & Node.DOCUMENT_POSITION_FOLLOWING),
+      Boolean(searchInput.compareDocumentPosition(aboutHeading) & Node.DOCUMENT_POSITION_FOLLOWING),
     ).toBe(true);
     expect(
-      Boolean(categoriesHeading.compareDocumentPosition(aboutHeading) & Node.DOCUMENT_POSITION_FOLLOWING),
+      Boolean(
+        aboutHeading.compareDocumentPosition(categoriesHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ),
     ).toBe(true);
   });
 

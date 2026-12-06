@@ -30,7 +30,9 @@ jobs:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
       - name: Install just
-        run: curl --proto '=https' --tlsv1.2 -sSf https://just.systems/install.sh | bash -s -- --to "$HOME/.cargo/bin"
+        uses: taiki-e/install-action@v2
+        with:
+          tool: just
       - name: Check formatting
         run: cargo fmt --all -- --check
       - name: Clippy
@@ -66,11 +68,12 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - name: Install wasm-pack, wasm-opt, just
-        run: |
-          curl --proto '=https' --tlsv1.2 -sSf https://just.systems/install.sh | bash -s -- --to "$HOME/.cargo/bin"
-          curl https://rustwasm.github.io/wasm-pack/installer/init.sh -sSf | sh
-          sudo apt-get update && sudo apt-get install -y binaryen
+      - name: Install just and wasm-pack
+        uses: taiki-e/install-action@v2
+        with:
+          tool: just,wasm-pack
+      - name: Install wasm-opt (binaryen)
+        run: sudo apt-get update && sudo apt-get install -y binaryen
       - name: Build all 8 WASM bundles & verify gzip size budgets
         run: |
           just build-wasm-all
