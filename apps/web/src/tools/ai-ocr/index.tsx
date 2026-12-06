@@ -41,7 +41,14 @@ export default function AiOcrTool() {
     setProgress({ current: 5, total: 100, stage: `Loading Tesseract (${lang}) model...` });
     try {
       const { createWorker } = await import('tesseract.js');
+      const tesseractBase = new URL(
+        `${import.meta.env.BASE_URL}tesseract/`,
+        window.location.origin,
+      ).href;
       const worker = await createWorker(lang, 1, {
+        workerPath: `${tesseractBase}worker.min.js`,
+        corePath: tesseractBase,
+        workerBlobURL: false,
         logger: (m) => {
           if (typeof m.progress === 'number') {
             setProgress({

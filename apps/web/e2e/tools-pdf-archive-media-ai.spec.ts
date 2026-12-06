@@ -118,9 +118,20 @@ test.describe('PDF, Archive, Video/Audio & Image AI Tools', () => {
     await expect(page.locator('main').getByRole('button', { name: 'Extract WAV' })).toBeEnabled();
   });
 
-  test('ai-ocr: selects language packs, updates CLI command, and enables OCR on image upload', async ({
+  test('ai-ocr: selects language packs, loads self-hosted worker/core under CSP, and recognizes text', async ({
     page,
   }) => {
+    const pageErrors: string[] = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    const tesseractScriptUrls: string[] = [];
+    page.on('request', (req) => {
+      const url = req.url();
+      if (url.includes('worker.min.js') || url.includes('tesseract-core')) {
+        tesseractScriptUrls.push(url);
+      }
+    });
+
     await page.goto('/ocr');
     await expect(page.getByRole('heading', { level: 1, name: /Local OCR/i })).toBeVisible();
 
@@ -129,14 +140,45 @@ test.describe('PDF, Archive, Video/Audio & Image AI Tools', () => {
 
     await page.getByRole('radio', { name: 'French', exact: true }).click();
     await expectCliCommand(page, /\$ ogun ocr page\.png --lang fra/);
+    await page.getByRole('radio', { name: 'English', exact: true }).click();
+
+    // Render a crisp high-contrast PNG with "OGUN 2026" inside the browser canvas
+    const pngBase64 = await page.evaluate(() => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 480;
+      canvas.height = 160;
+      const ctx = canvas.getContext('2d')!;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#000000';
+      ctx.font = 'bold 72px sans-serif';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('OGUN 2026', 44, 84);
+      return canvas.toDataURL('image/png').split(',')[1];
+    });
 
     await page.locator('input[type="file"]').setInputFiles({
       name: 'receipt.png',
       mimeType: 'image/png',
-      buffer: TINY_GREEN_PNG,
+      buffer: Buffer.from(pngBase64, 'base64'),
     });
     await expect(extractBtn).toBeEnabled();
     await expect(page.getByText('receipt.png')).toBeVisible();
+
+    await extractBtn.click();
+
+    const output = page.locator('main textarea[readonly]').first();
+    await expect(output).toHaveValue(/OGUN/i, { timeout: 30_000 });
+    await expect(output).toHaveValue(/2026/);
+    await expect(page.getByText(/%$/)).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    expect(pageErrors).toEqual([]);
+
+    // Confirm Tesseract worker and WASM core were loaded from same origin (never external CDN)
+    expect(tesseractScriptUrls.length).toBeGreaterThanOrEqual(2);
+    for (const url of tesseractScriptUrls) {
+      expect(url).toMatch(/^http:\/\/127\.0\.0\.1:4173\/tesseract\//);
+    }
   });
 
   test('ai-bg-remove: runs local Rust WASM chroma-key background removal on green PNG', async ({

@@ -1,4 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -11,6 +14,49 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
 const rawBase = process.env.VITE_BASE_PATH || '/';
 const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
 
+function resolveTesseractAssets(): Record<string, string> {
+  const requireFromWeb = createRequire(import.meta.url);
+  const tessPkg = requireFromWeb.resolve('tesseract.js/package.json');
+  const requireFromTess = createRequire(tessPkg);
+  const coreDir = dirname(requireFromTess.resolve('tesseract.js-core/package.json'));
+  return {
+    'worker.min.js': join(dirname(tessPkg), 'dist', 'worker.min.js'),
+    'tesseract-core-lstm.wasm.js': join(coreDir, 'tesseract-core-lstm.wasm.js'),
+    'tesseract-core-simd-lstm.wasm.js': join(coreDir, 'tesseract-core-simd-lstm.wasm.js'),
+    'tesseract-core-relaxedsimd-lstm.wasm.js': join(
+      coreDir,
+      'tesseract-core-relaxedsimd-lstm.wasm.js',
+    ),
+  };
+}
+
+function selfHostTesseractPlugin(basePath: string): Plugin {
+  const assets = resolveTesseractAssets();
+  const routePrefix = `${basePath}tesseract/`;
+
+  return {
+    name: 'ogun-self-host-tesseract',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const urlPath = req.url?.split('?')[0];
+        if (!urlPath || !urlPath.startsWith(routePrefix)) return next();
+        const filename = urlPath.slice(routePrefix.length);
+        const filePath = assets[filename];
+        if (!filePath) return next();
+        res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+        res.end(readFileSync(filePath));
+      });
+    },
+    writeBundle(options) {
+      const outDir = join(options.dir ?? 'dist', 'tesseract');
+      mkdirSync(outDir, { recursive: true });
+      for (const [filename, srcPath] of Object.entries(assets)) {
+        copyFileSync(srcPath, join(outDir, filename));
+      }
+    },
+  };
+}
+
 export default defineConfig({
   base,
   define: {
@@ -19,6 +65,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    selfHostTesseractPlugin(base),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'theme-init.js', 'icons/*', 'fonts/*.woff2'],
@@ -55,9 +102,24 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,jpg,gif,woff2,json}'],
+        globIgnores: ['tesseract/**'],
         navigateFallback: `${base}index.html`,
         maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
         runtimeCaching: [
+          {
+            urlPattern: /\/tesseract\/.*\.js$/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'ogun-tesseract-runtime',
+              expiration: {
+                maxEntries: 8,
+                maxAgeSeconds: 60 * 60 * 24 * 365,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
           {
             urlPattern: /\/wasm\/.*\.wasm$/i,
             handler: 'CacheFirst',
