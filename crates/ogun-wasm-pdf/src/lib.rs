@@ -1,7 +1,7 @@
 use js_sys::{Array, Object, Reflect, Uint8Array};
 use ogun_common::{BinaryOutput, OgunError};
 use ogun_pdf::{
-    compress_pdf as core_compress, extract_pdf_images as core_extract_images,
+    compress_pdf as core_compress, extract_pdf_images_with_prefix as core_extract_images,
     images_to_pdf as core_images_to_pdf, inspect_pdf as core_inspect, merge_pdfs as core_merge,
     rotate_pdf as core_rotate, split_pdf as core_split, stamp_pdf as core_stamp,
     unlock_pdf as core_unlock,
@@ -82,8 +82,8 @@ pub fn stamp_pdf(
 }
 
 #[wasm_bindgen]
-pub fn extract_pdf_images(bytes: &[u8]) -> Result<JsValue, JsValue> {
-    binary_output_to_js(core_extract_images(bytes).map_err(to_js_err)?)
+pub fn extract_pdf_images(bytes: &[u8], prefix: Option<String>) -> Result<JsValue, JsValue> {
+    binary_output_to_js(core_extract_images(bytes, prefix.as_deref()).map_err(to_js_err)?)
 }
 
 #[wasm_bindgen]

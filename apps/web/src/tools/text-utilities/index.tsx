@@ -80,15 +80,19 @@ export function TextLinesTool() {
       outputPanel={
         <>
           <ErrorBanner error={error} onDismiss={() => setError(null)} />
-          <TextWorkbench
-            singlePane
-            readOnlyInput
-            inputLabel="Processed Lines"
-            inputValue={output}
-            downloadFilename="lines.txt"
-            rows={10}
-          />
-          <ActionBar copyValue={output} />
+          {output && (
+            <>
+              <TextWorkbench
+                singlePane
+                readOnlyInput
+                inputLabel="Processed Lines"
+                inputValue={output}
+                downloadFilename="lines.txt"
+                rows={10}
+              />
+              <ActionBar copyValue={output} />
+            </>
+          )}
         </>
       }
     />
@@ -160,15 +164,19 @@ export function TextReplaceTool() {
       outputPanel={
         <>
           <ErrorBanner error={error} onDismiss={() => setError(null)} />
-          <TextWorkbench
-            singlePane
-            readOnlyInput
-            inputLabel="Replaced Output"
-            inputValue={output}
-            downloadFilename="replaced.txt"
-            rows={10}
-          />
-          <ActionBar copyValue={output} />
+          {output && (
+            <>
+              <TextWorkbench
+                singlePane
+                readOnlyInput
+                inputLabel="Replaced Output"
+                inputValue={output}
+                downloadFilename="replaced.txt"
+                rows={10}
+              />
+              <ActionBar copyValue={output} />
+            </>
+          )}
         </>
       }
     />
@@ -279,15 +287,19 @@ export function TextAccentsTool() {
       outputPanel={
         <>
           <ErrorBanner error={error} onDismiss={() => setError(null)} />
-          <TextWorkbench
-            singlePane
-            readOnlyInput
-            inputLabel="ASCII Output"
-            inputValue={output}
-            downloadFilename="ascii.txt"
-            rows={10}
-          />
-          <ActionBar copyValue={output} />
+          {output && (
+            <>
+              <TextWorkbench
+                singlePane
+                readOnlyInput
+                inputLabel="ASCII Output"
+                inputValue={output}
+                downloadFilename="ascii.txt"
+                rows={10}
+              />
+              <ActionBar copyValue={output} />
+            </>
+          )}
         </>
       }
     />
@@ -410,15 +422,19 @@ export function TextMdTableTool() {
       outputPanel={
         <>
           <ErrorBanner error={error} onDismiss={() => setError(null)} />
-          <TextWorkbench
-            singlePane
-            readOnlyInput
-            inputLabel="Aligned Markdown Table"
-            inputValue={output}
-            downloadFilename="table.md"
-            rows={10}
-          />
-          <ActionBar copyValue={output} />
+          {output && (
+            <>
+              <TextWorkbench
+                singlePane
+                readOnlyInput
+                inputLabel="Aligned Markdown Table"
+                inputValue={output}
+                downloadFilename="table.md"
+                rows={10}
+              />
+              <ActionBar copyValue={output} />
+            </>
+          )}
         </>
       }
     />

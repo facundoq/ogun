@@ -116,15 +116,19 @@ export default function DocCitationsTool() {
   const outputPanel = (
     <>
       <ErrorBanner error={error} onDismiss={() => setError(null)} />
-      <TextWorkbench
-        singlePane
-        readOnlyInput
-        inputLabel="Converted Citations"
-        inputValue={output}
-        downloadFilename={getDownloadFilename(to)}
-        rows={11}
-      />
-      <ActionBar copyValue={output || null} />
+      {output && (
+        <>
+          <TextWorkbench
+            singlePane
+            readOnlyInput
+            inputLabel="Converted Citations"
+            inputValue={output}
+            downloadFilename={getDownloadFilename(to)}
+            rows={11}
+          />
+          <ActionBar copyValue={output} />
+        </>
+      )}
     </>
   );
 

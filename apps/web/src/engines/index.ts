@@ -270,9 +270,9 @@ export const pdfEngine = {
       transfer,
     );
   },
-  extractImages: (bytes: Uint8Array) => {
+  extractImages: (bytes: Uint8Array, prefix?: string) => {
     const { bytes: copy, transfer } = cloneBufferForTransfer(bytes);
-    return pdfClient.call<BinaryResult>('extractImages', { bytes: copy }, transfer);
+    return pdfClient.call<BinaryResult>('extractImages', { bytes: copy, prefix }, transfer);
   },
   imagesToPdf: (images: Uint8Array[], fitPage = false) => {
     const copies = images.map((f) => cloneBufferForTransfer(f));

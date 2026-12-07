@@ -111,26 +111,30 @@ export default function CryptoEncodeTool() {
   const outputPanel = (
     <>
       <ErrorBanner error={error} onDismiss={() => setError(null)} />
-      <TextWorkbench
-        singlePane
-        readOnlyInput
-        inputLabel={direction === 'encode' ? `Encoded (${format})` : 'Decoded Output'}
-        inputValue={output}
-        downloadFilename={`${direction}-${format}.txt`}
-        rows={9}
-      />
-      <ActionBar
-        copyValue={output}
-        binary={
-          decodedBytes
-            ? {
-                bytes: decodedBytes,
-                filename: `decoded-${format}.bin`,
-                mimeType: 'application/octet-stream',
-              }
-            : null
-        }
-      />
+      {(output || decodedBytes) && (
+        <>
+          <TextWorkbench
+            singlePane
+            readOnlyInput
+            inputLabel={direction === 'encode' ? `Encoded (${format})` : 'Decoded Output'}
+            inputValue={output}
+            downloadFilename={`${direction}-${format}.txt`}
+            rows={9}
+          />
+          <ActionBar
+            copyValue={output}
+            binary={
+              decodedBytes
+                ? {
+                    bytes: decodedBytes,
+                    filename: `decoded-${format}.bin`,
+                    mimeType: 'application/octet-stream',
+                  }
+                : null
+            }
+          />
+        </>
+      )}
     </>
   );
 

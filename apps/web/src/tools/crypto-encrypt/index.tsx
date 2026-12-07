@@ -207,23 +207,27 @@ export default function CryptoEncryptTool() {
               items={[{ label: 'Cipher', value: String(result.stats.algorithm ?? algorithm) }]}
             />
           )}
-          <TextWorkbench
-            singlePane
-            readOnlyInput
-            inputLabel="Output Preview"
-            inputValue={textOutput}
-            downloadFilename={outFilename}
-            rows={10}
-          />
-          {!isLargeFile && (result || textOutput) && (
-            <ActionBar
-              copyValue={textOutput || null}
-              binary={
-                result
-                  ? { bytes: result.bytes, filename: outFilename, mimeType: result.mimeType }
-                  : null
-              }
-            />
+          {(result || textOutput) && (
+            <>
+              <TextWorkbench
+                singlePane
+                readOnlyInput
+                inputLabel="Output Preview"
+                inputValue={textOutput}
+                downloadFilename={outFilename}
+                rows={10}
+              />
+              {!isLargeFile && (
+                <ActionBar
+                  copyValue={textOutput || null}
+                  binary={
+                    result
+                      ? { bytes: result.bytes, filename: outFilename, mimeType: result.mimeType }
+                      : null
+                  }
+                />
+              )}
+            </>
           )}
         </>
       }

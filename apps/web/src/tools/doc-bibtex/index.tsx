@@ -97,15 +97,19 @@ export default function DocBibtexTool() {
           )}
         </>
       )}
-      <TextWorkbench
-        singlePane
-        readOnlyInput
-        inputLabel="Cleaned BibTeX"
-        inputValue={output}
-        downloadFilename="cleaned.bib"
-        rows={11}
-      />
-      <ActionBar copyValue={output || null} />
+      {output && (
+        <>
+          <TextWorkbench
+            singlePane
+            readOnlyInput
+            inputLabel="Cleaned BibTeX"
+            inputValue={output}
+            downloadFilename="cleaned.bib"
+            rows={11}
+          />
+          <ActionBar copyValue={output} />
+        </>
+      )}
     </>
   );
 

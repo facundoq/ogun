@@ -1,5 +1,6 @@
-import { Pause, Play, RotateCcw } from 'lucide-react';
+import { ArrowLeftRight, Pause, Play, RotateCcw } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { HexColorPicker } from 'react-colorful';
 import {
   ErrorBanner,
   OptionGroup,
@@ -39,48 +40,88 @@ export function DesignContrastTool() {
     return () => clearTimeout(timer);
   }, [fg, bg]);
 
+  const safeHex = (val: string, fallback: string) =>
+    /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(val.trim()) ? val.trim() : fallback;
+
+  const handleSwap = () => {
+    setFg(bg);
+    setBg(fg);
+  };
+
   return (
     <ToolShell
       tool={CONTRAST_TOOL}
       cliCommand={CONTRAST_TOOL.cliTemplate({ fg, bg })}
       inputPanel={
         <OptionGroup title="Color Pair">
-          <div className="grid grid-cols-2 gap-3">
-            <label className="flex flex-col gap-1.5 text-xs font-semibold text-text-muted">
-              Foreground
-              <div className="flex items-center gap-2">
-                <input
-                  type="color"
-                  value={fg}
-                  onChange={(e) => setFg(e.target.value)}
-                  className="h-11 w-12 rounded-lg border border-border-default"
-                />
-                <input
-                  type="text"
-                  value={fg}
-                  onChange={(e) => setFg(e.target.value)}
-                  className="min-h-11 w-full rounded-xl border border-border-default bg-surface-subtle px-2.5 font-mono text-xs text-text-primary"
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="contrast-fg-hex"
+                  className="text-xs font-semibold text-text-muted"
+                >
+                  Foreground
+                </label>
+                <span
+                  aria-hidden="true"
+                  className="h-5 w-5 rounded-md border border-border-default"
+                  style={{ backgroundColor: safeHex(fg, '#0F172A') }}
                 />
               </div>
-            </label>
-            <label className="flex flex-col gap-1.5 text-xs font-semibold text-text-muted">
-              Background
-              <div className="flex items-center gap-2">
-                <input
-                  type="color"
-                  value={bg}
-                  onChange={(e) => setBg(e.target.value)}
-                  className="h-11 w-12 rounded-lg border border-border-default"
-                />
-                <input
-                  type="text"
-                  value={bg}
-                  onChange={(e) => setBg(e.target.value)}
-                  className="min-h-11 w-full rounded-xl border border-border-default bg-surface-subtle px-2.5 font-mono text-xs text-text-primary"
+              <HexColorPicker
+                color={safeHex(fg, '#0F172A')}
+                onChange={(next) => setFg(next.toUpperCase())}
+                style={{ width: '100%', height: '164px' }}
+              />
+              <input
+                id="contrast-fg-hex"
+                type="text"
+                aria-label="Foreground hex color"
+                value={fg}
+                onChange={(e) => setFg(e.target.value)}
+                className="min-h-10 w-full rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-xs text-text-primary focus:border-accent focus:outline-none"
+              />
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="contrast-bg-hex"
+                  className="text-xs font-semibold text-text-muted"
+                >
+                  Background
+                </label>
+                <span
+                  aria-hidden="true"
+                  className="h-5 w-5 rounded-md border border-border-default"
+                  style={{ backgroundColor: safeHex(bg, '#F8FAFC') }}
                 />
               </div>
-            </label>
+              <HexColorPicker
+                color={safeHex(bg, '#F8FAFC')}
+                onChange={(next) => setBg(next.toUpperCase())}
+                style={{ width: '100%', height: '164px' }}
+              />
+              <input
+                id="contrast-bg-hex"
+                type="text"
+                aria-label="Background hex color"
+                value={bg}
+                onChange={(e) => setBg(e.target.value)}
+                className="min-h-10 w-full rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-xs text-text-primary focus:border-accent focus:outline-none"
+              />
+            </div>
           </div>
+
+          <button
+            type="button"
+            onClick={handleSwap}
+            className="inline-flex min-h-10 items-center justify-center gap-1.5 self-start rounded-xl border border-border-default bg-surface-subtle px-3.5 text-xs font-semibold text-text-primary hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <ArrowLeftRight className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+            Swap Colors
+          </button>
         </OptionGroup>
       }
       outputPanel={
@@ -182,15 +223,170 @@ export function DesignAspectTool() {
       outputPanel={
         <>
           <ErrorBanner error={error} onDismiss={() => setError(null)} />
-          {aspect && (
-            <ResultStatBar
-              items={[
-                { label: 'Aspect Ratio', value: `${aspect.ratioW}:${aspect.ratioH}`, tone: 'success' },
-                { label: 'Decimal', value: String(aspect.decimal) },
-                ...(aspect.ppi ? [{ label: 'Pixel Density', value: `${aspect.ppi} PPI` }] : []),
-              ]}
-            />
-          )}
+          {aspect && (() => {
+            const maxW = 264;
+            const maxH = 166;
+            const scale = Math.min(maxW / width, maxH / height);
+            const screenW = Math.max(28, width * scale);
+            const screenH = Math.max(28, height * scale);
+            const cx = 210;
+            const cy = 122;
+            const sx = cx - screenW / 2;
+            const sy = cy - screenH / 2;
+            const bezel = 7;
+            const isMobileForm = diag <= 8.5;
+            const hypot = Math.hypot(width, height) || 1;
+            const physWIn = (diag * width) / hypot;
+            const physHIn = (diag * height) / hypot;
+            const physWCm = physWIn * 2.54;
+            const physHCm = physHIn * 2.54;
+
+            return (
+              <>
+                <ResultStatBar
+                  items={[
+                    {
+                      label: 'Aspect Ratio',
+                      value: `${aspect.ratioW}:${aspect.ratioH}`,
+                      tone: 'success',
+                    },
+                    { label: 'Decimal', value: String(aspect.decimal) },
+                    ...(aspect.ppi ? [{ label: 'Pixel Density', value: `${aspect.ppi} PPI` }] : []),
+                  ]}
+                />
+                <OptionGroup title="Display Preview">
+                  <div className="flex flex-col items-center gap-3">
+                    <svg
+                      viewBox="0 0 420 260"
+                      role="img"
+                      aria-label={`Display preview: ${width}×${height} (${aspect.ratioW}:${aspect.ratioH}), ${diag} inch diagonal`}
+                      className="w-full max-w-md rounded-xl border border-border-default bg-surface-subtle"
+                    >
+                      <defs>
+                        <linearGradient id="ogun-screen-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                          <stop offset="0%" stopColor="var(--cat-design-soft)" />
+                          <stop offset="100%" stopColor="var(--surface-card)" />
+                        </linearGradient>
+                      </defs>
+
+                      {/* Monitor stand (hidden for phone/tablet diagonals) */}
+                      {!isMobileForm && (
+                        <g className="text-text-muted">
+                          <rect
+                            x={cx - 10}
+                            y={sy + screenH + bezel}
+                            width={20}
+                            height={20}
+                            rx={2}
+                            fill="currentColor"
+                            opacity="0.35"
+                          />
+                          <rect
+                            x={cx - Math.min(48, Math.max(26, screenW * 0.28))}
+                            y={sy + screenH + bezel + 18}
+                            width={Math.min(96, Math.max(52, screenW * 0.56))}
+                            height={6}
+                            rx={3}
+                            fill="currentColor"
+                            opacity="0.45"
+                          />
+                        </g>
+                      )}
+
+                      {/* Outer display bezel */}
+                      <rect
+                        x={sx - bezel}
+                        y={sy - bezel}
+                        width={screenW + bezel * 2}
+                        height={screenH + bezel * 2}
+                        rx={isMobileForm ? 12 : 8}
+                        fill="var(--text-primary)"
+                        opacity="0.9"
+                      />
+
+                      {/* Active screen area */}
+                      <rect
+                        x={sx}
+                        y={sy}
+                        width={screenW}
+                        height={screenH}
+                        rx={isMobileForm ? 6 : 3}
+                        fill="url(#ogun-screen-grad)"
+                        stroke="var(--cat-design)"
+                        strokeWidth="1.5"
+                      />
+
+                      {/* Diagonal line */}
+                      <line
+                        x1={sx + 4}
+                        y1={sy + screenH - 4}
+                        x2={sx + screenW - 4}
+                        y2={sy + 4}
+                        stroke="var(--cat-design)"
+                        strokeWidth="1.25"
+                        strokeDasharray="4 4"
+                        opacity="0.7"
+                      />
+
+                      {/* Center aspect ratio & diagonal badge */}
+                      <text
+                        x={cx}
+                        y={cy - (aspect.ppi ? 4 : -4)}
+                        textAnchor="middle"
+                        fontSize="15"
+                        fontWeight="700"
+                        fontFamily="var(--font-mono, monospace)"
+                        fill="var(--text-primary)"
+                      >
+                        {aspect.ratioW}:{aspect.ratioH}
+                      </text>
+                      {aspect.ppi && (
+                        <text
+                          x={cx}
+                          y={cy + 14}
+                          textAnchor="middle"
+                          fontSize="11"
+                          fontFamily="var(--font-mono, monospace)"
+                          fill="var(--cat-design)"
+                        >
+                          {diag}" · {aspect.ppi} PPI
+                        </text>
+                      )}
+
+                      {/* Width label along top */}
+                      <text
+                        x={cx}
+                        y={Math.max(16, sy - bezel - 8)}
+                        textAnchor="middle"
+                        fontSize="11"
+                        fontFamily="var(--font-mono, monospace)"
+                        fill="var(--text-muted)"
+                      >
+                        {width} px ({physWIn.toFixed(1)}")
+                      </text>
+
+                      {/* Height label along right */}
+                      <text
+                        x={Math.min(410, sx + screenW + bezel + 8)}
+                        y={cy + 4}
+                        textAnchor="start"
+                        fontSize="11"
+                        fontFamily="var(--font-mono, monospace)"
+                        fill="var(--text-muted)"
+                      >
+                        {height} px
+                      </text>
+                    </svg>
+
+                    <p className="font-mono text-xs text-text-muted tabular-nums">
+                      Physical size: {physWIn.toFixed(1)}" × {physHIn.toFixed(1)}" (
+                      {physWCm.toFixed(1)} × {physHCm.toFixed(1)} cm)
+                    </p>
+                  </div>
+                </OptionGroup>
+              </>
+            );
+          })()}
         </>
       }
     />
@@ -199,8 +395,8 @@ export function DesignAspectTool() {
 
 export function CalcBillTool() {
   const [subtotal, setSubtotal] = useState(120);
-  const [tax, setTax] = useState(8);
-  const [tip, setTip] = useState(15);
+  const [tax, setTax] = useState(0);
+  const [tip, setTip] = useState(0);
   const [discount, setDiscount] = useState(0);
   const [people, setPeople] = useState(4);
   const [bill, setBill] = useState<SplitBillResult | null>(null);
@@ -248,7 +444,7 @@ export function CalcBillTool() {
             min={0}
             max={30}
             step={0.5}
-            defaultValue={8}
+            defaultValue={0}
             unit="%"
             onChange={setTax}
           />
@@ -258,7 +454,7 @@ export function CalcBillTool() {
             min={0}
             max={40}
             step={1}
-            defaultValue={15}
+            defaultValue={0}
             unit="%"
             onChange={setTip}
           />

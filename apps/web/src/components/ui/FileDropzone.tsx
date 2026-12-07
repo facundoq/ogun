@@ -19,6 +19,29 @@ interface FileDropzoneProps {
   enablePaste?: boolean;
 }
 
+const IMAGE_EXT_MIME: Record<string, string> = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+  gif: 'image/gif',
+  bmp: 'image/bmp',
+  svg: 'image/svg+xml',
+  ico: 'image/x-icon',
+  avif: 'image/avif',
+};
+
+function inferImageMimeByName(name: string): string | null {
+  const ext = name.split('.').pop()?.toLowerCase();
+  return ext ? (IMAGE_EXT_MIME[ext] ?? null) : null;
+}
+
+function inferImageMime(file: LoadedFile | null | undefined): string | null {
+  if (!file) return null;
+  if (file.type && file.type.startsWith('image/')) return file.type;
+  return inferImageMimeByName(file.name);
+}
+
 export function FileDropzone({
   accept,
   label = 'Drop a file here or browse',
@@ -30,14 +53,33 @@ export function FileDropzone({
 }: FileDropzoneProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    const mime = inferImageMime(file);
+    if (!file || !mime) {
+      setImagePreviewUrl(null);
+      return;
+    }
+    const copy = new Uint8Array(file.bytes.byteLength);
+    copy.set(file.bytes);
+    const url = URL.createObjectURL(new Blob([copy.buffer], { type: mime }));
+    setImagePreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
 
   const readFile = useCallback(
     async (raw: File) => {
       const buf = await raw.arrayBuffer();
+      const name = raw.name || 'pasted-file';
+      const inferred =
+        raw.type && raw.type !== 'application/octet-stream'
+          ? raw.type
+          : (inferImageMimeByName(name) ?? raw.type) || 'application/octet-stream';
       onFile({
-        name: raw.name || 'pasted-file',
+        name,
         size: raw.size,
-        type: raw.type || 'application/octet-stream',
+        type: inferred,
         bytes: new Uint8Array(buf),
       });
     },
@@ -114,23 +156,34 @@ export function FileDropzone({
       </div>
 
       {file && (
-        <div className="flex items-center justify-between gap-2 rounded-xl border border-border-default bg-surface-card px-3.5 py-2.5">
-          <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-text-primary">{file.name}</p>
-            <p className="font-mono text-xs tabular-nums text-text-muted">
-              {formatBytes(file.size)} · {file.type}
-            </p>
-          </div>
-          {onClear && (
-            <button
-              type="button"
-              onClick={onClear}
-              aria-label="Remove file"
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-text-muted hover:bg-surface-subtle hover:text-status-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              <X className="h-4 w-4" />
-            </button>
+        <div className="flex flex-col gap-2.5 rounded-xl border border-border-default bg-surface-card p-3">
+          {imagePreviewUrl && (
+            <div className="ogun-checkerboard flex items-center justify-center rounded-lg border border-border-default p-2">
+              <img
+                src={imagePreviewUrl}
+                alt={`Uploaded image preview: ${file.name}`}
+                className="max-h-40 w-auto max-w-full rounded-md object-contain"
+              />
+            </div>
           )}
+          <div className="flex items-center justify-between gap-2 px-0.5">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium text-text-primary">{file.name}</p>
+              <p className="font-mono text-xs tabular-nums text-text-muted">
+                {formatBytes(file.size)} · {file.type}
+              </p>
+            </div>
+            {onClear && (
+              <button
+                type="button"
+                onClick={onClear}
+                aria-label="Remove file"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-text-muted hover:bg-surface-subtle hover:text-status-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
         </div>
       )}
     </div>

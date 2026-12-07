@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { expectCliCommand } from './helpers';
 
@@ -126,13 +127,48 @@ test.describe('Documents & Citations Tools', () => {
     await expect(output).toHaveValue(/Generated PDF binary/, { timeout: 15_000 });
     await expect(page.locator('main').getByRole('button', { name: 'Save', exact: true })).toBeVisible();
 
-    // Markdown -> DOCX auto-converts live
+    // Markdown -> DOCX auto-converts live (with Spanish accents)
+    await page
+      .locator('main textarea:not([readonly])')
+      .first()
+      .fill('# ¡Informe de España!\n\nLa **acción** rápida y el *año* del pingüino.');
     await toGroup.getByRole('radio', { name: 'DOCX', exact: true }).click();
     await expect(output).toHaveValue(/Generated DOCX binary/, { timeout: 15_000 });
+    const [docxDownload] = await Promise.all([
+      page.waitForEvent('download'),
+      page.locator('main').getByRole('button', { name: 'Save', exact: true }).click(),
+    ]);
+    const docxPath = await docxDownload.path();
+    expect(docxPath).not.toBeNull();
+    const docxBytes = readFileSync(docxPath!);
+
+    // DOCX -> PDF preserves Spanish accents via WinAnsiEncoding and respects source filename
+    const fromGroup = page.getByRole('radiogroup', { name: 'From' });
+    await fromGroup.getByRole('radio', { name: 'DOCX', exact: true }).click();
+    await toGroup.getByRole('radio', { name: 'PDF', exact: true }).click();
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'informe.docx',
+      mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      buffer: docxBytes,
+    });
+    await expect(output).toHaveValue(/Generated PDF binary/, { timeout: 15_000 });
+    const [pdfDownload] = await Promise.all([
+      page.waitForEvent('download'),
+      page.locator('main').getByRole('button', { name: 'Save', exact: true }).click(),
+    ]);
+    expect(pdfDownload.suggestedFilename()).toBe('informe.pdf');
+    const pdfPath = await pdfDownload.path();
+    expect(pdfPath).not.toBeNull();
+    const pdfRaw = readFileSync(pdfPath!).toString('latin1');
+    expect(pdfRaw).toContain('/Encoding /WinAnsiEncoding');
+    expect(pdfRaw).toContain('Espa\\361a');
+    expect(pdfRaw).toContain('acci\\363n');
+    expect(pdfRaw).toContain('ping\\374ino');
+    expect(pdfRaw).not.toContain('Espa?a');
 
     await expectCliCommand(
       page,
-      /\$ ogun doc convert input\.markdown --from markdown --to docx -o out\.docx/,
+      /\$ ogun doc convert input\.docx --from docx --to pdf -o out\.pdf/,
     );
   });
 });

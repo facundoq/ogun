@@ -19,12 +19,21 @@ import HomePage from '../pages/HomePage';
 import { AI_MODEL_CATALOG, formatModelSize } from '../platform/modelCache';
 import {
   CATEGORY_COLORS,
+  getFavoriteToolIds,
+  getQuickAccessTools,
   getToolById,
+  recordRecentTool,
   searchTools,
+  toggleFavoriteTool,
   TOOL_CATEGORIES,
   TOOL_REGISTRY,
   type ToolCategory,
 } from '../registry/tools';
+import {
+  buildMergedPdfFilename,
+  buildPdfOutputFilename,
+  isCannotCompressPdf,
+} from '../tools/pdf-studio';
 
 describe('Tool Registry & Core UI Primitives', () => {
   it('registers all 4 Phase 0 pilot tools with valid CLI templates', () => {
@@ -54,18 +63,18 @@ describe('Tool Registry & Core UI Primitives', () => {
     fireEvent.click(heroLogo.closest('button')!);
     expect(heroLogo.getAttribute('src')).toBe(OGUN_LOGO_STATIC_SRC);
 
-    // Footer contains Pre-install and Android APK links (removed from top header)
+    // Footer contains Configuration and Android APK links (removed from top header)
     const header = screen.getByRole('banner');
     expect(header).not.toHaveTextContent(/Offline Ready/i);
     const navIcon = header.querySelector('img');
     expect(navIcon?.getAttribute('src')).toBe(OGUN_LOGO_MARK_SRC);
     expect(OGUN_LOGO_MARK_SRC).toMatch(/favicon\.svg$/);
     const footer = screen.getByRole('contentinfo');
-    const preInstallLink = within(footer).getByRole('link', { name: /Pre-install/i });
+    const configLink = within(footer).getByRole('link', { name: /Configuration/i });
     const apkLink = within(footer).getByRole('link', { name: /Android APK/i });
     const githubLink = within(footer).getByRole('link', { name: /GitHub/i });
     const themeToggle = within(footer).getByRole('button', { name: /Switch theme/i });
-    expect(footer).toContainElement(preInstallLink);
+    expect(footer).toContainElement(configLink);
     expect(footer).toContainElement(apkLink);
     expect(footer).toContainElement(githubLink);
     expect(footer).toContainElement(themeToggle);
@@ -80,7 +89,7 @@ describe('Tool Registry & Core UI Primitives', () => {
     expect(within(footer).getByText(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC/)).toBeInTheDocument();
     expect(screen.getByRole('main')).not.toHaveTextContent(/WebAssembly|Rust WASM|\$ ogun/i);
     expect(within(header).queryByRole('button', { name: /Switch theme/i })).not.toBeInTheDocument();
-    expect(preInstallLink).toHaveAttribute('href', '/offline');
+    expect(configLink).toHaveAttribute('href', '/offline');
     expect(apkLink).toHaveAttribute('href', ANDROID_APK_URL);
     expect(githubLink).toHaveAttribute('href', GITHUB_REPO_URL);
 
@@ -157,9 +166,91 @@ describe('Tool Registry & Core UI Primitives', () => {
     expect(within(footer).getByText('$ ogun crypto hash - --all')).toBeInTheDocument();
   });
 
-  it('covers all categories, 67 separated tools, native router threshold, and AI model catalog', () => {
+  it('formats merged PDF filenames as name_date_n.pdf using up to 10 chars of the first file', () => {
+    const fixedDate = new Date(2026, 11, 6); // 2026-12-06 local
+    expect(buildMergedPdfFilename('invoice_123456789.pdf', 3, fixedDate)).toBe(
+      'invoice_12_2026-12-06_3.pdf',
+    );
+    expect(buildMergedPdfFilename('My Report Final.pdf', 2, fixedDate)).toBe(
+      'My_Report_2026-12-06_2.pdf',
+    );
+    expect(buildMergedPdfFilename('doc.pdf', 4, fixedDate)).toBe('doc_2026-12-06_4.pdf');
+  });
+
+  it('flags PDF compress as cannot compress when reduction is < 1% or output is larger', () => {
+    expect(isCannotCompressPdf(1000, 1050)).toBe(true);
+    expect(isCannotCompressPdf(1000, 1000)).toBe(true);
+    expect(isCannotCompressPdf(1000, 991)).toBe(true);
+    expect(isCannotCompressPdf(1000, 990)).toBe(false);
+    expect(isCannotCompressPdf(1000, 800)).toBe(false);
+  });
+
+  it('respects original filenames across all PDF tool outputs', () => {
+    expect(buildPdfOutputFilename('rotate', 'Annual Report.pdf', 1, [])).toBe(
+      'Annual Report_rotated.pdf',
+    );
+    expect(buildPdfOutputFilename('compress', 'slides.pdf', 1, [])).toBe('slides_compressed.pdf');
+    expect(buildPdfOutputFilename('stamp', 'contract.pdf', 1, [])).toBe('contract_watermarked.pdf');
+    expect(buildPdfOutputFilename('unlock', 'bank.pdf', 1, [])).toBe('bank_unlocked.pdf');
+    expect(buildPdfOutputFilename('extract', 'brochure.pdf', 1, [], 'zip')).toBe('brochure.zip');
+    expect(buildPdfOutputFilename('fromImages', 'scan_01.png', 1, [])).toBe('scan_01.pdf');
+    expect(buildPdfOutputFilename('split', 'handbook.pdf', 1, ['1-2', '4'])).toBe(
+      'handbook_p1-2_4.pdf',
+    );
+  });
+
+  it('orders favorite tools before MRU tools and deduplicates overlap', () => {
+    localStorage.clear();
+    recordRecentTool('crypto-hash');
+    recordRecentTool('pdf-merge');
+    recordRecentTool('text-diff');
+    // MRU order: text-diff, pdf-merge, crypto-hash
+
+    toggleFavoriteTool('pdf-merge');
+    toggleFavoriteTool('gif-reverse');
+    expect(getFavoriteToolIds()).toEqual(['pdf-merge', 'gif-reverse']);
+
+    const quick = getQuickAccessTools();
+    // Favorites first in order, then remaining MRU without duplicating pdf-merge
+    expect(quick.map((q) => [q.tool.id, q.isFavorite])).toEqual([
+      ['pdf-merge', true],
+      ['gif-reverse', true],
+      ['text-diff', false],
+      ['crypto-hash', false],
+    ]);
+
+    render(
+      <ThemeProvider>
+        <MemoryRouter>
+          <HomePage />
+        </MemoryRouter>
+      </ThemeProvider>,
+    );
+
+    const quickSection = screen.getByRole('region', { name: 'Quick access tools' });
+    const links = within(quickSection).getAllByRole('link');
+    expect(links.map((l) => l.textContent)).toEqual([
+      'PDF Merge',
+      'GIF Reverser',
+      'Text & File Diff Checker',
+      'Hash & Checksum Generator',
+    ]);
+
+    // Unfavoriting PDF Merge removes it from favorites and falls back to its MRU slot
+    fireEvent.click(screen.getByRole('button', { name: 'Remove PDF Merge from favorites' }));
+    const updatedLinks = within(quickSection).getAllByRole('link');
+    expect(updatedLinks.map((l) => l.textContent)).toEqual([
+      'GIF Reverser',
+      'Text & File Diff Checker',
+      'PDF Merge',
+      'Hash & Checksum Generator',
+    ]);
+    localStorage.clear();
+  });
+
+  it('covers all categories, 68 separated tools, native router threshold, and AI model catalog', () => {
     expect(TOOL_CATEGORIES).toHaveLength(12);
-    expect(TOOL_REGISTRY).toHaveLength(67);
+    expect(TOOL_REGISTRY).toHaveLength(68);
     const categoryColorSet = new Set(
       TOOL_CATEGORIES.filter((c): c is { id: ToolCategory; label: string } => c.id !== 'all').map(
         (c) => CATEGORY_COLORS[c.id].color,

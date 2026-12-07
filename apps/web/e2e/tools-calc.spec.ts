@@ -36,6 +36,13 @@ test.describe('Dev, Everyday, Design & Barcode Tools', () => {
     await page.locator('input[type="number"]').first().fill('100');
     await expect(page.getByText(/212\s+f/i)).toBeVisible({ timeout: 10_000 });
     await expectCliCommand(page, /\$ ogun calc unit temperature 100/);
+
+    // Invert puts output value (212) in input and swaps units (f -> c) -> 100 c
+    await page.getByRole('button', { name: 'Invert units and value' }).click();
+    await expect(page.locator('input[type="number"]').first()).toHaveValue('212');
+    await expect(page.getByLabel('From unit')).toHaveValue('f');
+    await expect(page.getByLabel('To unit')).toHaveValue('c');
+    await expect(page.getByText(/100\s+c/i)).toBeVisible({ timeout: 10_000 });
   });
 
   test('calc-date, calc-timestamp & calc-clock run as independent tools', async ({ page }) => {
@@ -60,12 +67,22 @@ test.describe('Dev, Everyday, Design & Barcode Tools', () => {
     await expect(page.getByText(/2023-11-14T22:13:20/)).toBeVisible({ timeout: 10_000 });
     await expectCliCommand(page, /\$ ogun calc timestamp 1700000000/);
 
-    // World Clock & Timezones
+    // World Clock & Timezones — add a city and remove a timezone
     await page.goto('/clock');
     await expect(
       page.getByRole('heading', { level: 1, name: 'World Clock & Timezones' }),
     ).toBeVisible();
-    await expect(page.getByText('Asia/Tokyo')).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText('Asia/Tokyo', { exact: true })).toBeVisible({ timeout: 10_000 });
+
+    // Search and add Paris (Europe/Paris)
+    await page.getByLabel('Search timezones or cities').fill('Paris');
+    await expect(page.getByLabel('Select timezone or city')).toHaveValue('Europe/Paris');
+    await page.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(page.getByText('Europe/Paris', { exact: true })).toBeVisible({ timeout: 10_000 });
+
+    // Remove Asia/Tokyo from the grid
+    await page.getByRole('button', { name: 'Remove Asia/Tokyo' }).click();
+    await expect(page.getByText('Asia/Tokyo', { exact: true })).toHaveCount(0);
   });
 
   test('calc-chmod: syncs octal input, symbolic mode, and interactive permission switches', async ({
@@ -126,11 +143,13 @@ test.describe('Dev, Everyday, Design & Barcode Tools', () => {
   test('design-contrast, design-aspect, calc-bill & calc-pomodoro run as independent tools', async ({
     page,
   }) => {
-    // WCAG Contrast Checker
+    // WCAG Contrast Checker — inline color pickers for both fg & bg (no modal input[type=color])
     await page.goto('/contrast');
     await expect(
       page.getByRole('heading', { level: 1, name: 'WCAG Contrast Checker' }),
     ).toBeVisible();
+    await expect(page.locator('main .react-colorful')).toHaveCount(2);
+    await expect(page.locator('main input[type="color"]')).toHaveCount(0);
     await expect(page.getByText('PASS', { exact: true }).first()).toBeVisible({ timeout: 15_000 });
     await page.locator('main input[type="text"]').nth(0).fill('#F8FAFC');
     await expect(page.getByText('FAIL', { exact: true }).first()).toBeVisible({ timeout: 10_000 });
@@ -140,16 +159,20 @@ test.describe('Dev, Everyday, Design & Barcode Tools', () => {
     await expect(
       page.getByRole('heading', { level: 1, name: 'Aspect Ratio & DPI/PPI Calculator' }),
     ).toBeVisible();
-    await expect(page.getByText('16:9', { exact: true })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText('16:9', { exact: true }).first()).toBeVisible({ timeout: 10_000 });
+    await expect(
+      page.getByRole('img', { name: /Display preview: 1920×1080 \(16:9\), 27 inch diagonal/ }),
+    ).toBeVisible();
     await expectCliCommand(page, /\$ ogun calc aspect 1920 1080/);
 
-    // Bill & Tip Splitter
+    // Bill & Tip Splitter (default tax 0% & tip 0%: $120 / 4 = $30.00)
     await page.goto('/bill');
     await expect(
       page.getByRole('heading', { level: 1, name: 'Bill & Tip Splitter' }),
     ).toBeVisible();
     await expect(page.getByText('Bill Summary')).toBeVisible({ timeout: 10_000 });
     await expect(page.getByText(/Per Person/)).toBeVisible();
+    await expect(page.getByText('$30.00')).toBeVisible();
 
     // Pomodoro Focus Timer
     await page.goto('/pomodoro');

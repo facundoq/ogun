@@ -1,27 +1,38 @@
-import { ArrowRight, Clock, Lock } from 'lucide-react';
+import { ArrowRight, Clock, Lock, Star } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AppFooter, GlobalAppBar, OgunHeroLogo, ToolIcon } from '../components/ui';
 import {
   CATEGORY_COLORS,
   CATEGORY_LABELS,
+  getFavoriteToolIds,
+  getQuickAccessTools,
   getRecentToolIds,
   searchTools,
+  toggleFavoriteTool,
   TOOL_CATEGORIES,
-  TOOL_REGISTRY,
   type ToolCategory,
 } from '../registry/tools';
 
 export default function HomePage() {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<'all' | ToolCategory>('all');
+  const [favoriteIds, setFavoriteIds] = useState<string[]>(() => getFavoriteToolIds());
+  const [recentIds] = useState<string[]>(() => getRecentToolIds());
 
-  const recentTools = useMemo(() => {
-    const ids = getRecentToolIds();
-    return ids
-      .map((id) => TOOL_REGISTRY.find((t) => t.id === id))
-      .filter((t): t is (typeof TOOL_REGISTRY)[number] => Boolean(t));
-  }, []);
+  const favoriteSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
+
+  const quickAccessTools = useMemo(
+    () => getQuickAccessTools(favoriteIds, recentIds),
+    [favoriteIds, recentIds],
+  );
+
+  const hasFavorites = quickAccessTools.some((item) => item.isFavorite);
+  const hasRecents = quickAccessTools.some((item) => !item.isFavorite);
+
+  const handleToggleFavorite = (id: string) => {
+    setFavoriteIds(toggleFavoriteTool(id));
+  };
 
   const filtered = useMemo(() => searchTools(query, category), [query, category]);
 
@@ -30,24 +41,40 @@ export default function HomePage() {
       <GlobalAppBar searchQuery={query} onSearchChange={setQuery} />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
-        {/* Recently Used */}
-        {recentTools.length > 0 && !query && category === 'all' && (
-          <section className="mb-7">
+        {/* Favorites & Recently Used */}
+        {quickAccessTools.length > 0 && !query && category === 'all' && (
+          <section className="mb-7" aria-label="Quick access tools">
             <div className="mb-2.5 flex items-center gap-2">
-              <Clock className="h-4 w-4 text-text-muted" aria-hidden="true" />
+              {hasFavorites ? (
+                <Star className="h-4 w-4 fill-amber-400 text-amber-500" aria-hidden="true" />
+              ) : (
+                <Clock className="h-4 w-4 text-text-muted" aria-hidden="true" />
+              )}
               <h2 className="text-xs font-semibold uppercase tracking-wider text-text-muted">
-                Recently Used
+                {hasFavorites && hasRecents
+                  ? 'Favorites & Recently Used'
+                  : hasFavorites
+                    ? 'Favorites'
+                    : 'Recently Used'}
               </h2>
             </div>
             <div className="flex flex-wrap gap-2">
-              {recentTools.map((tool) => (
+              {quickAccessTools.map(({ tool, isFavorite }) => (
                 <Link
                   key={tool.id}
                   to={tool.path}
-                  className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-border-default bg-surface-card px-3.5 py-2 text-sm font-medium text-text-primary hover:border-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className={`inline-flex min-h-10 items-center gap-2 rounded-xl border bg-surface-card px-3.5 py-2 text-sm font-medium text-text-primary hover:border-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                    isFavorite ? 'border-amber-500/40' : 'border-border-default'
+                  }`}
                 >
                   <ToolIcon name={tool.icon} category={tool.category} size="sm" />
                   <span>{tool.name}</span>
+                  {isFavorite && (
+                    <Star
+                      className="h-3.5 w-3.5 shrink-0 fill-amber-400 text-amber-500"
+                      aria-hidden="true"
+                    />
+                  )}
                 </Link>
               ))}
             </div>
@@ -133,29 +160,57 @@ export default function HomePage() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {filtered.map((tool) => {
                 const colors = CATEGORY_COLORS[tool.category];
+                const isFav = favoriteSet.has(tool.id);
                 return (
-                  <Link
+                  <div
                     key={tool.id}
-                    to={tool.path}
-                    className="group flex flex-col justify-between rounded-2xl border border-border-default bg-surface-card p-5 transition-colors hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    className="group relative flex flex-col justify-between rounded-2xl border border-border-default bg-surface-card p-5 transition-colors hover:border-border-strong"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2">
                         <ToolIcon name={tool.icon} category={tool.category} size="md" badge />
-                        <span
-                          style={{
-                            color: colors.color,
-                            backgroundColor: colors.soft,
-                            borderColor: colors.border,
-                          }}
-                          className="rounded-lg border px-2.5 py-0.5 text-[11px] font-semibold"
-                        >
-                          {CATEGORY_LABELS[tool.category]}
-                        </span>
+                        <div className="relative z-10 flex items-center gap-1.5">
+                          <span
+                            style={{
+                              color: colors.color,
+                              backgroundColor: colors.soft,
+                              borderColor: colors.border,
+                            }}
+                            className="rounded-lg border px-2.5 py-0.5 text-[11px] font-semibold"
+                          >
+                            {CATEGORY_LABELS[tool.category]}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleFavorite(tool.id)}
+                            aria-pressed={isFav}
+                            aria-label={
+                              isFav
+                                ? `Remove ${tool.name} from favorites`
+                                : `Add ${tool.name} to favorites`
+                            }
+                            title={isFav ? 'Remove from favorites' : 'Add to favorites'}
+                            className={`inline-flex h-7 w-7 items-center justify-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                              isFav
+                                ? 'border-amber-500/40 bg-amber-500/10 text-amber-500 hover:bg-amber-500/15'
+                                : 'border-transparent text-text-muted hover:border-border-default hover:bg-surface-subtle hover:text-text-primary'
+                            }`}
+                          >
+                            <Star
+                              className={`h-4 w-4 ${isFav ? 'fill-current' : ''}`}
+                              aria-hidden="true"
+                            />
+                          </button>
+                        </div>
                       </div>
-                      <h3 className="mt-3 text-base font-semibold tracking-tight text-text-primary transition-colors">
-                        {tool.name}
-                      </h3>
+                      <Link
+                        to={tool.path}
+                        className="mt-3 block rounded-lg after:absolute after:inset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                      >
+                        <h3 className="text-base font-semibold tracking-tight text-text-primary transition-colors">
+                          {tool.name}
+                        </h3>
+                      </Link>
                       <p className="mt-1.5 text-sm text-text-muted">{tool.description}</p>
                     </div>
 
@@ -166,7 +221,7 @@ export default function HomePage() {
                         className="ml-2 h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5"
                       />
                     </div>
-                  </Link>
+                  </div>
                 );
               })}
             </div>

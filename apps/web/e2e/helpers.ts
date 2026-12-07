@@ -75,16 +75,34 @@ export function createMinimalZip(filename = 'hello.txt', content = 'Hello from O
   return Buffer.concat([localHeader, dataBytes, centralHeader, eocd]);
 }
 
-// Build a spec-valid 1-page PDF with accurate xref offsets
-export function createMinimalPdf(label = 'Ogun Test PDF'): Buffer {
-  const stream = `BT /F1 18 Tf 72 720 Td (${label}) Tj ET`;
-  const objects = [
-    '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
-    '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n',
-    '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n',
-    `4 0 obj\n<< /Length ${Buffer.byteLength(stream, 'ascii')} >>\nstream\n${stream}\nendstream\nendobj\n`,
-    '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n',
-  ];
+// Build a spec-valid N-page PDF with accurate xref offsets
+export function createMultiPagePdf(labels: string[]): Buffer {
+  const pageCount = labels.length;
+  // Objects: 1=Catalog, 2=Pages, 3=Font, then pairs (pageObj, contentObj) for each page
+  const pageIds: number[] = [];
+  const objects: string[] = [];
+
+  for (let i = 0; i < pageCount; i++) {
+    pageIds.push(4 + i * 2);
+  }
+
+  objects.push('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+  objects.push(
+    `2 0 obj\n<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${pageCount} >>\nendobj\n`,
+  );
+  objects.push('3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n');
+
+  for (let i = 0; i < pageCount; i++) {
+    const pageId = 4 + i * 2;
+    const contentId = pageId + 1;
+    const stream = `BT /F1 18 Tf 72 720 Td (${labels[i]}) Tj ET`;
+    objects.push(
+      `${pageId} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents ${contentId} 0 R /Resources << /Font << /F1 3 0 R >> >> >>\nendobj\n`,
+    );
+    objects.push(
+      `${contentId} 0 obj\n<< /Length ${Buffer.byteLength(stream, 'ascii')} >>\nstream\n${stream}\nendstream\nendobj\n`,
+    );
+  }
 
   const chunks: Buffer[] = [Buffer.from('%PDF-1.4\n', 'ascii')];
   const offsets: number[] = [0];
@@ -105,6 +123,42 @@ export function createMinimalPdf(label = 'Ogun Test PDF'): Buffer {
   const trailer = `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
   chunks.push(Buffer.from(xref + trailer, 'ascii'));
 
+  return Buffer.concat(chunks);
+}
+
+export function createMinimalPdf(label = 'Ogun Test PDF'): Buffer {
+  return createMultiPagePdf([label]);
+}
+
+// Build a spec-valid PDF whose /Resources and /Font are indirect references (like Chrome/LibreOffice PDFs)
+export function createIndirectResourcesPdf(label = 'Indirect Resource Text 2026'): Buffer {
+  const stream = `BT /F1 18 Tf 72 720 Td (${label}) Tj ET`;
+  const objects = [
+    '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
+    '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n',
+    '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources 4 0 R /Contents 6 0 R >>\nendobj\n',
+    '4 0 obj\n<< /Font 5 0 R >>\nendobj\n',
+    '5 0 obj\n<< /F1 7 0 R >>\nendobj\n',
+    `6 0 obj\n<< /Length ${Buffer.byteLength(stream, 'ascii')} >>\nstream\n${stream}\nendstream\nendobj\n`,
+    '7 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n',
+  ];
+
+  const chunks: Buffer[] = [Buffer.from('%PDF-1.4\n', 'ascii')];
+  const offsets: number[] = [0];
+  let cursor = chunks[0].length;
+  for (const obj of objects) {
+    offsets.push(cursor);
+    const buf = Buffer.from(obj, 'ascii');
+    chunks.push(buf);
+    cursor += buf.length;
+  }
+  const xrefOffset = cursor;
+  let xref = `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (let i = 1; i <= objects.length; i++) {
+    xref += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+  }
+  const trailer = `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
+  chunks.push(Buffer.from(xref + trailer, 'ascii'));
   return Buffer.concat(chunks);
 }
 

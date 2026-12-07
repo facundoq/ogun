@@ -247,32 +247,28 @@ function GifTimingWorkspace({ operation }: { operation: 'reverse' | 'speed' }) {
         onCancel={() => abortRef.current?.abort()}
       />
 
-      <PreviewCanvas
-        beforeUrl={beforeUrl}
-        afterUrl={afterUrl ?? beforeUrl}
-        alt={outName}
-        emptyState={
-          operation === 'reverse'
-            ? 'Drop a GIF (or load the sample GIF) and run Reverse GIF.'
-            : 'Drop a GIF (or load the sample GIF) and adjust its speed or target FPS.'
-        }
-      />
-
       {result && file && (
-        <ResultStatBar
-          beforeBytes={file.size}
-          afterBytes={result.bytes.byteLength}
-          durationMs={durationMs}
-          items={[
-            ...(afterMeta
-              ? [
-                  { label: 'Frames', value: String(afterMeta.frameCount) },
-                  { label: 'Duration', value: `${afterMeta.totalDurationMs} ms` },
-                  { label: 'Avg FPS', value: `${afterMeta.averageFps}` },
-                ]
-              : []),
-          ]}
-        />
+        <>
+          <PreviewCanvas
+            beforeUrl={beforeUrl}
+            afterUrl={afterUrl}
+            alt={outName}
+          />
+          <ResultStatBar
+            beforeBytes={file.size}
+            afterBytes={result.bytes.byteLength}
+            durationMs={durationMs}
+            items={[
+              ...(afterMeta
+                ? [
+                    { label: 'Frames', value: String(afterMeta.frameCount) },
+                    { label: 'Duration', value: `${afterMeta.totalDurationMs} ms` },
+                    { label: 'Avg FPS', value: `${afterMeta.averageFps}` },
+                  ]
+                : []),
+            ]}
+          />
+        </>
       )}
     </>
   );

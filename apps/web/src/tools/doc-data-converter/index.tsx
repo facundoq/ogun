@@ -107,27 +107,29 @@ export default function DocDataConverterTool() {
               items={[{ label: 'Output', value: to.toUpperCase(), tone: 'success' }]}
             />
           )}
-          <TextWorkbench
-            singlePane
-            readOnlyInput
-            inputLabel={`Output (${to.toUpperCase()})`}
-            inputValue={textOutput}
-            downloadFilename={`converted.${to}`}
-            rows={11}
-          />
           {(result || textOutput) && (
-            <ActionBar
-              copyValue={to !== 'xlsx' && textOutput ? textOutput : null}
-              binary={
-                result
-                  ? {
-                      bytes: result.bytes,
-                      filename: `converted.${result.suggestedExt}`,
-                      mimeType: result.mimeType,
-                    }
-                  : null
-              }
-            />
+            <>
+              <TextWorkbench
+                singlePane
+                readOnlyInput
+                inputLabel={`Output (${to.toUpperCase()})`}
+                inputValue={textOutput}
+                downloadFilename={`converted.${to}`}
+                rows={11}
+              />
+              <ActionBar
+                copyValue={to !== 'xlsx' && textOutput ? textOutput : null}
+                binary={
+                  result
+                    ? {
+                        bytes: result.bytes,
+                        filename: `converted.${result.suggestedExt}`,
+                        mimeType: result.mimeType,
+                      }
+                    : null
+                }
+              />
+            </>
           )}
         </>
       }

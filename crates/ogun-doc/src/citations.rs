@@ -229,10 +229,8 @@ fn parse_ris_refs(input: &str) -> Vec<CanonicalRef> {
                 "PB" => cur.publisher = val,
                 "VL" => cur.volume = val,
                 "SP" => cur.pages = val,
-                "EP" => {
-                    if !cur.pages.is_empty() {
-                        cur.pages = format!("{}--{}", cur.pages, val);
-                    }
+                "EP" if !cur.pages.is_empty() => {
+                    cur.pages = format!("{}--{}", cur.pages, val);
                 }
                 "DO" => cur.doi = val,
                 "UR" => cur.url = val,

@@ -184,14 +184,15 @@ export default function GifInspectorTool() {
         onCancel={() => abortRef.current?.abort()}
       />
 
-      <PreviewCanvas
-        frames={decoded?.frames}
-        activeFrameIndex={activeFrame}
-        onFrameChange={setActiveFrame}
-        playbackFps={overrideFps ? customFps : null}
-        alt={file?.name ?? 'GIF preview'}
-        emptyState="Drop a GIF file (or load the sample GIF) to inspect frames."
-      />
+      {decoded && decoded.frames.length > 0 && (
+        <PreviewCanvas
+          frames={decoded.frames}
+          activeFrameIndex={activeFrame}
+          onFrameChange={setActiveFrame}
+          playbackFps={overrideFps ? customFps : null}
+          alt={file?.name ?? 'GIF preview'}
+        />
+      )}
 
       {meta && (
         <ResultStatBar

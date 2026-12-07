@@ -2,7 +2,7 @@ use image::{DynamicImage, codecs::jpeg::JpegEncoder};
 use lopdf::{Document, Object, ObjectId, Stream, dictionary};
 use ogun_common::{BinaryOutput, OgunError, Result};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::io::{Cursor, Write};
 use zip::{ZipWriter, write::SimpleFileOptions};
 
@@ -16,6 +16,9 @@ pub struct PdfInfo {
 }
 
 fn save_doc(doc: &mut Document) -> Result<Vec<u8>> {
+    doc.trailer.remove(b"Prev");
+    doc.trailer.remove(b"XRefStm");
+    doc.trailer.remove(b"DecodeParms");
     let mut buf = Vec::new();
     doc.save_to(&mut buf)
         .map_err(|e| OgunError::Processing(format!("Failed to write PDF: {e}")))?;
@@ -236,7 +239,211 @@ pub fn compress_pdf(bytes: &[u8]) -> Result<BinaryOutput> {
         .with_stat("pageCount", doc.get_pages().len()))
 }
 
-/// Stamp page numbers and/or a watermark onto every page of a PDF.
+fn escape_pdf_literal(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for ch in text.chars() {
+        match ch {
+            '\\' => out.push_str("\\\\"),
+            '(' => out.push_str("\\("),
+            ')' => out.push_str("\\)"),
+            '\x20'..='\x7e' => out.push(ch),
+            '\u{00a0}'..='\u{00ff}' => out.push_str(&format!("\\{:03o}", ch as u32)),
+            _ => out.push(' '),
+        }
+    }
+    out
+}
+
+fn pdf_number(obj: &Object) -> Option<f64> {
+    match obj {
+        Object::Real(v) => Some(f64::from(*v)),
+        Object::Integer(v) => Some(*v as f64),
+        _ => None,
+    }
+}
+
+fn parse_pdf_rect(doc: &Document, obj: &Object) -> Option<(f64, f64, f64, f64)> {
+    let resolved = match obj {
+        Object::Reference(id) => doc.get_object(*id).ok()?,
+        other => other,
+    };
+    let arr = resolved.as_array().ok()?;
+    if arr.len() < 4 {
+        return None;
+    }
+    let x0 = pdf_number(&arr[0])?;
+    let y0 = pdf_number(&arr[1])?;
+    let x1 = pdf_number(&arr[2])?;
+    let y1 = pdf_number(&arr[3])?;
+    Some((x0.min(x1), y0.min(y1), x0.max(x1), y0.max(y1)))
+}
+
+fn get_page_box(doc: &Document, page_id: ObjectId) -> (f64, f64, f64, f64) {
+    let mut seen = HashSet::new();
+    let mut current = Some(page_id);
+    while let Some(id) = current {
+        if !seen.insert(id) {
+            break;
+        }
+        let Ok(dict) = doc.get_dictionary(id) else {
+            break;
+        };
+        if let Ok(crop) = dict.get(b"CropBox")
+            && let Some(rect) = parse_pdf_rect(doc, crop)
+        {
+            return rect;
+        }
+        if let Ok(media) = dict.get(b"MediaBox")
+            && let Some(rect) = parse_pdf_rect(doc, media)
+        {
+            return rect;
+        }
+        current = dict.get(b"Parent").and_then(Object::as_reference).ok();
+    }
+    (0.0, 0.0, 595.0, 842.0)
+}
+
+fn register_font_in_dict(fonts: &mut lopdf::Dictionary, font_id: ObjectId) -> String {
+    for (name, val) in fonts.iter() {
+        if *val == Object::Reference(font_id)
+            && let Ok(s) = std::str::from_utf8(name)
+            && s.starts_with("F_OGUN")
+        {
+            return s.to_string();
+        }
+    }
+    if !fonts.has(b"F_OGUN") {
+        fonts.set("F_OGUN", font_id);
+        return "F_OGUN".to_string();
+    }
+    let mut idx = 1usize;
+    loop {
+        let candidate = format!("F_OGUN_{idx}");
+        if !fonts.has(candidate.as_bytes()) {
+            fonts.set(candidate.as_str(), font_id);
+            return candidate;
+        }
+        idx += 1;
+    }
+}
+
+enum ResourceTarget {
+    Indirect(ObjectId),
+    DirectOnNode(ObjectId),
+    None,
+}
+
+fn find_page_resource_target(doc: &Document, page_id: ObjectId) -> ResourceTarget {
+    let mut seen = HashSet::new();
+    let mut current = Some(page_id);
+    while let Some(id) = current {
+        if !seen.insert(id) {
+            break;
+        }
+        let Ok(dict) = doc.get_dictionary(id) else {
+            break;
+        };
+        if let Ok(res) = dict.get(b"Resources") {
+            match res {
+                Object::Reference(res_id) if doc.get_dictionary(*res_id).is_ok() => {
+                    return ResourceTarget::Indirect(*res_id);
+                }
+                Object::Dictionary(_) => {
+                    return ResourceTarget::DirectOnNode(id);
+                }
+                _ => {}
+            }
+        }
+        current = dict.get(b"Parent").and_then(Object::as_reference).ok();
+    }
+    ResourceTarget::None
+}
+
+fn attach_font_to_resources_dict(
+    doc: &mut Document,
+    res_owner: ResourceTarget,
+    page_id: ObjectId,
+    font_id: ObjectId,
+) -> String {
+    // First determine if /Font inside the target /Resources is an indirect reference.
+    let indirect_font_dict_id = match &res_owner {
+        ResourceTarget::Indirect(res_id) => doc
+            .get_dictionary(*res_id)
+            .ok()
+            .and_then(|res| res.get(b"Font").ok())
+            .and_then(|o| o.as_reference().ok())
+            .filter(|fid| doc.get_dictionary(*fid).is_ok()),
+        ResourceTarget::DirectOnNode(node_id) => doc
+            .get_dictionary(*node_id)
+            .ok()
+            .and_then(|node| node.get(b"Resources").ok())
+            .and_then(|o| o.as_dict().ok())
+            .and_then(|res| res.get(b"Font").ok())
+            .and_then(|o| o.as_reference().ok())
+            .filter(|fid| doc.get_dictionary(*fid).is_ok()),
+        ResourceTarget::None => None,
+    };
+
+    if let Some(font_dict_id) = indirect_font_dict_id
+        && let Ok(fonts) = doc.get_dictionary_mut(font_dict_id)
+    {
+        return register_font_in_dict(fonts, font_id);
+    }
+
+    match res_owner {
+        ResourceTarget::Indirect(res_id) => {
+            if let Ok(res) = doc.get_dictionary_mut(res_id) {
+                if let Ok(Object::Dictionary(fonts)) = res.get_mut(b"Font") {
+                    return register_font_in_dict(fonts, font_id);
+                }
+                res.set("Font", dictionary! { "F_OGUN" => font_id });
+                return "F_OGUN".to_string();
+            }
+        }
+        ResourceTarget::DirectOnNode(node_id) => {
+            if let Ok(node) = doc.get_dictionary_mut(node_id)
+                && let Ok(Object::Dictionary(res)) = node.get_mut(b"Resources")
+            {
+                if let Ok(Object::Dictionary(fonts)) = res.get_mut(b"Font") {
+                    return register_font_in_dict(fonts, font_id);
+                }
+                res.set("Font", dictionary! { "F_OGUN" => font_id });
+                return "F_OGUN".to_string();
+            }
+        }
+        ResourceTarget::None => {}
+    }
+
+    if let Ok(page_dict) = doc.get_dictionary_mut(page_id) {
+        page_dict.set(
+            "Resources",
+            dictionary! { "Font" => dictionary! { "F_OGUN" => font_id } },
+        );
+    }
+    "F_OGUN".to_string()
+}
+
+fn collect_existing_content_streams(doc: &Document, page_id: ObjectId) -> Vec<Object> {
+    let Ok(page_dict) = doc.get_dictionary(page_id) else {
+        return Vec::new();
+    };
+    let Ok(contents) = page_dict.get(b"Contents") else {
+        return Vec::new();
+    };
+    match contents {
+        Object::Array(arr) => arr.clone(),
+        Object::Reference(ref_id) => match doc.get_object(*ref_id) {
+            Ok(Object::Array(arr)) => arr.clone(),
+            Ok(Object::Null) => Vec::new(),
+            _ => vec![Object::Reference(*ref_id)],
+        },
+        Object::Null => Vec::new(),
+        other => vec![other.clone()],
+    }
+}
+
+/// Stamp page numbers and/or a watermark onto every page of a PDF without disturbing existing
+/// fonts, resources, content streams, or graphics state.
 pub fn stamp_pdf(
     bytes: &[u8],
     watermark: Option<&str>,
@@ -245,111 +452,179 @@ pub fn stamp_pdf(
     let mut doc = Document::load_mem(bytes)
         .map_err(|e| OgunError::UnsupportedFormat(format!("Failed to parse PDF: {e}")))?;
 
-    let font_id = doc.add_object(dictionary! {
-        "Type" => "Font",
-        "Subtype" => "Type1",
-        "BaseFont" => "Helvetica-Bold",
-    });
+    if doc.is_encrypted() {
+        doc.decrypt("").map_err(|_| {
+            OgunError::InvalidInput(
+                "PDF is password-protected; unlock it first before watermarking".to_string(),
+            )
+        })?;
+        doc.trailer.remove(b"Encrypt");
+    }
+
+    let wm_clean = watermark
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(escape_pdf_literal);
 
     let pages: Vec<(u32, ObjectId)> = doc.get_pages().into_iter().collect();
     let total = pages.len();
 
+    if wm_clean.is_none() && !page_numbers {
+        let out = save_doc(&mut doc)?;
+        return Ok(BinaryOutput::new(out, "application/pdf", "pdf")
+            .with_stat("inputBytes", bytes.len())
+            .with_stat("pageCount", total));
+    }
+
+    let font_id = doc.add_object(dictionary! {
+        "Type" => "Font",
+        "Subtype" => "Type1",
+        "BaseFont" => "Helvetica-Bold",
+        "Encoding" => "WinAnsiEncoding",
+    });
+
+    // Shared stream that saves the graphics state before existing page contents run.
+    let q_stream_id = doc.add_object(Stream::new(dictionary! {}, b"q\n".to_vec()));
+
     for (page_num, page_id) in pages {
-        let mut ops = String::from("q\n");
-        if let Some(wm) = watermark
-            && !wm.trim().is_empty()
-        {
-            let clean = wm.replace(['(', ')', '\\'], "");
+        let res_target = find_page_resource_target(&doc, page_id);
+        let font_name = attach_font_to_resources_dict(&mut doc, res_target, page_id, font_id);
+
+        let (x0, y0, x1, y1) = get_page_box(&doc, page_id);
+        let width = (x1 - x0).max(100.0);
+        let height = (y1 - y0).max(100.0);
+
+        let existing_contents = collect_existing_content_streams(&doc, page_id);
+
+        let mut ops = String::new();
+        if !existing_contents.is_empty() {
+            ops.push_str("\nQ\n");
+        }
+        ops.push_str("q\n");
+
+        if let Some(ref clean) = wm_clean {
+            let font_size = (width.min(height) * 0.06).clamp(18.0, 48.0);
+            let approx_w = (clean.len() as f64) * font_size * 0.55;
+            let cos45 = std::f64::consts::FRAC_1_SQRT_2;
+            let cx = x0 + width * 0.5 - (approx_w * 0.5 * cos45);
+            let cy = y0 + height * 0.5 - (approx_w * 0.5 * cos45);
             ops.push_str(&format!(
-                "0.75 0.75 0.75 rg BT /F_OGUN 36 Tf 0.707 0.707 -0.707 0.707 140 280 Tm ({clean}) Tj ET\n"
+                "0.75 0.75 0.75 rg BT /{font_name} {font_size:.1} Tf {cos45:.4} {cos45:.4} -{cos45:.4} {cos45:.4} {cx:.2} {cy:.2} Tm ({clean}) Tj ET\n"
             ));
         }
+
         if page_numbers {
+            let label = format!("Page {page_num} / {total}");
+            let px = x0 + (width - (label.len() as f64) * 5.2).max(16.0) * 0.5;
+            let py = y0 + 24.0;
             ops.push_str(&format!(
-                "0.3 0.3 0.3 rg BT /F_OGUN 10 Tf 1 0 0 1 280 24 Tm (Page {page_num} / {total}) Tj ET\n"
+                "0.3 0.3 0.3 rg BT /{font_name} 10 Tf 1 0 0 1 {px:.2} {py:.2} Tm ({label}) Tj ET\n"
             ));
         }
+
         ops.push_str("Q\n");
 
-        let stream_id = doc.add_object(Stream::new(dictionary! {}, ops.into_bytes()));
+        let mut stamp_stream = Stream::new(dictionary! {}, ops.into_bytes());
+        let _ = stamp_stream.compress();
+        let stream_id = doc.add_object(stamp_stream);
 
-        // Attach /F_OGUN font and append stream to page /Contents
-        if let Ok(Object::Dictionary(page_dict)) = doc.get_object_mut(page_id) {
-            match page_dict.get_mut(b"Resources") {
-                Ok(Object::Dictionary(res)) => {
-                    if let Ok(Object::Dictionary(fonts)) = res.get_mut(b"Font") {
-                        fonts.set("F_OGUN", font_id);
-                    } else {
-                        res.set("Font", dictionary! { "F_OGUN" => font_id });
-                    }
-                }
-                _ => {
-                    page_dict.set(
-                        "Resources",
-                        dictionary! { "Font" => dictionary! { "F_OGUN" => font_id } },
-                    );
-                }
+        if let Ok(page_dict) = doc.get_dictionary_mut(page_id) {
+            if existing_contents.is_empty() {
+                page_dict.set("Contents", Object::Reference(stream_id));
+            } else {
+                let mut new_contents = Vec::with_capacity(existing_contents.len() + 2);
+                new_contents.push(Object::Reference(q_stream_id));
+                new_contents.extend(existing_contents);
+                new_contents.push(Object::Reference(stream_id));
+                page_dict.set("Contents", Object::Array(new_contents));
             }
-
-            let new_contents = match page_dict.get(b"Contents").ok().cloned() {
-                Some(Object::Array(mut arr)) => {
-                    arr.push(Object::Reference(stream_id));
-                    Object::Array(arr)
-                }
-                Some(Object::Reference(existing)) => Object::Array(vec![
-                    Object::Reference(existing),
-                    Object::Reference(stream_id),
-                ]),
-                _ => Object::Reference(stream_id),
-            };
-            page_dict.set("Contents", new_contents);
         }
     }
 
-    doc.compress();
     let out = save_doc(&mut doc)?;
     Ok(BinaryOutput::new(out, "application/pdf", "pdf")
         .with_stat("inputBytes", bytes.len())
         .with_stat("pageCount", total))
 }
 
-/// Extract embedded JPEG/image XObject streams from a PDF into a downloadable `.zip`.
-pub fn extract_pdf_images(bytes: &[u8]) -> Result<BinaryOutput> {
+fn sanitize_image_prefix(prefix: Option<&str>) -> String {
+    let raw = prefix.unwrap_or("").trim();
+    let base = raw
+        .rsplit(['/', '\\'])
+        .next()
+        .unwrap_or("")
+        .strip_suffix(".pdf")
+        .or_else(|| {
+            raw.rsplit(['/', '\\'])
+                .next()
+                .unwrap_or("")
+                .strip_suffix(".PDF")
+        })
+        .unwrap_or_else(|| raw.rsplit(['/', '\\']).next().unwrap_or(""));
+    let cleaned: String = base
+        .chars()
+        .map(|c| match c {
+            '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*' => '_',
+            c if c.is_control() => '_',
+            c => c,
+        })
+        .collect();
+    let trimmed = cleaned.trim().trim_matches('.');
+    if trimmed.is_empty() {
+        "image".to_string()
+    } else {
+        trimmed.to_string()
+    }
+}
+
+/// Extract embedded JPEG/image XObject streams from a PDF into a downloadable `.zip`,
+/// naming images after `prefix` when provided.
+pub fn extract_pdf_images_with_prefix(bytes: &[u8], prefix: Option<&str>) -> Result<BinaryOutput> {
     let doc = Document::load_mem(bytes)
         .map_err(|e| OgunError::UnsupportedFormat(format!("Failed to parse PDF: {e}")))?;
 
+    let mut image_streams: Vec<&[u8]> = Vec::new();
+    for obj in doc.objects.values() {
+        if let Object::Stream(stream) = obj {
+            let is_img = stream
+                .dict
+                .get(b"Subtype")
+                .ok()
+                .and_then(|o| o.as_name().ok())
+                .map(|n| n == b"Image")
+                .unwrap_or(false);
+            if !is_img {
+                continue;
+            }
+            let filter = stream
+                .dict
+                .get(b"Filter")
+                .ok()
+                .and_then(|o| o.as_name().ok())
+                .unwrap_or(b"");
+            if filter == b"DCTDecode" {
+                image_streams.push(&stream.content);
+            }
+        }
+    }
+
+    let base = sanitize_image_prefix(prefix);
+    let total = image_streams.len();
     let mut cursor = Cursor::new(Vec::new());
-    let mut extracted = 0usize;
     {
         let mut zip = ZipWriter::new(&mut cursor);
         let opts =
             SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
 
-        for (id, obj) in &doc.objects {
-            if let Object::Stream(stream) = obj {
-                let is_img = stream
-                    .dict
-                    .get(b"Subtype")
-                    .ok()
-                    .and_then(|o| o.as_name().ok())
-                    .map(|n| n == b"Image")
-                    .unwrap_or(false);
-                if !is_img {
-                    continue;
-                }
-                let filter = stream
-                    .dict
-                    .get(b"Filter")
-                    .ok()
-                    .and_then(|o| o.as_name().ok())
-                    .unwrap_or(b"");
-                if filter == b"DCTDecode" {
-                    extracted += 1;
-                    zip.start_file(format!("image_{}_{}.jpg", extracted, id.0), opts)
-                        .map_err(|e| OgunError::Processing(e.to_string()))?;
-                    zip.write_all(&stream.content)?;
-                }
-            }
+        for (idx, content) in image_streams.into_iter().enumerate() {
+            let entry_name = if total == 1 {
+                format!("{base}.jpg")
+            } else {
+                format!("{base}_{}.jpg", idx + 1)
+            };
+            zip.start_file(entry_name, opts)
+                .map_err(|e| OgunError::Processing(e.to_string()))?;
+            zip.write_all(content)?;
         }
         zip.finish()
             .map_err(|e| OgunError::Processing(e.to_string()))?;
@@ -357,8 +632,13 @@ pub fn extract_pdf_images(bytes: &[u8]) -> Result<BinaryOutput> {
 
     Ok(
         BinaryOutput::new(cursor.into_inner(), "application/zip", "zip")
-            .with_stat("extractedImages", extracted),
+            .with_stat("extractedImages", total),
     )
+}
+
+/// Extract embedded JPEG/image XObject streams from a PDF into a downloadable `.zip`.
+pub fn extract_pdf_images(bytes: &[u8]) -> Result<BinaryOutput> {
+    extract_pdf_images_with_prefix(bytes, None)
 }
 
 /// Bundle 1..N PNG/JPEG/WebP/GIF images into a single multi-page PDF document (A4 portrait or Fit).
@@ -503,5 +783,155 @@ mod tests {
 
         let imgs = extract_pdf_images(&merged.bytes).unwrap();
         assert_eq!(imgs.stats["extractedImages"], serde_json::json!(3));
+
+        // Named image extraction uses original PDF stem for ZIP entries
+        let single_named =
+            extract_pdf_images_with_prefix(&pdf1.bytes, Some("brochure.pdf")).unwrap();
+        let mut single_zip = zip::ZipArchive::new(Cursor::new(&single_named.bytes)).unwrap();
+        assert_eq!(single_zip.len(), 1);
+        assert_eq!(single_zip.by_index(0).unwrap().name(), "brochure.jpg");
+
+        let multi_named = extract_pdf_images_with_prefix(&pdf2.bytes, Some("catalog.pdf")).unwrap();
+        let mut multi_zip = zip::ZipArchive::new(Cursor::new(&multi_named.bytes)).unwrap();
+        assert_eq!(multi_zip.len(), 2);
+        assert_eq!(multi_zip.by_index(0).unwrap().name(), "catalog_1.jpg");
+        assert_eq!(multi_zip.by_index(1).unwrap().name(), "catalog_2.jpg");
+    }
+
+    enum ResourceLayout {
+        Direct,
+        IndirectResourcesAndFont,
+        InheritedFromParent,
+    }
+
+    fn build_text_pdf(pages_text: &[&str], layout: ResourceLayout) -> Vec<u8> {
+        let mut doc = Document::with_version("1.5");
+        let pages_id = doc.new_object_id();
+
+        let base_font_id = doc.add_object(dictionary! {
+            "Type" => "Font",
+            "Subtype" => "Type1",
+            "BaseFont" => "Helvetica",
+            "Encoding" => "WinAnsiEncoding",
+        });
+
+        let shared_font_dict_id = doc.add_object(dictionary! {
+            "F1" => base_font_id,
+        });
+        let shared_resources_id = doc.add_object(dictionary! {
+            "Font" => shared_font_dict_id,
+        });
+
+        let mut kids = Vec::with_capacity(pages_text.len());
+        for (idx, text) in pages_text.iter().enumerate() {
+            let content_ops = format!(
+                "BT /F1 14 Tf 72 720 Td ({}) Tj ET\n",
+                escape_pdf_literal(text)
+            );
+            let content_id = doc.add_object(Stream::new(dictionary! {}, content_ops.into_bytes()));
+
+            // Use an indirect /Contents array on the second page to verify array flattening too.
+            let contents_val = if idx == 1 {
+                let arr_id = doc.add_object(Object::Array(vec![Object::Reference(content_id)]));
+                Object::Reference(arr_id)
+            } else {
+                Object::Reference(content_id)
+            };
+
+            let mut page_dict = dictionary! {
+                "Type" => "Page",
+                "Parent" => pages_id,
+                "MediaBox" => vec![0.into(), 0.into(), 595.into(), 842.into()],
+                "Contents" => contents_val,
+            };
+
+            match layout {
+                ResourceLayout::Direct => {
+                    page_dict.set(
+                        "Resources",
+                        dictionary! { "Font" => dictionary! { "F1" => base_font_id } },
+                    );
+                }
+                ResourceLayout::IndirectResourcesAndFont => {
+                    page_dict.set("Resources", shared_resources_id);
+                }
+                ResourceLayout::InheritedFromParent => {}
+            }
+
+            let page_id = doc.add_object(page_dict);
+            kids.push(Object::Reference(page_id));
+        }
+
+        let mut pages_dict = dictionary! {
+            "Type" => "Pages",
+            "Kids" => kids.clone(),
+            "Count" => kids.len() as i64,
+        };
+        if matches!(layout, ResourceLayout::InheritedFromParent) {
+            pages_dict.set("Resources", shared_resources_id);
+        }
+        doc.objects.insert(pages_id, Object::Dictionary(pages_dict));
+
+        let catalog_id = doc.add_object(dictionary! {
+            "Type" => "Catalog",
+            "Pages" => pages_id,
+        });
+        doc.trailer.set("Root", catalog_id);
+        save_doc(&mut doc).unwrap()
+    }
+
+    #[test]
+    fn stamp_preserves_original_text_and_fonts_across_resource_layouts() {
+        let page_texts = [
+            "Quarterly Financial Summary 2026",
+            "Confidential Appendix Delta",
+        ];
+
+        for layout in [
+            ResourceLayout::Direct,
+            ResourceLayout::IndirectResourcesAndFont,
+            ResourceLayout::InheritedFromParent,
+        ] {
+            let input_pdf = build_text_pdf(&page_texts, layout);
+            let doc_before = Document::load_mem(&input_pdf).unwrap();
+            let text_p1_before = doc_before.extract_text(&[1]).unwrap();
+            let text_p2_before = doc_before.extract_text(&[2]).unwrap();
+            assert!(text_p1_before.contains(page_texts[0]));
+            assert!(text_p2_before.contains(page_texts[1]));
+
+            let stamped = stamp_pdf(&input_pdf, Some("DRAFT COPY"), true).unwrap();
+            let doc_after = Document::load_mem(&stamped.bytes).unwrap();
+            assert_eq!(doc_after.get_pages().len(), 2);
+
+            // Original /F1 font must still exist on every page alongside the watermark font.
+            for page_id in doc_after.get_pages().values() {
+                let fonts = doc_after.get_page_fonts(*page_id).unwrap();
+                assert!(fonts.contains_key(b"F1".as_slice()));
+                assert!(fonts.contains_key(b"F_OGUN".as_slice()));
+            }
+
+            // Original page text must be completely intact after watermarking.
+            let text_p1_after = doc_after.extract_text(&[1]).unwrap();
+            let text_p2_after = doc_after.extract_text(&[2]).unwrap();
+            assert!(
+                text_p1_after.contains(page_texts[0]),
+                "Page 1 original text lost after watermark: {text_p1_after:?}"
+            );
+            assert!(
+                text_p2_after.contains(page_texts[1]),
+                "Page 2 original text lost after watermark: {text_p2_after:?}"
+            );
+            assert!(text_p1_after.contains("DRAFT COPY"));
+            assert!(text_p1_after.contains("Page 1 / 2"));
+            assert!(text_p2_after.contains("Page 2 / 2"));
+
+            // Stamping a second time must also preserve all original text without font collision.
+            let stamped_twice = stamp_pdf(&stamped.bytes, Some("SECOND PASS"), false).unwrap();
+            let doc_twice = Document::load_mem(&stamped_twice.bytes).unwrap();
+            let text_p1_twice = doc_twice.extract_text(&[1]).unwrap();
+            assert!(text_p1_twice.contains(page_texts[0]));
+            assert!(text_p1_twice.contains("DRAFT COPY"));
+            assert!(text_p1_twice.contains("SECOND PASS"));
+        }
     }
 }

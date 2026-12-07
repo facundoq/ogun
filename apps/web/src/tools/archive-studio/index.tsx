@@ -1,4 +1,4 @@
-import { Archive, Download, FolderArchive, Trash2 } from 'lucide-react';
+import { Archive, Download, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import {
   ActionBar,
@@ -104,12 +104,7 @@ export function ArchiveExtractTool() {
                 </div>
               </OptionGroup>
             </>
-          ) : (
-            <div className="flex min-h-56 flex-col items-center justify-center gap-2 rounded-2xl border border-border-default bg-surface-card p-8 text-center text-sm text-text-muted">
-              <FolderArchive className="h-6 w-6 text-accent" />
-              <p>Drop a `.zip`, `.tar`, `.tar.gz`, `.gz`, or `.7z` archive to inspect and extract files.</p>
-            </div>
-          )}
+          ) : null}
         </>
       }
     />
@@ -210,12 +205,7 @@ export function ArchiveCreateTool() {
               />
               <ActionBar binary={{ bytes: packed.bytes, filename: outName, mimeType: packed.mimeType }} />
             </OptionGroup>
-          ) : (
-            <div className="flex min-h-56 flex-col items-center justify-center gap-2 rounded-2xl border border-border-default bg-surface-card p-8 text-center text-sm text-text-muted">
-              <FolderArchive className="h-6 w-6 text-accent" />
-              <p>Add one or more files to pack into a `.zip`, `.tar.gz`, or `.tar` archive.</p>
-            </div>
-          )}
+          ) : null}
         </>
       }
     />

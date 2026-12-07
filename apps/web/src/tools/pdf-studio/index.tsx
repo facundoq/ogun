@@ -1,5 +1,5 @@
 import { FileText, Plus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActionBar,
   ErrorBanner,
@@ -36,24 +36,122 @@ const PRIMARY_LABELS: Record<PdfOp, string> = {
   unlock: 'Unlock PDF',
 };
 
-const EMPTY_HINTS: Record<PdfOp, string> = {
-  merge: 'Add two or more PDF files on the left to combine them locally.',
-  split: 'Drop a PDF document and enter the page ranges (e.g. 1-3,5) to extract.',
-  rotate: 'Drop a PDF document and choose a rotation angle (90°, 180°, or 270°).',
-  compress: 'Drop a PDF document to compress its object streams locally.',
-  stamp: 'Drop a PDF document to add a watermark and/or footer page numbers.',
-  extract: 'Drop a PDF document to extract all embedded images as a ZIP archive.',
-  fromImages: 'Add PNG or JPG images on the left to bundle them into a multi-page PDF.',
-  unlock: 'Drop a password-protected PDF and enter its password to produce an unlocked copy.',
-};
+export function isCannotCompressPdf(beforeBytes: number, afterBytes: number): boolean {
+  if (beforeBytes <= 0) return false;
+  return (beforeBytes - afterBytes) * 100 < beforeBytes;
+}
+
+export function buildMergedPdfFilename(
+  firstFileName: string | undefined,
+  fileCount: number,
+  now: Date = new Date(),
+): string {
+  const stem = (firstFileName ?? '')
+    .replace(/\.pdf$/i, '')
+    .replace(/[^a-zA-Z0-9_-]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  const prefix = stem.slice(0, 10).replace(/_+$/, '') || 'merged';
+  const yyyy = now.getFullYear();
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const dd = String(now.getDate()).padStart(2, '0');
+  return `${prefix}_${yyyy}-${mm}-${dd}_${fileCount}.pdf`;
+}
+
+function sanitizeFilenameStem(name: string | undefined, fallback: string): string {
+  const leaf = (name ?? '').replace(/^.*[\\/]/, '');
+  const withoutExt = leaf.replace(/\.[^./\\]+$/, '');
+  const cleaned = Array.from(withoutExt, (ch) => {
+    const code = ch.charCodeAt(0);
+    if (code < 0x20 || '<>:"/\\|?*'.includes(ch)) return '_';
+    return ch;
+  })
+    .join('')
+    .trim()
+    .replace(/^\.+|\.+$/g, '');
+  return cleaned || fallback;
+}
+
+export function buildPdfOutputFilename(
+  op: PdfOp,
+  firstFileName: string | undefined,
+  fileCount: number,
+  rangeSpecs: string[],
+  suggestedExt = 'pdf',
+  now: Date = new Date(),
+): string {
+  if (op === 'merge') {
+    return buildMergedPdfFilename(firstFileName, fileCount, now);
+  }
+  const stem = sanitizeFilenameStem(firstFileName, `ogun-${op}`);
+  switch (op) {
+    case 'split': {
+      const cleanRanges = rangeSpecs
+        .map((r) =>
+          r
+            .trim()
+            .replace(/\s+/g, '')
+            .replace(/[^0-9,-]+/g, '_')
+            .replace(/,/g, '_'),
+        )
+        .filter(Boolean)
+        .join('_');
+      return `${stem}_p${cleanRanges || 'pages'}.pdf`;
+    }
+    case 'rotate':
+      return `${stem}_rotated.pdf`;
+    case 'compress':
+      return `${stem}_compressed.pdf`;
+    case 'stamp':
+      return `${stem}_watermarked.pdf`;
+    case 'unlock':
+      return `${stem}_unlocked.pdf`;
+    case 'extract':
+      return `${stem}.${suggestedExt || 'zip'}`;
+    case 'fromImages':
+      return `${stem}.pdf`;
+  }
+}
+
+function suggestNextRange(ranges: string[], totalPages?: number): string {
+  const last = ranges[ranges.length - 1] ?? '';
+  const nums = last.match(/\d+/g)?.map(Number) ?? [];
+  const highest = nums.length > 0 ? Math.max(...nums) : 0;
+  if (totalPages && highest > 0 && highest < totalPages) {
+    const nextStart = highest + 1;
+    return nextStart === totalPages ? String(nextStart) : `${nextStart}-${totalPages}`;
+  }
+  return totalPages ? `1-${totalPages}` : '';
+}
+
+function UploadedImageThumb({ file }: { file: LoadedFile }) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    const copy = new Uint8Array(file.bytes.byteLength);
+    copy.set(file.bytes);
+    const next = URL.createObjectURL(
+      new Blob([copy.buffer], { type: file.type.startsWith('image/') ? file.type : 'image/png' }),
+    );
+    setUrl(next);
+    return () => URL.revokeObjectURL(next);
+  }, [file]);
+  if (!url) return null;
+  return (
+    <img
+      src={url}
+      alt={`Uploaded image preview: ${file.name}`}
+      className="h-10 w-10 shrink-0 rounded-lg border border-border-default bg-surface-card object-contain"
+    />
+  );
+}
 
 function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
   const tool = getToolById(toolId);
+  const isMultiFile = op === 'merge' || op === 'fromImages';
 
   const [files, setFiles] = useState<LoadedFile[]>([]);
   const [info, setInfo] = useState<PdfInfo | null>(null);
 
-  const [range, setRange] = useState('1');
+  const [ranges, setRanges] = useState<string[]>(['1']);
   const [degrees, setDegrees] = useState<number>(90);
   const [watermark, setWatermark] = useState('CONFIDENTIAL');
   const [pageNumbers, setPageNumbers] = useState(true);
@@ -65,27 +163,37 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
   const [durationMs, setDurationMs] = useState<number | undefined>(undefined);
   const [error, setError] = useState<unknown>(null);
 
+  const clearSingleFile = () => {
+    setFiles([]);
+    setInfo(null);
+    setResult(null);
+    setError(null);
+  };
+
   const addFile = async (f: LoadedFile) => {
     setError(null);
     setResult(null);
-    if (op === 'merge' || op === 'fromImages') {
+    if (isMultiFile) {
       setFiles((prev) => [...prev, f]);
     } else {
       setFiles([f]);
-      if (f.name.toLowerCase().endsWith('.pdf')) {
-        try {
-          setInfo(await engines.pdf.inspect(f.bytes));
-        } catch (err) {
-          setError(err);
-        }
+      setInfo(null);
+      try {
+        const inspected = await engines.pdf.inspect(f.bytes);
+        setInfo(inspected);
+      } catch (err) {
+        setError(err);
       }
     }
   };
+
+  const activeRanges = ranges.map((r) => r.trim()).filter(Boolean);
 
   const handleRun = async () => {
     if (files.length === 0) return;
     setBusy(true);
     setError(null);
+    setResult(null);
     const start = performance.now();
     try {
       let out: BinaryResult;
@@ -93,9 +201,22 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
         case 'merge':
           out = await engines.pdf.merge(files.map((f) => f.bytes));
           break;
-        case 'split':
-          out = await engines.pdf.split(files[0].bytes, range);
+        case 'split': {
+          if (activeRanges.length === 0) {
+            throw new Error('Enter at least one page range (e.g. 1-3 or 1-3,5).');
+          }
+          if (activeRanges.length === 1) {
+            out = await engines.pdf.split(files[0].bytes, activeRanges[0]);
+          } else {
+            const parts: Uint8Array[] = [];
+            for (const spec of activeRanges) {
+              const part = await engines.pdf.split(files[0].bytes, spec);
+              parts.push(part.bytes);
+            }
+            out = await engines.pdf.merge(parts);
+          }
           break;
+        }
         case 'rotate':
           out = await engines.pdf.rotate(files[0].bytes, degrees);
           break;
@@ -110,7 +231,7 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
           );
           break;
         case 'extract':
-          out = await engines.pdf.extractImages(files[0].bytes);
+          out = await engines.pdf.extractImages(files[0].bytes, files[0].name);
           break;
         case 'fromImages':
           out = await engines.pdf.imagesToPdf(
@@ -131,7 +252,17 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
     }
   };
 
-  const outName = `ogun-${op}.${result?.suggestedExt ?? 'pdf'}`;
+  const beforeBytes = files.reduce((s, f) => s + f.size, 0);
+  const cannotCompress =
+    op === 'compress' && result !== null && isCannotCompressPdf(beforeBytes, result.bytes.byteLength);
+
+  const outName = buildPdfOutputFilename(
+    op,
+    files[0]?.name,
+    files.length,
+    activeRanges,
+    result?.suggestedExt ?? (op === 'extract' ? 'zip' : 'pdf'),
+  );
 
   const actions = (
     <ActionBar
@@ -139,9 +270,13 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
       primaryLabel={PRIMARY_LABELS[op]}
       primaryIcon={<FileText className="h-4 w-4" />}
       onPrimary={() => void handleRun()}
-      primaryDisabled={files.length === 0}
+      primaryDisabled={files.length === 0 || (op === 'split' && activeRanges.length === 0)}
       primaryBusy={busy}
-      binary={result ? { bytes: result.bytes, filename: outName, mimeType: result.mimeType } : null}
+      binary={
+        result && !cannotCompress
+          ? { bytes: result.bytes, filename: outName, mimeType: result.mimeType }
+          : null
+      }
     />
   );
 
@@ -155,20 +290,38 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
               ? 'Add PDF files to merge (drop one by one)'
               : op === 'fromImages'
                 ? 'Add PNG / JPG images to bundle into PDF'
-                : 'Drop a PDF document'
+                : 'Drop a PDF document or browse'
           }
+          file={isMultiFile ? null : (files[0] ?? null)}
           onFile={(f) => void addFile(f)}
+          onClear={isMultiFile ? undefined : clearSingleFile}
         />
-        {files.length > 0 && (
+
+        {!isMultiFile && info && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-default bg-surface-subtle px-3.5 py-2 font-mono text-xs tabular-nums">
+            <span className="font-semibold text-accent">
+              {info.pageCount} {info.pageCount === 1 ? 'page' : 'pages'}
+            </span>
+            <span className="text-text-muted">
+              PDF {info.version}
+              {info.encrypted ? ' · Encrypted' : ''}
+            </span>
+          </div>
+        )}
+
+        {isMultiFile && files.length > 0 && (
           <ul className="flex flex-col gap-1.5">
             {files.map((f, idx) => (
               <li
                 key={`${f.name}-${idx}`}
                 className="flex items-center justify-between rounded-xl border border-border-default bg-surface-subtle px-3 py-2 text-xs font-mono"
               >
-                <span className="truncate">
-                  {idx + 1}. {f.name} ({formatBytes(f.size)})
-                </span>
+                <div className="flex min-w-0 items-center gap-2.5">
+                  {op === 'fromImages' && <UploadedImageThumb file={f} />}
+                  <span className="truncate">
+                    {idx + 1}. {f.name} ({formatBytes(f.size)})
+                  </span>
+                </div>
                 <button
                   type="button"
                   onClick={() => setFiles((prev) => prev.filter((_, i) => i !== idx))}
@@ -184,16 +337,59 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
       </OptionGroup>
 
       {['split', 'rotate', 'stamp', 'fromImages', 'unlock'].includes(op) && (
-        <OptionGroup title="Options">
+        <OptionGroup
+          title={op === 'split' ? 'Page Ranges' : 'Options'}
+          description={
+            op === 'split'
+              ? info
+                ? `Valid pages: 1–${info.pageCount}. Multiple ranges are combined in order into a single PDF.`
+                : 'Add one or more page ranges (e.g. 1-3, 5). Multiple ranges are combined in order into a single PDF.'
+              : undefined
+          }
+        >
           {op === 'split' && (
-            <input
-              type="text"
-              value={range}
-              onChange={(e) => setRange(e.target.value)}
-              placeholder="Pages e.g. 1-3,5"
-              className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary"
-            />
+            <div className="flex flex-col gap-2.5">
+              {ranges.map((spec, idx) => (
+                <div key={idx} className="flex items-center gap-2">
+                  <span className="w-16 shrink-0 font-mono text-xs text-text-muted">
+                    Range {idx + 1}
+                  </span>
+                  <input
+                    type="text"
+                    aria-label={`Page range ${idx + 1}`}
+                    value={spec}
+                    onChange={(e) =>
+                      setRanges((prev) => prev.map((v, i) => (i === idx ? e.target.value : v)))
+                    }
+                    placeholder={info ? `e.g. 1-${info.pageCount}` : 'e.g. 1-3,5'}
+                    className="min-h-11 min-w-0 flex-1 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none"
+                  />
+                  {ranges.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setRanges((prev) => prev.filter((_, i) => i !== idx))}
+                      aria-label={`Remove range ${idx + 1}`}
+                      className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-border-default bg-surface-card text-text-muted hover:border-border-strong hover:text-status-danger"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+              ))}
+
+              <button
+                type="button"
+                onClick={() =>
+                  setRanges((prev) => [...prev, suggestNextRange(prev, info?.pageCount)])
+                }
+                className="inline-flex min-h-10 items-center justify-center gap-1.5 self-start rounded-xl border border-border-default bg-surface-subtle px-3.5 text-xs font-semibold text-text-primary hover:border-accent"
+              >
+                <Plus className="h-3.5 w-3.5 text-accent" />
+                Add Range
+              </button>
+            </div>
           )}
+
           {op === 'rotate' && (
             <SegmentedControl
               label="Rotation Angle"
@@ -246,19 +442,24 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
   const outputPanel = (
     <>
       <ErrorBanner error={error} onDismiss={() => setError(null)} />
-      {info && (
-        <ResultStatBar
-          items={[
-            { label: 'PDF Version', value: info.version },
-            { label: 'Pages', value: String(info.pageCount) },
-            { label: 'Encrypted', value: info.encrypted ? 'Yes' : 'No' },
-          ]}
-        />
-      )}
-      {result ? (
+      {result && cannotCompress ? (
+        <OptionGroup title="Cannot compress">
+          <ResultStatBar
+            beforeBytes={beforeBytes}
+            afterBytes={result.bytes.byteLength}
+            durationMs={durationMs}
+            items={[{ label: 'Status', value: 'Cannot compress', tone: 'warning' }]}
+          />
+          <p className="text-sm text-text-muted">
+            {result.bytes.byteLength >= beforeBytes
+              ? 'Cannot compress: the resulting PDF is not smaller than the original file. Your original PDF is already as compact as possible.'
+              : `Cannot compress: size reduction is under 1% (${(((beforeBytes - result.bytes.byteLength) / beforeBytes) * 100).toFixed(2)}%). Your original PDF is already well compressed.`}
+          </p>
+        </OptionGroup>
+      ) : result ? (
         <OptionGroup title="PDF Output Ready">
           <ResultStatBar
-            beforeBytes={files.reduce((s, f) => s + f.size, 0)}
+            beforeBytes={beforeBytes}
             afterBytes={result.bytes.byteLength}
             durationMs={durationMs}
             items={[
@@ -275,19 +476,14 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
             binary={{ bytes: result.bytes, filename: outName, mimeType: result.mimeType }}
           />
         </OptionGroup>
-      ) : (
-        <div className="flex min-h-56 flex-col items-center justify-center gap-2 rounded-2xl border border-border-default bg-surface-card p-8 text-center text-sm text-text-muted">
-          <Plus className="h-6 w-6 text-accent" />
-          <p>{EMPTY_HINTS[op]}</p>
-        </div>
-      )}
+      ) : null}
     </>
   );
 
   return (
     <ToolShell
       tool={tool}
-      cliCommand={tool.cliTemplate({ range, degrees })}
+      cliCommand={tool.cliTemplate({ range: activeRanges.join(',') || '1', degrees })}
       inputPanel={inputPanel}
       outputPanel={outputPanel}
       actionBar={actions}

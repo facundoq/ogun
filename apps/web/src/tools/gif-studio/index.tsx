@@ -29,14 +29,6 @@ const PRIMARY_LABELS: Record<StudioMode, string> = {
   generator: 'Generate GIF',
 };
 
-const EMPTY_STATES: Record<StudioMode, string> = {
-  transform: 'Load a GIF (or tap Load Sample) to apply shape masks, filters, captions, or FX.',
-  optimize: 'Load a GIF (or tap Load Sample) to quantize and optimize its color palette.',
-  frames: 'Load a GIF (or tap Load Sample) to create a boomerang loop, decimate, or export PNG frames.',
-  spritesheet: 'Load a GIF (or tap Load Sample) to pack all frames into a single PNG sprite sheet.',
-  generator: 'Configure your utility GIF settings and click Generate GIF.',
-};
-
 function GifStudioWorkspace({ mode, toolId }: { mode: StudioMode; toolId: string }) {
   const tool = getToolById(toolId);
 
@@ -391,28 +383,44 @@ function GifStudioWorkspace({ mode, toolId }: { mode: StudioMode; toolId: string
     <>
       <ErrorBanner error={error} onDismiss={() => setError(null)} />
       <ProgressOverlay visible={busy} progress={progress} />
-      <PreviewCanvas
-        beforeUrl={beforeUrl}
-        afterUrl={afterUrl ?? beforeUrl}
-        alt={outName}
-        emptyState={
-          result?.mimeType === 'application/zip'
-            ? `Exported ZIP archive (${result.bytes.byteLength} bytes). Use Save to download all PNG frames.`
-            : EMPTY_STATES[mode]
-        }
-      />
       {result && (
-        <ResultStatBar
-          beforeBytes={file?.size}
-          afterBytes={result.bytes.byteLength}
-          durationMs={durationMs}
-          items={[
-            { label: 'Format', value: result.suggestedExt.toUpperCase() },
-            ...(result.stats.frameCount
-              ? [{ label: 'Frames', value: String(result.stats.frameCount) }]
-              : []),
-          ]}
-        />
+        <>
+          {result.mimeType === 'application/zip' ? (
+            <OptionGroup title="Extracted Frames Archive Ready">
+              <ResultStatBar
+                beforeBytes={file?.size}
+                afterBytes={result.bytes.byteLength}
+                durationMs={durationMs}
+                items={[
+                  { label: 'File', value: outName, tone: 'success' },
+                  { label: 'Format', value: 'ZIP' },
+                ]}
+              />
+              <ActionBar
+                binary={{ bytes: result.bytes, filename: outName, mimeType: result.mimeType }}
+              />
+            </OptionGroup>
+          ) : (
+            <>
+              <PreviewCanvas
+                beforeUrl={beforeUrl}
+                afterUrl={afterUrl}
+                alt={outName}
+              />
+              <ResultStatBar
+                beforeBytes={file?.size}
+                afterBytes={result.bytes.byteLength}
+                durationMs={durationMs}
+                items={[
+                  { label: 'Format', value: result.suggestedExt.toUpperCase() },
+                  ...(result.stats.frameCount
+                    ? [{ label: 'Frames', value: String(result.stats.frameCount) }]
+                    : []),
+                ]}
+              />
+            </>
+          )}
+        </>
       )}
     </>
   );

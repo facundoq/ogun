@@ -10,7 +10,7 @@ interface WasmPdfModule {
   rotate_pdf: (bytes: Uint8Array, degrees: number) => BinaryResult;
   compress_pdf: (bytes: Uint8Array) => BinaryResult;
   stamp_pdf: (bytes: Uint8Array, watermark: string | undefined, pageNumbers: boolean) => BinaryResult;
-  extract_pdf_images: (bytes: Uint8Array) => BinaryResult;
+  extract_pdf_images: (bytes: Uint8Array, prefix?: string) => BinaryResult;
   images_to_pdf: (images: Uint8Array[], fitPage: boolean) => BinaryResult;
   unlock_pdf: (bytes: Uint8Array, password: string) => BinaryResult;
 }
@@ -73,7 +73,12 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
         );
         break;
       case 'extractImages':
-        result = collectBinary(wasm.extract_pdf_images(p.bytes as Uint8Array));
+        result = collectBinary(
+          wasm.extract_pdf_images(
+            p.bytes as Uint8Array,
+            typeof p.prefix === 'string' && p.prefix.length > 0 ? p.prefix : undefined,
+          ),
+        );
         break;
       case 'imagesToPdf':
         result = collectBinary(wasm.images_to_pdf(p.images as Uint8Array[], Boolean(p.fitPage)));

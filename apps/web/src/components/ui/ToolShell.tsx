@@ -3,11 +3,12 @@ import {
   Check,
   Copy,
   Github,
-  HardDriveDownload,
   Lock,
   Monitor,
   Moon,
+  Settings,
   Smartphone,
+  Star,
   Sun,
   Terminal,
   WifiOff,
@@ -15,7 +16,12 @@ import {
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { copyText } from '../../platform';
-import { recordRecentTool, type ToolDescriptor } from '../../registry/tools';
+import {
+  isFavoriteTool,
+  recordRecentTool,
+  toggleFavoriteTool,
+  type ToolDescriptor,
+} from '../../registry/tools';
 import { HeaderSearchBar } from './HeaderSearchBar';
 import { OgunLogoMark } from './OgunLogo';
 import { ToolIcon } from './ToolIcon';
@@ -126,17 +132,17 @@ export function AppFooter({
               to="/offline"
               title={
                 online
-                  ? 'Pre-install offline WASM packs and models'
-                  : 'Offline mode active — manage pre-installed packs'
+                  ? 'Configuration — manage offline WASM packs and models'
+                  : 'Offline mode active — manage configuration and pre-installed packs'
               }
               className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-default bg-surface-card px-3.5 text-xs font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               {online ? (
-                <HardDriveDownload className="h-4 w-4 text-accent" aria-hidden="true" />
+                <Settings className="h-4 w-4 text-accent" aria-hidden="true" />
               ) : (
                 <WifiOff className="h-4 w-4 text-status-warning" aria-hidden="true" />
               )}
-              <span>{online ? 'Pre-install' : 'Pre-install (Offline)'}</span>
+              <span>{online ? 'Configuration' : 'Configuration (Offline)'}</span>
             </Link>
 
             <a
@@ -288,9 +294,17 @@ export function ToolShell({
   mobileActionBar,
   layout = 'split',
 }: ToolShellProps) {
+  const [favorite, setFavorite] = useState(() => isFavoriteTool(tool.id));
+
   useEffect(() => {
     recordRecentTool(tool.id);
+    setFavorite(isFavoriteTool(tool.id));
   }, [tool.id]);
+
+  const handleToggleFavorite = () => {
+    const next = toggleFavoriteTool(tool.id);
+    setFavorite(next.includes(tool.id));
+  };
 
   const middleActions = actionBar ?? mobileActionBar;
 
@@ -301,11 +315,28 @@ export function ToolShell({
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-4 sm:px-6 sm:py-6 pb-8">
         {/* Tool Header */}
         <div className="mb-5">
-          <div className="flex items-center gap-3">
-            <ToolIcon name={tool.icon} category={tool.category} size="lg" badge />
-            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-text-primary">
-              {tool.name}
-            </h1>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <ToolIcon name={tool.icon} category={tool.category} size="lg" badge />
+              <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-text-primary">
+                {tool.name}
+              </h1>
+            </div>
+            <button
+              type="button"
+              onClick={handleToggleFavorite}
+              aria-pressed={favorite}
+              aria-label={favorite ? 'Remove from favorites' : 'Add to favorites'}
+              title={favorite ? 'Remove from favorites' : 'Add to favorites'}
+              className={`inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-xl border px-3 gap-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                favorite
+                  ? 'border-amber-500/40 bg-amber-500/10 text-amber-500 hover:bg-amber-500/15'
+                  : 'border-border-default bg-surface-card text-text-muted hover:border-border-strong hover:text-text-primary'
+              }`}
+            >
+              <Star className={`h-4 w-4 ${favorite ? 'fill-current' : ''}`} aria-hidden="true" />
+              <span className="hidden sm:inline">{favorite ? 'Favorited' : 'Favorite'}</span>
+            </button>
           </div>
           <p className="mt-1 text-sm text-text-muted">{tool.description}</p>
         </div>
@@ -318,19 +349,25 @@ export function ToolShell({
               <div className="flex items-center justify-center lg:sticky lg:top-20 lg:self-start lg:pt-2">
                 {middleActions}
               </div>
-              <div className="flex flex-col gap-4">{outputPanel}</div>
+              <div data-slot="output-panel" className="flex flex-col gap-4">
+                {outputPanel}
+              </div>
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start">
               <div className="flex flex-col gap-4 lg:col-span-5">{inputPanel}</div>
-              <div className="flex flex-col gap-4 lg:col-span-7">{outputPanel}</div>
+              <div data-slot="output-panel" className="flex flex-col gap-4 lg:col-span-7">
+                {outputPanel}
+              </div>
             </div>
           )
         ) : (
           <div className="flex flex-col gap-5">
             {inputPanel}
             {middleActions && <div className="flex justify-center">{middleActions}</div>}
-            {outputPanel}
+            <div data-slot="output-panel" className="flex flex-col gap-4">
+              {outputPanel}
+            </div>
           </div>
         )}
       </main>

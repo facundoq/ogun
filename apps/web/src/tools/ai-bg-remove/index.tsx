@@ -126,14 +126,13 @@ export default function AiBgRemoveTool() {
       outputPanel={
         <>
           <ErrorBanner error={error} onDismiss={() => setError(null)} />
-          <PreviewCanvas
-            beforeUrl={beforeUrl}
-            afterUrl={afterUrl ?? beforeUrl}
-            alt="Background removal cutout"
-            emptyState="Drop an image and choose a background color to remove with live checkerboard preview."
-          />
           {result && file && (
             <>
+              <PreviewCanvas
+                beforeUrl={beforeUrl}
+                afterUrl={afterUrl}
+                alt="Background removal cutout"
+              />
               <ResultStatBar beforeBytes={file.size} afterBytes={result.bytes.byteLength} />
               <ActionBar
                 binary={{

@@ -104,4 +104,41 @@ test.describe('Phase 0 Vertical Slice — Desktop, Mobile, Theme & Offline PWA',
 
     await context.setOffline(false);
   });
+
+  test('favorites appear before MRU tools on HomePage and deduplicate overlap', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    // Visit two tools so both enter MRU (order: Hash, then PDF Merge)
+    await page.goto('/hash');
+    await expect(page.getByRole('heading', { level: 1, name: 'Hash & Checksum Generator' })).toBeVisible();
+    // Favorite Hash from inside ToolShell
+    await page.getByRole('button', { name: 'Add to favorites', exact: true }).click();
+    await expect(
+      page.getByRole('button', { name: 'Remove from favorites', exact: true }),
+    ).toHaveAttribute('aria-pressed', 'true');
+
+    await page.goto('/pdf-merge');
+    await expect(page.getByRole('heading', { level: 1, name: 'PDF Merge' })).toBeVisible();
+
+    // Return home: Hash (favorite + MRU) should appear FIRST and ONLY ONCE before PDF Merge (MRU)
+    await page.goto('/');
+    const quick = page.getByRole('region', { name: 'Quick access tools' });
+    await expect(quick).toBeVisible();
+    await expect(quick.getByRole('heading', { name: 'Favorites & Recently Used' })).toBeVisible();
+    const initialChips = await quick.getByRole('link').allTextContents();
+    expect(initialChips).toEqual(['Hash & Checksum Generator', 'PDF Merge']);
+
+    // Favorite a non-MRU tool from its HomePage card -> appears in Favorites ahead of PDF Merge
+    await page
+      .getByRole('button', { name: 'Add UUID, ULID & NanoID Generator to favorites' })
+      .click();
+    const afterCardStar = await quick.getByRole('link').allTextContents();
+    expect(afterCardStar).toEqual([
+      'Hash & Checksum Generator',
+      'UUID, ULID & NanoID Generator',
+      'PDF Merge',
+    ]);
+  });
 });

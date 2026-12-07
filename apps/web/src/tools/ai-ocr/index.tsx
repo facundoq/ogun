@@ -1,5 +1,5 @@
 import { ScanText } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   ActionBar,
   ErrorBanner,
@@ -27,25 +27,12 @@ const LANGUAGES = [
 
 export default function AiOcrTool() {
   const [file, setFile] = useState<LoadedFile | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [lang, setLang] = useState<'eng' | 'spa' | 'fra' | 'deu' | 'por'>('eng');
   const [text, setText] = useState('');
   const [confidence, setConfidence] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<ToolProgress | null>(null);
   const [error, setError] = useState<unknown>(null);
-
-  useEffect(() => {
-    if (!file) {
-      setPreviewUrl(null);
-      return;
-    }
-    const copy = new Uint8Array(file.bytes.byteLength);
-    copy.set(file.bytes);
-    const url = URL.createObjectURL(new Blob([copy.buffer], { type: file.type || 'image/png' }));
-    setPreviewUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
 
   const handleRun = async () => {
     if (!file) return;
@@ -116,15 +103,6 @@ export default function AiOcrTool() {
           setConfidence(null);
         }}
       />
-      {previewUrl && file && (
-        <div className="flex items-center justify-center rounded-xl border border-border-default bg-surface-subtle p-2">
-          <img
-            src={previewUrl}
-            alt={`Uploaded image preview: ${file.name}`}
-            className="max-h-40 w-auto max-w-full rounded-lg object-contain"
-          />
-        </div>
-      )}
     </OptionGroup>
   );
 
@@ -144,14 +122,16 @@ export default function AiOcrTool() {
           ]}
         />
       )}
-      <TextWorkbench
-        singlePane
-        readOnlyInput
-        inputLabel="Recognized Text"
-        inputValue={text}
-        downloadFilename="ocr-output.txt"
-        rows={12}
-      />
+      {(confidence !== null || text.length > 0) && (
+        <TextWorkbench
+          singlePane
+          readOnlyInput
+          inputLabel="Recognized Text"
+          inputValue={text}
+          downloadFilename="ocr-output.txt"
+          rows={12}
+        />
+      )}
     </>
   );
 

@@ -93,7 +93,7 @@ const TOOL_COMPONENTS: Record<string, ComponentType> = {
     import('./tools/calc-design-everyday').then((m) => ({ default: m.CalcPomodoroTool })),
   ),
 
-  // Design & Color (5)
+  // Design & Color (6)
   'design-contrast': lazy(() =>
     import('./tools/calc-design-everyday').then((m) => ({ default: m.DesignContrastTool })),
   ),
@@ -102,6 +102,9 @@ const TOOL_COMPONENTS: Record<string, ComponentType> = {
   ),
   'design-color': lazy(() =>
     import('./tools/img-studio').then((m) => ({ default: m.DesignColorTool })),
+  ),
+  'design-palette': lazy(() =>
+    import('./tools/img-studio').then((m) => ({ default: m.DesignPaletteTool })),
   ),
   'design-favicon': lazy(() =>
     import('./tools/img-studio').then((m) => ({ default: m.DesignFaviconTool })),

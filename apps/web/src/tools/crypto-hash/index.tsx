@@ -178,70 +178,64 @@ export default function CryptoHashTool() {
       />
 
       {results.length > 0 && (
-        <ResultStatBar
-          durationMs={durationMs}
-          items={[
-            { label: 'Bytes', value: formatBytes(results[0].bytesProcessed) },
-            { label: 'Algorithms', value: String(results.length) },
-          ]}
-        />
-      )}
+        <>
+          <ResultStatBar
+            durationMs={durationMs}
+            items={[
+              { label: 'Bytes', value: formatBytes(results[0].bytesProcessed) },
+              { label: 'Algorithms', value: String(results.length) },
+            ]}
+          />
 
-      <section className="rounded-2xl border border-border-default bg-surface-card p-4 sm:p-5">
-        <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-text-muted">
-          Computed Digests
-        </h2>
-        {results.length === 0 ? (
-          <p className="py-8 text-center text-sm text-text-muted">
-            {inputMode === 'file'
-              ? 'Drop a file to compute all 5 cryptographic digests.'
-              : 'Enter text to compute digests.'}
-          </p>
-        ) : (
-          <div className="flex flex-col gap-3">
-            {results.map((item) => {
-              const isMatch = matchedAlgo === item.algorithm;
-              return (
-                <div
-                  key={item.algorithm}
-                  className={`rounded-xl border p-3 transition-colors ${
-                    isMatch
-                      ? 'border-status-success bg-surface-subtle'
-                      : 'border-border-default bg-surface-subtle/50'
-                  }`}
-                >
-                  <div className="mb-1.5 flex items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-semibold uppercase tracking-wider text-accent">
-                      {item.algorithm}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => void handleCopy(item.algorithm, item.hex)}
-                      aria-label={`Copy ${item.algorithm} digest`}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border-default bg-surface-card px-2.5 text-xs font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                    >
-                      {copiedAlgo === item.algorithm ? (
-                        <>
-                          <Check className="h-3.5 w-3.5 text-status-success" />
-                          <span className="text-status-success">Copied</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3.5 w-3.5" />
-                          Copy
-                        </>
-                      )}
-                    </button>
+          <section className="rounded-2xl border border-border-default bg-surface-card p-4 sm:p-5">
+            <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-text-muted">
+              Computed Digests
+            </h2>
+            <div className="flex flex-col gap-3">
+              {results.map((item) => {
+                const isMatch = matchedAlgo === item.algorithm;
+                return (
+                  <div
+                    key={item.algorithm}
+                    className={`rounded-xl border p-3 transition-colors ${
+                      isMatch
+                        ? 'border-status-success bg-surface-subtle'
+                        : 'border-border-default bg-surface-subtle/50'
+                    }`}
+                  >
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-semibold uppercase tracking-wider text-accent">
+                        {item.algorithm}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => void handleCopy(item.algorithm, item.hex)}
+                        aria-label={`Copy ${item.algorithm} digest`}
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border-default bg-surface-card px-2.5 text-xs font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                      >
+                        {copiedAlgo === item.algorithm ? (
+                          <>
+                            <Check className="h-3.5 w-3.5 text-status-success" />
+                            <span className="text-status-success">Copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3.5 w-3.5" />
+                            Copy
+                          </>
+                        )}
+                      </button>
+                    </div>
+                    <code className="block break-all font-mono text-xs leading-relaxed text-text-primary select-all">
+                      {item.hex}
+                    </code>
                   </div>
-                  <code className="block break-all font-mono text-xs leading-relaxed text-text-primary select-all">
-                    {item.hex}
-                  </code>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
+                );
+              })}
+            </div>
+          </section>
+        </>
+      )}
     </>
   );
 

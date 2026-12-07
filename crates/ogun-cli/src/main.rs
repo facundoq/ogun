@@ -29,8 +29,8 @@ use ogun_img::{
     inspect_image_metadata, process_image, strip_metadata_lossless,
 };
 use ogun_pdf::{
-    compress_pdf, extract_pdf_images, images_to_pdf, inspect_pdf, merge_pdfs, rotate_pdf,
-    split_pdf, stamp_pdf,
+    compress_pdf, extract_pdf_images_with_prefix, images_to_pdf, inspect_pdf, merge_pdfs,
+    rotate_pdf, split_pdf, stamp_pdf,
 };
 use ogun_text::{
     CaseStyle, DiffAlgorithm, FindReplaceOptions, FormatLanguage, FormatOptions, LineOptions,
@@ -1745,7 +1745,14 @@ fn run(cli: Cli) -> Result<()> {
             }
             PdfCommands::ExtractImages { input, output } => {
                 let bytes = read_all_input(&input)?;
-                let out = extract_pdf_images(&bytes)?;
+                let prefix = if input == "-" {
+                    None
+                } else {
+                    std::path::Path::new(&input)
+                        .file_stem()
+                        .and_then(|s| s.to_str())
+                };
+                let out = extract_pdf_images_with_prefix(&bytes, prefix)?;
                 write_all_output(&output, &out.bytes)?;
             }
             PdfCommands::FromImages {

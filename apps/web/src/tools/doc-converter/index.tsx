@@ -73,6 +73,12 @@ export default function DocConverterTool() {
     return () => clearTimeout(timer);
   }, [from, to, textInput, file]);
 
+  const outStem =
+    from === 'docx' && file?.name
+      ? file.name.replace(/^.*[\\/]/, '').replace(/\.[^./\\]+$/, '') || 'document'
+      : 'document';
+  const outFilename = `${outStem}.${result?.suggestedExt ?? (to === 'markdown' ? 'md' : to)}`;
+
   return (
     <ToolShell
       tool={TOOL}
@@ -80,7 +86,7 @@ export default function DocConverterTool() {
       inputPanel={
         <OptionGroup
           title="Document Conversion"
-          description="Note: Complex Word/ODT layouts export as clean flowing text/paragraphs; for full desktop print fidelity use native print-to-PDF."
+          description="Preserves headings, bold/italic/underline, alignment, lists, tables, and Spanish/Latin accents offline."
         >
           <SegmentedControl label="From" options={FROM_OPTS} value={from} onChange={setFrom} />
           <SegmentedControl label="To" options={TO_OPTS} value={to} onChange={setTo} />
@@ -113,27 +119,29 @@ export default function DocConverterTool() {
               items={[{ label: 'Format', value: to.toUpperCase(), tone: 'success' }]}
             />
           )}
-          <TextWorkbench
-            singlePane
-            readOnlyInput
-            inputLabel={`Output (${to.toUpperCase()})`}
-            inputValue={textOutput}
-            downloadFilename={`document.${to === 'markdown' ? 'md' : to}`}
-            rows={11}
-          />
           {(result || textOutput) && (
-            <ActionBar
-              copyValue={to !== 'docx' && to !== 'pdf' && textOutput ? textOutput : null}
-              binary={
-                result
-                  ? {
-                      bytes: result.bytes,
-                      filename: `document.${result.suggestedExt}`,
-                      mimeType: result.mimeType,
-                    }
-                  : null
-              }
-            />
+            <>
+              <TextWorkbench
+                singlePane
+                readOnlyInput
+                inputLabel={`Output (${to.toUpperCase()})`}
+                inputValue={textOutput}
+                downloadFilename={outFilename}
+                rows={11}
+              />
+              <ActionBar
+                copyValue={to !== 'docx' && to !== 'pdf' && textOutput ? textOutput : null}
+                binary={
+                  result
+                    ? {
+                        bytes: result.bytes,
+                        filename: outFilename,
+                        mimeType: result.mimeType,
+                      }
+                    : null
+                }
+              />
+            </>
           )}
         </>
       }

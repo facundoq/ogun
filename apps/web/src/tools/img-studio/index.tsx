@@ -1,5 +1,6 @@
-import { Image as ImageIcon } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Check, Copy, Image as ImageIcon } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { HexColorPicker } from 'react-colorful';
 import {
   ActionBar,
   AdvancedAccordion,
@@ -20,12 +21,32 @@ import {
   type ColorModels,
   type ImageMetadataReport,
 } from '../../engines';
+import { copyText } from '../../platform';
 import { getToolById } from '../../registry/tools';
 
 const CONVERT_TOOL = getToolById('img-convert');
 const EXIF_TOOL = getToolById('img-exif');
 const COLOR_TOOL = getToolById('design-color');
+const PALETTE_TOOL = getToolById('design-palette');
 const FAVICON_TOOL = getToolById('design-favicon');
+
+function inferImageMimeFromFile(file: LoadedFile | null): string | null {
+  if (!file) return null;
+  if (file.type && file.type.startsWith('image/')) return file.type;
+  const ext = file.name.split('.').pop()?.toLowerCase();
+  const map: Record<string, string> = {
+    png: 'image/png',
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    webp: 'image/webp',
+    gif: 'image/gif',
+    bmp: 'image/bmp',
+    svg: 'image/svg+xml',
+    ico: 'image/x-icon',
+    avif: 'image/avif',
+  };
+  return (ext && map[ext]) || 'image/png';
+}
 
 function useBlobUrl(bytes: Uint8Array | null, mimeType: string | null): string | null {
   const [url, setUrl] = useState<string | null>(null);
@@ -54,55 +75,52 @@ export function ImgConvertTool() {
   const [shapeMask, setShapeMask] = useState<'none' | 'circle' | 'rounded' | 'polaroid'>('none');
 
   const [result, setResult] = useState<BinaryResult | null>(null);
-  const [busy, setBusy] = useState(false);
   const [durationMs, setDurationMs] = useState<number | undefined>(undefined);
   const [error, setError] = useState<unknown>(null);
+  const runIdRef = useRef(0);
 
-  const beforeUrl = useBlobUrl(file?.bytes ?? null, file?.type ?? null);
+  const beforeUrl = useBlobUrl(file?.bytes ?? null, inferImageMimeFromFile(file));
   const afterUrl = useBlobUrl(result?.bytes ?? null, result?.mimeType ?? null);
 
-  const handleRun = async () => {
-    if (!file) return;
-    setBusy(true);
-    setError(null);
-    const start = performance.now();
-    try {
-      const out = await engines.img.processImage(file.bytes, {
-        format,
-        quality,
-        width: targetWidth > 0 ? targetWidth : undefined,
-        rotateDeg: rotateDeg || undefined,
-        shapeMask: shapeMask === 'none' ? undefined : shapeMask,
-        filters: { grayscale },
-        watermarkText: watermark.trim() || undefined,
-      });
-      setResult(out);
-      setDurationMs(performance.now() - start);
-    } catch (err) {
-      setError(err);
-    } finally {
-      setBusy(false);
+  useEffect(() => {
+    const id = ++runIdRef.current;
+    if (!file) {
+      setResult(null);
+      setError(null);
+      return;
     }
-  };
+    const timer = setTimeout(async () => {
+      const start = performance.now();
+      try {
+        setError(null);
+        const out = await engines.img.processImage(file.bytes, {
+          format,
+          quality,
+          width: targetWidth > 0 ? targetWidth : undefined,
+          rotateDeg: rotateDeg || undefined,
+          shapeMask: shapeMask === 'none' ? undefined : shapeMask,
+          filters: { grayscale },
+          watermarkText: watermark.trim() || undefined,
+        });
+        if (runIdRef.current !== id) return;
+        setResult(out);
+        setDurationMs(performance.now() - start);
+      } catch (err) {
+        if (runIdRef.current !== id) return;
+        setError(err);
+      }
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [file, format, quality, targetWidth, rotateDeg, grayscale, watermark, shapeMask]);
 
-  const outName = `ogun-image.${result?.suggestedExt ?? format}`;
-  const actions = (
-    <ActionBar
-      verticalOnDesktop
-      primaryLabel={`Convert & Export ${format.toUpperCase()}`}
-      primaryIcon={<ImageIcon className="h-4 w-4" />}
-      onPrimary={() => void handleRun()}
-      primaryDisabled={!file}
-      primaryBusy={busy}
-      binary={result ? { bytes: result.bytes, filename: outName, mimeType: result.mimeType } : null}
-    />
-  );
+  const sourceStem =
+    file?.name.replace(/^.*[\\/]/, '').replace(/\.[^./\\]+$/, '') || 'ogun-image';
+  const outName = `${sourceStem}.${result?.suggestedExt ?? format}`;
 
   return (
     <ToolShell
       tool={CONVERT_TOOL}
       cliCommand={CONVERT_TOOL.cliTemplate({ format })}
-      actionBar={actions}
       inputPanel={
         <>
           <OptionGroup title="Source Image">
@@ -191,24 +209,28 @@ export function ImgConvertTool() {
       outputPanel={
         <>
           <ErrorBanner error={error} onDismiss={() => setError(null)} />
-          <PreviewCanvas
-            beforeUrl={beforeUrl}
-            afterUrl={afterUrl ?? beforeUrl}
-            alt={outName}
-            emptyState="Drop an image to convert, compress, resize, or apply effects."
-          />
           {result && (
-            <ResultStatBar
-              beforeBytes={file?.size}
-              afterBytes={result.bytes.byteLength}
-              durationMs={durationMs}
-              items={[
-                { label: 'Output', value: result.suggestedExt.toUpperCase(), tone: 'success' },
-                ...(result.stats.width
-                  ? [{ label: 'Dimensions', value: `${result.stats.width}×${result.stats.height}` }]
-                  : []),
-              ]}
-            />
+            <>
+              <PreviewCanvas
+                beforeUrl={beforeUrl}
+                afterUrl={afterUrl}
+                alt={outName}
+              />
+              <ResultStatBar
+                beforeBytes={file?.size}
+                afterBytes={result.bytes.byteLength}
+                durationMs={durationMs}
+                items={[
+                  { label: 'Output', value: result.suggestedExt.toUpperCase(), tone: 'success' },
+                  ...(result.stats.width
+                    ? [{ label: 'Dimensions', value: `${result.stats.width}×${result.stats.height}` }]
+                    : []),
+                ]}
+              />
+              <ActionBar
+                binary={{ bytes: result.bytes, filename: outName, mimeType: result.mimeType }}
+              />
+            </>
           )}
         </>
       }
@@ -223,11 +245,9 @@ export function ImgExifTool() {
   const [durationMs, setDurationMs] = useState<number | undefined>(undefined);
   const [error, setError] = useState<unknown>(null);
 
-  const beforeUrl = useBlobUrl(file?.bytes ?? null, file?.type ?? null);
-  const afterUrl = useBlobUrl(result?.bytes ?? null, result?.mimeType ?? null);
-
   const handleFile = async (loaded: LoadedFile) => {
     setFile(loaded);
+    setMetaReport(null);
     setResult(null);
     setError(null);
     const start = performance.now();
@@ -244,7 +264,9 @@ export function ImgExifTool() {
     }
   };
 
-  const outName = `clean.${result?.suggestedExt ?? 'png'}`;
+  const sourceStem =
+    file?.name.replace(/^.*[\\/]/, '').replace(/\.[^./\\]+$/, '') || 'image';
+  const outName = `${sourceStem}_clean.${result?.suggestedExt ?? 'png'}`;
 
   return (
     <ToolShell
@@ -264,44 +286,50 @@ export function ImgExifTool() {
               setFile(null);
               setMetaReport(null);
               setResult(null);
+              setError(null);
             }}
           />
-          {metaReport && (
-            <div className="rounded-xl border border-border-default bg-surface-subtle p-3 text-xs font-mono text-text-muted">
-              <p className="font-semibold text-text-primary">
-                {metaReport.format} · {metaReport.width}×{metaReport.height} ·{' '}
-                {metaReport.metadataChunks.length} metadata chunks detected
-              </p>
-              {metaReport.metadataChunks.map((c, i) => (
-                <p key={i} className="mt-1 text-status-warning">
-                  • {c}
-                </p>
-              ))}
-            </div>
-          )}
         </OptionGroup>
       }
       outputPanel={
         <>
           <ErrorBanner error={error} onDismiss={() => setError(null)} />
-          <PreviewCanvas
-            beforeUrl={beforeUrl}
-            afterUrl={afterUrl ?? beforeUrl}
-            alt={outName}
-            emptyState="Drop a photo to inspect embedded EXIF tags and strip metadata automatically."
-          />
+          {metaReport && (
+            <OptionGroup title="Metadata Report">
+              <div className="rounded-xl border border-border-default bg-surface-subtle p-3.5 text-xs font-mono text-text-muted">
+                <p className="font-semibold text-text-primary">
+                  {metaReport.format} · {metaReport.width}×{metaReport.height} ·{' '}
+                  {metaReport.metadataChunks.length} metadata chunks detected
+                </p>
+                {metaReport.metadataChunks.length > 0 ? (
+                  metaReport.metadataChunks.map((c, i) => (
+                    <p key={i} className="mt-1.5 text-status-warning">
+                      • {c}
+                    </p>
+                  ))
+                ) : (
+                  <p className="mt-1.5 text-status-success">
+                    No embedded EXIF/metadata chunks found.
+                  </p>
+                )}
+              </div>
+            </OptionGroup>
+          )}
           {result && (
-            <>
+            <OptionGroup title="Metadata-Free Output">
               <ResultStatBar
                 beforeBytes={file?.size}
                 afterBytes={result.bytes.byteLength}
                 durationMs={durationMs}
-                items={[{ label: 'Output', value: result.suggestedExt.toUpperCase(), tone: 'success' }]}
+                items={[
+                  { label: 'File', value: outName, tone: 'success' },
+                  { label: 'Format', value: result.suggestedExt.toUpperCase() },
+                ]}
               />
               <ActionBar
                 binary={{ bytes: result.bytes, filename: outName, mimeType: result.mimeType }}
               />
-            </>
+            </OptionGroup>
           )}
         </>
       }
@@ -312,28 +340,30 @@ export function ImgExifTool() {
 export function DesignColorTool() {
   const [hexColor, setHexColor] = useState('#EA580C');
   const [colorModels, setColorModels] = useState<ColorModels | null>(null);
-  const [file, setFile] = useState<LoadedFile | null>(null);
-  const [palette, setPalette] = useState<ColorModels[]>([]);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
 
   useEffect(() => {
     const t = setTimeout(async () => {
       try {
+        setError(null);
         setColorModels(await engines.img.convertColor(hexColor));
       } catch {
-        // ignore partial hex
+        // ignore partial hex while typing
       }
     }, 80);
     return () => clearTimeout(t);
   }, [hexColor]);
 
-  const handleFile = async (loaded: LoadedFile) => {
-    setFile(loaded);
-    setError(null);
-    try {
-      setPalette(await engines.img.extractPalette(loaded.bytes, 6));
-    } catch (err) {
-      setError(err);
+  const safeHex = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(hexColor.trim())
+    ? hexColor.trim()
+    : '#EA580C';
+
+  const handleCopy = async (key: string, value: string) => {
+    const ok = await copyText(value);
+    if (ok) {
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey(null), 1500);
     }
   };
 
@@ -342,40 +372,27 @@ export function DesignColorTool() {
       tool={COLOR_TOOL}
       cliCommand={COLOR_TOOL.cliTemplate({ hexColor })}
       inputPanel={
-        <>
-          <OptionGroup title="Pick or Enter Color">
-            <div className="flex items-center gap-3">
-              <input
-                type="color"
-                value={hexColor}
-                onChange={(e) => setHexColor(e.target.value)}
-                className="h-11 w-12 rounded-lg border border-border-default"
-              />
-              <input
-                type="text"
-                value={hexColor}
-                onChange={(e) => setHexColor(e.target.value)}
-                className="min-h-11 flex-1 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-sm text-text-primary"
-              />
-            </div>
-          </OptionGroup>
-
-          <OptionGroup
-            title="Extract Dominant Palette from Image"
-            description="Optional: drop any photo to pull its top 6 dominant colors."
-          >
-            <FileDropzone
-              accept="image/*"
-              label="Drop an image to extract a color palette"
-              file={file}
-              onFile={(f) => void handleFile(f)}
-              onClear={() => {
-                setFile(null);
-                setPalette([]);
-              }}
+        <OptionGroup title="Pick or Enter Color">
+          <HexColorPicker
+            color={safeHex}
+            onChange={(next) => setHexColor(next.toUpperCase())}
+            style={{ width: '100%', height: '180px' }}
+          />
+          <div className="flex items-center gap-3">
+            <span
+              aria-hidden="true"
+              className="h-11 w-11 shrink-0 rounded-xl border border-border-default"
+              style={{ backgroundColor: safeHex }}
             />
-          </OptionGroup>
-        </>
+            <input
+              type="text"
+              aria-label="Hex color"
+              value={hexColor}
+              onChange={(e) => setHexColor(e.target.value)}
+              className="min-h-11 flex-1 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-sm text-text-primary focus:border-accent focus:outline-none"
+            />
+          </div>
+        </OptionGroup>
       }
       outputPanel={
         <>
@@ -394,32 +411,146 @@ export function DesignColorTool() {
                   ['CMYK', colorModels.cmyk],
                   ['OKLCH', colorModels.oklch],
                 ].map(([k, v]) => (
-                  <div
+                  <button
                     key={k}
-                    className="rounded-xl border border-border-default bg-surface-subtle p-2.5"
+                    type="button"
+                    onClick={() => void handleCopy(k, v)}
+                    title={`Copy ${k}`}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-border-default bg-surface-subtle p-2.5 text-left hover:border-accent"
                   >
-                    <dt className="text-text-muted">{k}</dt>
-                    <dd className="mt-0.5 font-semibold text-text-primary">{v}</dd>
-                  </div>
+                    <div className="min-w-0">
+                      <dt className="text-text-muted">{k}</dt>
+                      <dd className="mt-0.5 truncate font-semibold text-text-primary">{v}</dd>
+                    </div>
+                    {copiedKey === k ? (
+                      <Check className="h-3.5 w-3.5 shrink-0 text-status-success" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5 shrink-0 text-text-muted" />
+                    )}
+                  </button>
                 ))}
               </dl>
             </OptionGroup>
           )}
+        </>
+      }
+    />
+  );
+}
+
+export function DesignPaletteTool() {
+  const [file, setFile] = useState<LoadedFile | null>(null);
+  const [count, setCount] = useState(6);
+  const [palette, setPalette] = useState<ColorModels[]>([]);
+  const [copiedHex, setCopiedHex] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
+
+  useEffect(() => {
+    if (!file) {
+      setPalette([]);
+      return;
+    }
+    let cancelled = false;
+    const t = setTimeout(async () => {
+      try {
+        setError(null);
+        const extracted = await engines.img.extractPalette(file.bytes, count);
+        if (!cancelled) setPalette(extracted);
+      } catch (err) {
+        if (!cancelled) setError(err);
+      }
+    }, 80);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [file, count]);
+
+  const handleCopyHex = async (hex: string) => {
+    const ok = await copyText(hex);
+    if (ok) {
+      setCopiedHex(hex);
+      setTimeout(() => setCopiedHex(null), 1500);
+    }
+  };
+
+  return (
+    <ToolShell
+      tool={PALETTE_TOOL}
+      cliCommand={PALETTE_TOOL.cliTemplate({ count })}
+      inputPanel={
+        <OptionGroup
+          title="Source Image"
+          description="Drop any image to extract its dominant color swatches locally."
+        >
+          <FileDropzone
+            accept="image/*"
+            label="Drop an image to extract a color palette"
+            file={file}
+            onFile={(f) => {
+              setError(null);
+              setFile(f);
+            }}
+            onClear={() => {
+              setFile(null);
+              setPalette([]);
+              setError(null);
+            }}
+          />
+          <SliderField
+            label="Palette Size"
+            value={count}
+            min={2}
+            max={12}
+            step={1}
+            defaultValue={6}
+            unit=" colors"
+            onChange={setCount}
+          />
+        </OptionGroup>
+      }
+      outputPanel={
+        <>
+          <ErrorBanner error={error} onDismiss={() => setError(null)} />
           {palette.length > 0 && (
-            <OptionGroup title="Extracted Dominant Image Palette">
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <OptionGroup title={`Extracted Palette (${palette.length} Colors)`}>
+              <div className="flex h-12 overflow-hidden rounded-xl border border-border-default">
+                {palette.map((c) => (
+                  <div
+                    key={c.hex}
+                    className="flex-1"
+                    style={{ backgroundColor: c.hex }}
+                    title={c.hex}
+                  />
+                ))}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {palette.map((c) => (
                   <button
                     key={c.hex}
                     type="button"
-                    onClick={() => setHexColor(c.hex)}
-                    className="flex items-center gap-2 rounded-xl border border-border-default bg-surface-subtle p-2 text-left font-mono text-xs hover:border-accent"
+                    onClick={() => void handleCopyHex(c.hex)}
+                    title={`Copy ${c.hex}`}
+                    className="flex items-center justify-between gap-2.5 rounded-xl border border-border-default bg-surface-subtle p-2.5 text-left font-mono text-xs hover:border-accent"
                   >
-                    <span
-                      className="h-7 w-7 shrink-0 rounded-lg border border-border-strong"
-                      style={{ backgroundColor: c.hex }}
-                    />
-                    <span>{c.hex}</span>
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className="h-9 w-9 shrink-0 rounded-lg border border-border-strong"
+                        style={{ backgroundColor: c.hex }}
+                      />
+                      <div className="min-w-0">
+                        <div className="font-semibold text-text-primary">{c.hex}</div>
+                        <div className="truncate text-[11px] text-text-muted">
+                          rgb({c.rgb.join(', ')})
+                        </div>
+                        <div className="truncate text-[11px] text-text-muted">{c.oklch}</div>
+                      </div>
+                    </div>
+                    {copiedHex === c.hex ? (
+                      <Check className="h-3.5 w-3.5 shrink-0 text-status-success" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5 shrink-0 text-text-muted" />
+                    )}
                   </button>
                 ))}
               </div>
@@ -438,8 +569,6 @@ export function DesignFaviconTool() {
   const [busy, setBusy] = useState(false);
   const [durationMs, setDurationMs] = useState<number | undefined>(undefined);
   const [error, setError] = useState<unknown>(null);
-
-  const beforeUrl = useBlobUrl(file?.bytes ?? null, file?.type ?? null);
 
   const handleGenerate = async () => {
     if (!file) return;
@@ -505,19 +634,25 @@ export function DesignFaviconTool() {
       outputPanel={
         <>
           <ErrorBanner error={error} onDismiss={() => setError(null)} />
-          <PreviewCanvas
-            beforeUrl={beforeUrl}
-            afterUrl={beforeUrl}
-            alt="favicon-pack.zip"
-            emptyState="Drop a source icon to generate favicon.ico, Apple/Android PNG icons, and site.webmanifest."
-          />
           {result && (
-            <ResultStatBar
-              beforeBytes={file?.size}
-              afterBytes={result.bytes.byteLength}
-              durationMs={durationMs}
-              items={[{ label: 'Output', value: 'ZIP', tone: 'success' }]}
-            />
+            <OptionGroup title="Favicon Pack Ready">
+              <ResultStatBar
+                beforeBytes={file?.size}
+                afterBytes={result.bytes.byteLength}
+                durationMs={durationMs}
+                items={[
+                  { label: 'File', value: 'favicon-pack.zip', tone: 'success' },
+                  { label: 'Output', value: 'ZIP' },
+                ]}
+              />
+              <ActionBar
+                binary={{
+                  bytes: result.bytes,
+                  filename: 'favicon-pack.zip',
+                  mimeType: result.mimeType,
+                }}
+              />
+            </OptionGroup>
           )}
         </>
       }

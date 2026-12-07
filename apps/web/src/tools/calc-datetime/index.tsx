@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { Plus, RotateCcw, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ErrorBanner,
   OptionGroup,
@@ -27,6 +28,85 @@ const DEFAULT_ZONES = [
   'Asia/Tokyo',
   'Australia/Sydney',
 ];
+
+const FALLBACK_ZONES = [
+  ...DEFAULT_ZONES,
+  'America/Chicago',
+  'America/Denver',
+  'America/Toronto',
+  'America/Mexico_City',
+  'America/Sao_Paulo',
+  'America/Santiago',
+  'America/Bogota',
+  'Europe/Paris',
+  'Europe/Madrid',
+  'Europe/Rome',
+  'Europe/Amsterdam',
+  'Europe/Zurich',
+  'Europe/Warsaw',
+  'Europe/Istanbul',
+  'Africa/Cairo',
+  'Africa/Johannesburg',
+  'Africa/Lagos',
+  'Asia/Dubai',
+  'Asia/Kolkata',
+  'Asia/Bangkok',
+  'Asia/Singapore',
+  'Asia/Hong_Kong',
+  'Asia/Shanghai',
+  'Asia/Seoul',
+  'Pacific/Auckland',
+  'Pacific/Honolulu',
+];
+
+const WORLD_CLOCK_STORAGE_KEY = 'ogun-world-clock-zones';
+
+function getAllTimezones(): string[] {
+  const seen = new Set<string>(['UTC']);
+  const out = ['UTC'];
+  try {
+    const supported = (
+      Intl as unknown as { supportedValuesOf?: (key: string) => string[] }
+    ).supportedValuesOf?.('timeZone');
+    const source = supported && supported.length > 0 ? supported : FALLBACK_ZONES;
+    for (const tz of source) {
+      if (!seen.has(tz)) {
+        seen.add(tz);
+        out.push(tz);
+      }
+    }
+  } catch {
+    for (const tz of FALLBACK_ZONES) {
+      if (!seen.has(tz)) {
+        seen.add(tz);
+        out.push(tz);
+      }
+    }
+  }
+  return out;
+}
+
+const ALL_TIMEZONES = getAllTimezones();
+
+function formatCityName(tz: string): string {
+  if (tz === 'UTC') return 'UTC';
+  const last = tz.split('/').pop() ?? tz;
+  return last.replace(/_/g, ' ');
+}
+
+function loadSavedZones(): string[] {
+  try {
+    const raw = localStorage.getItem(WORLD_CLOCK_STORAGE_KEY);
+    if (!raw) return DEFAULT_ZONES;
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return parsed.filter((z): z is string => typeof z === 'string' && z.trim().length > 0);
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return DEFAULT_ZONES;
+}
 
 export function CalcDateTool() {
   const [fromDate, setFromDate] = useState('2026-01-01');
@@ -168,67 +248,195 @@ export function CalcTimestampTool() {
 
 export function CalcClockTool() {
   const [tsInput, setTsInput] = useState('now');
+  const [zones, setZones] = useState<string[]>(() => loadSavedZones());
+  const [zoneSearch, setZoneSearch] = useState('');
+  const [selectedZone, setSelectedZone] = useState('');
   const [clocks, setClocks] = useState<WorldClockEntry[]>([]);
   const [error, setError] = useState<unknown>(null);
+
+  const availableZones = useMemo(() => {
+    const activeSet = new Set(zones);
+    const q = zoneSearch.trim().toLowerCase();
+    return ALL_TIMEZONES.filter((tz) => {
+      if (activeSet.has(tz)) return false;
+      if (!q) return true;
+      const city = formatCityName(tz).toLowerCase();
+      return tz.toLowerCase().includes(q) || city.includes(q);
+    });
+  }, [zones, zoneSearch]);
+
+  const effectiveSelectedZone = availableZones.includes(selectedZone)
+    ? selectedZone
+    : (availableZones[0] ?? '');
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(WORLD_CLOCK_STORAGE_KEY, JSON.stringify(zones));
+    } catch {
+      // ignore storage errors
+    }
+  }, [zones]);
 
   useEffect(() => {
     const timer = setTimeout(async () => {
       try {
         setError(null);
+        if (zones.length === 0) {
+          setClocks([]);
+          return;
+        }
         const info = await engines.util.inspectTimestamp(tsInput);
-        setClocks(await engines.util.worldClock(DEFAULT_ZONES, info.unixSeconds));
+        setClocks(await engines.util.worldClock(zones, info.unixSeconds));
       } catch (err) {
         setError(err);
       }
     }, 100);
     return () => clearTimeout(timer);
-  }, [tsInput]);
+  }, [tsInput, zones]);
+
+  const handleAddZone = () => {
+    if (!effectiveSelectedZone || zones.includes(effectiveSelectedZone)) return;
+    setZones((prev) => [...prev, effectiveSelectedZone]);
+    setZoneSearch('');
+  };
+
+  const handleRemoveZone = (tz: string) => {
+    setZones((prev) => prev.filter((item) => item !== tz));
+  };
+
+  const handleResetZones = () => {
+    setZones(DEFAULT_ZONES);
+    setZoneSearch('');
+  };
+
+  const isDefaultZones =
+    zones.length === DEFAULT_ZONES.length && zones.every((z, i) => z === DEFAULT_ZONES[i]);
 
   return (
     <ToolShell
       tool={CLOCK_TOOL}
       cliCommand={CLOCK_TOOL.cliTemplate()}
       inputPanel={
-        <OptionGroup title="Reference Instant">
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={tsInput}
-              onChange={(e) => setTsInput(e.target.value)}
-              placeholder="now, 1700000000, or 2026-06-01T12:00:00Z"
-              className="min-h-11 flex-1 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none"
-            />
-            <button
-              type="button"
-              onClick={() => setTsInput('now')}
-              className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 text-xs font-semibold text-text-primary hover:border-accent"
-            >
-              Now
-            </button>
-          </div>
-        </OptionGroup>
+        <>
+          <OptionGroup title="Reference Instant">
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={tsInput}
+                onChange={(e) => setTsInput(e.target.value)}
+                placeholder="now, 1700000000, or 2026-06-01T12:00:00Z"
+                className="min-h-11 flex-1 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setTsInput('now')}
+                className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 text-xs font-semibold text-text-primary hover:border-accent"
+              >
+                Now
+              </button>
+            </div>
+          </OptionGroup>
+
+          <OptionGroup
+            title="Timezones & Cities"
+            description="Search any city or IANA timezone to add it to the grid."
+          >
+            <div className="flex flex-col gap-2.5">
+              <input
+                type="text"
+                value={zoneSearch}
+                onChange={(e) => setZoneSearch(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddZone();
+                  }
+                }}
+                aria-label="Search timezones or cities"
+                placeholder="Search city or timezone (e.g. Paris, Seoul, UTC)..."
+                className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 text-sm text-text-primary focus:border-accent focus:outline-none"
+              />
+              <div className="flex gap-2">
+                <select
+                  value={effectiveSelectedZone}
+                  onChange={(e) => setSelectedZone(e.target.value)}
+                  aria-label="Select timezone or city"
+                  disabled={availableZones.length === 0}
+                  className="min-h-11 min-w-0 flex-1 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-xs text-text-primary focus:border-accent focus:outline-none disabled:opacity-50"
+                >
+                  {availableZones.length === 0 ? (
+                    <option value="">No matching timezones</option>
+                  ) : (
+                    availableZones.map((tz) => (
+                      <option key={tz} value={tz}>
+                        {tz === 'UTC' ? 'UTC' : `${formatCityName(tz)} — ${tz}`}
+                      </option>
+                    ))
+                  )}
+                </select>
+                <button
+                  type="button"
+                  onClick={handleAddZone}
+                  disabled={!effectiveSelectedZone}
+                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-accent px-3.5 text-xs font-semibold text-accent-foreground hover:opacity-90 disabled:opacity-45"
+                >
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  Add
+                </button>
+              </div>
+              {!isDefaultZones && (
+                <button
+                  type="button"
+                  onClick={handleResetZones}
+                  className="inline-flex min-h-9 items-center gap-1.5 self-start rounded-lg border border-border-default bg-surface-subtle px-3 text-xs font-medium text-text-muted hover:border-border-strong hover:text-text-primary"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  Reset Defaults
+                </button>
+              )}
+            </div>
+          </OptionGroup>
+        </>
       }
       outputPanel={
         <>
           <ErrorBanner error={error} onDismiss={() => setError(null)} />
-          {clocks.length > 0 && (
-            <OptionGroup title="World Clock Grid">
+          {clocks.length > 0 ? (
+            <OptionGroup title={`World Clock Grid (${clocks.length})`}>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 font-mono text-xs tabular-nums">
                 {clocks.map((c) => (
                   <div
                     key={c.timezone}
                     className="flex flex-col rounded-xl border border-border-default bg-surface-subtle p-3"
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="font-semibold text-accent">{c.timezone}</span>
-                      <span className="text-text-muted">{c.offset}</span>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="block truncate font-sans text-sm font-semibold text-text-primary">
+                          {formatCityName(c.timezone)}
+                        </span>
+                        <span className="block truncate text-[11px] font-semibold text-accent">
+                          {c.timezone}
+                        </span>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <span className="text-text-muted">{c.offset}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveZone(c.timezone)}
+                          aria-label={`Remove ${c.timezone}`}
+                          title={`Remove ${c.timezone}`}
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-transparent text-text-muted hover:border-border-default hover:bg-surface-card hover:text-status-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                        >
+                          <X className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
                     </div>
-                    <span className="mt-1 text-text-primary">{c.formatted}</span>
+                    <span className="mt-1.5 text-text-primary">{c.formatted}</span>
                   </div>
                 ))}
               </div>
             </OptionGroup>
-          )}
+          ) : null}
         </>
       }
     />

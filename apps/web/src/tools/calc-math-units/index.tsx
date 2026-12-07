@@ -1,3 +1,4 @@
+import { ArrowLeftRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
   ErrorBanner,
@@ -208,6 +209,14 @@ export function CalcUnitsTool() {
     return () => clearTimeout(timer);
   }, [unitCat, unitVal, unitFrom, unitTo]);
 
+  const handleInvert = () => {
+    setUnitFrom(unitTo);
+    setUnitTo(unitFrom);
+    if (unitRes && Number.isFinite(unitRes.output)) {
+      setUnitVal(String(Number(unitRes.output.toPrecision(10))));
+    }
+  };
+
   return (
     <ToolShell
       tool={UNITS_TOOL}
@@ -239,7 +248,7 @@ export function CalcUnitsTool() {
               onChange={(e) => setUnitVal(e.target.value)}
               className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm tabular-nums text-text-primary"
             />
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
               <select
                 value={unitFrom}
                 onChange={(e) => setUnitFrom(e.target.value)}
@@ -252,6 +261,16 @@ export function CalcUnitsTool() {
                   </option>
                 ))}
               </select>
+              <button
+                type="button"
+                onClick={handleInvert}
+                aria-label="Invert units and value"
+                title="Put output value in input and swap units"
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border-default bg-surface-card px-3 text-xs font-semibold text-text-primary hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <ArrowLeftRight className="h-4 w-4 text-accent" aria-hidden="true" />
+                <span>Invert</span>
+              </button>
               <select
                 value={unitTo}
                 onChange={(e) => setUnitTo(e.target.value)}

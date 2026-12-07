@@ -592,16 +592,28 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
   },
   {
     id: 'design-color',
-    name: 'Color & OKLCH Palette Converter',
+    name: 'Color & OKLCH Converter',
+    category: 'design',
+    icon: 'color-picker',
+    description: 'Convert colors across HEX, RGB, HSL, CMYK, and OKLCH color spaces locally.',
+    path: '/color',
+    aliases: ['/oklch'],
+    engineDomain: 'img',
+    keywords: ['color', 'hex', 'rgb', 'hsl', 'cmyk', 'oklch', 'converter', 'picker'],
+    cliTemplate: (opts = {}) => `ogun img color "${opts.hexColor ?? '#EA580C'}" --json`,
+  },
+  {
+    id: 'design-palette',
+    name: 'Image Palette Extractor',
     category: 'design',
     icon: 'palette',
-    description: 'Convert colors across HEX, RGB, HSL, CMYK, and OKLCH and extract dominant palettes from images.',
-    path: '/color',
-    aliases: ['/oklch', '/palette'],
+    description: 'Extract dominant color palettes from any image with HEX, RGB, HSL, and OKLCH swatches.',
+    path: '/palette',
+    aliases: ['/color-palette'],
     engineDomain: 'img',
-    keywords: ['color', 'hex', 'rgb', 'hsl', 'cmyk', 'oklch', 'palette', 'swatch'],
+    keywords: ['palette', 'swatch', 'dominant colors', 'image colors', 'extract', 'hex', 'oklch'],
     acceptedMimeTypes: ['image/*'],
-    cliTemplate: (opts = {}) => `ogun img color "${opts.hexColor ?? '#EA580C'}" --json`,
+    cliTemplate: (opts = {}) => `ogun img palette photo.png --colors ${opts.count ?? 6}`,
   },
   {
     id: 'design-favicon',
@@ -1128,6 +1140,7 @@ export function searchTools(
 }
 
 const RECENT_KEY = 'ogun-recent-tools';
+const FAVORITE_KEY = 'ogun-favorite-tools';
 
 export function getRecentToolIds(): string[] {
   try {
@@ -1147,4 +1160,76 @@ export function recordRecentTool(id: string): void {
   } catch {
     // ignore storage errors
   }
+}
+
+export function getFavoriteToolIds(): string[] {
+  try {
+    const raw = localStorage.getItem(FAVORITE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const item of parsed) {
+      if (typeof item === 'string' && !seen.has(item)) {
+        seen.add(item);
+        out.push(item);
+      }
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+export function isFavoriteTool(id: string): boolean {
+  return getFavoriteToolIds().includes(id);
+}
+
+export function toggleFavoriteTool(id: string): string[] {
+  const prev = getFavoriteToolIds();
+  const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
+  try {
+    localStorage.setItem(FAVORITE_KEY, JSON.stringify(next));
+  } catch {
+    // ignore storage errors
+  }
+  return next;
+}
+
+export interface QuickAccessTool {
+  tool: ToolDescriptor;
+  isFavorite: boolean;
+}
+
+/**
+ * Returns favorite tools first (in saved order), followed by recently used tools
+ * that are not already in favorites so each tool appears at most once.
+ */
+export function getQuickAccessTools(
+  favoriteIds: string[] = getFavoriteToolIds(),
+  recentIds: string[] = getRecentToolIds(),
+): QuickAccessTool[] {
+  const seen = new Set<string>();
+  const items: QuickAccessTool[] = [];
+
+  for (const id of favoriteIds) {
+    if (seen.has(id)) continue;
+    const tool = TOOL_REGISTRY.find((t) => t.id === id);
+    if (tool) {
+      seen.add(id);
+      items.push({ tool, isFavorite: true });
+    }
+  }
+
+  for (const id of recentIds) {
+    if (seen.has(id)) continue;
+    const tool = TOOL_REGISTRY.find((t) => t.id === id);
+    if (tool) {
+      seen.add(id);
+      items.push({ tool, isFavorite: false });
+    }
+  }
+
+  return items;
 }

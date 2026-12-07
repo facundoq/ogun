@@ -104,6 +104,10 @@ export function PreviewCanvas({
   const displayUrl = viewMode === 'before' && beforeUrl ? beforeUrl : afterUrl;
   const hasMedia = hasFrames || Boolean(displayUrl);
 
+  if (!hasMedia && !emptyState) {
+    return null;
+  }
+
   return (
     <div className="flex flex-col rounded-2xl border border-border-default bg-surface-card overflow-hidden">
       {/* Top Toolbar */}
@@ -125,7 +129,7 @@ export function PreviewCanvas({
           ))}
         </div>
 
-        {beforeUrl && afterUrl && !hasFrames && (
+        {beforeUrl && afterUrl && beforeUrl !== afterUrl && !hasFrames && (
           <div className="inline-flex items-center gap-1 rounded-lg bg-surface-subtle p-0.5">
             <button
               type="button"

@@ -108,18 +108,33 @@ test.describe('GIF, Image & Design Tools', () => {
     });
   });
 
-  test('img-convert, img-exif, design-color & design-favicon run as independent tools', async ({
+  test('img-convert, img-exif, design-color, design-palette & design-favicon run as independent tools', async ({
     page,
   }) => {
-    // 1. Color & OKLCH Palette Converter
+    // 1. Color & OKLCH Converter (no image palette dropzone; inline picker)
     await page.goto('/color');
     await expect(
-      page.getByRole('heading', { level: 1, name: 'Color & OKLCH Palette Converter' }),
+      page.getByRole('heading', { level: 1, name: 'Color & OKLCH Converter' }),
     ).toBeVisible();
+    await expect(page.locator('main .react-colorful')).toHaveCount(1);
+    await expect(page.locator('input[type="file"]')).toHaveCount(0);
     await expect(page.getByText('rgb(234, 88, 12)')).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText(/oklch\(/i)).toBeVisible();
 
-    // 2. Image Converter, Compressor & Editor
+    // 1b. Image Palette Extractor (independent tool at /palette)
+    await page.goto('/palette');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Image Palette Extractor' }),
+    ).toBeVisible();
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'swatch.png',
+      mimeType: 'image/png',
+      buffer: TINY_GREEN_PNG,
+    });
+    await expect(page.getByAltText('Uploaded image preview: swatch.png')).toBeVisible();
+    await expect(page.getByText('#00FF00')).toBeVisible({ timeout: 15_000 });
+
+    // 2. Image Converter, Compressor & Editor (shows preview and auto-converts live without an Apply button)
     await page.goto('/image');
     await expect(
       page.getByRole('heading', { level: 1, name: 'Image Converter, Compressor & Editor' }),
@@ -129,13 +144,13 @@ test.describe('GIF, Image & Design Tools', () => {
       mimeType: 'image/png',
       buffer: TINY_GREEN_PNG,
     });
-    await page.locator('main').getByRole('button', { name: /Convert & Export WEBP/i }).click();
+    await expect(page.getByAltText('Uploaded image preview: pixel.png')).toBeVisible();
     await expect(page.locator('main').getByRole('button', { name: 'Save', exact: true })).toBeVisible({
       timeout: 15_000,
     });
     await expect(page.getByText('4×4')).toBeVisible();
 
-    // 3. EXIF Metadata Inspector & Stripper (auto-inspects & strips on upload)
+    // 3. EXIF Metadata Inspector & Stripper (auto-inspects & strips on upload + shows preview)
     await page.goto('/exif');
     await expect(
       page.getByRole('heading', { level: 1, name: 'EXIF Metadata Inspector & Stripper' }),
@@ -145,7 +160,11 @@ test.describe('GIF, Image & Design Tools', () => {
       mimeType: 'image/png',
       buffer: TINY_GREEN_PNG,
     });
+    await expect(page.getByAltText('Uploaded image preview: photo.png')).toBeVisible();
     await expect(page.getByText(/metadata chunks detected/i)).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('photo_clean.png')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Before', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'checker', exact: true })).toHaveCount(0);
     await expect(page.locator('main').getByRole('button', { name: 'Save', exact: true })).toBeVisible({
       timeout: 15_000,
     });
@@ -163,5 +182,33 @@ test.describe('GIF, Image & Design Tools', () => {
     await page.locator('main').getByRole('button', { name: 'Generate Favicon ZIP Pack' }).click();
     await expect(page.getByText('ZIP', { exact: true }).first()).toBeVisible({ timeout: 15_000 });
     await expectCliCommand(page, /\$ ogun img favicon-pack logo\.png -o favicons\.zip/);
+  });
+
+  test('all image tools display a loaded preview immediately after upload', async ({ page }) => {
+    const routes = [
+      '/image',
+      '/exif',
+      '/ocr',
+      '/bg-remove',
+      '/palette',
+      '/favicon',
+      '/scan',
+      '/img-to-pdf',
+    ];
+    for (const path of routes) {
+      await page.goto(path);
+      await page.locator('input[type="file"]').setInputFiles({
+        name: 'sample.png',
+        mimeType: 'image/png',
+        buffer: TINY_GREEN_PNG,
+      });
+      const img = page.getByAltText('Uploaded image preview: sample.png');
+      await expect(img, `${path} should show uploaded image preview`).toBeVisible({
+        timeout: 10_000,
+      });
+      await expect
+        .poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth))
+        .toBeGreaterThan(0);
+    }
   });
 });

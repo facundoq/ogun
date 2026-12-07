@@ -22,13 +22,6 @@ import { getToolById } from '../../registry/tools';
 
 type MediaMode = 'convert' | 'resize' | 'trim' | 'audio';
 
-const EMPTY_HINTS: Record<MediaMode, string> = {
-  convert: 'Drop a video clip to transcode between MP4, WebM, MOV, MKV, AVI, WMV, or GIF locally.',
-  resize: 'Drop a video clip to crop and resize for 9:16, 1:1, or 16:9 social formats locally.',
-  trim: 'Drop a video clip to trim by start/duration and compress to a target MB size locally.',
-  audio: 'Drop a video or audio file to extract or convert audio to MP3, WAV, OGG, FLAC, or M4A locally.',
-};
-
 function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string }) {
   const tool = getToolById(toolId);
 
@@ -238,11 +231,7 @@ function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string 
           />
           <ActionBar binary={{ bytes: result.bytes, filename: outName, mimeType: result.mimeType }} />
         </OptionGroup>
-      ) : (
-        <div className="flex min-h-56 items-center justify-center rounded-2xl border border-border-default bg-surface-card p-8 text-center text-sm text-text-muted">
-          {EMPTY_HINTS[mode]}
-        </div>
-      )}
+      ) : null}
     </>
   );
 

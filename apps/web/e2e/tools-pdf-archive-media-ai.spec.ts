@@ -1,5 +1,13 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { createMinimalPdf, createMinimalZip, expectCliCommand, TINY_GREEN_PNG } from './helpers';
+import {
+  createIndirectResourcesPdf,
+  createMinimalPdf,
+  createMinimalZip,
+  createMultiPagePdf,
+  expectCliCommand,
+  TINY_GREEN_PNG,
+} from './helpers';
 
 test.describe('PDF, Archive, Video/Audio & Image AI Tools', () => {
   test.beforeEach(async ({ page }) => {
@@ -7,9 +15,10 @@ test.describe('PDF, Archive, Video/Audio & Image AI Tools', () => {
   });
 
   test('all 8 separated PDF tools load and execute key Rust WASM operations', async ({ page }) => {
-    // 1. PDF Rotate
+    // 1. PDF Rotate — no output box shown before running
     await page.goto('/pdf-rotate');
     await expect(page.getByRole('heading', { level: 1, name: 'PDF Rotate' })).toBeVisible();
+    await expect(page.getByText(/will appear here|PDF Output Ready/i)).toHaveCount(0);
     await page.locator('input[type="file"]').setInputFiles({
       name: 'sample.pdf',
       mimeType: 'application/pdf',
@@ -17,9 +26,9 @@ test.describe('PDF, Archive, Video/Audio & Image AI Tools', () => {
     });
     await page.locator('main').getByRole('button', { name: 'Rotate PDF' }).click();
     await expect(page.getByText('PDF Output Ready')).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText('ogun-rotate.pdf')).toBeVisible();
+    await expect(page.getByText('sample_rotated.pdf')).toBeVisible();
 
-    // 2. Images to PDF
+    // 2. Images to PDF (respects original image filename)
     await page.goto('/img-to-pdf');
     await expect(page.getByRole('heading', { level: 1, name: 'Images to PDF' })).toBeVisible();
     await page.locator('input[type="file"]').setInputFiles({
@@ -28,21 +37,130 @@ test.describe('PDF, Archive, Video/Audio & Image AI Tools', () => {
       buffer: TINY_GREEN_PNG,
     });
     await page.locator('main').getByRole('button', { name: 'Create PDF from Images' }).click();
-    await expect(page.getByText('ogun-fromImages.pdf')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('page1.pdf')).toBeVisible({ timeout: 15_000 });
+    const [imgPdfDownload] = await Promise.all([
+      page.waitForEvent('download'),
+      page.locator('main').getByRole('button', { name: 'Save', exact: true }).first().click(),
+    ]);
+    const imgPdfPath = await imgPdfDownload.path();
+    expect(imgPdfPath).not.toBeNull();
+    const pdfWithEmbeddedImg = readFileSync(imgPdfPath!);
     await expectCliCommand(page, /\$ ogun pdf from-images/);
 
-    // 3. Remaining 6 separated PDF routes render their dedicated UIs
-    for (const [path, heading] of [
-      ['/pdf-merge', 'PDF Merge'],
-      ['/pdf-split', 'PDF Split & Extract Pages'],
-      ['/pdf-compress', 'PDF Compress'],
-      ['/pdf-stamp', 'PDF Watermark & Page Numbers'],
-      ['/pdf-images', 'PDF Image Extractor'],
-      ['/pdf-unlock', 'PDF Unlocker'],
-    ] as const) {
-      await page.goto(path);
-      await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
-    }
+    // 3. PDF Merge combines 2 PDFs with name_date_n.pdf output filename
+    await page.goto('/pdf-merge');
+    await expect(page.getByRole('heading', { level: 1, name: 'PDF Merge' })).toBeVisible();
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'quarterlyreport2026.pdf',
+      mimeType: 'application/pdf',
+      buffer: createMinimalPdf('Page 1'),
+    });
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'appendix.pdf',
+      mimeType: 'application/pdf',
+      buffer: createMinimalPdf('Page 2'),
+    });
+    await page.locator('main').getByRole('button', { name: 'Merge PDFs' }).click();
+    await expect(page.getByText(/^quarterlyr_\d{4}-\d{2}-\d{2}_2\.pdf$/)).toBeVisible({
+      timeout: 15_000,
+    });
+
+    // 4. PDF Split shows source page count, single upload widget, and merges multiple ranges into one PDF
+    await page.goto('/pdf-split');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'PDF Split & Extract Pages' }),
+    ).toBeVisible();
+    await expect(page.locator('input[type="file"]')).toHaveCount(1);
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'handbook.pdf',
+      mimeType: 'application/pdf',
+      buffer: createMultiPagePdf(['Page One', 'Page Two', 'Page Three']),
+    });
+    await expect(page.getByText('3 pages', { exact: true })).toBeVisible({ timeout: 15_000 });
+    await page.getByLabel('Page range 1').fill('1');
+    await page.getByRole('button', { name: 'Add Range' }).click();
+    await expect(page.getByLabel('Page range 2')).toHaveValue('2-3');
+    await page.getByLabel('Page range 2').fill('3');
+    await page.locator('main').getByRole('button', { name: 'Extract Pages' }).click();
+    await expect(page.getByText('PDF Output Ready')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('handbook_p1_3.pdf')).toBeVisible();
+    await expect(page.getByText('Pages:', { exact: true }).locator('..')).toContainText('2');
+
+    // 5. PDF Compress succeeds when >= 1% smaller, and shows "Cannot compress" when already compressed
+    await page.goto('/pdf-compress');
+    await expect(page.getByRole('heading', { level: 1, name: 'PDF Compress' })).toBeVisible();
+    await expect(page.getByText(/Drop a PDF document to|will appear here|PDF Output Ready/i)).toHaveCount(0);
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'tiny.pdf',
+      mimeType: 'application/pdf',
+      buffer: createMinimalPdf('Tiny'),
+    });
+    await page.locator('main').getByRole('button', { name: 'Compress PDF' }).click();
+    await expect(page.getByText('PDF Output Ready')).toBeVisible({ timeout: 15_000 });
+
+    // Re-compressing the already-compressed output yields 0% reduction -> "Cannot compress"
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.locator('main').getByRole('button', { name: 'Save', exact: true }).first().click(),
+    ]);
+    const compressedPath = await download.path();
+    expect(compressedPath).not.toBeNull();
+    await page.locator('input[type="file"]').setInputFiles(compressedPath!);
+    await page.locator('main').getByRole('button', { name: 'Compress PDF' }).click();
+    await expect(page.getByRole('heading', { name: 'Cannot compress' })).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(page.getByText('PDF Output Ready')).toHaveCount(0);
+
+    // 6. PDF Watermark preserves original text and fonts on indirect-resource PDFs
+    await page.goto('/pdf-stamp');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'PDF Watermark & Page Numbers' }),
+    ).toBeVisible();
+    await expect(page.getByText(/Drop a PDF document to|will appear here|PDF Output Ready/i)).toHaveCount(0);
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'contract.pdf',
+      mimeType: 'application/pdf',
+      buffer: createIndirectResourcesPdf('Preserved Contract Body 2026'),
+    });
+    await page.locator('main').getByRole('button', { name: 'Apply Watermark & Numbers' }).click();
+    await expect(page.getByText('PDF Output Ready')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('contract_watermarked.pdf')).toBeVisible();
+    const [stampedDownload] = await Promise.all([
+      page.waitForEvent('download'),
+      page.locator('main').getByRole('button', { name: 'Save', exact: true }).first().click(),
+    ]);
+    const stampedPath = await stampedDownload.path();
+    expect(stampedPath).not.toBeNull();
+    const stampedRaw = readFileSync(stampedPath!).toString('latin1');
+    expect(stampedRaw).toContain('Preserved Contract Body 2026');
+    expect(stampedRaw).toContain('/F1');
+    expect(stampedRaw).toContain('/F_OGUN');
+
+    // 7. PDF Image Extractor names both the ZIP and extracted images after the original PDF
+    await page.goto('/pdf-images');
+    await expect(page.getByRole('heading', { level: 1, name: 'PDF Image Extractor' })).toBeVisible();
+    await expect(page.getByText(/Drop a PDF document to|will appear here|PDF Output Ready/i)).toHaveCount(0);
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'brochure.pdf',
+      mimeType: 'application/pdf',
+      buffer: pdfWithEmbeddedImg,
+    });
+    await page.locator('main').getByRole('button', { name: 'Extract Embedded Images' }).click();
+    await expect(page.getByText('brochure.zip')).toBeVisible({ timeout: 15_000 });
+    const [imgZipDownload] = await Promise.all([
+      page.waitForEvent('download'),
+      page.locator('main').getByRole('button', { name: 'Save', exact: true }).first().click(),
+    ]);
+    const imgZipPath = await imgZipDownload.path();
+    expect(imgZipPath).not.toBeNull();
+    const imgZipRaw = readFileSync(imgZipPath!).toString('latin1');
+    expect(imgZipRaw).toContain('brochure.jpg');
+
+    // 8. PDF Unlocker renders without an empty output box
+    await page.goto('/pdf-unlock');
+    await expect(page.getByRole('heading', { level: 1, name: 'PDF Unlocker' })).toBeVisible();
+    await expect(page.getByText(/Drop a PDF document to|will appear here|PDF Output Ready/i)).toHaveCount(0);
   });
 
   test('archive-extract & archive-create run as independent tools', async ({ page }) => {
@@ -209,5 +327,49 @@ test.describe('PDF, Archive, Video/Audio & Image AI Tools', () => {
     await expect(page.getByRole('button', { name: 'After', exact: true })).toBeVisible();
 
     await expectCliCommand(page, /\$ ogun img chroma-key photo\.png --color "#00FF00"/);
+  });
+
+  test('no tool displays an output box before output is generated', async ({ page }) => {
+    const routesWithoutInitialOutput = [
+      '/unzip',
+      '/zip',
+      '/pdf-merge',
+      '/pdf-split',
+      '/pdf-rotate',
+      '/pdf-compress',
+      '/pdf-stamp',
+      '/pdf-images',
+      '/img-to-pdf',
+      '/pdf-unlock',
+      '/image',
+      '/exif',
+      '/ocr',
+      '/bg-remove',
+      '/palette',
+      '/favicon',
+      '/scan',
+      '/gif-info',
+      '/gif-reverse',
+      '/gif-speed',
+      '/gif',
+      '/gif-optimize',
+      '/gif-frames',
+      '/spritesheet',
+      '/gif-create',
+      '/video',
+      '/video-crop',
+      '/video-trim',
+      '/audio',
+    ];
+
+    for (const path of routesWithoutInitialOutput) {
+      await page.goto(path);
+      const outputPanel = page.locator('main [data-slot="output-panel"]');
+      await expect(outputPanel, `${path} should mount output-panel`).toBeAttached();
+      await expect(
+        outputPanel.locator('> *'),
+        `${path} should have no output boxes before output is generated`,
+      ).toHaveCount(0);
+    }
   });
 });

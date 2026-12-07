@@ -1,6 +1,6 @@
 {
   "name": "@ogun/web",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "private": true,
   "type": "module",
   "scripts": {
@@ -31,6 +31,7 @@
     "lucide-react": "^0.511.0",
     "prettier": "^3.10.2",
     "react": "^19.1.0",
+    "react-colorful": "^5.9.0",
     "react-dom": "^19.1.0",
     "react-router-dom": "^7.6.0",
     "sql-formatter": "^15.10.0",
