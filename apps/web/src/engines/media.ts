@@ -10,9 +10,58 @@ export interface VideoConvertOptions {
   /** Optional social preset or resize width */
   aspectPreset?: 'original' | '16:9' | '1:1' | '9:16';
   scaleWidth?: number;
+  /** Downscale-only maximum output height in pixels (e.g. 1080, 720, 480, 360) */
+  maxHeight?: number;
+  /** Strip audio tracks completely (-an) */
+  removeAudio?: boolean;
   startSeconds?: number;
   durationSeconds?: number;
   targetSizeMb?: number;
+}
+
+export function buildVideoConvertArgs(
+  inFile: string,
+  outFile: string,
+  options: VideoConvertOptions,
+): string[] {
+  const args: string[] = [];
+  if (options.startSeconds && options.startSeconds > 0) {
+    args.push('-ss', String(options.startSeconds));
+  }
+  args.push('-i', inFile);
+  if (options.durationSeconds && options.durationSeconds > 0) {
+    args.push('-t', String(options.durationSeconds));
+  }
+
+  const vfParts: string[] = [];
+  if (options.aspectPreset && options.aspectPreset !== 'original') {
+    const cropExpr =
+      options.aspectPreset === '1:1'
+        ? "crop='min(iw,ih)':'min(iw,ih)'"
+        : options.aspectPreset === '9:16'
+          ? "crop='min(iw,ih*9/16)':'min(ih,iw*16/9)'"
+          : "crop='min(iw,ih*16/9)':'min(ih,iw*9/16)'";
+    vfParts.push(cropExpr);
+  }
+  if (options.scaleWidth && options.scaleWidth > 0) {
+    vfParts.push(`scale=${options.scaleWidth}:-2`);
+  } else if (options.maxHeight && options.maxHeight > 0) {
+    vfParts.push(`scale=-2:'min(ih,${options.maxHeight})'`);
+  }
+  if (vfParts.length > 0) {
+    args.push('-vf', vfParts.join(','));
+  }
+  if (options.removeAudio && options.outputFormat !== 'gif') {
+    args.push('-an');
+  }
+  if (options.targetSizeMb && options.targetSizeMb > 0 && options.outputFormat !== 'gif') {
+    const dur = Math.max(1, options.durationSeconds ?? 15);
+    const audioReserve = options.removeAudio ? 0 : 96;
+    const kbps = Math.max(128, Math.round((options.targetSizeMb * 8192) / dur - audioReserve));
+    args.push('-b:v', `${kbps}k`);
+  }
+  args.push(outFile);
+  return args;
 }
 
 export interface VideoAudioEngine {
@@ -100,37 +149,7 @@ export const mediaEngine: VideoAudioEngine = {
 
     try {
       await ff.writeFile(inFile, new Uint8Array(bytes));
-      const args: string[] = [];
-      if (options.startSeconds && options.startSeconds > 0) {
-        args.push('-ss', String(options.startSeconds));
-      }
-      args.push('-i', inFile);
-      if (options.durationSeconds && options.durationSeconds > 0) {
-        args.push('-t', String(options.durationSeconds));
-      }
-
-      const vfParts: string[] = [];
-      if (options.aspectPreset && options.aspectPreset !== 'original') {
-        const cropExpr =
-          options.aspectPreset === '1:1'
-            ? "crop='min(iw,ih)':'min(iw,ih)'"
-            : options.aspectPreset === '9:16'
-              ? "crop='min(iw,ih*9/16)':'min(ih,iw*16/9)'"
-              : "crop='min(iw,ih*16/9)':'min(ih,iw*9/16)'";
-        vfParts.push(cropExpr);
-      }
-      if (options.scaleWidth && options.scaleWidth > 0) {
-        vfParts.push(`scale=${options.scaleWidth}:-2`);
-      }
-      if (vfParts.length > 0) {
-        args.push('-vf', vfParts.join(','));
-      }
-      if (options.targetSizeMb && options.targetSizeMb > 0 && options.outputFormat !== 'gif') {
-        const dur = Math.max(1, options.durationSeconds ?? 15);
-        const kbps = Math.max(128, Math.round((options.targetSizeMb * 8192) / dur - 96));
-        args.push('-b:v', `${kbps}k`);
-      }
-      args.push(outFile);
+      const args = buildVideoConvertArgs(inFile, outFile, options);
 
       await ff.exec(args);
       const data = (await ff.readFile(outFile)) as Uint8Array;

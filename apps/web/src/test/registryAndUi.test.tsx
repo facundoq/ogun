@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
@@ -14,6 +16,7 @@ import {
   ThemeProvider,
   ToolShell,
 } from '../components/ui';
+import { buildVideoConvertArgs } from '../engines/media';
 import { MOBILE_NATIVE_THRESHOLD_BYTES, shouldUseNativeStreaming } from '../engines/nativeRouter';
 import HomePage from '../pages/HomePage';
 import { AI_MODEL_CATALOG, formatModelSize } from '../platform/modelCache';
@@ -199,6 +202,22 @@ describe('Tool Registry & Core UI Primitives', () => {
     );
   });
 
+  it('builds FFmpeg args for video downscaling and audio removal', () => {
+    expect(
+      buildVideoConvertArgs('input.mp4', 'output.mp4', {
+        outputFormat: 'mp4',
+        maxHeight: 720,
+        removeAudio: true,
+      }),
+    ).toEqual(['-i', 'input.mp4', '-vf', "scale=-2:'min(ih,720)'", '-an', 'output.mp4']);
+
+    expect(
+      buildVideoConvertArgs('input.mp4', 'output.webm', {
+        outputFormat: 'webm',
+      }),
+    ).toEqual(['-i', 'input.mp4', 'output.webm']);
+  });
+
   it('orders favorite tools before MRU tools and deduplicates overlap', () => {
     localStorage.clear();
     recordRecentTool('crypto-hash');
@@ -282,6 +301,64 @@ describe('Tool Registry & Core UI Primitives', () => {
         expect(seen.has(alias)).toBe(false);
         seen.add(alias);
       }
+    }
+  });
+
+  it('maintains WCAG AAA contrast and distinct colors across all 11 categories in light and dark themes', () => {
+    const css = readFileSync(resolve(__dirname, '../styles/tokens.css'), 'utf8');
+    const parseVars = (blockRegex: RegExp): Record<string, string> => {
+      const match = css.match(blockRegex);
+      expect(match).not.toBeNull();
+      const vars: Record<string, string> = {};
+      for (const m of match![1].matchAll(/(--[\w-]+):\s*(#[0-9A-Fa-f]{6})/g)) {
+        vars[m[1]] = m[2].toUpperCase();
+      }
+      return vars;
+    };
+    const relLum = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => {
+        const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a: string, b: string) => {
+      const [l1, l2] = [relLum(a), relLum(b)].sort((x, y) => y - x);
+      return (l1 + 0.05) / (l2 + 0.05);
+    };
+
+    const categories = TOOL_CATEGORIES.filter(
+      (c): c is { id: ToolCategory; label: string } => c.id !== 'all',
+    ).map((c) => c.id);
+
+    for (const [themeName, regex] of [
+      ['light', /:root\s*\{([\s\S]*?)\}/],
+      ['dark', /\.dark\s*\{([\s\S]*?)\}/],
+    ] as const) {
+      const vars = parseVars(regex);
+      const onSolid = vars['--cat-on-solid'];
+      const cardBg = vars['--surface-card'];
+      const fgSet = new Set<string>();
+      const softSet = new Set<string>();
+
+      for (const cat of categories) {
+        const fg = vars[`--cat-${cat}`];
+        const soft = vars[`--cat-${cat}-soft`];
+        const border = vars[`--cat-${cat}-border`];
+        expect(fg, `${themeName} --cat-${cat}`).toBeDefined();
+        expect(soft, `${themeName} --cat-${cat}-soft`).toBeDefined();
+        expect(border, `${themeName} --cat-${cat}-border`).toBeDefined();
+
+        expect(contrast(fg, soft), `${themeName} ${cat} fg/soft`).toBeGreaterThanOrEqual(7.0);
+        expect(contrast(onSolid, fg), `${themeName} ${cat} onSolid/fg`).toBeGreaterThanOrEqual(7.0);
+        expect(contrast(fg, cardBg), `${themeName} ${cat} fg/card`).toBeGreaterThanOrEqual(7.0);
+
+        fgSet.add(fg);
+        softSet.add(soft);
+      }
+
+      expect(fgSet.size).toBe(11);
+      expect(softSet.size).toBe(11);
     }
   });
 });

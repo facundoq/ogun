@@ -1031,13 +1031,19 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     name: 'Video Format Converter',
     category: 'media',
     icon: 'movie',
-    description: 'Transcode video clips locally between MP4, WebM, MOV, MKV, AVI, WMV, and GIF via FFmpeg.',
+    description: 'Transcode video clips locally between MP4, WebM, MOV, MKV, AVI, WMV, and GIF, reduce resolution, or strip audio.',
     path: '/video',
     aliases: ['/video-convert', '/mp4', '/ffmpeg'],
     engineDomain: 'media',
-    keywords: ['video', 'convert', 'transcode', 'ffmpeg', 'mp4', 'webm', 'mov', 'mkv', 'avi', 'gif'],
+    keywords: ['video', 'convert', 'transcode', 'ffmpeg', 'mp4', 'webm', 'mov', 'mkv', 'avi', 'gif', 'mute', 'remove audio', 'resolution', '720p', '480p'],
     acceptedMimeTypes: ['video/*'],
-    cliTemplate: (opts = {}) => `ogun video convert clip.mp4 -o out.${opts.videoFmt ?? 'mp4'}`,
+    cliTemplate: (opts = {}) => {
+      const parts = ['ogun video convert clip.mp4'];
+      if (opts.resolution) parts.push(`--resolution ${opts.resolution}`);
+      if (opts.removeAudio) parts.push('--no-audio');
+      parts.push(`-o out.${opts.videoFmt ?? 'mp4'}`);
+      return parts.join(' ');
+    },
   },
   {
     id: 'video-crop',

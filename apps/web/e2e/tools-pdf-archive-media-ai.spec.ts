@@ -196,12 +196,18 @@ test.describe('PDF, Archive, Video/Audio & Image AI Tools', () => {
   test('all 4 separated Video & Audio tools render dedicated controls and CLI templates', async ({
     page,
   }) => {
-    // 1. Video Format Converter
+    // 1. Video Format Converter (supports reducing resolution and removing audio)
     await page.goto('/video');
     await expect(
       page.getByRole('heading', { level: 1, name: 'Video Format Converter' }),
     ).toBeVisible();
     await expect(page.locator('main').getByRole('button', { name: 'Convert to MP4' })).toBeDisabled();
+    await page.getByRole('radio', { name: '720p', exact: true }).click();
+    await page.getByRole('switch', { name: /Remove audio track/i }).click();
+    await expectCliCommand(
+      page,
+      /\$ ogun video convert clip\.mp4 --resolution 720p --no-audio -o out\.mp4/,
+    );
 
     // 2. Video Crop & Social Resizer
     await page.goto('/video-crop');

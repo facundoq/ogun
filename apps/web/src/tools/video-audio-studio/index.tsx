@@ -9,6 +9,7 @@ import {
   ResultStatBar,
   SegmentedControl,
   SliderField,
+  ToggleField,
   ToolShell,
   type LoadedFile,
 } from '../../components/ui';
@@ -28,6 +29,10 @@ function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string 
   const [file, setFile] = useState<LoadedFile | null>(null);
   const [videoFmt, setVideoFmt] = useState<VideoOutputFormat>('mp4');
   const [audioFmt, setAudioFmt] = useState<AudioOutputFormat>('mp3');
+  const [resolutionPreset, setResolutionPreset] = useState<'original' | '1080' | '720' | '480' | '360'>(
+    'original',
+  );
+  const [removeAudio, setRemoveAudio] = useState(false);
   const [aspectPreset, setAspectPreset] = useState<'original' | '16:9' | '1:1' | '9:16'>('9:16');
   const [scaleWidth, setScaleWidth] = useState(1280);
   const [startSec, setStartSec] = useState(0);
@@ -62,6 +67,11 @@ function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string 
                 outputFormat: videoFmt,
                 aspectPreset: mode === 'resize' ? aspectPreset : 'original',
                 scaleWidth: mode === 'resize' ? scaleWidth : undefined,
+                maxHeight:
+                  mode === 'convert' && resolutionPreset !== 'original'
+                    ? Number(resolutionPreset)
+                    : undefined,
+                removeAudio: mode === 'convert' ? removeAudio : undefined,
                 startSeconds: mode === 'trim' ? startSec : undefined,
                 durationSeconds: mode === 'trim' ? durSec : undefined,
                 targetSizeMb: mode === 'trim' ? targetMb : undefined,
@@ -77,7 +87,9 @@ function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string 
     }
   };
 
-  const outName = `ogun-media.${result?.suggestedExt ?? (mode === 'audio' ? audioFmt : videoFmt)}`;
+  const sourceStem =
+    file?.name.replace(/^.*[\\/]/, '').replace(/\.[^./\\]+$/, '') || 'ogun-media';
+  const outName = `${sourceStem}.${result?.suggestedExt ?? (mode === 'audio' ? audioFmt : videoFmt)}`;
 
   const primaryLabel =
     mode === 'audio'
@@ -150,6 +162,31 @@ function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string 
             value={videoFmt}
             onChange={setVideoFmt}
           />
+        )}
+
+        {mode === 'convert' && (
+          <>
+            <SegmentedControl
+              label="Max Resolution"
+              options={[
+                { value: 'original', label: 'Original' },
+                { value: '1080', label: '1080p' },
+                { value: '720', label: '720p' },
+                { value: '480', label: '480p' },
+                { value: '360', label: '360p' },
+              ]}
+              value={resolutionPreset}
+              onChange={setResolutionPreset}
+            />
+            {videoFmt !== 'gif' && (
+              <ToggleField
+                label="Remove audio track"
+                description="Strip sound completely (-an) to produce a smaller, silent video."
+                checked={removeAudio}
+                onChange={setRemoveAudio}
+              />
+            )}
+          </>
         )}
 
         {mode === 'resize' && (
@@ -238,7 +275,12 @@ function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string 
   return (
     <ToolShell
       tool={tool}
-      cliCommand={tool.cliTemplate({ videoFmt, audioFmt })}
+      cliCommand={tool.cliTemplate({
+        videoFmt,
+        audioFmt,
+        resolution: resolutionPreset !== 'original' ? `${resolutionPreset}p` : undefined,
+        removeAudio: mode === 'convert' && videoFmt !== 'gif' && removeAudio,
+      })}
       inputPanel={inputPanel}
       outputPanel={outputPanel}
       actionBar={actions}
