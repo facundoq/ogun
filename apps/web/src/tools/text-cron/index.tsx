@@ -42,11 +42,12 @@ export default function TextCronTool() {
     <OptionGroup title="Cron Expression">
       <input
         type="text"
+        aria-label="Cron expression"
         value={expr}
         onChange={(e) => setExpr(e.target.value)}
         placeholder="min hour dom month dow"
         spellCheck={false}
-        className="min-h-12 w-full rounded-xl border border-border-default bg-surface-subtle px-4 font-mono text-base font-semibold text-text-primary focus:border-accent focus:outline-none"
+        className="min-h-12 w-full rounded-xl border border-border-default bg-surface-subtle px-4 font-mono text-base font-semibold text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
       />
       <div className="flex flex-wrap gap-2">
         {PRESETS.map((p) => (

@@ -40,23 +40,27 @@ export default function HomePage() {
     <div className="min-h-dvh flex flex-col bg-surface-canvas text-text-primary">
       <GlobalAppBar searchQuery={query} onSearchChange={setQuery} />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8 focus:outline-none"
+      >
         {/* Favorites & Recently Used */}
         {quickAccessTools.length > 0 && !query && category === 'all' && (
           <section className="mb-7" aria-label="Quick access tools">
             <div className="mb-2.5 flex items-center gap-2">
               {hasFavorites ? (
-                <Star className="h-4 w-4 fill-amber-400 text-amber-500" aria-hidden="true" />
+                <Star className="h-4 w-4 fill-current text-status-warning" aria-hidden="true" />
               ) : (
                 <Clock className="h-4 w-4 text-text-muted" aria-hidden="true" />
               )}
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-text-muted">
+              <p className="text-xs font-semibold uppercase tracking-wider text-text-muted">
                 {hasFavorites && hasRecents
                   ? 'Favorites & Recently Used'
                   : hasFavorites
                     ? 'Favorites'
                     : 'Recently Used'}
-              </h2>
+              </p>
             </div>
             <div className="flex flex-wrap gap-2">
               {quickAccessTools.map(({ tool, isFavorite }) => (
@@ -64,14 +68,14 @@ export default function HomePage() {
                   key={tool.id}
                   to={tool.path}
                   className={`inline-flex min-h-10 items-center gap-2 rounded-xl border bg-surface-card px-3.5 py-2 text-sm font-medium text-text-primary hover:border-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                    isFavorite ? 'border-amber-500/40' : 'border-border-default'
+                    isFavorite ? 'border-status-warning/50' : 'border-border-default'
                   }`}
                 >
                   <ToolIcon name={tool.icon} category={tool.category} size="sm" />
                   <span>{tool.name}</span>
                   {isFavorite && (
                     <Star
-                      className="h-3.5 w-3.5 shrink-0 fill-amber-400 text-amber-500"
+                      className="h-3.5 w-3.5 shrink-0 fill-current text-status-warning"
                       aria-hidden="true"
                     />
                   )}
@@ -190,9 +194,9 @@ export default function HomePage() {
                                 : `Add ${tool.name} to favorites`
                             }
                             title={isFav ? 'Remove from favorites' : 'Add to favorites'}
-                            className={`inline-flex h-7 w-7 items-center justify-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                            className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                               isFav
-                                ? 'border-amber-500/40 bg-amber-500/10 text-amber-500 hover:bg-amber-500/15'
+                                ? 'border-status-warning/50 bg-status-warning/10 text-status-warning hover:bg-status-warning/15'
                                 : 'border-transparent text-text-muted hover:border-border-default hover:bg-surface-subtle hover:text-text-primary'
                             }`}
                           >

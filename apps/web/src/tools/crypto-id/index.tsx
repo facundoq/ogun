@@ -110,10 +110,11 @@ export function CryptoIdTool() {
               <AdvancedAccordion title="Custom Alphabet">
                 <input
                   type="text"
+                  aria-label="Custom NanoID alphabet"
                   value={nanoAlphabet}
                   onChange={(e) => setNanoAlphabet(e.target.value)}
                   placeholder="Default URL-safe 64-char alphabet"
-                  className="min-h-11 rounded-xl border border-border-default bg-surface-card px-3 font-mono text-xs text-text-primary focus:border-accent focus:outline-none"
+                  className="min-h-11 rounded-xl border border-border-default bg-surface-card px-3 font-mono text-xs text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
                 />
               </AdvancedAccordion>
             </>
@@ -329,7 +330,7 @@ export function CryptoPasswordTool() {
                   value={separator}
                   onChange={(e) => setSeparator(e.target.value)}
                   aria-label="Word separator"
-                  className="min-h-11 rounded-xl border border-border-default bg-surface-card px-3 font-mono text-sm text-text-primary focus:border-accent focus:outline-none"
+                  className="min-h-11 rounded-xl border border-border-default bg-surface-card px-3 font-mono text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
                 />
               </AdvancedAccordion>
             </>

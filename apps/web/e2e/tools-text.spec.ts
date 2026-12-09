@@ -14,6 +14,7 @@ test.describe('Text & Code Tools (+ SVGO)', () => {
 
     const output = page.locator('textarea[readonly]').first();
     await expect(output).toHaveValue(/"offline": true/, { timeout: 15_000 });
+    await expect(page.locator('main').getByRole('button', { name: 'Copy', exact: true })).toHaveCount(1);
 
     // Minify toggle auto-minifies live (Rust serde_json sorts object keys alphabetically)
     await page.getByRole('switch', { name: /Minify output/i }).click();

@@ -357,7 +357,7 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
                       setRanges((prev) => prev.map((v, i) => (i === idx ? e.target.value : v)))
                     }
                     placeholder={info ? `e.g. 1-${info.pageCount}` : 'e.g. 1-3,5'}
-                    className="min-h-11 min-w-0 flex-1 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none"
+                    className="min-h-11 min-w-0 flex-1 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
                   />
                   {ranges.length > 1 && (
                     <button
@@ -401,10 +401,11 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
             <>
               <input
                 type="text"
+                aria-label="Watermark text"
                 value={watermark}
                 onChange={(e) => setWatermark(e.target.value)}
                 placeholder="Watermark text (optional)"
-                className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary"
+                className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
               />
               <ToggleField
                 label="Stamp footer page numbers (Page X / N)"
@@ -423,10 +424,11 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
           {op === 'unlock' && (
             <input
               type="password"
+              aria-label="PDF password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="PDF password..."
-              className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary"
+              className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
             />
           )}
         </OptionGroup>

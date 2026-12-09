@@ -8,6 +8,17 @@ export function isNativePlatform(): boolean {
   return Capacitor.isNativePlatform();
 }
 
+export function isAndroidPlatform(): boolean {
+  if (Capacitor.getPlatform() === 'android') return true;
+  if (typeof navigator === 'undefined') return false;
+  const uaDataPlatform = (navigator as Navigator & { userAgentData?: { platform?: string } })
+    .userAgentData?.platform;
+  if (typeof uaDataPlatform === 'string' && /android/i.test(uaDataPlatform)) {
+    return true;
+  }
+  return /android/i.test(navigator.userAgent || '');
+}
+
 export function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes < 0) return '0 B';
   if (bytes < 1024) return `${bytes} B`;

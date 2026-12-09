@@ -265,12 +265,12 @@ test.describe('PDF, Archive, Video/Audio & Image AI Tools', () => {
     await page.getByRole('button', { name: 'Technical details for Source Video' }).click();
     await expect(page.getByText(/FFmpeg WASM Engine/i)).toHaveCount(0);
     await expect(page.locator('main').getByRole('button', { name: 'Convert to MP4' })).toBeDisabled();
-    await page.getByRole('radio', { name: 'H.265 (x265)', exact: true }).click();
+    await page.getByRole('radio', { name: 'H.264 (x264)', exact: true }).click();
     await page.getByRole('radio', { name: '720p', exact: true }).click();
     await page.getByRole('switch', { name: /Remove audio track/i }).click();
     await expectCliCommand(
       page,
-      /\$ ogun video convert clip\.mp4 --codec libx265 --resolution 720p --no-audio -o out\.mp4/,
+      /\$ ogun video convert clip\.mp4 --codec libx264 --resolution 720p --no-audio -o out\.mp4/,
     );
 
     // Custom resolution inputs + switching container updates compatible codecs
@@ -278,11 +278,11 @@ test.describe('PDF, Archive, Video/Audio & Image AI Tools', () => {
     await page.getByLabel('Width (px)').fill('1024');
     await page.getByLabel('Height (px)').fill('576');
     await page.getByRole('radio', { name: 'WebM', exact: true }).click();
-    await expect(page.getByRole('radio', { name: 'H.265 (x265)', exact: true })).toHaveCount(0);
-    await page.getByRole('radio', { name: 'VP9', exact: true }).click();
+    await expect(page.getByRole('radio', { name: 'H.264 (x264)', exact: true })).toHaveCount(0);
+    await page.getByRole('radio', { name: 'VP8', exact: true }).click();
     await expectCliCommand(
       page,
-      /\$ ogun video convert clip\.mp4 --codec libvpx-vp9 --resolution 1024x576 --no-audio -o out\.webm/,
+      /\$ ogun video convert clip\.mp4 --codec libvpx --resolution 1024x576 --no-audio -o out\.webm/,
     );
 
     // 2. Video Crop & Social Resizer

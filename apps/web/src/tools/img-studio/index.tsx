@@ -583,10 +583,11 @@ export function ImgEditTool() {
             )}
             <input
               type="text"
+              aria-label="Optional text watermark"
               value={watermark}
               onChange={(e) => setWatermark(e.target.value)}
               placeholder="Optional text watermark..."
-              className="min-h-11 rounded-xl border border-border-default bg-surface-card px-3 font-mono text-xs text-text-primary"
+              className="min-h-11 rounded-xl border border-border-default bg-surface-card px-3 font-mono text-xs text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
             />
             <SegmentedControl
               label="Output Format"
@@ -785,7 +786,7 @@ export function DesignColorTool() {
               aria-label="Hex color"
               value={hexColor}
               onChange={(e) => setHexColor(e.target.value)}
-              className="min-h-11 flex-1 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-sm text-text-primary focus:border-accent focus:outline-none"
+              className="min-h-11 flex-1 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
             />
           </div>
         </OptionGroup>
@@ -1015,10 +1016,11 @@ export function DesignFaviconTool() {
           />
           <input
             type="text"
+            aria-label="App name for site.webmanifest"
             value={appName}
             onChange={(e) => setAppName(e.target.value)}
             placeholder="App name for site.webmanifest"
-            className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 text-sm text-text-primary"
+            className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
           />
         </OptionGroup>
       }

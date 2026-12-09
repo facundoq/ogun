@@ -29,8 +29,6 @@ type ResolutionPreset = 'original' | '1080' | '720' | '480' | '360' | 'custom';
 const VIDEO_CODEC_LABELS: Record<VideoCodec, string> = {
   auto: 'Auto',
   libx264: 'H.264 (x264)',
-  libx265: 'H.265 (x265)',
-  'libvpx-vp9': 'VP9',
   libvpx: 'VP8',
   mpeg4: 'MPEG-4',
   copy: 'Copy',
@@ -114,6 +112,7 @@ function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string 
 
     setBusy(true);
     setError(null);
+    setResult(null);
     try {
       const out =
         mode === 'audio'
@@ -202,7 +201,7 @@ function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string 
         title={mode === 'audio' ? 'Audio Output Settings' : 'Transcode Settings'}
         info={
           mode === 'convert' && videoFmt !== 'gif'
-            ? `Only codecs compatible with ${videoFmt.toUpperCase()} are shown. The browser FFmpeg WASM core supports x264, x265, VP9, VP8, MPEG-4, and stream copy (AV1 encoding is not bundled in the standard WASM build).`
+            ? `Only codecs compatible with ${videoFmt.toUpperCase()} in the browser FFmpeg WASM engine are shown (H.264/x264, VP8, MPEG-4, and Stream Copy). H.265, VP9, and AV1 require the native CLI.`
             : undefined
         }
       >
@@ -276,7 +275,7 @@ function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string 
                       placeholder="Auto"
                       value={customWidth}
                       onChange={(e) => setCustomWidth(e.target.value)}
-                      className="min-h-10 rounded-lg border border-border-default bg-surface-card px-3 font-mono text-sm text-text-primary focus:border-accent focus:outline-none"
+                      className="min-h-10 rounded-lg border border-border-default bg-surface-card px-3 font-mono text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
                     />
                   </label>
                   <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">
@@ -290,7 +289,7 @@ function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string 
                       placeholder="Auto"
                       value={customHeight}
                       onChange={(e) => setCustomHeight(e.target.value)}
-                      className="min-h-10 rounded-lg border border-border-default bg-surface-card px-3 font-mono text-sm text-text-primary focus:border-accent focus:outline-none"
+                      className="min-h-10 rounded-lg border border-border-default bg-surface-card px-3 font-mono text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
                     />
                   </label>
                 </div>

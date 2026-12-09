@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { expectCliCommand } from './helpers';
 
 // CRC-valid 4x4 solid green (#00FF00) RGBA PNG for local chroma-key cutout test
 const TINY_GREEN_PNG = Buffer.from(
@@ -17,22 +18,19 @@ test('Phase 3: Separated Video/Audio Tools, OCR, Background Remover & On-Demand 
   await expect(
     page.getByRole('heading', { level: 1, name: 'Video Crop & Social Resizer' }),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'CLI', exact: true }).click();
-  await expect(page.getByText(/ogun video resize/i)).toBeVisible();
+  await expectCliCommand(page, /ogun video resize/i);
 
   await page.goto('/audio');
   await expect(
     page.getByRole('heading', { level: 1, name: 'Audio Extractor & Converter' }),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'CLI', exact: true }).click();
-  await expect(page.getByText(/ogun audio extract/i)).toBeVisible();
+  await expectCliCommand(page, /ogun audio extract/i);
 
   // 2. Local OCR renders language selector & CLI command
   await page.goto('/ocr');
   await expect(page.getByRole('heading', { level: 1, name: /Local OCR/i })).toBeVisible();
-  await page.getByRole('button', { name: 'CLI', exact: true }).click();
   await page.getByRole('radio', { name: 'Spanish' }).click();
-  await expect(page.getByText(/ogun ocr page\.png --lang spa/i)).toBeVisible();
+  await expectCliCommand(page, /ogun ocr page\.png --lang spa/i);
 
   // 3. Background & Chroma Key Remover auto-runs real Rust WASM chroma-key cutout on upload
   await page.goto('/bg-remove');

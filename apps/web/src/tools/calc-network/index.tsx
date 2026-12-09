@@ -38,10 +38,11 @@ export function CalcSubnetTool() {
         <OptionGroup title="CIDR / Subnet Input">
           <input
             type="text"
+            aria-label="CIDR or IP subnet"
             value={cidr}
             onChange={(e) => setCidr(e.target.value)}
             placeholder="10.0.0.1/24 or 2001:db8::1/64"
-            className="min-h-12 rounded-xl border border-border-default bg-surface-subtle px-4 font-mono text-sm text-text-primary focus:border-accent focus:outline-none"
+            className="min-h-12 rounded-xl border border-border-default bg-surface-subtle px-4 font-mono text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
           />
         </OptionGroup>
       }
@@ -127,10 +128,11 @@ export function CalcIpTool() {
         <>
           <OptionGroup title="User-Agent String">
             <textarea
+              aria-label="User-Agent string"
               value={uaInput}
               onChange={(e) => setUaInput(e.target.value)}
               rows={3}
-              className="w-full rounded-xl border border-border-default bg-surface-subtle p-3 font-mono text-xs text-text-primary focus:border-accent focus:outline-none"
+              className="w-full rounded-xl border border-border-default bg-surface-subtle p-3 font-mono text-xs text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
             />
           </OptionGroup>
 

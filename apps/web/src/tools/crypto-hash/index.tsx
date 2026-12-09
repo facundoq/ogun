@@ -141,14 +141,15 @@ export default function CryptoHashTool() {
         <div className="flex flex-col gap-2">
           <input
             type="text"
+            aria-label="Expected checksum hex"
             value={expectedChecksum}
             onChange={(e) => setExpectedChecksum(e.target.value)}
             placeholder="Paste expected BLAKE3, SHA-256, SHA-512, SHA-1, or MD5 hex..."
             spellCheck={false}
-            className="min-h-11 w-full rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none"
+            className="min-h-11 w-full rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
           />
           {normalizedExpected.length > 0 && results.length > 0 && (
-            <div className="flex items-center gap-2 text-xs font-medium">
+            <div role="status" aria-live="polite" className="flex items-center gap-2 text-xs font-medium">
               {matchedAlgo ? (
                 <>
                   <ShieldCheck className="h-4 w-4 text-status-success" />

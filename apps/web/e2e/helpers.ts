@@ -163,10 +163,14 @@ export function createIndirectResourcesPdf(label = 'Indirect Resource Text 2026'
 }
 
 export async function expectCliCommand(page: Page, pattern: RegExp): Promise<void> {
-  const footer = page.locator('footer');
-  const cliBtn = footer.getByRole('button', { name: 'CLI', exact: true });
+  const configBtn = page.getByRole('banner').getByRole('button', { name: /Configuration/i });
+  if ((await configBtn.getAttribute('aria-expanded')) !== 'true') {
+    await configBtn.click();
+  }
+  const configPanel = page.getByRole('region', { name: 'Configuration' });
+  const cliBtn = configPanel.getByRole('button', { name: 'CLI', exact: true });
   if ((await cliBtn.getAttribute('aria-expanded')) !== 'true') {
     await cliBtn.click();
   }
-  await expect(footer.locator('code').filter({ hasText: pattern }).first()).toBeVisible();
+  await expect(configPanel.locator('code').filter({ hasText: pattern }).first()).toBeVisible();
 }

@@ -1,5 +1,5 @@
 import { Check, ClipboardPaste, Copy, Download, Trash2 } from 'lucide-react';
-import { Fragment, useRef, useState } from 'react';
+import { Fragment, useId, useRef, useState } from 'react';
 import { copyText, saveFile } from '../../platform';
 
 export interface TextErrorLocation {
@@ -76,6 +76,8 @@ export function TextWorkbench({
 }: TextWorkbenchProps) {
   const [copied, setCopied] = useState(false);
   const backdropRef = useRef<HTMLDivElement | null>(null);
+  const inputId = useId();
+  const outputId = useId();
 
   const lines = inputValue.split('\n');
   const lineCount = inputValue.length === 0 ? 0 : inputValue.split(/\r?\n/).length;
@@ -114,14 +116,17 @@ export function TextWorkbench({
   return (
     <div className={`grid gap-4 ${singlePane ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-2'}`}>
       <div
-        className={`flex flex-col rounded-2xl border bg-surface-card overflow-hidden ${
+        className={`flex flex-col rounded-2xl border bg-surface-card overflow-hidden transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/40 ${
           hasHighlight ? 'border-status-danger/60' : 'border-border-default'
         }`}
       >
         <div className="flex items-center justify-between gap-2 border-b border-border-default px-3.5 py-2">
-          <span className="text-xs font-semibold uppercase tracking-wider text-text-muted">
+          <label
+            htmlFor={inputId}
+            className="text-xs font-semibold uppercase tracking-wider text-text-muted"
+          >
             {inputLabel}
-          </span>
+          </label>
           <div className="flex items-center gap-1">
             {!readOnlyInput && onInputChange && (
               <>
@@ -215,6 +220,7 @@ export function TextWorkbench({
             </div>
           )}
           <textarea
+            id={inputId}
             value={inputValue}
             readOnly={readOnlyInput}
             onChange={(e) => onInputChange?.(e.target.value)}
@@ -227,7 +233,7 @@ export function TextWorkbench({
             placeholder={placeholder}
             rows={rows}
             spellCheck={false}
-            className="relative z-10 w-full flex-1 resize-y bg-transparent p-3.5 font-mono text-sm leading-6 text-text-primary placeholder:text-text-muted/70 focus:outline-none"
+            className="relative z-10 w-full flex-1 resize-y bg-transparent p-3.5 font-mono text-sm leading-6 text-text-primary placeholder:text-text-muted focus:outline-none"
           />
         </div>
         <div className="flex items-center justify-between gap-2 border-t border-border-default px-3.5 py-1.5 font-mono text-[11px] tabular-nums text-text-muted">
@@ -247,11 +253,14 @@ export function TextWorkbench({
       </div>
 
       {!singlePane && outputValue !== undefined && (
-        <div className="flex flex-col rounded-2xl border border-border-default bg-surface-card overflow-hidden">
+        <div className="flex flex-col rounded-2xl border border-border-default bg-surface-card overflow-hidden transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/40">
           <div className="flex items-center justify-between gap-2 border-b border-border-default px-3.5 py-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-text-muted">
+            <label
+              htmlFor={outputId}
+              className="text-xs font-semibold uppercase tracking-wider text-text-muted"
+            >
               {outputLabel}
-            </span>
+            </label>
             <div className="flex items-center gap-1">
               <button
                 type="button"
@@ -281,12 +290,16 @@ export function TextWorkbench({
             </div>
           </div>
           <textarea
+            id={outputId}
             value={outputValue}
             readOnly
             rows={rows}
             spellCheck={false}
             className="w-full flex-1 resize-y bg-surface-subtle/40 p-3.5 font-mono text-sm text-text-primary focus:outline-none"
           />
+          <span role="status" aria-live="polite" className="sr-only">
+            {copied ? 'Output copied to clipboard' : ''}
+          </span>
           <div className="flex items-center justify-between border-t border-border-default px-3.5 py-1.5 font-mono text-[11px] tabular-nums text-text-muted">
             <span>{outputValue.length === 0 ? 0 : outputValue.split(/\r?\n/).length} lines</span>
             <span>{outputValue.length} chars</span>

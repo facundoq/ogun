@@ -50,13 +50,16 @@ export function CalcScientificTool() {
       inputPanel={
         <OptionGroup title="Math Expression">
           <div className="flex flex-col gap-2">
-            <label className="text-sm font-medium">Expression</label>
+            <label htmlFor="calc-math-expr" className="text-sm font-medium">
+              Expression
+            </label>
             <input
+              id="calc-math-expr"
               type="text"
               value={expr}
               onChange={(e) => setExpr(e.target.value)}
               placeholder="e.g. (12 + 4) * sqrt(81) / 3"
-              className="min-h-12 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none"
+              className="min-h-12 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
             />
             <p className="text-xs text-text-muted">
               Supports +, -, *, /, ^, %, sin, cos, tan, sqrt, ln, log10, log2, pow, min, max, pi, e, tau.
@@ -126,10 +129,11 @@ export function CalcProgrammerTool() {
           <div className="flex flex-col gap-3">
             <input
               type="text"
+              aria-label="Value A"
               value={progA}
               onChange={(e) => setProgA(e.target.value)}
               placeholder="Value A (decimal, 0xFF, 0b1010, 0o755)"
-              className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none"
+              className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
             />
             <SegmentedControl
               label="Bitwise Operation"
@@ -148,10 +152,11 @@ export function CalcProgrammerTool() {
             {progOp !== 'none' && progOp !== 'not' && (
               <input
                 type="text"
+                aria-label="Value B"
                 value={progB}
                 onChange={(e) => setProgB(e.target.value)}
                 placeholder="Value B"
-                className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none"
+                className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
               />
             )}
           </div>
@@ -244,9 +249,10 @@ export function CalcUnitsTool() {
             </select>
             <input
               type="number"
+              aria-label="Value to convert"
               value={unitVal}
               onChange={(e) => setUnitVal(e.target.value)}
-              className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm tabular-nums text-text-primary"
+              className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm tabular-nums text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
             />
             <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
               <select

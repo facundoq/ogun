@@ -222,10 +222,11 @@ function GifStudioWorkspace({ mode, toolId }: { mode: StudioMode; toolId: string
             />
             <input
               type="text"
+              aria-label="Burn-in caption or watermark text"
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
               placeholder="Burn-in caption / watermark text..."
-              className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-xs text-text-primary"
+              className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-xs text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
             />
             <AdvancedAccordion title="Filters, Overlays & Chroma Key">
               <ToggleField label="Flip horizontal" checked={flipH} onChange={setFlipH} />
@@ -245,10 +246,11 @@ function GifStudioWorkspace({ mode, toolId }: { mode: StudioMode; toolId: string
               />
               <input
                 type="text"
+                aria-label="Chroma key hex color"
                 value={chromaHex}
                 onChange={(e) => setChromaHex(e.target.value)}
                 placeholder="Chroma key hex (e.g. #00FF00)"
-                className="min-h-11 rounded-xl border border-border-default bg-surface-card px-3 font-mono text-xs text-text-primary"
+                className="min-h-11 rounded-xl border border-border-default bg-surface-card px-3 font-mono text-xs text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
               />
             </AdvancedAccordion>
           </>
@@ -347,10 +349,11 @@ function GifStudioWorkspace({ mode, toolId }: { mode: StudioMode; toolId: string
             {genKind === 'placeholder' && (
               <input
                 type="text"
+                aria-label="Placeholder text"
                 value={genLabel}
                 onChange={(e) => setGenLabel(e.target.value)}
                 placeholder="Placeholder text"
-                className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-xs text-text-primary"
+                className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-xs text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
               />
             )}
           </>

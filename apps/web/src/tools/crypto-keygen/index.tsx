@@ -78,25 +78,29 @@ export default function CryptoKeygenTool() {
           description="Generates a fresh Ed25519 keypair automatically whenever options change."
         >
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-text-primary">Key Comment</label>
+            <label htmlFor="crypto-keygen-comment" className="text-sm font-medium text-text-primary">
+              Key Comment
+            </label>
             <input
+              id="crypto-keygen-comment"
               type="text"
               value={comment}
               onChange={(e) => setComment(e.target.value)}
               placeholder="you@hostname"
-              className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none"
+              className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
             />
           </div>
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-text-primary">
+            <label htmlFor="crypto-keygen-passphrase" className="text-sm font-medium text-text-primary">
               Private Key Passphrase (Optional)
             </label>
             <input
+              id="crypto-keygen-passphrase"
               type="password"
               value={passphrase}
               onChange={(e) => setPassphrase(e.target.value)}
               placeholder="Leave blank for unencrypted key"
-              className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none"
+              className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
             />
           </div>
         </OptionGroup>

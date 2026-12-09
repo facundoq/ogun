@@ -123,7 +123,7 @@ export function HeaderSearchBar({ query: controlledQuery, onQueryChange }: Heade
   };
 
   return (
-    <div ref={containerRef} className="relative flex-1 min-w-0 max-w-xl">
+    <div ref={containerRef} className="relative flex-1 min-w-0">
       <div className="flex min-h-10 items-center gap-2 rounded-full border border-border-default bg-surface-subtle/75 px-3.5 transition-colors focus-within:border-accent focus-within:bg-surface-card focus-within:ring-2 focus-within:ring-accent/20">
         <Search className="h-4 w-4 shrink-0 text-text-muted" aria-hidden="true" />
         <input
@@ -134,6 +134,9 @@ export function HeaderSearchBar({ query: controlledQuery, onQueryChange }: Heade
           aria-expanded={open}
           aria-autocomplete="list"
           aria-controls="ogun-address-suggestions"
+          aria-activedescendant={
+            open && results[selectedIndex] ? `ogun-search-opt-${selectedIndex}` : undefined
+          }
           value={activeQuery}
           onFocus={(e) => {
             setOpen(true);
@@ -166,7 +169,7 @@ export function HeaderSearchBar({ query: controlledQuery, onQueryChange }: Heade
           placeholder="Search tools or go to /qr, /hash, /pdf..."
           spellCheck={false}
           autoComplete="off"
-          className="w-full min-w-0 bg-transparent text-sm text-text-primary placeholder:text-text-muted focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+          className="min-h-8 w-full min-w-0 bg-transparent py-1 text-sm text-text-primary placeholder:text-text-muted focus:outline-none [&::-webkit-search-cancel-button]:hidden"
         />
 
         {activeQuery.length > 0 && open ? (
@@ -178,9 +181,9 @@ export function HeaderSearchBar({ query: controlledQuery, onQueryChange }: Heade
               setQuery('');
               inputRef.current?.focus();
             }}
-            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-text-muted hover:bg-surface-subtle hover:text-text-primary"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-text-muted hover:bg-surface-subtle hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            <X className="h-3.5 w-3.5" />
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         ) : (
           <kbd className="hidden sm:inline shrink-0 rounded border border-border-default bg-surface-card px-1.5 py-0.5 font-mono text-[10px] text-text-muted">
@@ -205,28 +208,29 @@ export function HeaderSearchBar({ query: controlledQuery, onQueryChange }: Heade
               {results.map((tool, idx) => {
                 const active = idx === selectedIndex;
                 return (
-                  <li key={tool.id} role="option" aria-selected={active}>
-                    <button
-                      type="button"
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => navigateTo(tool.path)}
-                      onMouseEnter={() => setSelectedIndex(idx)}
-                      className={`flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left transition-colors ${
-                        active
-                          ? 'bg-accent-soft text-text-primary'
-                          : 'text-text-primary hover:bg-surface-subtle'
-                      }`}
-                    >
-                      <ToolIcon name={tool.icon} category={tool.category} size="sm" badge />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium">{tool.name}</p>
-                        <p className="truncate text-xs text-text-muted">{tool.description}</p>
-                      </div>
-                      <span className="hidden sm:inline-flex shrink-0 items-center gap-1 rounded-md border border-border-default bg-surface-subtle px-2 py-0.5 font-mono text-[11px] text-text-muted">
-                        {tool.path}
-                        {active && <CornerDownLeft className="h-3 w-3 text-accent" aria-hidden="true" />}
-                      </span>
-                    </button>
+                  <li
+                    key={tool.id}
+                    id={`ogun-search-opt-${idx}`}
+                    role="option"
+                    aria-selected={active}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => navigateTo(tool.path)}
+                    onMouseEnter={() => setSelectedIndex(idx)}
+                    className={`flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left transition-colors ${
+                      active
+                        ? 'bg-accent-soft text-text-primary'
+                        : 'text-text-primary hover:bg-surface-subtle'
+                    }`}
+                  >
+                    <ToolIcon name={tool.icon} category={tool.category} size="sm" badge />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">{tool.name}</p>
+                      <p className="truncate text-xs text-text-muted">{tool.description}</p>
+                    </div>
+                    <span className="hidden sm:inline-flex shrink-0 items-center gap-1 rounded-md border border-border-default bg-surface-subtle px-2 py-0.5 font-mono text-[11px] text-text-muted">
+                      {tool.path}
+                      {active && <CornerDownLeft className="h-3 w-3 text-accent" aria-hidden="true" />}
+                    </span>
                   </li>
                 );
               })}

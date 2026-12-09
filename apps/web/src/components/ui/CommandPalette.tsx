@@ -53,11 +53,12 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
         className="w-full max-w-xl overflow-hidden rounded-2xl border border-border-default bg-surface-card shadow-sm"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-2.5 border-b border-border-default px-4 py-3">
+        <div className="flex items-center gap-2.5 border-b border-border-default px-4 py-3 focus-within:ring-2 focus-within:ring-inset focus-within:ring-accent/40">
           <Search className="h-4 w-4 text-text-muted" aria-hidden="true" />
           <input
             ref={inputRef}
             type="text"
+            aria-label="Search Ogun tools"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
@@ -81,7 +82,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
             type="button"
             onClick={onClose}
             aria-label="Close command palette"
-            className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg text-text-muted hover:bg-surface-subtle hover:text-text-primary"
+            className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg text-text-muted hover:bg-surface-subtle hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <X className="h-4 w-4" />
           </button>

@@ -67,10 +67,11 @@ export function BarcodeGenerateTool() {
           />
           <input
             type="text"
+            aria-label="Barcode or QR content"
             value={content}
             onChange={(e) => setContent(e.target.value)}
             placeholder="URL, text, or numeric barcode..."
-            className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none"
+            className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
           />
           <SliderField
             label="Module Scale"

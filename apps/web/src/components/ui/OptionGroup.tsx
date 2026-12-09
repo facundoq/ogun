@@ -29,7 +29,7 @@ export function OptionGroup({ title, description, info, children }: OptionGroupP
                 aria-controls={infoId}
                 aria-label={`Technical details for ${title}`}
                 title="Technical details"
-                className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                   infoOpen
                     ? 'border-accent/50 bg-accent-soft text-accent'
                     : 'border-transparent text-text-muted hover:border-border-default hover:bg-surface-subtle hover:text-text-primary'
@@ -99,13 +99,15 @@ interface ToggleFieldProps {
 }
 
 export function ToggleField({ label, description, checked, onChange }: ToggleFieldProps) {
+  const id = useId();
   return (
-    <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3">
+    <label htmlFor={id} className="flex min-h-11 cursor-pointer items-center justify-between gap-3">
       <div className="min-w-0">
         <span className="block text-sm font-medium text-text-primary">{label}</span>
         {description && <span className="block text-xs text-text-muted">{description}</span>}
       </div>
       <button
+        id={id}
         type="button"
         role="switch"
         aria-checked={checked}
@@ -117,8 +119,10 @@ export function ToggleField({ label, description, checked, onChange }: ToggleFie
         }`}
       >
         <span
-          className={`inline-block h-4 w-4 rounded-full bg-surface-card transition-transform ${
-            checked ? 'translate-x-5' : 'translate-x-1'
+          className={`inline-block h-4 w-4 rounded-full transition-transform ${
+            checked
+              ? 'translate-x-5 bg-accent-foreground'
+              : 'translate-x-1 bg-text-muted'
           }`}
         />
       </button>

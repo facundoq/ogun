@@ -134,17 +134,19 @@ export function TextReplaceTool() {
         <OptionGroup title="Find & Replace">
           <input
             type="text"
+            aria-label="Find text or pattern"
             value={find}
             onChange={(e) => setFind(e.target.value)}
             placeholder="Find..."
-            className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-xs text-text-primary focus:border-accent focus:outline-none"
+            className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-xs text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
           />
           <input
             type="text"
+            aria-label="Replacement text"
             value={replace}
             onChange={(e) => setReplace(e.target.value)}
             placeholder="Replace with..."
-            className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-xs text-text-primary focus:border-accent focus:outline-none"
+            className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-xs text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
           />
           <ToggleField label="Regular Expression" checked={isRegex} onChange={setIsRegex} />
           <ToggleField

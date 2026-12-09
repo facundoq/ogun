@@ -103,9 +103,10 @@ export default function AiBgRemoveTool() {
             />
             <input
               type="text"
+              aria-label="Background hex color"
               value={keyColor}
               onChange={(e) => setKeyColor(e.target.value)}
-              className="min-h-11 flex-1 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-sm text-text-primary"
+              className="min-h-11 flex-1 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
             />
           </div>
           <SliderField

@@ -3,7 +3,10 @@ import type { ToolIconName } from '../components/ui/ToolIcon';
 export type ToolCategory =
   | 'crypto'
   | 'text'
+  | 'math'
+  | 'network'
   | 'dev'
+  | 'time'
   | 'everyday'
   | 'design'
   | 'doc'
@@ -31,8 +34,11 @@ export const TOOL_CATEGORIES: { id: 'all' | ToolCategory; label: string }[] = [
   { id: 'all', label: 'All Tools' },
   { id: 'crypto', label: 'Crypto & Security' },
   { id: 'text', label: 'Text & Code' },
-  { id: 'dev', label: 'Math, Network & Dev' },
-  { id: 'everyday', label: 'Time & Everyday' },
+  { id: 'math', label: 'Math' },
+  { id: 'network', label: 'Network' },
+  { id: 'dev', label: 'Software Development' },
+  { id: 'time', label: 'Time' },
+  { id: 'everyday', label: 'Everyday' },
   { id: 'design', label: 'Design & Color' },
   { id: 'doc', label: 'Docs & Data' },
   { id: 'image', label: 'Images' },
@@ -62,10 +68,28 @@ export const CATEGORY_COLORS: Record<ToolCategory, CategoryColorTokens> = {
     border: 'var(--cat-text-border)',
     onSolid: 'var(--cat-on-solid)',
   },
+  math: {
+    color: 'var(--cat-math)',
+    soft: 'var(--cat-math-soft)',
+    border: 'var(--cat-math-border)',
+    onSolid: 'var(--cat-on-solid)',
+  },
+  network: {
+    color: 'var(--cat-network)',
+    soft: 'var(--cat-network-soft)',
+    border: 'var(--cat-network-border)',
+    onSolid: 'var(--cat-on-solid)',
+  },
   dev: {
     color: 'var(--cat-dev)',
     soft: 'var(--cat-dev-soft)',
     border: 'var(--cat-dev-border)',
+    onSolid: 'var(--cat-on-solid)',
+  },
+  time: {
+    color: 'var(--cat-time)',
+    soft: 'var(--cat-time-soft)',
+    border: 'var(--cat-time-border)',
     onSolid: 'var(--cat-on-solid)',
   },
   everyday: {
@@ -121,8 +145,11 @@ export const CATEGORY_COLORS: Record<ToolCategory, CategoryColorTokens> = {
 export const CATEGORY_LABELS: Record<ToolCategory, string> = {
   crypto: 'Crypto & Security',
   text: 'Text & Code',
-  dev: 'Math, Network & Dev',
-  everyday: 'Time & Everyday',
+  math: 'Math',
+  network: 'Network',
+  dev: 'Software Development',
+  time: 'Time',
+  everyday: 'Everyday',
   design: 'Design & Color',
   doc: 'Docs & Data',
   image: 'Images',
@@ -415,11 +442,11 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     cliTemplate: () => `ogun text md-table data.csv`,
   },
 
-  // ── Math, Network & Dev (7) ──
+  // ── Math (2) ──
   {
     id: 'calc-scientific',
     name: 'Scientific Calculator',
-    category: 'dev',
+    category: 'math',
     icon: 'calculator',
     description: 'Evaluate scientific math expressions with trig, logarithms, roots, powers, and constants locally.',
     path: '/calc',
@@ -428,6 +455,47 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     keywords: ['calculator', 'math', 'scientific', 'expression', 'eval', 'trig', 'sqrt'],
     cliTemplate: (opts = {}) => `ogun calc eval "${opts.expr ?? '2 + 3 * 4'}"`,
   },
+  {
+    id: 'calc-units',
+    name: 'Unit Converter',
+    category: 'math',
+    icon: 'ruler',
+    description: 'Convert length, weight, temperature, volume, speed, area, digital data, and time units offline.',
+    path: '/units',
+    aliases: ['/convert'],
+    engineDomain: 'util',
+    keywords: ['unit', 'convert', 'length', 'weight', 'temperature', 'volume', 'speed', 'area', 'data'],
+    cliTemplate: (opts = {}) =>
+      `ogun calc unit ${opts.unitCat ?? 'length'} ${opts.unitVal ?? 1} ${opts.unitFrom ?? 'km'} ${opts.unitTo ?? 'mi'}`,
+  },
+
+  // ── Network (2) ──
+  {
+    id: 'calc-subnet',
+    name: 'CIDR & Subnet Calculator',
+    category: 'network',
+    icon: 'network',
+    description: 'Compute IPv4 and IPv6 CIDR subnets, host ranges, broadcast addresses, netmasks, and wildcards.',
+    path: '/subnet',
+    aliases: ['/cidr', '/network'],
+    engineDomain: 'util',
+    keywords: ['cidr', 'subnet', 'ipv4', 'ipv6', 'netmask', 'wildcard', 'network'],
+    cliTemplate: (opts = {}) => `ogun calc subnet ${opts.cidr ?? '192.168.1.42/24'} --json`,
+  },
+  {
+    id: 'calc-ip',
+    name: 'IP & User-Agent Inspector',
+    category: 'network',
+    icon: 'device-analytics',
+    description: 'Inspect your local browser User-Agent breakdown and optionally look up your public IP on demand.',
+    path: '/ip',
+    aliases: ['/user-agent'],
+    engineDomain: 'util',
+    keywords: ['ip', 'public ip', 'user-agent', 'browser', 'os', 'device', 'inspector'],
+    cliTemplate: () => `ogun calc ua "$USER_AGENT" --json`,
+  },
+
+  // ── Software Development (4) ──
   {
     id: 'calc-programmer',
     name: 'Programmer & Bitwise Calculator',
@@ -451,30 +519,6 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     engineDomain: 'util',
     keywords: ['chmod', 'permissions', 'unix', 'linux', 'octal', '755', '644'],
     cliTemplate: (opts = {}) => `ogun calc chmod ${opts.mode ?? '755'}`,
-  },
-  {
-    id: 'calc-subnet',
-    name: 'CIDR & Subnet Calculator',
-    category: 'dev',
-    icon: 'network',
-    description: 'Compute IPv4 and IPv6 CIDR subnets, host ranges, broadcast addresses, netmasks, and wildcards.',
-    path: '/subnet',
-    aliases: ['/cidr', '/network'],
-    engineDomain: 'util',
-    keywords: ['cidr', 'subnet', 'ipv4', 'ipv6', 'netmask', 'wildcard', 'network'],
-    cliTemplate: (opts = {}) => `ogun calc subnet ${opts.cidr ?? '192.168.1.42/24'} --json`,
-  },
-  {
-    id: 'calc-ip',
-    name: 'IP & User-Agent Inspector',
-    category: 'dev',
-    icon: 'device-analytics',
-    description: 'Inspect your local browser User-Agent breakdown and optionally look up your public IP on demand.',
-    path: '/ip',
-    aliases: ['/user-agent'],
-    engineDomain: 'util',
-    keywords: ['ip', 'public ip', 'user-agent', 'browser', 'os', 'device', 'inspector'],
-    cliTemplate: () => `ogun calc ua "$USER_AGENT" --json`,
   },
   {
     id: 'barcode-generate',
@@ -503,24 +547,11 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     cliTemplate: () => `ogun barcode decode photo.png`,
   },
 
-  // ── Time & Everyday (6) ──
-  {
-    id: 'calc-units',
-    name: 'Unit Converter',
-    category: 'everyday',
-    icon: 'ruler',
-    description: 'Convert length, weight, temperature, volume, speed, area, digital data, and time units offline.',
-    path: '/units',
-    aliases: ['/convert'],
-    engineDomain: 'util',
-    keywords: ['unit', 'convert', 'length', 'weight', 'temperature', 'volume', 'speed', 'area', 'data'],
-    cliTemplate: (opts = {}) =>
-      `ogun calc unit ${opts.unitCat ?? 'length'} ${opts.unitVal ?? 1} ${opts.unitFrom ?? 'km'} ${opts.unitTo ?? 'mi'}`,
-  },
+  // ── Time (3) ──
   {
     id: 'calc-date',
     name: 'Date Difference Calculator',
-    category: 'everyday',
+    category: 'time',
     icon: 'calendar-time',
     description: 'Calculate exact day, week, and ISO week differences between any two calendar dates.',
     path: '/date',
@@ -533,7 +564,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
   {
     id: 'calc-timestamp',
     name: 'Unix Timestamp Converter',
-    category: 'everyday',
+    category: 'time',
     icon: 'clock',
     description: 'Convert Unix epoch seconds, ISO-8601 UTC strings, and RFC-2822 dates with ISO week numbers.',
     path: '/timestamp',
@@ -545,7 +576,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
   {
     id: 'calc-clock',
     name: 'World Clock & Timezones',
-    category: 'everyday',
+    category: 'time',
     icon: 'world',
     description: 'Compare any timestamp or current time simultaneously across major global IANA timezones.',
     path: '/clock',
@@ -554,6 +585,8 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     keywords: ['world clock', 'timezone', 'iana', 'utc', 'tokyo', 'london', 'new york', 'time'],
     cliTemplate: () => `ogun calc world-clock`,
   },
+
+  // ── Everyday (2) ──
   {
     id: 'calc-bill',
     name: 'Bill & Tip Splitter',
@@ -1127,7 +1160,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     name: 'Video Format Converter',
     category: 'media',
     icon: 'movie',
-    description: 'Transcode video clips locally with selectable containers (MP4, WebM, MKV, MOV, AVI, WMV, GIF), codecs (x264, x265, VP9, VP8), custom resolution, and audio removal.',
+    description: 'Transcode video clips locally with selectable containers (MP4, WebM, MKV, MOV, AVI, WMV, GIF), codecs (H.264, VP8, MPEG-4, Stream Copy), custom resolution, and audio removal.',
     path: '/video',
     aliases: ['/video-convert', '/mp4', '/ffmpeg'],
     engineDomain: 'media',

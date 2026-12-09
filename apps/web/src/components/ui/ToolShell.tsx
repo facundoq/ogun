@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { copyText } from '../../platform';
+import { copyText, isAndroidPlatform } from '../../platform';
 import {
   isFavoriteTool,
   recordRecentTool,
@@ -39,28 +39,11 @@ export const APP_GIT_COMMIT = __APP_GIT_COMMIT__;
 
 export function AppFooter({
   hasMobileActionBar = false,
-  showLocalBadge = false,
-  cliCommand,
 }: {
   hasMobileActionBar?: boolean;
-  showLocalBadge?: boolean;
-  cliCommand?: string;
 }) {
-  const [cliOpen, setCliOpen] = useState(false);
-  const [cliCopied, setCliCopied] = useState(false);
-  const [versionOpen, setVersionOpen] = useState(false);
-
   const shortCommit = APP_GIT_COMMIT.slice(0, 7);
   const formattedBuildTime = APP_BUILD_TIME.replace('T', ' ').replace(/\.\d+Z$/, ' UTC');
-
-  const handleCopyCli = async () => {
-    if (!cliCommand) return;
-    const ok = await copyText(cliCommand);
-    if (ok) {
-      setCliCopied(true);
-      setTimeout(() => setCliCopied(false), 1800);
-    }
-  };
 
   return (
     <footer
@@ -68,135 +51,27 @@ export function AppFooter({
         hasMobileActionBar ? 'pb-24 lg:pb-0' : ''
       }`}
     >
-      <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-4 sm:px-6">
-        {cliCommand && cliOpen && (
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-border-default bg-surface-card px-4 py-3">
-            <code className="overflow-x-auto font-mono text-xs text-text-primary whitespace-nowrap">
-              $ {cliCommand}
-            </code>
-            <button
-              type="button"
-              onClick={() => void handleCopyCli()}
-              className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border-default bg-surface-subtle px-3 text-xs font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              {cliCopied ? (
-                <>
-                  <Check className="h-3.5 w-3.5 text-status-success" />
-                  <span className="text-status-success">Copied</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="h-3.5 w-3.5" />
-                  Copy
-                </>
-              )}
-            </button>
-          </div>
-        )}
-
-        {versionOpen && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-default bg-surface-card px-4 py-2.5 text-xs text-text-muted">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono tabular-nums">
-              <span>
-                <span className="text-text-muted/80">Version:</span>{' '}
-                <strong className="font-semibold text-text-primary">v{APP_VERSION}</strong>
-              </span>
-              <span>
-                <span className="text-text-muted/80">Built:</span>{' '}
-                <span className="text-text-primary">{formattedBuildTime}</span>
-              </span>
-              <span>
-                <span className="text-text-muted/80">Commit:</span>{' '}
-                {APP_GIT_COMMIT !== 'dev' ? (
-                  <a
-                    href={`${GITHUB_REPO_URL}/commit/${APP_GIT_COMMIT}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-accent hover:underline"
-                  >
-                    {shortCommit}
-                  </a>
-                ) : (
-                  <span className="text-text-primary">{shortCommit}</span>
-                )}
-              </span>
-            </div>
-          </div>
-        )}
-
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <a
-              href={ANDROID_APK_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              title="Download the Android APK from GitHub Releases"
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-default bg-surface-card px-3.5 text-xs font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              <Smartphone className="h-4 w-4 text-accent" aria-hidden="true" />
-              <span>Android APK</span>
-            </a>
-
-            <a
-              href={GITHUB_REPO_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              title="View Ogun source code on GitHub"
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-default bg-surface-card px-3.5 text-xs font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              <Github className="h-4 w-4 text-accent" aria-hidden="true" />
-              <span>GitHub</span>
-            </a>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {showLocalBadge && (
-              <span className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border-default bg-surface-card px-3 text-xs font-medium text-text-muted">
-                <Lock className="h-3.5 w-3.5 text-status-success" aria-hidden="true" />
-                Local
-              </span>
-            )}
-
-            {cliCommand && (
-              <button
-                type="button"
-                onClick={() => setCliOpen((v) => !v)}
-                aria-expanded={cliOpen}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border-default bg-surface-card px-3 font-mono text-xs text-text-muted hover:border-border-strong hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 py-3 font-mono text-xs tabular-nums text-text-muted sm:justify-between sm:px-6">
+        <span>
+          Build <strong className="font-semibold text-text-primary">v{APP_VERSION}</strong>
+        </span>
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+          <span>Built: {formattedBuildTime}</span>
+          <span>
+            Commit:{' '}
+            {APP_GIT_COMMIT !== 'dev' ? (
+              <a
+                href={`${GITHUB_REPO_URL}/commit/${APP_GIT_COMMIT}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-7 items-center rounded px-1 text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
-                <Terminal className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>CLI</span>
-              </button>
+                {shortCommit}
+              </a>
+            ) : (
+              <span className="text-text-primary">{shortCommit}</span>
             )}
-
-            <span className="px-1 text-xs text-text-muted">
-              Powered by Rust WebAssembly
-              {!cliCommand && (
-                <>
-                  {' '}
-                  ·{' '}
-                  <a
-                    href={`${GITHUB_REPO_URL}/releases/latest`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-mono hover:text-text-primary hover:underline"
-                  >
-                    CLI
-                  </a>
-                </>
-              )}{' '}
-              ·{' '}
-              <button
-                type="button"
-                onClick={() => setVersionOpen((v) => !v)}
-                aria-expanded={versionOpen}
-                title="Show build date, time, and commit"
-                className="font-mono tabular-nums hover:text-text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded"
-              >
-                v{APP_VERSION}
-              </button>
-            </span>
-          </div>
+          </span>
         </div>
       </div>
     </footer>
@@ -205,6 +80,8 @@ export function AppFooter({
 
 interface AppBarProps {
   showBack?: boolean;
+  showLocalBadge?: boolean;
+  cliCommand?: string;
   searchQuery?: string;
   onSearchChange?: (value: string) => void;
 }
@@ -217,12 +94,26 @@ const THEME_OPTIONS: readonly { value: ThemeMode; label: string; Icon: typeof Su
 
 export function GlobalAppBar({
   showBack = false,
+  showLocalBadge = false,
+  cliCommand,
   searchQuery,
   onSearchChange,
 }: AppBarProps) {
   const [configOpen, setConfigOpen] = useState(false);
+  const [cliOpen, setCliOpen] = useState(false);
+  const [cliCopied, setCliCopied] = useState(false);
   const online = useOnlineStatus();
   const { mode, setMode } = useTheme();
+  const showAndroidApk = isAndroidPlatform();
+
+  const handleCopyCli = async () => {
+    if (!cliCommand) return;
+    const ok = await copyText(cliCommand);
+    if (ok) {
+      setCliCopied(true);
+      setTimeout(() => setCliCopied(false), 1800);
+    }
+  };
 
   useEffect(() => {
     if (!configOpen) return;
@@ -245,6 +136,12 @@ export function GlobalAppBar({
 
   return (
     <>
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-xl focus:border focus:border-accent focus:bg-surface-card focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-text-primary focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-accent"
+      >
+        Skip to main content
+      </a>
       <header className="sticky top-0 z-30 border-b border-border-default bg-surface-canvas/90 backdrop-blur-sm pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex max-w-6xl items-center gap-2 sm:gap-3 px-4 py-2.5 sm:px-6">
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
@@ -302,9 +199,9 @@ export function GlobalAppBar({
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Settings className="h-4 w-4 text-accent" aria-hidden="true" />
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-text-primary">
+                <p className="text-xs font-semibold uppercase tracking-wider text-text-primary">
                   Configuration
-                </h2>
+                </p>
                 {!online && (
                   <span className="inline-flex items-center gap-1 rounded-full border border-status-warning/40 bg-status-warning/10 px-2 py-0.5 text-[11px] font-medium text-status-warning">
                     <WifiOff className="h-3 w-3" aria-hidden="true" />
@@ -365,6 +262,90 @@ export function GlobalAppBar({
                   )}
                   <span>{online ? 'Offline Packs & Models' : 'Offline Packs & Models (Offline)'}</span>
                 </Link>
+
+                {showAndroidApk && (
+                  <a
+                    href={ANDROID_APK_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Download the Android APK from GitHub Releases"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-default bg-surface-card px-3.5 text-xs font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    <Smartphone className="h-4 w-4 text-accent" aria-hidden="true" />
+                    <span>Android APK</span>
+                  </a>
+                )}
+
+                <a
+                  href={GITHUB_REPO_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="View Ogun source code on GitHub"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-default bg-surface-card px-3.5 text-xs font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  <Github className="h-4 w-4 text-accent" aria-hidden="true" />
+                  <span>GitHub</span>
+                </a>
+
+                {cliCommand ? (
+                  <button
+                    type="button"
+                    onClick={() => setCliOpen((v) => !v)}
+                    aria-expanded={cliOpen}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border-default bg-surface-card px-3.5 font-mono text-xs text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    <Terminal className="h-4 w-4 text-accent" aria-hidden="true" />
+                    <span>CLI</span>
+                  </button>
+                ) : (
+                  <a
+                    href={`${GITHUB_REPO_URL}/releases/latest`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Download the Ogun CLI binary from GitHub Releases"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border-default bg-surface-card px-3.5 font-mono text-xs font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    <Terminal className="h-4 w-4 text-accent" aria-hidden="true" />
+                    <span>CLI</span>
+                  </a>
+                )}
+              </div>
+            </div>
+
+            {cliCommand && cliOpen && (
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-border-default bg-surface-card px-4 py-3">
+                <code className="overflow-x-auto font-mono text-xs text-text-primary whitespace-nowrap">
+                  $ {cliCommand}
+                </code>
+                <button
+                  type="button"
+                  onClick={() => void handleCopyCli()}
+                  className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border-default bg-surface-subtle px-3 text-xs font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  {cliCopied ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-status-success" aria-hidden="true" />
+                      <span className="text-status-success">Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                      Copy
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-default/60 pt-3 text-xs text-text-muted">
+              <div className="flex flex-wrap items-center gap-2">
+                {showLocalBadge && (
+                  <span className="inline-flex min-h-7 items-center gap-1.5 rounded-lg border border-border-default bg-surface-card px-2.5 text-xs font-medium text-text-primary">
+                    <Lock className="h-3.5 w-3.5 text-status-success" aria-hidden="true" />
+                    Local
+                  </span>
+                )}
+                <span>Powered by Rust WebAssembly</span>
               </div>
             </div>
           </div>
@@ -411,9 +392,13 @@ export function ToolShell({
 
   return (
     <div className="min-h-dvh flex flex-col bg-surface-canvas text-text-primary">
-      <GlobalAppBar showBack />
+      <GlobalAppBar showBack showLocalBadge cliCommand={cliCommand} />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-4 sm:px-6 sm:py-6 pb-8">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-6xl flex-1 px-4 py-4 sm:px-6 sm:py-6 pb-8 focus:outline-none"
+      >
         {/* Tool Header */}
         <div className="mb-5">
           <div className="flex items-center justify-between gap-3">
@@ -431,7 +416,7 @@ export function ToolShell({
               title={favorite ? 'Remove from favorites' : 'Add to favorites'}
               className={`inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-xl border px-3 gap-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                 favorite
-                  ? 'border-amber-500/40 bg-amber-500/10 text-amber-500 hover:bg-amber-500/15'
+                  ? 'border-status-warning/50 bg-status-warning/10 text-status-warning hover:bg-status-warning/15'
                   : 'border-border-default bg-surface-card text-text-muted hover:border-border-strong hover:text-text-primary'
               }`}
             >
@@ -473,7 +458,7 @@ export function ToolShell({
         )}
       </main>
 
-      <AppFooter showLocalBadge cliCommand={cliCommand} />
+      <AppFooter />
     </div>
   );
 }

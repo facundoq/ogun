@@ -78,24 +78,17 @@ describe('Tool Registry & Core UI Primitives', () => {
     expect(OGUN_LOGO_MARK_SRC).toMatch(/favicon\.svg$/);
 
     const footer = screen.getByRole('contentinfo');
-    const apkLink = within(footer).getByRole('link', { name: /Android APK/i });
-    const githubLink = within(footer).getByRole('link', { name: /GitHub/i });
-    expect(footer).toContainElement(apkLink);
-    expect(footer).toContainElement(githubLink);
+    expect(within(footer).queryByRole('link', { name: /Android APK/i })).not.toBeInTheDocument();
+    expect(within(footer).queryByRole('link', { name: /GitHub/i })).not.toBeInTheDocument();
     expect(within(footer).queryByRole('link', { name: /Configuration/i })).not.toBeInTheDocument();
+    expect(within(footer).queryByRole('link', { name: 'CLI' })).not.toBeInTheDocument();
     expect(within(footer).queryByRole('button', { name: /Dark|Light|System/i })).not.toBeInTheDocument();
-    expect(footer).toHaveTextContent(/Powered by Rust WebAssembly/i);
-    expect(within(footer).getByRole('link', { name: 'CLI' })).toBeInTheDocument();
-    const versionBtn = within(footer).getByRole('button', { name: /^v\d+\.\d+\.\d+/ });
-    expect(versionBtn).toBeInTheDocument();
-    expect(within(footer).queryByText(/Built:/i)).not.toBeInTheDocument();
-    fireEvent.click(versionBtn);
-    expect(within(footer).getByText(/Built:/i)).toBeInTheDocument();
-    expect(within(footer).getByText(/Commit:/i)).toBeInTheDocument();
-    expect(within(footer).getByText(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC/)).toBeInTheDocument();
+    expect(footer).not.toHaveTextContent(/Powered by Rust WebAssembly/i);
+    expect(footer).toHaveTextContent(/Build v\d+\.\d+\.\d+/);
+    expect(footer).toHaveTextContent(/Built:/i);
+    expect(footer).toHaveTextContent(/Commit:/i);
+    expect(footer).toHaveTextContent(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC/);
     expect(screen.getByRole('main')).not.toHaveTextContent(/WebAssembly|Rust WASM|\$ ogun/i);
-    expect(apkLink).toHaveAttribute('href', ANDROID_APK_URL);
-    expect(githubLink).toHaveAttribute('href', GITHUB_REPO_URL);
 
     // Address-style search bar and Config button live in the header (Config to the right of search)
     const searchInput = screen.getByRole('combobox', { name: /Search tools or enter path/i });
@@ -120,7 +113,13 @@ describe('Tool Registry & Core UI Primitives', () => {
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     const offlineLink = within(configPanel).getByRole('link', { name: /Offline Packs & Models/i });
+    const githubLink = within(configPanel).getByRole('link', { name: /GitHub/i });
     expect(offlineLink).toHaveAttribute('href', '/offline');
+    // Android APK download button is hidden on non-Android platforms
+    expect(within(configPanel).queryByRole('link', { name: /Android APK/i })).not.toBeInTheDocument();
+    expect(githubLink).toHaveAttribute('href', GITHUB_REPO_URL);
+    expect(within(configPanel).getByRole('link', { name: 'CLI' })).toBeInTheDocument();
+    expect(configPanel).toHaveTextContent(/Powered by Rust WebAssembly/i);
     expect(within(configPanel).getByRole('button', { name: 'Dark' })).toBeInTheDocument();
     expect(within(configPanel).getByRole('button', { name: 'Light' })).toBeInTheDocument();
     expect(within(configPanel).getByRole('button', { name: 'System' })).toBeInTheDocument();
@@ -182,7 +181,8 @@ describe('Tool Registry & Core UI Primitives', () => {
     const main = screen.getByRole('main');
     const footer = screen.getByRole('contentinfo');
     expect(within(main).queryByRole('button', { name: 'CLI' })).not.toBeInTheDocument();
-    expect(within(footer).getByText('Local')).toBeInTheDocument();
+    expect(within(footer).queryByText('Local')).not.toBeInTheDocument();
+    expect(within(footer).queryByRole('button', { name: 'CLI' })).not.toBeInTheDocument();
 
     const inputEl = within(main).getByText('input-zone');
     const actionBtn = within(main).getByRole('button', { name: 'Run Action' });
@@ -190,9 +190,14 @@ describe('Tool Registry & Core UI Primitives', () => {
     expect(Boolean(inputEl.compareDocumentPosition(actionBtn) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
     expect(Boolean(actionBtn.compareDocumentPosition(outputEl) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
 
-    const cliBtn = within(footer).getByRole('button', { name: 'CLI' });
+    // Local badge, CLI toggle, and Powered by Rust WebAssembly live inside the Config panel
+    fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: /Configuration/i }));
+    const configPanel = screen.getByRole('region', { name: 'Configuration' });
+    expect(within(configPanel).getByText('Local')).toBeInTheDocument();
+    expect(configPanel).toHaveTextContent(/Powered by Rust WebAssembly/i);
+    const cliBtn = within(configPanel).getByRole('button', { name: 'CLI' });
     fireEvent.click(cliBtn);
-    expect(within(footer).getByText('$ ogun crypto hash - --all')).toBeInTheDocument();
+    expect(within(configPanel).getByText('$ ogun crypto hash - --all')).toBeInTheDocument();
   });
 
   it('formats merged PDF filenames as name_date_n.pdf using up to 10 chars of the first file', () => {
@@ -235,12 +240,27 @@ describe('Tool Registry & Core UI Primitives', () => {
         maxHeight: 720,
         removeAudio: true,
       }),
-    ).toEqual(['-i', 'input.mp4', '-vf', "scale=-2:'min(ih,720)'", '-an', 'output.mp4']);
+    ).toEqual([
+      '-i',
+      'input.mp4',
+      '-vf',
+      "scale=-2:'min(ih,720)'",
+      '-c:v',
+      'libx264',
+      '-preset',
+      'veryfast',
+      '-pix_fmt',
+      'yuv420p',
+      '-an',
+      '-movflags',
+      '+faststart',
+      'output.mp4',
+    ]);
 
     expect(
       buildVideoConvertArgs('input.mp4', 'output.mp4', {
         outputFormat: 'mp4',
-        videoCodec: 'libx265',
+        videoCodec: 'libx264',
         customWidth: 1025,
         customHeight: 577,
       }),
@@ -250,18 +270,20 @@ describe('Tool Registry & Core UI Primitives', () => {
       '-vf',
       'scale=1024:576',
       '-c:v',
-      'libx265',
+      'libx264',
+      '-preset',
+      'veryfast',
       '-pix_fmt',
       'yuv420p',
-      '-tag:v',
-      'hvc1',
+      '-movflags',
+      '+faststart',
       'output.mp4',
     ]);
 
     expect(
       buildVideoConvertArgs('input.mp4', 'output.webm', {
         outputFormat: 'webm',
-        videoCodec: 'libvpx-vp9',
+        videoCodec: 'libvpx',
         customWidth: 1280,
       }),
     ).toEqual([
@@ -270,11 +292,11 @@ describe('Tool Registry & Core UI Primitives', () => {
       '-vf',
       'scale=1280:-2',
       '-c:v',
-      'libvpx-vp9',
-      '-crf',
-      '32',
+      'libvpx',
       '-b:v',
-      '0',
+      '1M',
+      '-c:a',
+      'libvorbis',
       'output.webm',
     ]);
 
@@ -285,11 +307,12 @@ describe('Tool Registry & Core UI Primitives', () => {
       }),
     ).toEqual(['-i', 'input.mp4', '-c:v', 'copy', 'output.mkv']);
 
+    // WebM Auto explicitly selects VP8 (libvpx) + Vorbis rather than broken WASM VP9
     expect(
       buildVideoConvertArgs('input.mp4', 'output.webm', {
         outputFormat: 'webm',
       }),
-    ).toEqual(['-i', 'input.mp4', 'output.webm']);
+    ).toEqual(['-i', 'input.mp4', '-c:v', 'libvpx', '-b:v', '1M', '-c:a', 'libvorbis', 'output.webm']);
   });
 
   it('orders favorite tools before MRU tools and deduplicates overlap', () => {
@@ -342,14 +365,25 @@ describe('Tool Registry & Core UI Primitives', () => {
   });
 
   it('covers all categories, 71 separated tools, native router threshold, and AI model catalog', () => {
-    expect(TOOL_CATEGORIES).toHaveLength(12);
+    expect(TOOL_CATEGORIES).toHaveLength(15);
     expect(TOOL_REGISTRY).toHaveLength(71);
     const categoryColorSet = new Set(
       TOOL_CATEGORIES.filter((c): c is { id: ToolCategory; label: string } => c.id !== 'all').map(
         (c) => CATEGORY_COLORS[c.id].color,
       ),
     );
-    expect(categoryColorSet.size).toBe(11);
+    expect(categoryColorSet.size).toBe(14);
+    expect(getToolById('calc-scientific').category).toBe('math');
+    expect(getToolById('calc-units').category).toBe('math');
+    expect(getToolById('calc-subnet').category).toBe('network');
+    expect(getToolById('calc-ip').category).toBe('network');
+    expect(getToolById('calc-programmer').category).toBe('dev');
+    expect(getToolById('calc-chmod').category).toBe('dev');
+    expect(getToolById('calc-date').category).toBe('time');
+    expect(getToolById('calc-timestamp').category).toBe('time');
+    expect(getToolById('calc-clock').category).toBe('time');
+    expect(getToolById('calc-bill').category).toBe('everyday');
+    expect(getToolById('calc-pomodoro').category).toBe('everyday');
     expect(searchTools('ffmpeg', 'media').map((t) => t.id)).toContain('video-convert');
     expect(searchTools('ocr', 'image').map((t) => t.id)).toContain('ai-ocr');
     expect(searchTools('chroma', 'image').map((t) => t.id)).toContain('ai-bg-remove');
@@ -411,7 +445,28 @@ describe('Tool Registry & Core UI Primitives', () => {
     ] as const) {
       const vars = parseVars(regex);
       const onSolid = vars['--cat-on-solid'];
+      const canvasBg = vars['--surface-canvas'];
       const cardBg = vars['--surface-card'];
+      const subtleBg = vars['--surface-subtle'];
+      const configBg = vars['--surface-config'];
+      const accentSoft = vars['--accent-soft'];
+
+      // Core text & status tokens meet WCAG 2.1 AA (>= 4.5:1) across all surfaces
+      for (const bg of [canvasBg, cardBg, subtleBg, configBg]) {
+        expect(contrast(vars['--text-primary'], bg), `${themeName} text-primary`).toBeGreaterThanOrEqual(7.0);
+        expect(contrast(vars['--text-muted'], bg), `${themeName} text-muted`).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(vars['--border-default'], bg), `${themeName} border-default`).toBeGreaterThanOrEqual(3.0);
+        expect(contrast(vars['--border-strong'], bg), `${themeName} border-strong`).toBeGreaterThanOrEqual(3.0);
+      }
+      expect(contrast(vars['--accent'], cardBg), `${themeName} accent/card`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(vars['--accent'], subtleBg), `${themeName} accent/subtle`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(vars['--accent'], accentSoft), `${themeName} accent/soft`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(vars['--accent-foreground'], vars['--accent']), `${themeName} on-accent`).toBeGreaterThanOrEqual(4.5);
+      for (const statusKey of ['--status-success', '--status-warning', '--status-danger']) {
+        expect(contrast(vars[statusKey], cardBg), `${themeName} ${statusKey}/card`).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(vars[statusKey], subtleBg), `${themeName} ${statusKey}/subtle`).toBeGreaterThanOrEqual(4.5);
+      }
+
       const fgSet = new Set<string>();
       const softSet = new Set<string>();
 
@@ -426,13 +481,15 @@ describe('Tool Registry & Core UI Primitives', () => {
         expect(contrast(fg, soft), `${themeName} ${cat} fg/soft`).toBeGreaterThanOrEqual(7.0);
         expect(contrast(onSolid, fg), `${themeName} ${cat} onSolid/fg`).toBeGreaterThanOrEqual(7.0);
         expect(contrast(fg, cardBg), `${themeName} ${cat} fg/card`).toBeGreaterThanOrEqual(7.0);
+        expect(contrast(border, cardBg), `${themeName} ${cat} border/card`).toBeGreaterThanOrEqual(3.0);
+        expect(contrast(border, soft), `${themeName} ${cat} border/soft`).toBeGreaterThanOrEqual(3.0);
 
         fgSet.add(fg);
         softSet.add(soft);
       }
 
-      expect(fgSet.size).toBe(11);
-      expect(softSet.size).toBe(11);
+      expect(fgSet.size).toBe(14);
+      expect(softSet.size).toBe(14);
     }
   });
 
@@ -562,5 +619,53 @@ describe('Tool Registry & Core UI Primitives', () => {
 
     fireEvent.click(infoBtn);
     expect(screen.queryByText(/FFmpeg WASM Engine/i)).toBeNull();
+  });
+
+  it('shows the Android APK download link in Configuration only on Android devices', () => {
+    const uaDesc = Object.getOwnPropertyDescriptor(window.navigator, 'userAgent');
+    try {
+      Object.defineProperty(window.navigator, 'userAgent', {
+        value: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/126.0 Mobile Safari/537.36',
+        configurable: true,
+      });
+
+      const { unmount } = render(
+        <ThemeProvider>
+          <MemoryRouter>
+            <HomePage />
+          </MemoryRouter>
+        </ThemeProvider>,
+      );
+
+      fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: /Configuration/i }));
+      const configPanel = screen.getByRole('region', { name: 'Configuration' });
+      const apkLink = within(configPanel).getByRole('link', { name: /Android APK/i });
+      expect(apkLink).toHaveAttribute('href', ANDROID_APK_URL);
+      unmount();
+
+      Object.defineProperty(window.navigator, 'userAgent', {
+        value: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1',
+        configurable: true,
+      });
+
+      render(
+        <ThemeProvider>
+          <MemoryRouter>
+            <HomePage />
+          </MemoryRouter>
+        </ThemeProvider>,
+      );
+
+      fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: /Configuration/i }));
+      expect(
+        within(screen.getByRole('region', { name: 'Configuration' })).queryByRole('link', {
+          name: /Android APK/i,
+        }),
+      ).not.toBeInTheDocument();
+    } finally {
+      if (uaDesc) {
+        Object.defineProperty(window.navigator, 'userAgent', uaDesc);
+      }
+    }
   });
 });

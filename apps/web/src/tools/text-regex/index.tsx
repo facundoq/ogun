@@ -86,28 +86,31 @@ export default function TextRegexTool() {
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
         <input
           type="text"
+          aria-label="Regular expression pattern"
           value={pattern}
           onChange={(e) => setPattern(e.target.value)}
           placeholder="Regular expression..."
           spellCheck={false}
-          className="sm:col-span-3 min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-xs text-text-primary focus:border-accent focus:outline-none"
+          className="sm:col-span-3 min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-xs text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
         />
         <input
           type="text"
+          aria-label="Regex flags"
           value={flags}
           onChange={(e) => setFlags(e.target.value)}
           placeholder="Flags (gi)"
           spellCheck={false}
-          className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-xs text-text-primary focus:border-accent focus:outline-none"
+          className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-xs text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
         />
       </div>
       <input
         type="text"
+        aria-label="Replacement template"
         value={replacement}
         onChange={(e) => setReplacement(e.target.value)}
         placeholder="Optional replacement template (e.g. $user [at] $domain)..."
         spellCheck={false}
-        className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-xs text-text-primary focus:border-accent focus:outline-none"
+        className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-xs text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
       />
       <TextWorkbench singlePane inputLabel="Test String" inputValue={text} onInputChange={setText} rows={6} />
     </OptionGroup>

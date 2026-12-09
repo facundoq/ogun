@@ -134,21 +134,27 @@ export function CalcDateTool() {
         <OptionGroup title="Date Range">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="flex flex-col gap-1">
-              <label className="text-xs font-semibold text-text-muted">Start Date</label>
+              <label htmlFor="calc-date-start" className="text-xs font-semibold text-text-muted">
+                Start Date
+              </label>
               <input
+                id="calc-date-start"
                 type="date"
                 value={fromDate}
                 onChange={(e) => setFromDate(e.target.value)}
-                className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-sm text-text-primary"
+                className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
               />
             </div>
             <div className="flex flex-col gap-1">
-              <label className="text-xs font-semibold text-text-muted">End Date</label>
+              <label htmlFor="calc-date-end" className="text-xs font-semibold text-text-muted">
+                End Date
+              </label>
               <input
+                id="calc-date-end"
                 type="date"
                 value={toDate}
                 onChange={(e) => setToDate(e.target.value)}
-                className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-sm text-text-primary"
+                className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
               />
             </div>
           </div>
@@ -198,10 +204,11 @@ export function CalcTimestampTool() {
           <div className="flex gap-2">
             <input
               type="text"
+              aria-label="Unix epoch or ISO-8601 timestamp"
               value={tsInput}
               onChange={(e) => setTsInput(e.target.value)}
               placeholder="now, 1700000000, or 2026-06-01T12:00:00Z"
-              className="min-h-11 flex-1 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none"
+              className="min-h-11 flex-1 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
             />
             <button
               type="button"
@@ -322,10 +329,11 @@ export function CalcClockTool() {
             <div className="flex gap-2">
               <input
                 type="text"
+                aria-label="Reference instant"
                 value={tsInput}
                 onChange={(e) => setTsInput(e.target.value)}
                 placeholder="now, 1700000000, or 2026-06-01T12:00:00Z"
-                className="min-h-11 flex-1 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none"
+                className="min-h-11 flex-1 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
               />
               <button
                 type="button"
@@ -354,7 +362,7 @@ export function CalcClockTool() {
                 }}
                 aria-label="Search timezones or cities"
                 placeholder="Search city or timezone (e.g. Paris, Seoul, UTC)..."
-                className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 text-sm text-text-primary focus:border-accent focus:outline-none"
+                className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
               />
               <div className="flex gap-2">
                 <select
@@ -362,7 +370,7 @@ export function CalcClockTool() {
                   onChange={(e) => setSelectedZone(e.target.value)}
                   aria-label="Select timezone or city"
                   disabled={availableZones.length === 0}
-                  className="min-h-11 min-w-0 flex-1 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-xs text-text-primary focus:border-accent focus:outline-none disabled:opacity-50"
+                  className="min-h-11 min-w-0 flex-1 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-xs text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40 disabled:opacity-50"
                 >
                   {availableZones.length === 0 ? (
                     <option value="">No matching timezones</option>

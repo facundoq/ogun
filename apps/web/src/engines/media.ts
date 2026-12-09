@@ -4,20 +4,13 @@ import type { BinaryResult, ToolExecutionOptions } from './types';
 
 export type VideoOutputFormat = 'mp4' | 'webm' | 'mov' | 'mkv' | 'avi' | 'wmv' | 'gif';
 export type AudioOutputFormat = 'mp3' | 'wav' | 'ogg' | 'flac' | 'm4a';
-export type VideoCodec =
-  | 'auto'
-  | 'libx264'
-  | 'libx265'
-  | 'libvpx-vp9'
-  | 'libvpx'
-  | 'mpeg4'
-  | 'copy';
+export type VideoCodec = 'auto' | 'libx264' | 'libvpx' | 'mpeg4' | 'copy';
 
 export const COMPATIBLE_VIDEO_CODECS: Record<VideoOutputFormat, readonly VideoCodec[]> = {
-  mp4: ['auto', 'libx264', 'libx265', 'mpeg4', 'copy'],
-  mkv: ['auto', 'libx264', 'libx265', 'libvpx-vp9', 'libvpx', 'mpeg4', 'copy'],
-  mov: ['auto', 'libx264', 'libx265', 'mpeg4', 'copy'],
-  webm: ['auto', 'libvpx-vp9', 'libvpx', 'copy'],
+  mp4: ['auto', 'libx264', 'mpeg4', 'copy'],
+  mkv: ['auto', 'libx264', 'libvpx', 'mpeg4', 'copy'],
+  mov: ['auto', 'libx264', 'mpeg4', 'copy'],
+  webm: ['auto', 'libvpx', 'copy'],
   avi: ['auto', 'libx264', 'mpeg4', 'copy'],
   wmv: ['auto', 'mpeg4', 'copy'],
   gif: ['auto'],
@@ -93,38 +86,60 @@ export function buildVideoConvertArgs(
     args.push('-vf', vfParts.join(','));
   }
 
-  const codec = options.videoCodec ?? 'auto';
-  const canApplyCodec =
-    options.outputFormat !== 'gif' &&
-    codec !== 'auto' &&
-    !(codec === 'copy' && vfParts.length > 0);
+  const requestedCodec = options.videoCodec ?? 'auto';
+  // Stream copy is incompatible with video filters (-vf); fall back to auto re-encode.
+  const normalizedCodec: VideoCodec =
+    requestedCodec === 'copy' && vfParts.length > 0 ? 'auto' : requestedCodec;
 
-  if (canApplyCodec) {
-    args.push('-c:v', codec);
-    if (codec === 'libx264' || codec === 'libx265') {
-      args.push('-pix_fmt', 'yuv420p');
-      if (codec === 'libx265' && (options.outputFormat === 'mp4' || options.outputFormat === 'mov')) {
-        args.push('-tag:v', 'hvc1');
-      }
-    } else if (codec === 'libvpx-vp9' && !(options.targetSizeMb && options.targetSizeMb > 0)) {
-      args.push('-crf', '32', '-b:v', '0');
+  // Resolve explicit defaults for browser WASM reliability:
+  // - WebM defaults to VP8 (libvpx) because libvpx-vp9 traps memory in single-threaded WASM.
+  // - MP4/MOV/MKV default to libx264 with -preset veryfast and yuv420p for fast, playable output.
+  let resolvedCodec: VideoCodec = normalizedCodec;
+  if (options.outputFormat !== 'gif' && normalizedCodec === 'auto') {
+    if (options.outputFormat === 'webm') {
+      resolvedCodec = 'libvpx';
+    } else if (
+      options.outputFormat === 'mp4' ||
+      options.outputFormat === 'mov' ||
+      options.outputFormat === 'mkv'
+    ) {
+      resolvedCodec = 'libx264';
+    }
+  }
+
+  const hasTargetSize = Boolean(options.targetSizeMb && options.targetSizeMb > 0);
+  if (options.outputFormat !== 'gif' && resolvedCodec !== 'auto') {
+    args.push('-c:v', resolvedCodec);
+    if (resolvedCodec === 'libx264') {
+      args.push('-preset', 'veryfast', '-pix_fmt', 'yuv420p');
+    } else if (resolvedCodec === 'libvpx' && !hasTargetSize) {
+      args.push('-b:v', '1M');
+    } else if (resolvedCodec === 'mpeg4' && !hasTargetSize) {
+      args.push('-q:v', '5');
     }
   }
 
   if (options.removeAudio && options.outputFormat !== 'gif') {
     args.push('-an');
+  } else if (options.outputFormat === 'webm' && resolvedCodec !== 'copy') {
+    args.push('-c:a', 'libvorbis');
   }
+
   if (
-    options.targetSizeMb &&
-    options.targetSizeMb > 0 &&
+    hasTargetSize &&
     options.outputFormat !== 'gif' &&
-    codec !== 'copy'
+    resolvedCodec !== 'copy'
   ) {
     const dur = Math.max(1, options.durationSeconds ?? 15);
     const audioReserve = options.removeAudio ? 0 : 96;
-    const kbps = Math.max(128, Math.round((options.targetSizeMb * 8192) / dur - audioReserve));
+    const kbps = Math.max(128, Math.round((options.targetSizeMb! * 8192) / dur - audioReserve));
     args.push('-b:v', `${kbps}k`);
   }
+
+  if (options.outputFormat === 'mp4' || options.outputFormat === 'mov') {
+    args.push('-movflags', '+faststart');
+  }
+
   args.push(outFile);
   return args;
 }
@@ -160,29 +175,127 @@ const MIME_MAP: Record<string, string> = {
   m4a: 'audio/mp4',
 };
 
+const MODEL_CACHE_NAME = 'ogun-ai-models';
+const FFMPEG_CORE_VERSION = '0.12.6';
+
 let ffmpegInstance: FFmpeg | null = null;
 let ffmpegLoaded = false;
+let ffmpegLoadPromise: Promise<FFmpeg> | null = null;
+let runCounter = 0;
+
+function resetFfmpeg(): void {
+  if (ffmpegInstance) {
+    try {
+      ffmpegInstance.terminate();
+    } catch {
+      // Ignore termination errors on already-crashed workers
+    }
+  }
+  ffmpegInstance = null;
+  ffmpegLoaded = false;
+  ffmpegLoadPromise = null;
+}
+
+function isWasmCrashError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err ?? '');
+  return /RuntimeError|memory access out of bounds|table index|unreachable|Aborted|out of memory|not loaded/i.test(
+    msg,
+  );
+}
+
+function sanitizeExt(inputName: string): string {
+  const raw = inputName.split('.').pop()?.toLowerCase() ?? 'mp4';
+  const cleaned = raw.replace(/[^a-z0-9]/g, '');
+  return cleaned || 'mp4';
+}
+
+function summarizeFfmpegError(
+  logs: string[],
+  exitCode: number,
+  options?: { outputFormat: string; videoCodec?: VideoCodec },
+): string {
+  const errorLines = logs.filter((line) =>
+    /error|invalid|could not|not supported|failed|unable|no such|incompatible|unknown encoder/i.test(
+      line,
+    ),
+  );
+  const detail = (errorLines.length > 0 ? errorLines.slice(-3) : logs.slice(-4)).join(' | ').trim();
+  const copyHint =
+    options?.videoCodec === 'copy'
+      ? ` Stream copy requires the source video codec to be supported by ${options.outputFormat.toUpperCase()}; try selecting Auto or another codec to re-encode.`
+      : '';
+  return `FFmpeg exited with code ${exitCode}.${detail ? ` ${detail}` : ''}${copyHint}`;
+}
+
+async function resolveCoreBlobURL(urls: string[], mimeType: string): Promise<string> {
+  if (typeof caches !== 'undefined') {
+    try {
+      const cache = await caches.open(MODEL_CACHE_NAME);
+      for (const url of urls) {
+        const cached = await cache.match(url);
+        if (cached) {
+          const buf = await cached.arrayBuffer();
+          return URL.createObjectURL(new Blob([buf], { type: mimeType }));
+        }
+      }
+    } catch {
+      // Ignore Cache Storage failures and fall through to network fetch
+    }
+  }
+
+  let lastErr: unknown;
+  for (const url of urls) {
+    try {
+      return await toBlobURL(url, mimeType);
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr instanceof Error
+    ? lastErr
+    : new Error(`Failed to fetch FFmpeg asset: ${String(lastErr ?? urls[0])}`);
+}
 
 async function ensureFfmpeg(exec?: ToolExecutionOptions): Promise<FFmpeg> {
   if (ffmpegInstance && ffmpegLoaded) return ffmpegInstance;
-  const ff = new FFmpeg();
-  exec?.onProgress?.({ current: 10, total: 100, stage: 'Loading FFmpeg WASM core' });
+  if (ffmpegLoadPromise) return ffmpegLoadPromise;
 
-  const mt = typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated;
-  const base = mt
-    ? 'https://unpkg.com/@ffmpeg/core-mt@0.12.6/dist/esm'
-    : 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm';
+  ffmpegLoadPromise = (async () => {
+    const ff = new FFmpeg();
+    exec?.onProgress?.({ current: 10, total: 100, stage: 'Loading FFmpeg WASM core' });
 
-  const coreURL = await toBlobURL(`${base}/ffmpeg-core.js`, 'text/javascript');
-  const wasmURL = await toBlobURL(`${base}/ffmpeg-core.wasm`, 'application/wasm');
-  const workerURL = mt
-    ? await toBlobURL(`${base}/ffmpeg-core.worker.js`, 'text/javascript')
-    : undefined;
+    const mt = typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated;
+    const pkgName = mt ? `@ffmpeg/core-mt@${FFMPEG_CORE_VERSION}` : `@ffmpeg/core@${FFMPEG_CORE_VERSION}`;
+    const bases = [
+      `https://unpkg.com/${pkgName}/dist/esm`,
+      `https://cdn.jsdelivr.net/npm/${pkgName}/dist/esm`,
+    ];
 
-  await ff.load({ coreURL, wasmURL, workerURL });
-  ffmpegInstance = ff;
-  ffmpegLoaded = true;
-  return ff;
+    const coreURL = await resolveCoreBlobURL(
+      bases.map((b) => `${b}/ffmpeg-core.js`),
+      'text/javascript',
+    );
+    const wasmURL = await resolveCoreBlobURL(
+      bases.map((b) => `${b}/ffmpeg-core.wasm`),
+      'application/wasm',
+    );
+    const workerURL = mt
+      ? await resolveCoreBlobURL(
+          bases.map((b) => `${b}/ffmpeg-core.worker.js`),
+          'text/javascript',
+        )
+      : undefined;
+
+    await ff.load({ coreURL, wasmURL, workerURL });
+    ffmpegInstance = ff;
+    ffmpegLoaded = true;
+    return ff;
+  })().catch((err) => {
+    resetFfmpeg();
+    throw err;
+  });
+
+  return ffmpegLoadPromise;
 }
 
 export const mediaEngine: VideoAudioEngine = {
@@ -192,23 +305,33 @@ export const mediaEngine: VideoAudioEngine = {
 
   async convertVideo(bytes, inputName, options, exec) {
     const ff = await ensureFfmpeg(exec);
-    const inExt = inputName.split('.').pop()?.toLowerCase() || 'mp4';
-    const inFile = `input.${inExt}`;
-    const outFile = `output.${options.outputFormat}`;
+    const runId = `${Date.now()}_${++runCounter}`;
+    const inExt = sanitizeExt(inputName);
+    const inFile = `in_${runId}.${inExt}`;
+    const outFile = `out_${runId}.${options.outputFormat}`;
 
+    const logs: string[] = [];
+    const onLog = ({ message }: { message: string }) => {
+      if (message) {
+        logs.push(message);
+        if (logs.length > 50) logs.shift();
+      }
+    };
     const onProg = ({ progress }: { progress: number }) => {
+      const pct = Number.isFinite(progress) ? Math.max(0, Math.min(100, Math.round(progress * 100))) : 0;
       exec?.onProgress?.({
-        current: Math.round(progress * 100),
+        current: pct,
         total: 100,
         stage: `Transcoding to ${options.outputFormat.toUpperCase()}`,
       });
     };
+    ff.on('log', onLog);
     ff.on('progress', onProg);
 
+    let aborted = false;
     const onAbort = () => {
-      ff.terminate();
-      ffmpegInstance = null;
-      ffmpegLoaded = false;
+      aborted = true;
+      resetFfmpeg();
     };
     exec?.signal?.addEventListener('abort', onAbort, { once: true });
 
@@ -216,7 +339,11 @@ export const mediaEngine: VideoAudioEngine = {
       await ff.writeFile(inFile, new Uint8Array(bytes));
       const args = buildVideoConvertArgs(inFile, outFile, options);
 
-      await ff.exec(args);
+      const exitCode = await ff.exec(args);
+      if (exitCode !== 0) {
+        throw new Error(summarizeFfmpegError(logs, exitCode, options));
+      }
+
       const data = (await ff.readFile(outFile)) as Uint8Array;
       const outBytes = new Uint8Array(data.byteLength);
       outBytes.set(data);
@@ -226,30 +353,62 @@ export const mediaEngine: VideoAudioEngine = {
         suggestedExt: options.outputFormat,
         stats: { inputBytes: bytes.byteLength, outputBytes: outBytes.byteLength },
       };
+    } catch (err) {
+      if (isWasmCrashError(err)) {
+        resetFfmpeg();
+      }
+      if (err instanceof Error) throw err;
+      throw new Error(String(err));
     } finally {
+      ff.off('log', onLog);
       ff.off('progress', onProg);
       exec?.signal?.removeEventListener('abort', onAbort);
+      if (!aborted && ffmpegInstance === ff && ffmpegLoaded) {
+        await ff.deleteFile(inFile).catch(() => {});
+        await ff.deleteFile(outFile).catch(() => {});
+      }
     }
   },
 
   async extractAudio(bytes, inputName, format, exec) {
     const ff = await ensureFfmpeg(exec);
-    const inExt = inputName.split('.').pop()?.toLowerCase() || 'mp4';
-    const inFile = `audio_in.${inExt}`;
-    const outFile = `audio_out.${format}`;
+    const runId = `${Date.now()}_${++runCounter}`;
+    const inExt = sanitizeExt(inputName);
+    const inFile = `audio_in_${runId}.${inExt}`;
+    const outFile = `audio_out_${runId}.${format}`;
 
+    const logs: string[] = [];
+    const onLog = ({ message }: { message: string }) => {
+      if (message) {
+        logs.push(message);
+        if (logs.length > 50) logs.shift();
+      }
+    };
     const onProg = ({ progress }: { progress: number }) => {
+      const pct = Number.isFinite(progress) ? Math.max(0, Math.min(100, Math.round(progress * 100))) : 0;
       exec?.onProgress?.({
-        current: Math.round(progress * 100),
+        current: pct,
         total: 100,
         stage: `Extracting ${format.toUpperCase()} audio`,
       });
     };
+    ff.on('log', onLog);
     ff.on('progress', onProg);
+
+    let aborted = false;
+    const onAbort = () => {
+      aborted = true;
+      resetFfmpeg();
+    };
+    exec?.signal?.addEventListener('abort', onAbort, { once: true });
 
     try {
       await ff.writeFile(inFile, new Uint8Array(bytes));
-      await ff.exec(['-i', inFile, '-vn', outFile]);
+      const exitCode = await ff.exec(['-i', inFile, '-vn', outFile]);
+      if (exitCode !== 0) {
+        throw new Error(summarizeFfmpegError(logs, exitCode));
+      }
+
       const data = (await ff.readFile(outFile)) as Uint8Array;
       const outBytes = new Uint8Array(data.byteLength);
       outBytes.set(data);
@@ -259,8 +418,20 @@ export const mediaEngine: VideoAudioEngine = {
         suggestedExt: format,
         stats: { inputBytes: bytes.byteLength, outputBytes: outBytes.byteLength },
       };
+    } catch (err) {
+      if (isWasmCrashError(err)) {
+        resetFfmpeg();
+      }
+      if (err instanceof Error) throw err;
+      throw new Error(String(err));
     } finally {
+      ff.off('log', onLog);
       ff.off('progress', onProg);
+      exec?.signal?.removeEventListener('abort', onAbort);
+      if (!aborted && ffmpegInstance === ff && ffmpegLoaded) {
+        await ff.deleteFile(inFile).catch(() => {});
+        await ff.deleteFile(outFile).catch(() => {});
+      }
     }
   },
 };

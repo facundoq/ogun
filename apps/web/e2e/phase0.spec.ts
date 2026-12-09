@@ -39,8 +39,9 @@ test.describe('Phase 0 Vertical Slice — Desktop, Mobile, Theme & Offline PWA',
       .fill(expectedSha256);
     await expect(page.getByText(/Checksum matches SHA256/i)).toBeVisible();
 
-    // Verify CLI command drawer
-    await page.getByRole('button', { name: /^CLI$/i }).click();
+    // Verify CLI command inside Config panel
+    await page.getByRole('banner').getByRole('button', { name: /Configuration/i }).click();
+    await page.getByRole('region', { name: 'Configuration' }).getByRole('button', { name: /^CLI$/i }).click();
     await expect(page.getByText(/\$ ogun crypto hash/i)).toBeVisible();
 
     // Test separated UUID & Password tools
@@ -145,7 +146,7 @@ test.describe('Phase 0 Vertical Slice — Desktop, Mobile, Theme & Offline PWA',
     await page.goto('/');
     const quick = page.getByRole('region', { name: 'Quick access tools' });
     await expect(quick).toBeVisible();
-    await expect(quick.getByRole('heading', { name: 'Favorites & Recently Used' })).toBeVisible();
+    await expect(quick.getByText('Favorites & Recently Used')).toBeVisible();
     const initialChips = await quick.getByRole('link').allTextContents();
     expect(initialChips).toEqual(['Hash & Checksum Generator', 'PDF Merge']);
 

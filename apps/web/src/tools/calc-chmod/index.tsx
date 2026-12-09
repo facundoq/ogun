@@ -50,15 +50,19 @@ export default function CalcChmodTool() {
   const inputPanel = (
     <OptionGroup title="Unix Permissions Matrix">
       <div className="flex flex-col gap-1.5">
-        <label className="text-xs font-semibold uppercase tracking-wider text-text-muted">
+        <label
+          htmlFor="calc-chmod-octal"
+          className="text-xs font-semibold uppercase tracking-wider text-text-muted"
+        >
           Octal Mode (e.g. 755, 644, 4755)
         </label>
         <input
+          id="calc-chmod-octal"
           type="text"
           value={octalInput}
           onChange={(e) => setOctalInput(e.target.value)}
           maxLength={4}
-          className="min-h-12 rounded-xl border border-border-default bg-surface-subtle px-4 font-mono text-lg font-semibold text-text-primary focus:border-accent focus:outline-none"
+          className="min-h-12 rounded-xl border border-border-default bg-surface-subtle px-4 font-mono text-lg font-semibold text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
         />
       </div>
 

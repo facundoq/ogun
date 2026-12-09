@@ -80,7 +80,7 @@ export function DesignContrastTool() {
                 aria-label="Foreground hex color"
                 value={fg}
                 onChange={(e) => setFg(e.target.value)}
-                className="min-h-10 w-full rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-xs text-text-primary focus:border-accent focus:outline-none"
+                className="min-h-10 w-full rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-xs text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
               />
             </div>
 
@@ -109,7 +109,7 @@ export function DesignContrastTool() {
                 aria-label="Background hex color"
                 value={bg}
                 onChange={(e) => setBg(e.target.value)}
-                className="min-h-10 w-full rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-xs text-text-primary focus:border-accent focus:outline-none"
+                className="min-h-10 w-full rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-xs text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
               />
             </div>
           </div>

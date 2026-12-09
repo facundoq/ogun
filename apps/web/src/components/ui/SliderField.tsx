@@ -37,7 +37,7 @@ export function SliderField({
           {label}
         </label>
         <div className="flex items-center gap-1.5">
-          <div className="flex items-center rounded-full border border-border-default bg-surface-subtle px-2.5 py-1">
+          <div className="flex min-h-8 items-center rounded-full border border-border-default bg-surface-subtle px-2.5 py-0.5 transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/40">
             <input
               type="number"
               aria-label={`${label} value`}
@@ -46,7 +46,7 @@ export function SliderField({
               max={max}
               step={step}
               onChange={(e) => handleNumberInput(e.target.value)}
-              className="w-14 bg-transparent text-right font-mono text-xs font-medium tabular-nums text-text-primary focus:outline-none"
+              className="min-h-6 w-14 bg-transparent text-right font-mono text-xs font-medium tabular-nums text-text-primary focus:outline-none"
             />
             {unit && (
               <span className="ml-1 font-mono text-xs text-text-muted">{unit}</span>
@@ -65,16 +65,18 @@ export function SliderField({
           )}
         </div>
       </div>
-      <input
-        id={id}
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="h-2 w-full cursor-pointer appearance-none rounded-full bg-surface-subtle accent-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-      />
+      <div className="flex min-h-6 items-center">
+        <input
+          id={id}
+          type="range"
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          onChange={(e) => onChange(Number(e.target.value))}
+          className="h-6 w-full cursor-pointer bg-transparent accent-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-full"
+        />
+      </div>
     </div>
   );
 }

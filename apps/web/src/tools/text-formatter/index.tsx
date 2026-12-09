@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActionBar,
   ErrorBanner,
   extractErrorLocation,
   OptionGroup,
@@ -166,7 +165,6 @@ export function TextFormatterTool() {
             downloadFilename={`formatted.${lang === 'javascript' ? 'js' : lang === 'typescript' ? 'ts' : lang}`}
             rows={12}
           />
-          {showOutput && <ActionBar copyValue={output} />}
         </>
       }
     />
@@ -253,7 +251,6 @@ export function DesignSvgoTool() {
             downloadFilename="optimized.svg"
             rows={12}
           />
-          {showOutput && <ActionBar copyValue={output} />}
         </>
       }
     />

@@ -82,14 +82,15 @@ export default function CryptoJwtTool() {
       <OptionGroup title="Verify HMAC Signature (Optional)">
         <input
           type="text"
+          aria-label="HMAC shared secret"
           value={secret}
           onChange={(e) => setSecret(e.target.value)}
           placeholder="Shared secret for HS256 / HS384 / HS512..."
           spellCheck={false}
-          className="min-h-11 w-full rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-xs text-text-primary focus:border-accent focus:outline-none"
+          className="min-h-11 w-full rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-xs text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
         />
         {verified && (
-          <div className="flex items-center gap-2 text-xs font-medium">
+          <div role="status" aria-live="polite" className="flex items-center gap-2 text-xs font-medium">
             {verified.valid ? (
               <>
                 <ShieldCheck className="h-4 w-4 text-status-success" />
