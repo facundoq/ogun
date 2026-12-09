@@ -701,7 +701,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
   },
   {
     id: 'doc-converter',
-    name: 'Universal Document Converter (MD / HTML / DOCX / PDF)',
+    name: 'Document Converter (MD / HTML / DOCX / PDF)',
     category: 'doc',
     icon: 'file-export',
     description: 'Convert locally between TXT, Markdown, HTML, Word (.docx), and PDF documents.',
@@ -805,7 +805,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     category: 'image',
     icon: 'text-scan',
     description:
-      'Extract text from screenshots, receipts, and scanned pages offline using on-demand cached Tesseract.js language packs.',
+      'Extract text from screenshots, receipts, and scanned pages locally and offline.',
     path: '/ocr',
     aliases: ['/tesseract', '/image-to-text'],
     engineDomain: 'ai',
@@ -859,7 +859,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
   },
   {
     id: 'gif-speed',
-    name: 'GIF Speed & FPS Controller',
+    name: 'GIF Speed',
     category: 'gif',
     icon: 'gauge',
     description: 'Speed up or slow down animated GIFs by multiplier or target FPS with minimum delay floor.',
@@ -1070,14 +1070,14 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
   },
   {
     id: 'archive-create',
-    name: 'Archive Creator (ZIP / TAR / TAR.GZ)',
+    name: 'Archive Creator (ZIP / 7Z / TAR / TAR.GZ)',
     category: 'archive',
     icon: 'package-import',
-    description: 'Pack and compress local files into .zip, .tar.gz, or .tar archives 100% offline.',
+    description: 'Pack and compress local files into .zip, .7z, .tar.gz, or .tar archives 100% offline.',
     path: '/zip',
-    aliases: ['/tar', '/gzip', '/pack'],
+    aliases: ['/7z', '/tar', '/gzip', '/pack'],
     engineDomain: 'archive',
-    keywords: ['archive', 'zip', 'tar', 'tar.gz', 'compress', 'pack', 'bundle'],
+    keywords: ['archive', 'zip', '7z', '7zip', 'lzma2', 'tar', 'tar.gz', 'compress', 'pack', 'bundle'],
     cliTemplate: (opts = {}) =>
       `ogun archive create a.txt b.txt --format ${opts.packFormat ?? 'zip'} -o bundle.${opts.packFormat ?? 'zip'}`,
   },
@@ -1088,14 +1088,40 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     name: 'Video Format Converter',
     category: 'media',
     icon: 'movie',
-    description: 'Transcode video clips locally between MP4, WebM, MOV, MKV, AVI, WMV, and GIF, reduce resolution, or strip audio.',
+    description: 'Transcode video clips locally with selectable containers (MP4, WebM, MKV, MOV, AVI, WMV, GIF), codecs (x264, x265, VP9, VP8), custom resolution, and audio removal.',
     path: '/video',
     aliases: ['/video-convert', '/mp4', '/ffmpeg'],
     engineDomain: 'media',
-    keywords: ['video', 'convert', 'transcode', 'ffmpeg', 'mp4', 'webm', 'mov', 'mkv', 'avi', 'gif', 'mute', 'remove audio', 'resolution', '720p', '480p'],
+    keywords: [
+      'video',
+      'convert',
+      'transcode',
+      'ffmpeg',
+      'mp4',
+      'webm',
+      'mov',
+      'mkv',
+      'avi',
+      'gif',
+      'x264',
+      'h264',
+      'x265',
+      'h265',
+      'hevc',
+      'vp9',
+      'vp8',
+      'codec',
+      'mute',
+      'remove audio',
+      'resolution',
+      'custom resolution',
+      '720p',
+      '480p',
+    ],
     acceptedMimeTypes: ['video/*'],
     cliTemplate: (opts = {}) => {
       const parts = ['ogun video convert clip.mp4'];
+      if (opts.codec) parts.push(`--codec ${opts.codec}`);
       if (opts.resolution) parts.push(`--resolution ${opts.resolution}`);
       if (opts.removeAudio) parts.push('--no-audio');
       parts.push(`-o out.${opts.videoFmt ?? 'mp4'}`);

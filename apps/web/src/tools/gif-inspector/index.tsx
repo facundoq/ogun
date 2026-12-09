@@ -1,4 +1,4 @@
-import { Check, Sparkles } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useRef, useState } from 'react';
 import {
   AdvancedAccordion,
@@ -16,7 +16,6 @@ import {
 import { engines, type DecodedGif, type ToolProgress } from '../../engines';
 import { copyText, formatBytes } from '../../platform';
 import { getToolById } from '../../registry/tools';
-import { createSampleAnimatedGif } from './sampleGif';
 
 const TOOL = getToolById('gif-inspector');
 
@@ -60,16 +59,6 @@ export default function GifInspectorTool() {
     }
   };
 
-  const handleLoadSample = () => {
-    const bytes = createSampleAnimatedGif();
-    void inspectFile({
-      name: 'sample-ogun.gif',
-      size: bytes.byteLength,
-      type: 'image/gif',
-      bytes,
-    });
-  };
-
   const handleCopyHex = async (hex: string) => {
     const ok = await copyText(hex);
     if (ok) {
@@ -96,16 +85,6 @@ export default function GifInspectorTool() {
             setError(null);
           }}
         />
-        {!file && (
-          <button
-            type="button"
-            onClick={handleLoadSample}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border-default bg-surface-subtle px-4 text-sm font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            <Sparkles className="h-4 w-4 text-accent" />
-            Load Sample Animated GIF
-          </button>
-        )}
       </OptionGroup>
 
       <OptionGroup title="Playback Options">
@@ -191,6 +170,7 @@ export default function GifInspectorTool() {
           onFrameChange={setActiveFrame}
           playbackFps={overrideFps ? customFps : null}
           alt={file?.name ?? 'GIF preview'}
+          showMatteToggle={Boolean(meta?.hasTransparency)}
         />
       )}
 

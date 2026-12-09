@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
@@ -12,6 +12,7 @@ import {
   OGUN_LOGO_MARK_SRC,
   OGUN_LOGO_STATIC_SRC,
   OgunLoader,
+  OptionGroup,
   PreviewCanvas,
   ProgressOverlay,
   ResultStatBar,
@@ -205,7 +206,7 @@ describe('Tool Registry & Core UI Primitives', () => {
     );
   });
 
-  it('builds FFmpeg args for video downscaling and audio removal', () => {
+  it('builds FFmpeg args for codecs, custom resolution, downscaling, and audio removal', () => {
     expect(
       buildVideoConvertArgs('input.mp4', 'output.mp4', {
         outputFormat: 'mp4',
@@ -213,6 +214,54 @@ describe('Tool Registry & Core UI Primitives', () => {
         removeAudio: true,
       }),
     ).toEqual(['-i', 'input.mp4', '-vf', "scale=-2:'min(ih,720)'", '-an', 'output.mp4']);
+
+    expect(
+      buildVideoConvertArgs('input.mp4', 'output.mp4', {
+        outputFormat: 'mp4',
+        videoCodec: 'libx265',
+        customWidth: 1025,
+        customHeight: 577,
+      }),
+    ).toEqual([
+      '-i',
+      'input.mp4',
+      '-vf',
+      'scale=1024:576',
+      '-c:v',
+      'libx265',
+      '-pix_fmt',
+      'yuv420p',
+      '-tag:v',
+      'hvc1',
+      'output.mp4',
+    ]);
+
+    expect(
+      buildVideoConvertArgs('input.mp4', 'output.webm', {
+        outputFormat: 'webm',
+        videoCodec: 'libvpx-vp9',
+        customWidth: 1280,
+      }),
+    ).toEqual([
+      '-i',
+      'input.mp4',
+      '-vf',
+      'scale=1280:-2',
+      '-c:v',
+      'libvpx-vp9',
+      '-crf',
+      '32',
+      '-b:v',
+      '0',
+      'output.webm',
+    ]);
+
+    expect(
+      buildVideoConvertArgs('input.mp4', 'output.mkv', {
+        outputFormat: 'mkv',
+        videoCodec: 'copy',
+      }),
+    ).toEqual(['-i', 'input.mp4', '-c:v', 'copy', 'output.mkv']);
 
     expect(
       buildVideoConvertArgs('input.mp4', 'output.webm', {
@@ -439,5 +488,57 @@ describe('Tool Registry & Core UI Primitives', () => {
     const mark = screen.getByTestId('error-highlight');
     expect(mark.textContent).toBe('bad');
     expect(screen.getByText(/Error at line 2, col 3/)).toBeInTheDocument();
+  });
+
+  it('never duplicates Save/Share binary ActionBar buttons between sidebar and output panels across all tools', () => {
+    const toolsRoot = resolve(__dirname, '../tools');
+    const toolFiles: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (entry.name.endsWith('.tsx')) toolFiles.push(full);
+      }
+    };
+    walk(toolsRoot);
+    expect(toolFiles.length).toBeGreaterThanOrEqual(20);
+
+    for (const file of toolFiles) {
+      const src = readFileSync(file, 'utf8');
+      const actionBars = Array.from(src.matchAll(/<ActionBar\b[\s\S]*?\/>/g), (m) => m[0]);
+      const sidebarBinaryBars = actionBars.filter(
+        (tag) => tag.includes('verticalOnDesktop') && tag.includes('binary='),
+      );
+      const outputBinaryBars = actionBars.filter(
+        (tag) => !tag.includes('verticalOnDesktop') && tag.includes('binary='),
+      );
+      // No tool should render binary Save/Share in BOTH sidebar and output panel
+      expect(
+        sidebarBinaryBars.length > 0 && outputBinaryBars.length > 0,
+        `${file} duplicates binary Save/Share ActionBar between sidebar and output`,
+      ).toBe(false);
+    }
+  });
+
+  it('OptionGroup hides technical info behind an info icon button until clicked', () => {
+    render(
+      <OptionGroup
+        title="Source Video"
+        info="FFmpeg WASM Engine · Runtime: Single-Threaded (no COOP/COEP required)."
+      >
+        <div>Body</div>
+      </OptionGroup>,
+    );
+
+    expect(screen.queryByText(/FFmpeg WASM Engine/i)).toBeNull();
+    const infoBtn = screen.getByRole('button', { name: 'Technical details for Source Video' });
+    expect(infoBtn.getAttribute('aria-expanded')).toBe('false');
+
+    fireEvent.click(infoBtn);
+    expect(infoBtn.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByText(/FFmpeg WASM Engine/i)).toBeInTheDocument();
+
+    fireEvent.click(infoBtn);
+    expect(screen.queryByText(/FFmpeg WASM Engine/i)).toBeNull();
   });
 });

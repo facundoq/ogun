@@ -989,11 +989,6 @@ export function DesignFaviconTool() {
       onPrimary={() => void handleGenerate()}
       primaryDisabled={!file}
       primaryBusy={busy}
-      binary={
-        result
-          ? { bytes: result.bytes, filename: 'favicon-pack.zip', mimeType: result.mimeType }
-          : null
-      }
     />
   );
 

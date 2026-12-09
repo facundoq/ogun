@@ -88,8 +88,9 @@ export default function AiOcrTool() {
 
   const inputPanel = (
     <OptionGroup
-      title="Local OCR (Tesseract.js WASM)"
-      description="Language pack (~4 MB) is fetched on demand on first use and cached offline. Images never leave your device."
+      title="Source Image"
+      description="Extract text locally — images never leave your device."
+      info="Powered by Tesseract.js WASM. Selected language packs (~4 MB each) download on demand on first use and are cached locally for offline use."
     >
       <SegmentedControl label="Language Pack" options={LANGUAGES} value={lang} onChange={setLang} />
       <FileDropzone

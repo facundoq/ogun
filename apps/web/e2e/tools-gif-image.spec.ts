@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { createSampleAnimatedGif } from '../src/tools/gif-inspector/sampleGif';
 import { expectCliCommand, TINY_GREEN_PNG } from './helpers';
 
 test.describe('GIF, Image & Design Tools', () => {
@@ -14,7 +15,12 @@ test.describe('GIF, Image & Design Tools', () => {
       page.getByRole('heading', { level: 1, name: 'GIF Player & Inspector' }),
     ).toBeVisible();
 
-    await page.getByRole('button', { name: 'Load Sample Animated GIF' }).click();
+    await expect(page.getByRole('button', { name: /Load Sample/i })).toHaveCount(0);
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'sample-ogun.gif',
+      mimeType: 'image/gif',
+      buffer: Buffer.from(createSampleAnimatedGif()),
+    });
 
     await expect(page.getByText('32 × 32')).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText('900 ms')).toBeVisible();
@@ -33,25 +39,45 @@ test.describe('GIF, Image & Design Tools', () => {
   });
 
   test('gif-reverse & gif-speed run as independent tools', async ({ page }) => {
-    // Reverse
+    // Reverse (no irrelevant checker/light/dark or before/after controls)
     await page.goto('/gif-reverse');
     await expect(page.getByRole('heading', { level: 1, name: 'GIF Reverser' })).toBeVisible();
-    await page.getByRole('button', { name: 'Load Sample Animated GIF' }).click();
+    await expect(page.getByRole('button', { name: /Load Sample/i })).toHaveCount(0);
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'sample-ogun.gif',
+      mimeType: 'image/gif',
+      buffer: Buffer.from(createSampleAnimatedGif()),
+    });
     await page.locator('main').getByRole('button', { name: 'Reverse GIF' }).click();
     await expect(page.getByText('900 ms')).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByRole('button', { name: 'Before', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'After', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Before', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'After', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'checker', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'dark', exact: true })).toHaveCount(0);
     await expectCliCommand(page, /\$ ogun gif reverse sample-ogun\.gif/);
 
-    // Speed 2x -> 450 ms
+    // Speed 2x -> 450 ms (auto-runs without a button, no "Load Sample Animated GIF" button)
     await page.goto('/gif-speed');
     await expect(
-      page.getByRole('heading', { level: 1, name: 'GIF Speed & FPS Controller' }),
+      page.getByRole('heading', { level: 1, name: 'GIF Speed' }),
     ).toBeVisible();
-    await page.getByRole('button', { name: 'Load Sample Animated GIF' }).click();
-    await page.locator('main').getByRole('button', { name: 'Apply Speed' }).click();
+    await expect(page.getByRole('button', { name: 'Load Sample Animated GIF' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Apply Speed' })).toHaveCount(0);
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'sample-ogun.gif',
+      mimeType: 'image/gif',
+      buffer: Buffer.from(createSampleAnimatedGif()),
+    });
     await expect(page.getByText('450 ms')).toBeVisible({ timeout: 15_000 });
-    await expectCliCommand(page, /\$ ogun gif speed sample-ogun\.gif --factor 2/);
+    await expect(page.locator('main').getByRole('button', { name: 'Save', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Before', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'After', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'checker', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'dark', exact: true })).toHaveCount(0);
+    // Switching timing mode auto-updates duration without clicking any Apply button
+    await page.getByRole('radio', { name: 'Target FPS', exact: true }).click();
+    await expect(page.getByText('210 ms')).toBeVisible({ timeout: 15_000 });
+    await expectCliCommand(page, /\$ ogun gif speed sample-ogun\.gif --fps 15/);
   });
 
   test('all 5 separated GIF Studio tools work independently', async ({ page }) => {
@@ -69,7 +95,12 @@ test.describe('GIF, Image & Design Tools', () => {
     await expect(
       page.getByRole('heading', { level: 1, name: 'GIF to Sprite Sheet' }),
     ).toBeVisible();
-    await page.getByRole('button', { name: 'Load Sample Animated GIF' }).click();
+    await expect(page.getByRole('button', { name: /Load Sample/i })).toHaveCount(0);
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'sample-ogun.gif',
+      mimeType: 'image/gif',
+      buffer: Buffer.from(createSampleAnimatedGif()),
+    });
     await page.locator('main').getByRole('button', { name: 'Build Sprite Sheet' }).click();
     await expect(page.getByText('PNG', { exact: true }).first()).toBeVisible({ timeout: 15_000 });
     await expectCliCommand(page, /\$ ogun gif spritesheet input\.gif/);
@@ -79,7 +110,12 @@ test.describe('GIF, Image & Design Tools', () => {
     await expect(
       page.getByRole('heading', { level: 1, name: 'GIF Editor, Masks & FX' }),
     ).toBeVisible();
-    await page.getByRole('button', { name: 'Load Sample Animated GIF' }).click();
+    await expect(page.getByRole('button', { name: /Load Sample/i })).toHaveCount(0);
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'sample-ogun.gif',
+      mimeType: 'image/gif',
+      buffer: Buffer.from(createSampleAnimatedGif()),
+    });
     await page.locator('main').getByRole('button', { name: 'Apply GIF Edits' }).click();
     await expect(page.locator('main').getByRole('button', { name: 'Save', exact: true })).toBeVisible({
       timeout: 15_000,
@@ -90,7 +126,12 @@ test.describe('GIF, Image & Design Tools', () => {
     await expect(
       page.getByRole('heading', { level: 1, name: 'GIF Palette Optimizer & Quantizer' }),
     ).toBeVisible();
-    await page.getByRole('button', { name: 'Load Sample Animated GIF' }).click();
+    await expect(page.getByRole('button', { name: /Load Sample/i })).toHaveCount(0);
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'sample-ogun.gif',
+      mimeType: 'image/gif',
+      buffer: Buffer.from(createSampleAnimatedGif()),
+    });
     await page.locator('main').getByRole('button', { name: 'Optimize Palette' }).click();
     await expect(page.locator('main').getByRole('button', { name: 'Save', exact: true })).toBeVisible({
       timeout: 15_000,
@@ -101,7 +142,12 @@ test.describe('GIF, Image & Design Tools', () => {
     await expect(
       page.getByRole('heading', { level: 1, name: 'GIF Frame Splitter & Boomerang' }),
     ).toBeVisible();
-    await page.getByRole('button', { name: 'Load Sample Animated GIF' }).click();
+    await expect(page.getByRole('button', { name: /Load Sample/i })).toHaveCount(0);
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'sample-ogun.gif',
+      mimeType: 'image/gif',
+      buffer: Buffer.from(createSampleAnimatedGif()),
+    });
     await page.locator('main').getByRole('button', { name: 'Process Frames' }).click();
     await expect(page.locator('main').getByRole('button', { name: 'Save', exact: true })).toBeVisible({
       timeout: 15_000,

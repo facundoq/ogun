@@ -1,21 +1,53 @@
-import { ChevronDown } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { ChevronDown, Info } from 'lucide-react';
+import { useId, useState, type ReactNode } from 'react';
 
 interface OptionGroupProps {
   title?: string;
   description?: string;
+  /** Optional technical/advanced details revealed on click via an info (i) icon button */
+  info?: ReactNode;
   children: ReactNode;
 }
 
-export function OptionGroup({ title, description, children }: OptionGroupProps) {
+export function OptionGroup({ title, description, info, children }: OptionGroupProps) {
+  const [infoOpen, setInfoOpen] = useState(false);
+  const infoId = useId();
+
   return (
     <section className="rounded-2xl border border-border-default bg-surface-card p-4 sm:p-5">
       {title && (
         <div className="mb-3">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-text-muted">
-            {title}
-          </h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-text-muted">
+              {title}
+            </h2>
+            {info && (
+              <button
+                type="button"
+                onClick={() => setInfoOpen((o) => !o)}
+                aria-expanded={infoOpen}
+                aria-controls={infoId}
+                aria-label={`Technical details for ${title}`}
+                title="Technical details"
+                className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                  infoOpen
+                    ? 'border-accent/50 bg-accent-soft text-accent'
+                    : 'border-transparent text-text-muted hover:border-border-default hover:bg-surface-subtle hover:text-text-primary'
+                }`}
+              >
+                <Info className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
           {description && <p className="mt-1 text-xs text-text-muted">{description}</p>}
+          {info && infoOpen && (
+            <div
+              id={infoId}
+              className="mt-2 rounded-xl border border-border-default bg-surface-subtle/80 px-3 py-2 text-xs text-text-muted"
+            >
+              {info}
+            </div>
+          )}
         </div>
       )}
       <div className="flex flex-col gap-3.5">{children}</div>

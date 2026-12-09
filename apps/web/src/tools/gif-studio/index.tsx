@@ -1,4 +1,4 @@
-import { Sparkles, Wand2 } from 'lucide-react';
+import { Wand2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
   ActionBar,
@@ -17,7 +17,6 @@ import {
 } from '../../components/ui';
 import { engines, type BinaryResult, type ToolProgress } from '../../engines';
 import { getToolById } from '../../registry/tools';
-import { createSampleAnimatedGif } from '../gif-inspector/sampleGif';
 
 type StudioMode = 'transform' | 'optimize' | 'frames' | 'spritesheet' | 'generator';
 
@@ -92,13 +91,6 @@ function GifStudioWorkspace({ mode, toolId }: { mode: StudioMode; toolId: string
     return () => URL.revokeObjectURL(url);
   }, [result]);
 
-  const loadSample = () => {
-    const bytes = createSampleAnimatedGif();
-    setFile({ name: 'sample-ogun.gif', size: bytes.byteLength, type: 'image/gif', bytes });
-    setResult(null);
-    setError(null);
-  };
-
   const handleRun = async () => {
     setBusy(true);
     setError(null);
@@ -120,7 +112,7 @@ function GifStudioWorkspace({ mode, toolId }: { mode: StudioMode; toolId: string
           { onProgress: setProgress },
         );
       } else {
-        if (!file) throw new Error('Load a GIF file (or tap Load Sample) first.');
+        if (!file) throw new Error('Load a GIF file first.');
         if (mode === 'transform') {
           out = await engines.gif.processStudio(
             file.bytes,
@@ -180,7 +172,6 @@ function GifStudioWorkspace({ mode, toolId }: { mode: StudioMode; toolId: string
       onPrimary={() => void handleRun()}
       primaryDisabled={mode !== 'generator' && !file}
       primaryBusy={busy}
-      binary={result ? { bytes: result.bytes, filename: outName, mimeType: result.mimeType } : null}
     />
   );
 
@@ -201,16 +192,6 @@ function GifStudioWorkspace({ mode, toolId }: { mode: StudioMode; toolId: string
               setResult(null);
             }}
           />
-          {!file && (
-            <button
-              type="button"
-              onClick={loadSample}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border-default bg-surface-subtle px-4 text-sm font-medium text-text-primary hover:border-accent"
-            >
-              <Sparkles className="h-4 w-4 text-accent" />
-              Load Sample Animated GIF
-            </button>
-          )}
         </OptionGroup>
       )}
 
@@ -403,9 +384,13 @@ function GifStudioWorkspace({ mode, toolId }: { mode: StudioMode; toolId: string
           ) : (
             <>
               <PreviewCanvas
-                beforeUrl={beforeUrl}
+                beforeUrl={mode === 'transform' || mode === 'optimize' ? beforeUrl : undefined}
                 afterUrl={afterUrl}
                 alt={outName}
+                showMatteToggle={
+                  (mode === 'transform' && (shapeMask !== 'none' || Boolean(chromaHex.trim()))) ||
+                  (mode === 'generator' && genKind === 'spacer')
+                }
               />
               <ResultStatBar
                 beforeBytes={file?.size}
@@ -417,6 +402,9 @@ function GifStudioWorkspace({ mode, toolId }: { mode: StudioMode; toolId: string
                     ? [{ label: 'Frames', value: String(result.stats.frameCount) }]
                     : []),
                 ]}
+              />
+              <ActionBar
+                binary={{ bytes: result.bytes, filename: outName, mimeType: result.mimeType }}
               />
             </>
           )}

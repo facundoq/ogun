@@ -293,7 +293,7 @@ pub fn extract_entry(
     Ok(BinaryOutput::new(data, "application/octet-stream", ext))
 }
 
-/// Pack multiple `(filename, bytes)` entries into a `.zip`, `.tar`, or `.tar.gz` archive.
+/// Pack multiple `(filename, bytes)` entries into a `.zip`, `.7z`, `.tar`, or `.tar.gz` archive.
 pub fn create_archive(entries: &[(&str, &[u8])], format: ArchiveFormat) -> Result<BinaryOutput> {
     if entries.is_empty() {
         return Err(OgunError::InvalidInput(
@@ -308,18 +308,21 @@ pub fn create_archive(entries: &[(&str, &[u8])], format: ArchiveFormat) -> Resul
             let mut cursor = Cursor::new(Vec::new());
             {
                 let mut zip = ZipWriter::new(&mut cursor);
-                let opts =
-                    SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+                let opts = SimpleFileOptions::default()
+                    .compression_method(zip::CompressionMethod::Deflated);
                 for (name, data) in entries {
                     zip.start_file(*name, opts)
                         .map_err(|e| OgunError::Processing(e.to_string()))?;
                     zip.write_all(data)?;
                 }
-                zip.finish().map_err(|e| OgunError::Processing(e.to_string()))?;
+                zip.finish()
+                    .map_err(|e| OgunError::Processing(e.to_string()))?;
             }
-            Ok(BinaryOutput::new(cursor.into_inner(), "application/zip", "zip")
-                .with_stat("inputBytes", input_total)
-                .with_stat("fileCount", entries.len()))
+            Ok(
+                BinaryOutput::new(cursor.into_inner(), "application/zip", "zip")
+                    .with_stat("inputBytes", input_total)
+                    .with_stat("fileCount", entries.len()),
+            )
         }
         ArchiveFormat::Tar => {
             let mut builder = tar::Builder::new(Vec::new());
@@ -355,10 +358,31 @@ pub fn create_archive(entries: &[(&str, &[u8])], format: ArchiveFormat) -> Resul
             Ok(BinaryOutput::new(gz, "application/gzip", "gz")
                 .with_stat("inputBytes", entries[0].1.len()))
         }
-        ArchiveFormat::SevenZ => Err(OgunError::UnsupportedFormat(
-            "Pure-Rust .7z creation is not enabled; create .zip or .tar.gz (7z inspection & extraction are fully supported)"
-                .to_string(),
-        )),
+        ArchiveFormat::SevenZ => {
+            let mut cursor = Cursor::new(Vec::new());
+            let mut sz = sevenz_rust::SevenZWriter::new(&mut cursor)
+                .map_err(|e| OgunError::Processing(format!("7z init failed: {e}")))?;
+            for (name, data) in entries {
+                let mut entry = sevenz_rust::SevenZArchiveEntry::default();
+                entry.name = (*name).to_string();
+                entry.has_stream = !data.is_empty();
+                entry.is_directory = false;
+                if data.is_empty() {
+                    sz.push_archive_entry::<Cursor<&[u8]>>(entry, None)
+                        .map_err(|e| OgunError::Processing(format!("7z write failed: {e}")))?;
+                } else {
+                    sz.push_archive_entry(entry, Some(Cursor::new(*data)))
+                        .map_err(|e| OgunError::Processing(format!("7z write failed: {e}")))?;
+                }
+            }
+            sz.finish()
+                .map_err(|e| OgunError::Processing(format!("7z finish failed: {e}")))?;
+            Ok(
+                BinaryOutput::new(cursor.into_inner(), "application/x-7z-compressed", "7z")
+                    .with_stat("inputBytes", input_total)
+                    .with_stat("fileCount", entries.len()),
+            )
+        }
     }
 }
 
@@ -367,20 +391,29 @@ mod tests {
     use super::*;
 
     #[test]
-    fn creates_inspects_and_extracts_zip_tar_and_targz() {
+    fn creates_inspects_and_extracts_zip_7z_tar_and_targz() {
         let files: &[(&str, &[u8])] = &[
             ("hello.txt", b"Hello from Ogun archive!"),
             ("nested/data.json", br#"{"ok":true}"#),
+            ("empty.txt", b""),
         ];
 
-        for fmt in [ArchiveFormat::Zip, ArchiveFormat::Tar, ArchiveFormat::TarGz] {
+        for fmt in [
+            ArchiveFormat::Zip,
+            ArchiveFormat::SevenZ,
+            ArchiveFormat::Tar,
+            ArchiveFormat::TarGz,
+        ] {
             let packed = create_archive(files, fmt).unwrap();
             let report = inspect_archive(&packed.bytes, None).unwrap();
             assert_eq!(report.format, fmt);
-            assert_eq!(report.entry_count, 2);
+            assert_eq!(report.entry_count, 3);
 
             let extracted = extract_entry(&packed.bytes, "hello.txt", None).unwrap();
             assert_eq!(extracted.bytes, b"Hello from Ogun archive!");
+
+            let empty = extract_entry(&packed.bytes, "empty.txt", None).unwrap();
+            assert!(empty.bytes.is_empty());
         }
     }
 }

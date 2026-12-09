@@ -113,7 +113,7 @@ export function ArchiveExtractTool() {
 
 export function ArchiveCreateTool() {
   const [packFiles, setPackFiles] = useState<LoadedFile[]>([]);
-  const [packFormat, setPackFormat] = useState<'zip' | 'tar' | 'tar.gz'>('zip');
+  const [packFormat, setPackFormat] = useState<'zip' | '7z' | 'tar' | 'tar.gz'>('zip');
   const [packed, setPacked] = useState<BinaryResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -144,7 +144,6 @@ export function ArchiveCreateTool() {
       onPrimary={() => void handleCreate()}
       primaryDisabled={packFiles.length === 0}
       primaryBusy={busy}
-      binary={packed ? { bytes: packed.bytes, filename: outName, mimeType: packed.mimeType } : null}
     />
   );
 
@@ -154,11 +153,12 @@ export function ArchiveCreateTool() {
       cliCommand={CREATE_TOOL.cliTemplate({ packFormat })}
       actionBar={actions}
       inputPanel={
-        <OptionGroup title="Create Archive (.zip / .tar.gz / .tar)">
+        <OptionGroup title="Create Archive (.zip / .7z / .tar.gz / .tar)">
           <SegmentedControl
             label="Output Archive Format"
             options={[
               { value: 'zip', label: '.zip' },
+              { value: '7z', label: '.7z' },
               { value: 'tar.gz', label: '.tar.gz' },
               { value: 'tar', label: '.tar' },
             ]}

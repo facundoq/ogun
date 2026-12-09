@@ -272,11 +272,6 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
       onPrimary={() => void handleRun()}
       primaryDisabled={files.length === 0 || (op === 'split' && activeRanges.length === 0)}
       primaryBusy={busy}
-      binary={
-        result && !cannotCompress
-          ? { bytes: result.bytes, filename: outName, mimeType: result.mimeType }
-          : null
-      }
     />
   );
 

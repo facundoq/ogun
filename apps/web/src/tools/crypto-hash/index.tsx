@@ -101,7 +101,10 @@ export default function CryptoHashTool() {
 
   const inputPanel = (
     <>
-      <OptionGroup title="Input Source">
+      <OptionGroup
+        title="Input Source"
+        info="Hashes stream locally in a Rust WASM Web Worker with zero uploads."
+      >
         <SegmentedControl
           options={MODE_OPTIONS}
           value={inputMode}
@@ -123,7 +126,7 @@ export default function CryptoHashTool() {
         ) : (
           <FileDropzone
             label="Drop any file to hash locally"
-            hint="Zero uploads — hashes stream locally in a Rust WASM Web Worker."
+            hint="Zero uploads — files are hashed privately on your device."
             file={file}
             onFile={setFile}
             onClear={() => {

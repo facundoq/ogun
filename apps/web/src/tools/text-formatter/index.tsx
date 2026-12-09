@@ -220,10 +220,13 @@ export function DesignSvgoTool() {
       layout="stacked"
       cliCommand={SVGO_TOOL.cliTemplate()}
       inputPanel={
-        <OptionGroup title="SVGO Optimizer Options">
+        <OptionGroup
+          title="Optimizer Options"
+          info="Powered by SVGO running locally in a browser worker."
+        >
           <ToggleField
             label="Multipass optimization"
-            description="Run SVGO passes repeatedly until size converges"
+            description="Run multiple optimization passes for the smallest file size."
             checked={multipass}
             onChange={setMultipass}
           />

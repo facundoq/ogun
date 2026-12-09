@@ -111,7 +111,7 @@ test.describe('Documents & Citations Tools', () => {
     await expect(
       page.getByRole('heading', {
         level: 1,
-        name: 'Universal Document Converter (MD / HTML / DOCX / PDF)',
+        name: 'Document Converter (MD / HTML / DOCX / PDF)',
       }),
     ).toBeVisible();
 

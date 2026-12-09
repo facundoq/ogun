@@ -118,9 +118,6 @@ export default function CryptoEncryptTool() {
       onPrimary={() => void execute(++runIdRef.current)}
       primaryDisabled={!passphrase || !file}
       primaryBusy={busy}
-      binary={
-        result ? { bytes: result.bytes, filename: outFilename, mimeType: result.mimeType } : null
-      }
     />
   ) : undefined;
 
@@ -217,16 +214,14 @@ export default function CryptoEncryptTool() {
                 downloadFilename={outFilename}
                 rows={10}
               />
-              {!isLargeFile && (
-                <ActionBar
-                  copyValue={textOutput || null}
-                  binary={
-                    result
-                      ? { bytes: result.bytes, filename: outFilename, mimeType: result.mimeType }
-                      : null
-                  }
-                />
-              )}
+              <ActionBar
+                copyValue={textOutput || null}
+                binary={
+                  result
+                    ? { bytes: result.bytes, filename: outFilename, mimeType: result.mimeType }
+                    : null
+                }
+              />
             </>
           )}
         </>

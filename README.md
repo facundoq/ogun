@@ -38,7 +38,7 @@ Whether you are converting academic citations, batch-processing images, trimming
 
 ### 📄 1. Document & Format Conversion
 
-- 📝 **Universal Document Converter:** Convert seamlessly between `TXT`, `Markdown`, `HTML`, `DOCX`, `ODT`, `RTF`, and `PDF`.
+- 📝 **Document Converter:** Convert seamlessly between `TXT`, `Markdown`, `HTML`, `DOCX`, `ODT`, `RTF`, and `PDF`.
 - 📊 **Academic & Data Formats:** Convert `BibTeX`, `RIS`, `CSL-JSON`, `CSV`, `TSV`, `JSON`, `YAML`, `TOML`, `XML`, and Excel (`XLSX`/`XLS`).
 - ✂️ **PDF Merge & Split:** Combine multiple PDFs into one or extract specific page ranges locally.
 - 🖼️ **PDF Image Extractor:** Extract all embedded high-resolution images from any PDF into a ZIP archive.

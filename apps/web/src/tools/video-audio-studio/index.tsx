@@ -1,5 +1,5 @@
 import { Film, Music } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActionBar,
   ErrorBanner,
@@ -14,24 +14,38 @@ import {
   type LoadedFile,
 } from '../../components/ui';
 import {
+  COMPATIBLE_VIDEO_CODECS,
   mediaEngine,
   type AudioOutputFormat,
+  type VideoCodec,
   type VideoOutputFormat,
 } from '../../engines/media';
 import type { BinaryResult, ToolProgress } from '../../engines/types';
 import { getToolById } from '../../registry/tools';
 
 type MediaMode = 'convert' | 'resize' | 'trim' | 'audio';
+type ResolutionPreset = 'original' | '1080' | '720' | '480' | '360' | 'custom';
+
+const VIDEO_CODEC_LABELS: Record<VideoCodec, string> = {
+  auto: 'Auto',
+  libx264: 'H.264 (x264)',
+  libx265: 'H.265 (x265)',
+  'libvpx-vp9': 'VP9',
+  libvpx: 'VP8',
+  mpeg4: 'MPEG-4',
+  copy: 'Copy',
+};
 
 function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string }) {
   const tool = getToolById(toolId);
 
   const [file, setFile] = useState<LoadedFile | null>(null);
   const [videoFmt, setVideoFmt] = useState<VideoOutputFormat>('mp4');
+  const [videoCodec, setVideoCodec] = useState<VideoCodec>('auto');
   const [audioFmt, setAudioFmt] = useState<AudioOutputFormat>('mp3');
-  const [resolutionPreset, setResolutionPreset] = useState<'original' | '1080' | '720' | '480' | '360'>(
-    'original',
-  );
+  const [resolutionPreset, setResolutionPreset] = useState<ResolutionPreset>('original');
+  const [customWidth, setCustomWidth] = useState('1280');
+  const [customHeight, setCustomHeight] = useState('');
   const [removeAudio, setRemoveAudio] = useState(false);
   const [aspectPreset, setAspectPreset] = useState<'original' | '16:9' | '1:1' | '9:16'>('9:16');
   const [scaleWidth, setScaleWidth] = useState(1280);
@@ -40,10 +54,57 @@ function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string 
   const [targetMb, setTargetMb] = useState(8);
 
   const [result, setResult] = useState<BinaryResult | null>(null);
+  const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<ToolProgress | null>(null);
   const [error, setError] = useState<unknown>(null);
   const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    if (!result) {
+      setResultUrl(null);
+      return;
+    }
+    const copy = new Uint8Array(result.bytes.byteLength);
+    copy.set(result.bytes);
+    const url = URL.createObjectURL(new Blob([copy.buffer], { type: result.mimeType }));
+    setResultUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [result]);
+
+  const parsedCustomWidth = Number.parseInt(customWidth, 10);
+  const parsedCustomHeight = Number.parseInt(customHeight, 10);
+  const effectiveCustomW =
+    resolutionPreset === 'custom' && Number.isFinite(parsedCustomWidth) && parsedCustomWidth > 0
+      ? parsedCustomWidth
+      : undefined;
+  const effectiveCustomH =
+    resolutionPreset === 'custom' && Number.isFinite(parsedCustomHeight) && parsedCustomHeight > 0
+      ? parsedCustomHeight
+      : undefined;
+  const isResizing =
+    mode === 'convert' &&
+    ((resolutionPreset !== 'original' && resolutionPreset !== 'custom') ||
+      Boolean(effectiveCustomW || effectiveCustomH));
+
+  const availableCodecs = COMPATIBLE_VIDEO_CODECS[videoFmt].filter(
+    (c) => !(c === 'copy' && isResizing),
+  );
+  const effectiveCodec: VideoCodec = availableCodecs.includes(videoCodec) ? videoCodec : 'auto';
+
+  const handleVideoFmtChange = (next: VideoOutputFormat) => {
+    setVideoFmt(next);
+    if (!COMPATIBLE_VIDEO_CODECS[next].includes(videoCodec)) {
+      setVideoCodec('auto');
+    }
+  };
+
+  const handleResolutionChange = (next: ResolutionPreset) => {
+    setResolutionPreset(next);
+    if (next !== 'original' && videoCodec === 'copy') {
+      setVideoCodec('auto');
+    }
+  };
 
   const handleRun = async () => {
     if (!file) return;
@@ -65,10 +126,15 @@ function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string 
               file.name,
               {
                 outputFormat: videoFmt,
+                videoCodec: mode === 'convert' ? effectiveCodec : undefined,
                 aspectPreset: mode === 'resize' ? aspectPreset : 'original',
                 scaleWidth: mode === 'resize' ? scaleWidth : undefined,
+                customWidth: mode === 'convert' ? effectiveCustomW : undefined,
+                customHeight: mode === 'convert' ? effectiveCustomH : undefined,
                 maxHeight:
-                  mode === 'convert' && resolutionPreset !== 'original'
+                  mode === 'convert' &&
+                  resolutionPreset !== 'original' &&
+                  resolutionPreset !== 'custom'
                     ? Number(resolutionPreset)
                     : undefined,
                 removeAudio: mode === 'convert' ? removeAudio : undefined,
@@ -108,15 +174,14 @@ function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string 
       onPrimary={() => void handleRun()}
       primaryDisabled={!file}
       primaryBusy={busy}
-      binary={result ? { bytes: result.bytes, filename: outName, mimeType: result.mimeType } : null}
     />
   );
 
   const inputPanel = (
     <>
       <OptionGroup
-        title="FFmpeg WASM Engine"
-        description={`Runtime: ${mediaEngine.isMultiThreaded() ? 'Multi-Threaded SharedArrayBuffer' : 'Single-Threaded (no COOP/COEP required)'}. Core loads on-demand (~31 MB) on first run.`}
+        title={mode === 'audio' ? 'Source Media' : 'Source Video'}
+        info={`FFmpeg WASM Engine · Runtime: ${mediaEngine.isMultiThreaded() ? 'Multi-Threaded SharedArrayBuffer' : 'Single-Threaded (no COOP/COEP required)'}. Core loads on-demand (~31 MB) on first run and runs locally in your browser.`}
       >
         <FileDropzone
           accept={mode === 'audio' ? 'video/*,audio/*' : 'video/*'}
@@ -133,7 +198,14 @@ function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string 
         />
       </OptionGroup>
 
-      <OptionGroup title={mode === 'audio' ? 'Audio Output Settings' : 'Transcode Settings'}>
+      <OptionGroup
+        title={mode === 'audio' ? 'Audio Output Settings' : 'Transcode Settings'}
+        info={
+          mode === 'convert' && videoFmt !== 'gif'
+            ? `Only codecs compatible with ${videoFmt.toUpperCase()} are shown. The browser FFmpeg WASM core supports x264, x265, VP9, VP8, MPEG-4, and stream copy (AV1 encoding is not bundled in the standard WASM build).`
+            : undefined
+        }
+      >
         {mode === 'audio' ? (
           <SegmentedControl
             label="Audio Format"
@@ -160,28 +232,78 @@ function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string 
               { value: 'gif', label: 'GIF' },
             ]}
             value={videoFmt}
-            onChange={setVideoFmt}
+            onChange={handleVideoFmtChange}
           />
         )}
 
         {mode === 'convert' && (
           <>
+            {videoFmt !== 'gif' && (
+              <SegmentedControl
+                label="Video Codec"
+                options={availableCodecs.map((c) => ({
+                  value: c,
+                  label: VIDEO_CODEC_LABELS[c],
+                }))}
+                value={effectiveCodec}
+                onChange={setVideoCodec}
+              />
+            )}
             <SegmentedControl
-              label="Max Resolution"
+              label="Resolution"
               options={[
                 { value: 'original', label: 'Original' },
                 { value: '1080', label: '1080p' },
                 { value: '720', label: '720p' },
                 { value: '480', label: '480p' },
                 { value: '360', label: '360p' },
+                { value: 'custom', label: 'Custom' },
               ]}
               value={resolutionPreset}
-              onChange={setResolutionPreset}
+              onChange={handleResolutionChange}
             />
+            {resolutionPreset === 'custom' && (
+              <div className="flex flex-col gap-2 rounded-xl border border-border-default bg-surface-subtle/50 p-3">
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">
+                    <span>Width (px)</span>
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={16}
+                      max={7680}
+                      step={2}
+                      placeholder="Auto"
+                      value={customWidth}
+                      onChange={(e) => setCustomWidth(e.target.value)}
+                      className="min-h-10 rounded-lg border border-border-default bg-surface-card px-3 font-mono text-sm text-text-primary focus:border-accent focus:outline-none"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">
+                    <span>Height (px)</span>
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={16}
+                      max={7680}
+                      step={2}
+                      placeholder="Auto"
+                      value={customHeight}
+                      onChange={(e) => setCustomHeight(e.target.value)}
+                      className="min-h-10 rounded-lg border border-border-default bg-surface-card px-3 font-mono text-sm text-text-primary focus:border-accent focus:outline-none"
+                    />
+                  </label>
+                </div>
+                <p className="text-[11px] text-text-muted">
+                  Leave width or height blank to preserve aspect ratio automatically (rounded to
+                  even pixels for codec compatibility).
+                </p>
+              </div>
+            )}
             {videoFmt !== 'gif' && (
               <ToggleField
                 label="Remove audio track"
-                description="Strip sound completely (-an) to produce a smaller, silent video."
+                description="Remove sound completely to produce a smaller, silent video."
                 checked={removeAudio}
                 onChange={setRemoveAudio}
               />
@@ -261,6 +383,24 @@ function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string 
       />
       {result ? (
         <OptionGroup title="Processed Media Ready">
+          {resultUrl && result.mimeType.startsWith('video/') && (
+            <video
+              controls
+              playsInline
+              src={resultUrl}
+              className="max-h-96 w-full rounded-xl border border-border-default bg-zinc-950"
+            />
+          )}
+          {resultUrl && result.mimeType.startsWith('audio/') && (
+            <audio controls src={resultUrl} className="w-full" />
+          )}
+          {resultUrl && result.mimeType === 'image/gif' && (
+            <img
+              src={resultUrl}
+              alt={outName}
+              className="mx-auto max-h-96 max-w-full rounded-xl border border-border-default object-contain"
+            />
+          )}
           <ResultStatBar
             beforeBytes={file?.size}
             afterBytes={result.bytes.byteLength}
@@ -272,13 +412,30 @@ function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string 
     </>
   );
 
+  const cliResolution =
+    resolutionPreset === 'custom'
+      ? effectiveCustomW && effectiveCustomH
+        ? `${effectiveCustomW}x${effectiveCustomH}`
+        : effectiveCustomW
+          ? `${effectiveCustomW}xauto`
+          : effectiveCustomH
+            ? `autox${effectiveCustomH}`
+            : undefined
+      : resolutionPreset !== 'original'
+        ? `${resolutionPreset}p`
+        : undefined;
+
   return (
     <ToolShell
       tool={tool}
       cliCommand={tool.cliTemplate({
         videoFmt,
         audioFmt,
-        resolution: resolutionPreset !== 'original' ? `${resolutionPreset}p` : undefined,
+        codec:
+          mode === 'convert' && videoFmt !== 'gif' && effectiveCodec !== 'auto'
+            ? effectiveCodec
+            : undefined,
+        resolution: cliResolution,
         removeAudio: mode === 'convert' && videoFmt !== 'gif' && removeAudio,
       })}
       inputPanel={inputPanel}

@@ -1,4 +1,4 @@
-import { Play, Sparkles } from 'lucide-react';
+import { Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActionBar,
@@ -16,7 +16,6 @@ import {
 } from '../../components/ui';
 import { engines, type BinaryResult, type GifMetadata, type ToolProgress } from '../../engines';
 import { getToolById } from '../../registry/tools';
-import { createSampleAnimatedGif } from '../gif-inspector/sampleGif';
 
 const REVERSE_TOOL = getToolById('gif-reverse');
 const SPEED_TOOL = getToolById('gif-speed');
@@ -35,7 +34,6 @@ function GifTimingWorkspace({ operation }: { operation: 'reverse' | 'speed' }) {
   const [targetFps, setTargetFps] = useState(15);
   const [minDelayCs, setMinDelayCs] = useState(2);
 
-  const [beforeUrl, setBeforeUrl] = useState<string | null>(null);
   const [afterUrl, setAfterUrl] = useState<string | null>(null);
   const [result, setResult] = useState<BinaryResult | null>(null);
   const [afterMeta, setAfterMeta] = useState<GifMetadata | null>(null);
@@ -44,18 +42,7 @@ function GifTimingWorkspace({ operation }: { operation: 'reverse' | 'speed' }) {
   const [durationMs, setDurationMs] = useState<number | undefined>(undefined);
   const [error, setError] = useState<unknown>(null);
   const abortRef = useRef<AbortController | null>(null);
-
-  useEffect(() => {
-    if (!file) {
-      setBeforeUrl(null);
-      return;
-    }
-    const copy = new Uint8Array(file.bytes.byteLength);
-    copy.set(file.bytes);
-    const url = URL.createObjectURL(new Blob([copy.buffer], { type: 'image/gif' }));
-    setBeforeUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
+  const runIdRef = useRef(0);
 
   useEffect(() => {
     if (!result) {
@@ -69,18 +56,59 @@ function GifTimingWorkspace({ operation }: { operation: 'reverse' | 'speed' }) {
     return () => URL.revokeObjectURL(url);
   }, [result]);
 
-  const handleLoadSample = () => {
-    const bytes = createSampleAnimatedGif();
-    setFile({
-      name: 'sample-ogun.gif',
-      size: bytes.byteLength,
-      type: 'image/gif',
-      bytes,
-    });
-    setResult(null);
-    setAfterMeta(null);
-    setError(null);
-  };
+  useEffect(() => {
+    if (operation !== 'speed') return;
+    const id = ++runIdRef.current;
+    if (!file) {
+      abortRef.current?.abort();
+      setResult(null);
+      setAfterMeta(null);
+      setError(null);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+
+      setBusy(true);
+      setError(null);
+      const start = performance.now();
+      try {
+        const out = await engines.gif.changeSpeed(
+          file.bytes,
+          {
+            factor: speedMode === 'factor' ? factor : undefined,
+            targetFps: speedMode === 'fps' ? targetFps : undefined,
+            minDelayCs,
+          },
+          {
+            signal: controller.signal,
+            onProgress: setProgress,
+          },
+        );
+        if (runIdRef.current !== id) return;
+        const meta = await engines.gif.analyze(out.bytes);
+        if (runIdRef.current !== id) return;
+        setResult(out);
+        setAfterMeta(meta);
+        setDurationMs(performance.now() - start);
+      } catch (err) {
+        if (runIdRef.current !== id) return;
+        if ((err as { code?: string })?.code !== 'Cancelled') {
+          setError(err);
+        }
+      } finally {
+        if (runIdRef.current === id) {
+          setBusy(false);
+          setProgress(null);
+        }
+      }
+    }, 120);
+
+    return () => clearTimeout(timer);
+  }, [operation, file, speedMode, factor, targetFps, minDelayCs]);
 
   const handleRun = async () => {
     if (!file) return;
@@ -134,21 +162,17 @@ function GifTimingWorkspace({ operation }: { operation: 'reverse' | 'speed' }) {
     targetFps: speedMode === 'fps' ? targetFps : undefined,
   });
 
-  const actionButtons = (
-    <ActionBar
-      verticalOnDesktop
-      primaryLabel={operation === 'reverse' ? 'Reverse GIF' : 'Apply Speed'}
-      primaryIcon={<Play className="h-4 w-4" />}
-      onPrimary={() => void handleRun()}
-      primaryDisabled={!file}
-      primaryBusy={busy}
-      binary={
-        result
-          ? { bytes: result.bytes, filename: outName, mimeType: result.mimeType }
-          : null
-      }
-    />
-  );
+  const actionButtons =
+    operation === 'reverse' ? (
+      <ActionBar
+        verticalOnDesktop
+        primaryLabel="Reverse GIF"
+        primaryIcon={<Play className="h-4 w-4" />}
+        onPrimary={() => void handleRun()}
+        primaryDisabled={!file}
+        primaryBusy={busy}
+      />
+    ) : undefined;
 
   const inputPanel = (
     <>
@@ -170,16 +194,6 @@ function GifTimingWorkspace({ operation }: { operation: 'reverse' | 'speed' }) {
             setError(null);
           }}
         />
-        {!file && (
-          <button
-            type="button"
-            onClick={handleLoadSample}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border-default bg-surface-subtle px-4 text-sm font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            <Sparkles className="h-4 w-4 text-accent" />
-            Load Sample Animated GIF
-          </button>
-        )}
       </OptionGroup>
 
       <OptionGroup title={operation === 'reverse' ? 'Reverse Controls' : 'Speed & FPS Controls'}>
@@ -249,11 +263,7 @@ function GifTimingWorkspace({ operation }: { operation: 'reverse' | 'speed' }) {
 
       {result && file && (
         <>
-          <PreviewCanvas
-            beforeUrl={beforeUrl}
-            afterUrl={afterUrl}
-            alt={outName}
-          />
+          <PreviewCanvas afterUrl={afterUrl} alt={outName} showMatteToggle={false} />
           <ResultStatBar
             beforeBytes={file.size}
             afterBytes={result.bytes.byteLength}
@@ -267,6 +277,9 @@ function GifTimingWorkspace({ operation }: { operation: 'reverse' | 'speed' }) {
                   ]
                 : []),
             ]}
+          />
+          <ActionBar
+            binary={{ bytes: result.bytes, filename: outName, mimeType: result.mimeType }}
           />
         </>
       )}

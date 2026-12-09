@@ -177,10 +177,10 @@ test.describe('PDF, Archive, Video/Audio & Image AI Tools', () => {
     await expect(page.getByText('notes/readme.txt')).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole('button', { name: 'Extract', exact: true }).first()).toBeVisible();
 
-    // Create Archive
+    // Create Archive (.zip and .7z)
     await page.goto('/zip');
     await expect(
-      page.getByRole('heading', { level: 1, name: 'Archive Creator (ZIP / TAR / TAR.GZ)' }),
+      page.getByRole('heading', { level: 1, name: 'Archive Creator (ZIP / 7Z / TAR / TAR.GZ)' }),
     ).toBeVisible();
     await page.locator('input[type="file"]').setInputFiles({
       name: 'hello.txt',
@@ -191,22 +191,46 @@ test.describe('PDF, Archive, Video/Audio & Image AI Tools', () => {
     await expect(page.getByText('Archive Built Successfully')).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText('ogun-archive.zip')).toBeVisible();
     await expectCliCommand(page, /\$ ogun archive create .* --format zip/);
+
+    await page.getByRole('radio', { name: '.7z', exact: true }).click();
+    await page.locator('main').getByRole('button', { name: 'Build .7z Archive' }).click();
+    await expect(page.getByText('ogun-archive.7z')).toBeVisible({ timeout: 15_000 });
+    await expectCliCommand(page, /\$ ogun archive create .* --format 7z/);
   });
 
   test('all 4 separated Video & Audio tools render dedicated controls and CLI templates', async ({
     page,
   }) => {
-    // 1. Video Format Converter (supports reducing resolution and removing audio)
+    // 1. Video Format Converter (supports containers, codecs, custom resolution, and audio removal)
     await page.goto('/video');
     await expect(
       page.getByRole('heading', { level: 1, name: 'Video Format Converter' }),
     ).toBeVisible();
+    // Technical FFmpeg WASM runtime details are hidden behind the info (i) button by default
+    await expect(page.getByText(/COOP\/COEP/i)).toHaveCount(0);
+    await page.getByRole('button', { name: 'Technical details for Source Video' }).click();
+    await expect(page.getByText(/FFmpeg WASM Engine/i)).toBeVisible();
+    await page.getByRole('button', { name: 'Technical details for Source Video' }).click();
+    await expect(page.getByText(/FFmpeg WASM Engine/i)).toHaveCount(0);
     await expect(page.locator('main').getByRole('button', { name: 'Convert to MP4' })).toBeDisabled();
+    await page.getByRole('radio', { name: 'H.265 (x265)', exact: true }).click();
     await page.getByRole('radio', { name: '720p', exact: true }).click();
     await page.getByRole('switch', { name: /Remove audio track/i }).click();
     await expectCliCommand(
       page,
-      /\$ ogun video convert clip\.mp4 --resolution 720p --no-audio -o out\.mp4/,
+      /\$ ogun video convert clip\.mp4 --codec libx265 --resolution 720p --no-audio -o out\.mp4/,
+    );
+
+    // Custom resolution inputs + switching container updates compatible codecs
+    await page.getByRole('radio', { name: 'Custom', exact: true }).click();
+    await page.getByLabel('Width (px)').fill('1024');
+    await page.getByLabel('Height (px)').fill('576');
+    await page.getByRole('radio', { name: 'WebM', exact: true }).click();
+    await expect(page.getByRole('radio', { name: 'H.265 (x265)', exact: true })).toHaveCount(0);
+    await page.getByRole('radio', { name: 'VP9', exact: true }).click();
+    await expectCliCommand(
+      page,
+      /\$ ogun video convert clip\.mp4 --codec libvpx-vp9 --resolution 1024x576 --no-audio -o out\.webm/,
     );
 
     // 2. Video Crop & Social Resizer
@@ -258,6 +282,9 @@ test.describe('PDF, Archive, Video/Audio & Image AI Tools', () => {
 
     await page.goto('/ocr');
     await expect(page.getByRole('heading', { level: 1, name: /Local OCR/i })).toBeVisible();
+    await expect(page.getByText(/Tesseract\.js WASM/i)).toHaveCount(0);
+    await page.getByRole('button', { name: 'Technical details for Source Image' }).click();
+    await expect(page.getByText(/Tesseract\.js WASM/i)).toBeVisible();
 
     const extractBtn = page.locator('main').getByRole('button', { name: 'Extract Text (OCR)' });
     await expect(extractBtn).toBeDisabled();

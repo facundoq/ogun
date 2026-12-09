@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { createSampleAnimatedGif } from '../src/tools/gif-inspector/sampleGif';
 
 test.describe('Phase 0 Vertical Slice — Desktop, Mobile, Theme & Offline PWA', () => {
   test('desktop: crypto hash WASM, crypto ID/password, GIF inspector & GIF reverse/speed', async ({
@@ -46,21 +47,32 @@ test.describe('Phase 0 Vertical Slice — Desktop, Mobile, Theme & Offline PWA',
 
     // Test GIF Inspector with sample animated GIF
     await page.goto('/gif-info');
-    await page.getByRole('button', { name: /Load Sample Animated GIF/i }).click();
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'sample-ogun.gif',
+      mimeType: 'image/gif',
+      buffer: Buffer.from(createSampleAnimatedGif()),
+    });
     await expect(page.getByText('32 × 32')).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText('#EA580C')).toBeVisible();
     await expect(page.getByText(/Frame 1\/3|Frame 2\/3|Frame 3\/3/)).toBeVisible();
 
     // Test GIF Reverse
     await page.goto('/gif-reverse');
-    await page.getByRole('button', { name: /Load Sample Animated GIF/i }).click();
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'sample-ogun.gif',
+      mimeType: 'image/gif',
+      buffer: Buffer.from(createSampleAnimatedGif()),
+    });
     await page.locator('main').getByRole('button', { name: /Reverse GIF/i }).click();
     await expect(page.getByText('900 ms')).toBeVisible({ timeout: 15_000 });
 
-    // Test GIF Speed 2x -> 900ms becomes ~450ms
+    // Test GIF Speed 2x -> 900ms becomes ~450ms (auto-runs on upload)
     await page.goto('/gif-speed');
-    await page.getByRole('button', { name: /Load Sample Animated GIF/i }).click();
-    await page.locator('main').getByRole('button', { name: /Apply Speed/i }).click();
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'sample-ogun.gif',
+      mimeType: 'image/gif',
+      buffer: Buffer.from(createSampleAnimatedGif()),
+    });
     await expect(page.getByText('450 ms')).toBeVisible({ timeout: 15_000 });
   });
 
