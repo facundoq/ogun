@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActionBar,
   ErrorBanner,
+  extractErrorLocation,
   OptionGroup,
   ResultStatBar,
   SegmentedControl,
@@ -39,11 +40,22 @@ const LANG_OPTIONS = [
   { value: 'csv', label: 'CSV' },
 ] as const;
 
-const SAMPLES: Partial<Record<Lang, string>> = {
+const SAMPLES: Record<Lang, string> = {
   json: '{"ogun":{"offline":true,"engines":["rust-wasm","cli"],"tools":67}}',
+  yaml: 'ogun:\n  offline: true\n  engines:\n    - rust-wasm\n    - cli\n  tools: 70\n',
+  xml: '<ogun offline="true"><engine>rust-wasm</engine><engine>cli</engine></ogun>',
   sql: 'select id, name, email from users where active = 1 order by created_at desc limit 10',
   javascript: 'export function greet(name){const msg="Hello, "+name;return msg.trim()}',
+  typescript:
+    'export function greet(name:string):string{const msg:string="Hello, "+name;return msg.trim()}',
+  html: '<section class="card"><h1>Ogun</h1><p>Offline utilities</p></section>',
+  css: '.card{display:flex;gap:12px;padding:16px;border-radius:12px}',
+  csv: 'name,role,offline\nOgun,Suite,true\nCLI,Native,true',
 };
+
+const SAMPLE_VALUES = new Set(Object.values(SAMPLES));
+const MINIFIABLE_LANGS: readonly Lang[] = ['json', 'xml', 'sql'];
+const JS_FORMATTER_LANGS: readonly Lang[] = ['javascript', 'typescript', 'html', 'css', 'yaml'];
 
 const SAMPLE_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><!-- editor comment --><g><rect x="4" y="4" width="56" height="56" rx="8" fill="#ea580c"/></g></svg>';
@@ -71,12 +83,13 @@ export function TextFormatterTool() {
       try {
         setError(null);
         const before = new TextEncoder().encode(input).byteLength;
+        const canMinify = MINIFIABLE_LANGS.includes(lang);
+        const effectiveMinify = canMinify && minify;
         let res: string;
-        if (['javascript', 'typescript', 'html', 'css', 'sql'].includes(lang) && !minify) {
+        if (JS_FORMATTER_LANGS.includes(lang)) {
           res = await engines.text.formatCodeJs(input, lang, indent);
         } else {
-          const rustLang = ['json', 'yaml', 'xml', 'sql', 'csv'].includes(lang) ? lang : 'json';
-          res = await engines.text.formatRust(input, rustLang, minify, indent);
+          res = await engines.text.formatRust(input, lang, effectiveMinify, indent);
         }
         if (runIdRef.current !== id) return;
         setOutput(res);
@@ -87,11 +100,19 @@ export function TextFormatterTool() {
         });
       } catch (err) {
         if (runIdRef.current !== id) return;
+        setOutput('');
+        setStats(null);
         setError(err);
       }
     }, 120);
     return () => clearTimeout(timer);
   }, [lang, input, minify, indent]);
+
+  const errorLocation = useMemo(
+    () => (error ? (extractErrorLocation(error) ?? { line: 1 }) : null),
+    [error],
+  );
+  const showOutput = !error && output.length > 0;
 
   return (
     <ToolShell
@@ -106,7 +127,12 @@ export function TextFormatterTool() {
             value={lang}
             onChange={(next) => {
               setLang(next);
-              if (SAMPLES[next]) setInput(SAMPLES[next]!);
+              if (!MINIFIABLE_LANGS.includes(next)) {
+                setMinify(false);
+              }
+              if (!input.trim() || SAMPLE_VALUES.has(input)) {
+                setInput(SAMPLES[next]);
+              }
             }}
           />
           <SliderField
@@ -118,7 +144,7 @@ export function TextFormatterTool() {
             defaultValue={2}
             onChange={setIndent}
           />
-          {['json', 'xml', 'sql'].includes(lang) && (
+          {MINIFIABLE_LANGS.includes(lang) && (
             <ToggleField label="Minify output" checked={minify} onChange={setMinify} />
           )}
         </OptionGroup>
@@ -126,7 +152,7 @@ export function TextFormatterTool() {
       outputPanel={
         <>
           <ErrorBanner error={error} onDismiss={() => setError(null)} />
-          {stats && (
+          {!error && stats && (
             <ResultStatBar beforeBytes={stats.before} afterBytes={stats.after} durationMs={stats.ms} />
           )}
           <TextWorkbench
@@ -134,11 +160,13 @@ export function TextFormatterTool() {
             outputLabel={minify ? 'Minified Output' : 'Formatted Output'}
             inputValue={input}
             onInputChange={setInput}
-            outputValue={output}
+            outputValue={showOutput ? output : undefined}
+            singlePane={!showOutput}
+            errorLocation={errorLocation}
             downloadFilename={`formatted.${lang === 'javascript' ? 'js' : lang === 'typescript' ? 'ts' : lang}`}
             rows={12}
           />
-          {output && <ActionBar copyValue={output} />}
+          {showOutput && <ActionBar copyValue={output} />}
         </>
       }
     />
@@ -157,6 +185,7 @@ export function DesignSvgoTool() {
       if (!input.trim()) {
         setOutput('');
         setStats(null);
+        setError(null);
         return;
       }
       const start = performance.now();
@@ -171,11 +200,19 @@ export function DesignSvgoTool() {
           ms: performance.now() - start,
         });
       } catch (err) {
+        setOutput('');
+        setStats(null);
         setError(err);
       }
     }, 100);
     return () => clearTimeout(timer);
   }, [input, multipass]);
+
+  const errorLocation = useMemo(
+    () => (error ? (extractErrorLocation(error) ?? { line: 1 }) : null),
+    [error],
+  );
+  const showOutput = !error && output.length > 0;
 
   return (
     <ToolShell
@@ -195,7 +232,7 @@ export function DesignSvgoTool() {
       outputPanel={
         <>
           <ErrorBanner error={error} onDismiss={() => setError(null)} />
-          {stats && (
+          {!error && stats && (
             <ResultStatBar
               beforeBytes={stats.before}
               afterBytes={stats.after}
@@ -207,11 +244,13 @@ export function DesignSvgoTool() {
             outputLabel="Optimized SVG"
             inputValue={input}
             onInputChange={setInput}
-            outputValue={output}
+            outputValue={showOutput ? output : undefined}
+            singlePane={!showOutput}
+            errorLocation={errorLocation}
             downloadFilename="optimized.svg"
             rows={12}
           />
-          {output && <ActionBar copyValue={output} />}
+          {showOutput && <ActionBar copyValue={output} />}
         </>
       }
     />

@@ -134,10 +134,10 @@ test.describe('GIF, Image & Design Tools', () => {
     await expect(page.getByAltText('Uploaded image preview: swatch.png')).toBeVisible();
     await expect(page.getByText('#00FF00')).toBeVisible({ timeout: 15_000 });
 
-    // 2. Image Converter, Compressor & Editor (shows preview and auto-converts live without an Apply button)
+    // 2. Image Converter (format-only, no matte buttons, click-to-toggle Before/After)
     await page.goto('/image');
     await expect(
-      page.getByRole('heading', { level: 1, name: 'Image Converter, Compressor & Editor' }),
+      page.getByRole('heading', { level: 1, name: 'Image Converter' }),
     ).toBeVisible();
     await page.locator('input[type="file"]').setInputFiles({
       name: 'pixel.png',
@@ -149,6 +149,51 @@ test.describe('GIF, Image & Design Tools', () => {
       timeout: 15_000,
     });
     await expect(page.getByText('4×4')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'checker', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'light', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'dark', exact: true })).toHaveCount(0);
+    // Clicking the preview image activates Before/After toggle
+    await page.getByRole('button', { name: /Showing after/i }).click();
+    await expect(page.getByRole('button', { name: 'Before', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await page.getByRole('button', { name: /Showing before/i }).click();
+    await expect(page.getByRole('button', { name: 'After', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    // 2b. Image Compressor (independent tool at /image-compress)
+    await page.goto('/image-compress');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Image Compressor' }),
+    ).toBeVisible();
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'photo.png',
+      mimeType: 'image/png',
+      buffer: TINY_GREEN_PNG,
+    });
+    await expect(page.locator('main').getByRole('button', { name: 'Save', exact: true })).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(page.getByRole('button', { name: 'checker', exact: true })).toHaveCount(0);
+
+    // 2c. Image Editor (independent tool at /image-edit)
+    await page.goto('/image-edit');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Image Editor' }),
+    ).toBeVisible();
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'editme.png',
+      mimeType: 'image/png',
+      buffer: TINY_GREEN_PNG,
+    });
+    await expect(page.locator('main').getByRole('button', { name: 'Save', exact: true })).toBeVisible({
+      timeout: 15_000,
+    });
+    await page.getByRole('radio', { name: '90°', exact: true }).click();
+    await expectCliCommand(page, /\$ ogun img convert photo\.png --rotate 90 -o edited\.png/);
 
     // 3. EXIF Metadata Inspector & Stripper (auto-inspects & strips on upload + shows preview)
     await page.goto('/exif');
@@ -187,6 +232,8 @@ test.describe('GIF, Image & Design Tools', () => {
   test('all image tools display a loaded preview immediately after upload', async ({ page }) => {
     const routes = [
       '/image',
+      '/image-compress',
+      '/image-edit',
       '/exif',
       '/ocr',
       '/bg-remove',

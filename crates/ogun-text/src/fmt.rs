@@ -1,6 +1,7 @@
 use ogun_common::{OgunError, Result};
 use quick_xml::{Reader, Writer, events::Event};
 use serde::{Deserialize, Serialize};
+use sqlparser::{dialect::GenericDialect, parser::Parser};
 use std::io::Cursor;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -70,44 +71,172 @@ pub fn format_text(input: &str, opts: &FormatOptions) -> Result<String> {
                 .map_err(|e| OgunError::Processing(format!("YAML format failed: {e}")))
         }
         FormatLanguage::Xml => format_xml(input, opts.minify, indent),
-        FormatLanguage::Sql => {
-            if opts.minify {
-                Ok(input.split_whitespace().collect::<Vec<_>>().join(" "))
-            } else {
-                let sql_opts = sqlformat::FormatOptions {
-                    indent: sqlformat::Indent::Spaces(indent as u8),
-                    uppercase: Some(true),
-                    ..Default::default()
-                };
-                Ok(sqlformat::format(
-                    input,
-                    &sqlformat::QueryParams::None,
-                    &sql_opts,
-                ))
-            }
+        FormatLanguage::Sql => format_sql(input, opts.minify, indent),
+        FormatLanguage::Csv => format_csv(input),
+    }
+}
+
+fn format_sql(input: &str, minify: bool, indent: usize) -> Result<String> {
+    let dialect = GenericDialect {};
+    let statements = Parser::parse_sql(&dialect, input)
+        .map_err(|e| OgunError::InvalidInput(format!("Invalid SQL: {e}")))?;
+    if statements.is_empty() {
+        return Err(OgunError::InvalidInput(
+            "Invalid SQL: no SQL statements found".into(),
+        ));
+    }
+
+    if minify {
+        Ok(statements
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join("; "))
+    } else {
+        let sql_opts = sqlformat::FormatOptions {
+            indent: sqlformat::Indent::Spaces(indent as u8),
+            uppercase: Some(true),
+            ..Default::default()
+        };
+        Ok(sqlformat::format(
+            input,
+            &sqlformat::QueryParams::None,
+            &sql_opts,
+        ))
+    }
+}
+
+fn offset_to_line_col(input: &str, byte_offset: usize) -> (usize, usize) {
+    let clamped = byte_offset.min(input.len());
+    let mut line = 1usize;
+    let mut col = 1usize;
+    for (idx, ch) in input.char_indices() {
+        if idx >= clamped {
+            break;
         }
-        FormatLanguage::Csv => {
-            let mut rdr = csv::ReaderBuilder::new()
-                .has_headers(false)
-                .flexible(true)
-                .from_reader(input.as_bytes());
-            let mut wtr = csv::Writer::from_writer(Vec::new());
-            for rec in rdr.records() {
-                let r = rec.map_err(|e| OgunError::InvalidInput(format!("Invalid CSV: {e}")))?;
-                wtr.write_record(r.iter().map(|s| s.trim()))
-                    .map_err(|e| OgunError::Processing(e.to_string()))?;
-            }
-            let bytes = wtr
-                .into_inner()
-                .map_err(|e| OgunError::Processing(e.to_string()))?;
-            String::from_utf8(bytes).map_err(|e| OgunError::Processing(e.to_string()))
+        if ch == '\n' {
+            line += 1;
+            col = 1;
+        } else {
+            col += 1;
         }
     }
+    (line, col)
+}
+
+fn validate_csv_quotes(input: &str) -> Result<()> {
+    let bytes = input.as_bytes();
+    let mut i = 0usize;
+    let mut line = 1usize;
+    let mut col = 1usize;
+    let mut at_field_start = true;
+    let mut in_quotes = false;
+    let mut quote_open_pos = (1usize, 1usize);
+
+    while i < bytes.len() {
+        let b = bytes[i];
+        if in_quotes {
+            if b == b'"' {
+                if i + 1 < bytes.len() && bytes[i + 1] == b'"' {
+                    i += 2;
+                    col += 2;
+                    continue;
+                }
+                in_quotes = false;
+                // Next non-EOF character after a closing quote must be comma or newline
+                let next = bytes.get(i + 1).copied();
+                if let Some(nb) = next
+                    && nb != b','
+                    && nb != b'\n'
+                    && nb != b'\r'
+                {
+                    return Err(OgunError::InvalidInput(format!(
+                        "Invalid CSV: unexpected character '{}' after closing quote at line {line} column {}",
+                        nb as char,
+                        col + 1
+                    )));
+                }
+            } else if b == b'\n' {
+                line += 1;
+                col = 0;
+            }
+            at_field_start = false;
+        } else {
+            match b {
+                b'"' => {
+                    if !at_field_start {
+                        return Err(OgunError::InvalidInput(format!(
+                            "Invalid CSV: unescaped quote inside unquoted field at line {line} column {col}"
+                        )));
+                    }
+                    in_quotes = true;
+                    quote_open_pos = (line, col);
+                    at_field_start = false;
+                }
+                b',' => {
+                    at_field_start = true;
+                }
+                b'\n' => {
+                    line += 1;
+                    col = 0;
+                    at_field_start = true;
+                }
+                b'\r' => {
+                    col = col.saturating_sub(1);
+                }
+                _ => {
+                    at_field_start = false;
+                }
+            }
+        }
+        i += 1;
+        col += 1;
+    }
+
+    if in_quotes {
+        return Err(OgunError::InvalidInput(format!(
+            "Invalid CSV: unclosed quoted field at line {} column {}",
+            quote_open_pos.0, quote_open_pos.1
+        )));
+    }
+    Ok(())
+}
+
+fn format_csv(input: &str) -> Result<String> {
+    if input.trim().is_empty() {
+        return Err(OgunError::InvalidInput(
+            "Invalid CSV: input is empty".into(),
+        ));
+    }
+    validate_csv_quotes(input)?;
+
+    let mut rdr = csv::ReaderBuilder::new()
+        .has_headers(false)
+        .flexible(false)
+        .from_reader(input.as_bytes());
+    let mut wtr = csv::Writer::from_writer(Vec::new());
+    let mut record_count = 0usize;
+    for rec in rdr.records() {
+        let r = rec.map_err(|e| OgunError::InvalidInput(format!("Invalid CSV: {e}")))?;
+        record_count += 1;
+        wtr.write_record(r.iter().map(|s| s.trim()))
+            .map_err(|e| OgunError::Processing(e.to_string()))?;
+    }
+    if record_count == 0 {
+        return Err(OgunError::InvalidInput(
+            "Invalid CSV: no records found".into(),
+        ));
+    }
+    let bytes = wtr
+        .into_inner()
+        .map_err(|e| OgunError::Processing(e.to_string()))?;
+    String::from_utf8(bytes).map_err(|e| OgunError::Processing(e.to_string()))
 }
 
 fn format_xml(input: &str, minify: bool, indent: usize) -> Result<String> {
     let mut reader = Reader::from_str(input);
     reader.config_mut().trim_text(true);
+    reader.config_mut().check_end_names = true;
 
     let mut writer = if minify {
         Writer::new(Cursor::new(Vec::new()))
@@ -115,14 +244,79 @@ fn format_xml(input: &str, minify: bool, indent: usize) -> Result<String> {
         Writer::new_with_indent(Cursor::new(Vec::new()), b' ', indent)
     };
 
+    let mut open_tags: Vec<(String, usize, usize)> = Vec::new();
+    let mut root_count = 0usize;
+
     loop {
+        let event_start = reader.buffer_position() as usize;
         match reader.read_event() {
             Ok(Event::Eof) => break,
-            Ok(ev) => writer
-                .write_event(ev)
-                .map_err(|e| OgunError::Processing(format!("XML write failed: {e}")))?,
-            Err(e) => return Err(OgunError::InvalidInput(format!("Invalid XML: {e}"))),
+            Ok(ev) => {
+                let (line, col) = offset_to_line_col(input, event_start);
+                match &ev {
+                    Event::Start(e) => {
+                        if open_tags.is_empty() {
+                            root_count += 1;
+                            if root_count > 1 {
+                                return Err(OgunError::InvalidInput(format!(
+                                    "Invalid XML: multiple root elements are not allowed at line {line} column {col}"
+                                )));
+                            }
+                        }
+                        open_tags.push((
+                            String::from_utf8_lossy(e.name().as_ref()).into_owned(),
+                            line,
+                            col,
+                        ));
+                    }
+                    Event::Empty(_) if open_tags.is_empty() => {
+                        root_count += 1;
+                        if root_count > 1 {
+                            return Err(OgunError::InvalidInput(format!(
+                                "Invalid XML: multiple root elements are not allowed at line {line} column {col}"
+                            )));
+                        }
+                    }
+                    Event::End(e) if open_tags.pop().is_none() => {
+                        let tag = String::from_utf8_lossy(e.name().as_ref()).into_owned();
+                        return Err(OgunError::InvalidInput(format!(
+                            "Invalid XML: unexpected closing tag </{tag}> at line {line} column {col}"
+                        )));
+                    }
+                    Event::Text(e) if open_tags.is_empty() && !e.is_empty() => {
+                        return Err(OgunError::InvalidInput(format!(
+                            "Invalid XML: unexpected text outside root element at line {line} column {col}"
+                        )));
+                    }
+                    Event::CData(_) if open_tags.is_empty() => {
+                        return Err(OgunError::InvalidInput(format!(
+                            "Invalid XML: CDATA section outside root element at line {line} column {col}"
+                        )));
+                    }
+                    _ => {}
+                }
+                writer
+                    .write_event(ev)
+                    .map_err(|e| OgunError::Processing(format!("XML write failed: {e}")))?;
+            }
+            Err(e) => {
+                let (line, col) = offset_to_line_col(input, reader.error_position() as usize);
+                return Err(OgunError::InvalidInput(format!(
+                    "Invalid XML: {e} at line {line} column {col}"
+                )));
+            }
         }
+    }
+
+    if let Some((unclosed, line, col)) = open_tags.last() {
+        return Err(OgunError::InvalidInput(format!(
+            "Invalid XML: unclosed tag <{unclosed}> at line {line} column {col}"
+        )));
+    }
+    if root_count == 0 {
+        return Err(OgunError::InvalidInput(
+            "Invalid XML: document must contain a root element at line 1 column 1".into(),
+        ));
     }
 
     let bytes = writer.into_inner().into_inner();
@@ -167,5 +361,33 @@ mod tests {
         )
         .unwrap();
         assert!(sql.contains("SELECT"));
+    }
+
+    #[test]
+    fn rejects_invalid_xml_sql_csv_and_json() {
+        let opts = |language| FormatOptions {
+            language,
+            minify: false,
+            indent: 2,
+        };
+
+        // XML rejects plain text, unclosed tags, mismatched tags, and multiple roots
+        assert!(format_text(r#"{"a":1}"#, &opts(FormatLanguage::Xml)).is_err());
+        assert!(format_text("<root><child></root>", &opts(FormatLanguage::Xml)).is_err());
+        assert!(format_text("<root><child>", &opts(FormatLanguage::Xml)).is_err());
+        assert!(format_text("<a/><b/>", &opts(FormatLanguage::Xml)).is_err());
+
+        // SQL rejects non-SQL text and broken grammar
+        assert!(format_text("hello world", &opts(FormatLanguage::Sql)).is_err());
+        assert!(format_text("SELECT FROM WHERE", &opts(FormatLanguage::Sql)).is_err());
+        assert!(format_text(r#"{"a":1}"#, &opts(FormatLanguage::Sql)).is_err());
+
+        // CSV rejects mismatched column counts, unclosed quotes, and unescaped quotes
+        assert!(format_text("a,b,c\n1,2", &opts(FormatLanguage::Csv)).is_err());
+        assert!(format_text("\"unclosed,field", &opts(FormatLanguage::Csv)).is_err());
+        assert!(format_text(r#"{"a":1,"b":2}"#, &opts(FormatLanguage::Csv)).is_err());
+
+        // JSON rejects broken syntax
+        assert!(format_text("{bad json", &opts(FormatLanguage::Json)).is_err());
     }
 }

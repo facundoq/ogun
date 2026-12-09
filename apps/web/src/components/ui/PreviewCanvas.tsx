@@ -19,6 +19,8 @@ interface PreviewCanvasProps {
   playbackFps?: number | null;
   alt?: string;
   emptyState?: ReactNode;
+  /** Show Checker / Light / Dark background matte buttons (default true; disable for opaque image workflows) */
+  showMatteToggle?: boolean;
 }
 
 export function PreviewCanvas({
@@ -30,6 +32,7 @@ export function PreviewCanvas({
   playbackFps = null,
   alt = 'Preview',
   emptyState,
+  showMatteToggle = true,
 }: PreviewCanvasProps) {
   const reducedMotion = usePrefersReducedMotion();
   const [matte, setMatte] = useState<MatteMode>('checker');
@@ -93,16 +96,19 @@ export function PreviewCanvas({
     return () => clearTimeout(timer);
   }, [playing, frames, frameIdx, playbackFps]);
 
-  const matteClass =
-    matte === 'checker'
+  const matteClass = !showMatteToggle
+    ? 'bg-surface-subtle'
+    : matte === 'checker'
       ? 'ogun-checkerboard'
       : matte === 'light'
-        ? 'bg-surface-card'
-        : 'bg-surface-canvas';
+        ? 'bg-white'
+        : 'bg-zinc-950';
 
   const hasFrames = Boolean(frames && frames.length > 0);
+  const canCompare = Boolean(beforeUrl && afterUrl && beforeUrl !== afterUrl && !hasFrames);
   const displayUrl = viewMode === 'before' && beforeUrl ? beforeUrl : afterUrl;
   const hasMedia = hasFrames || Boolean(displayUrl);
+  const showToolbar = showMatteToggle || canCompare;
 
   if (!hasMedia && !emptyState) {
     return null;
@@ -111,51 +117,60 @@ export function PreviewCanvas({
   return (
     <div className="flex flex-col rounded-2xl border border-border-default bg-surface-card overflow-hidden">
       {/* Top Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-default px-3.5 py-2">
-        <div className="inline-flex items-center gap-1 rounded-lg bg-surface-subtle p-0.5">
-          {(['checker', 'light', 'dark'] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => setMatte(m)}
-              className={`min-h-8 rounded-md px-2.5 text-xs font-medium capitalize transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                matte === m
-                  ? 'bg-surface-card text-text-primary shadow-sm'
-                  : 'text-text-muted hover:text-text-primary'
-              }`}
-            >
-              {m}
-            </button>
-          ))}
-        </div>
+      {showToolbar && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-default px-3.5 py-2">
+          {showMatteToggle ? (
+            <div className="inline-flex items-center gap-1 rounded-lg bg-surface-subtle p-0.5">
+              {(['checker', 'light', 'dark'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setMatte(m)}
+                  aria-pressed={matte === m}
+                  className={`min-h-8 rounded-md px-2.5 text-xs font-medium capitalize transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                    matte === m
+                      ? 'bg-surface-card text-text-primary shadow-sm'
+                      : 'text-text-muted hover:text-text-primary'
+                  }`}
+                >
+                  {m}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <span className="text-xs text-text-muted">Click image to compare Before / After</span>
+          )}
 
-        {beforeUrl && afterUrl && beforeUrl !== afterUrl && !hasFrames && (
-          <div className="inline-flex items-center gap-1 rounded-lg bg-surface-subtle p-0.5">
-            <button
-              type="button"
-              onClick={() => setViewMode('before')}
-              className={`min-h-8 rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                viewMode === 'before'
-                  ? 'bg-surface-card text-accent shadow-sm'
-                  : 'text-text-muted hover:text-text-primary'
-              }`}
-            >
-              Before
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('after')}
-              className={`min-h-8 rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                viewMode === 'after'
-                  ? 'bg-surface-card text-accent shadow-sm'
-                  : 'text-text-muted hover:text-text-primary'
-              }`}
-            >
-              After
-            </button>
-          </div>
-        )}
-      </div>
+          {canCompare && (
+            <div className="inline-flex items-center gap-1 rounded-lg bg-surface-subtle p-0.5">
+              <button
+                type="button"
+                onClick={() => setViewMode('before')}
+                aria-pressed={viewMode === 'before'}
+                className={`min-h-8 rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                  viewMode === 'before'
+                    ? 'bg-surface-card text-accent shadow-sm'
+                    : 'text-text-muted hover:text-text-primary'
+                }`}
+              >
+                Before
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('after')}
+                aria-pressed={viewMode === 'after'}
+                className={`min-h-8 rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                  viewMode === 'after'
+                    ? 'bg-surface-card text-accent shadow-sm'
+                    : 'text-text-muted hover:text-text-primary'
+                }`}
+              >
+                After
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Stage */}
       <div
@@ -172,6 +187,23 @@ export function PreviewCanvas({
             className="max-h-96 max-w-full rounded-lg border border-border-default/60 object-contain [image-rendering:pixelated]"
             style={{ width: 'auto', height: 'auto' }}
           />
+        ) : canCompare ? (
+          <button
+            type="button"
+            onClick={() => setViewMode((v) => (v === 'after' ? 'before' : 'after'))}
+            aria-label={`Showing ${viewMode}. Click to switch to ${viewMode === 'after' ? 'before' : 'after'}.`}
+            title={`Showing ${viewMode} — click to toggle Before / After`}
+            className="group relative inline-flex max-w-full cursor-pointer items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <img
+              src={displayUrl ?? undefined}
+              alt={alt}
+              className="max-h-96 max-w-full rounded-lg object-contain"
+            />
+            <span className="pointer-events-none absolute bottom-2 right-2 rounded-md bg-zinc-950/75 px-2 py-0.5 text-[11px] font-medium text-white backdrop-blur-xs">
+              {viewMode === 'before' ? 'Before' : 'After'}
+            </span>
+          </button>
         ) : (
           <img
             src={displayUrl ?? undefined}

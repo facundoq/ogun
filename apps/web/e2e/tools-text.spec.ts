@@ -23,6 +23,57 @@ test.describe('Text & Code Tools (+ SVGO)', () => {
     );
 
     await expectCliCommand(page, /\$ ogun text fmt - --lang json --minify/);
+
+    // Invalid JSON shows error alert, hides stats & output pane, and highlights offending token in red
+    const input = page.locator('textarea:not([readonly])').first();
+    const alert = page.locator('main [role="alert"]');
+    const highlight = page.locator('[data-testid="error-highlight"]');
+    const statBar = page.getByTestId('result-stat-bar');
+    await expect(statBar).toBeVisible();
+    await input.fill('{invalid json');
+    await expect(alert).toBeVisible({ timeout: 10_000 });
+    await expect(alert).toContainText(/Invalid JSON/i);
+    await expect(output).toHaveCount(0);
+    await expect(statBar).toHaveCount(0);
+    await expect(highlight).toHaveText('invalid');
+
+    // Switching to XML with custom invalid content keeps user input, reports error, hides output & highlights error
+    await page.getByRole('radio', { name: 'XML', exact: true }).click();
+    await expect(alert).toContainText(/Invalid XML/i, { timeout: 10_000 });
+    await expect(output).toHaveCount(0);
+    await expect(statBar).toHaveCount(0);
+    await expect(highlight).toBeVisible();
+
+    // Switching to SQL rejects non-SQL input, hides output, and highlights offending token
+    await page.getByRole('radio', { name: 'SQL', exact: true }).click();
+    await input.fill('hello world not sql');
+    await expect(alert).toContainText(/Invalid SQL/i, { timeout: 10_000 });
+    await expect(output).toHaveCount(0);
+    await expect(statBar).toHaveCount(0);
+    await expect(highlight).toHaveText('hello');
+
+    // Valid SQL clears the error, removes highlight, and restores output + stats
+    await input.fill('select id, name from users where active = 1');
+    await expect(alert).toHaveCount(0, { timeout: 10_000 });
+    await expect(highlight).toHaveCount(0);
+    await expect(output).toHaveValue(/SELECT/i);
+    await expect(statBar).toBeVisible();
+
+    // HTML rejects plain text without HTML tags and hides output
+    await page.getByRole('radio', { name: 'HTML', exact: true }).click();
+    await input.fill('plain text without tags');
+    await expect(alert).toContainText(/Invalid HTML/i, { timeout: 10_000 });
+    await expect(output).toHaveCount(0);
+    await expect(statBar).toHaveCount(0);
+    await expect(highlight).toHaveText('plain');
+
+    // CSV rejects mismatched column counts, hides output, and highlights offending row
+    await page.getByRole('radio', { name: 'CSV', exact: true }).click();
+    await input.fill('a,b,c\n1,2');
+    await expect(alert).toContainText(/Invalid CSV/i, { timeout: 10_000 });
+    await expect(output).toHaveCount(0);
+    await expect(statBar).toHaveCount(0);
+    await expect(highlight).toHaveText('1,2');
   });
 
   test('design-svgo: optimizes SVG live via SVGO', async ({ page }) => {

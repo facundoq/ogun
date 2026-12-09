@@ -59,9 +59,9 @@ jobs:
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build Web PWA for GitHub Pages subpath
+      - name: Build Web PWA for GitHub Pages (ogun.download)
         env:
-          VITE_BASE_PATH: /${{ github.event.repository.name }}/
+          VITE_BASE_PATH: /
         run: |
           pnpm --filter @ogun/web build
           cp apps/web/dist/index.html apps/web/dist/404.html

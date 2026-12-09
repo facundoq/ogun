@@ -1974,7 +1974,7 @@ checksum = "e25be21376a772d15f97ae789845340a9651d3c4246ff5ebb6a2b35f9c37bd31"
 
 [[package]]
 name = "ogun-archive"
-version = "0.4.4"
+version = "0.4.5"
 dependencies = [
  "flate2",
  "ogun-common",
@@ -1986,7 +1986,7 @@ dependencies = [
 
 [[package]]
 name = "ogun-barcode"
-version = "0.4.4"
+version = "0.4.5"
 dependencies = [
  "image",
  "ogun-common",
@@ -1998,7 +1998,7 @@ dependencies = [
 
 [[package]]
 name = "ogun-calc"
-version = "0.4.4"
+version = "0.4.5"
 dependencies = [
  "chrono",
  "chrono-tz",
@@ -2009,7 +2009,7 @@ dependencies = [
 
 [[package]]
 name = "ogun-cli"
-version = "0.4.4"
+version = "0.4.5"
 dependencies = [
  "assert_cmd",
  "clap",
@@ -2032,7 +2032,7 @@ dependencies = [
 
 [[package]]
 name = "ogun-common"
-version = "0.4.4"
+version = "0.4.5"
 dependencies = [
  "serde",
  "serde_json",
@@ -2041,7 +2041,7 @@ dependencies = [
 
 [[package]]
 name = "ogun-crypto"
-version = "0.4.4"
+version = "0.4.5"
 dependencies = [
  "aes-gcm",
  "age",
@@ -2072,7 +2072,7 @@ dependencies = [
 
 [[package]]
 name = "ogun-doc"
-version = "0.4.4"
+version = "0.4.5"
 dependencies = [
  "biblatex",
  "calamine",
@@ -2092,7 +2092,7 @@ dependencies = [
 
 [[package]]
 name = "ogun-gif"
-version = "0.4.4"
+version = "0.4.5"
 dependencies = [
  "gif",
  "image",
@@ -2105,7 +2105,7 @@ dependencies = [
 
 [[package]]
 name = "ogun-img"
-version = "0.4.4"
+version = "0.4.5"
 dependencies = [
  "image",
  "ogun-common",
@@ -2117,7 +2117,7 @@ dependencies = [
 
 [[package]]
 name = "ogun-media-core"
-version = "0.4.4"
+version = "0.4.5"
 dependencies = [
  "image",
  "ogun-common",
@@ -2126,7 +2126,7 @@ dependencies = [
 
 [[package]]
 name = "ogun-pdf"
-version = "0.4.4"
+version = "0.4.5"
 dependencies = [
  "image",
  "lopdf",
@@ -2138,7 +2138,7 @@ dependencies = [
 
 [[package]]
 name = "ogun-text"
-version = "0.4.4"
+version = "0.4.5"
 dependencies = [
  "chrono",
  "convert_case",
@@ -2157,13 +2157,14 @@ dependencies = [
  "similar",
  "slug",
  "sqlformat",
+ "sqlparser",
  "unicode-normalization",
  "unicode-segmentation",
 ]
 
 [[package]]
 name = "ogun-wasm-archive"
-version = "0.4.4"
+version = "0.4.5"
 dependencies = [
  "console_error_panic_hook",
  "js-sys",
@@ -2175,7 +2176,7 @@ dependencies = [
 
 [[package]]
 name = "ogun-wasm-crypto"
-version = "0.4.4"
+version = "0.4.5"
 dependencies = [
  "console_error_panic_hook",
  "js-sys",
@@ -2188,7 +2189,7 @@ dependencies = [
 
 [[package]]
 name = "ogun-wasm-doc"
-version = "0.4.4"
+version = "0.4.5"
 dependencies = [
  "console_error_panic_hook",
  "js-sys",
@@ -2200,7 +2201,7 @@ dependencies = [
 
 [[package]]
 name = "ogun-wasm-gif"
-version = "0.4.4"
+version = "0.4.5"
 dependencies = [
  "console_error_panic_hook",
  "js-sys",
@@ -2212,7 +2213,7 @@ dependencies = [
 
 [[package]]
 name = "ogun-wasm-img"
-version = "0.4.4"
+version = "0.4.5"
 dependencies = [
  "console_error_panic_hook",
  "js-sys",
@@ -2224,7 +2225,7 @@ dependencies = [
 
 [[package]]
 name = "ogun-wasm-pdf"
-version = "0.4.4"
+version = "0.4.5"
 dependencies = [
  "console_error_panic_hook",
  "js-sys",
@@ -2236,7 +2237,7 @@ dependencies = [
 
 [[package]]
 name = "ogun-wasm-text"
-version = "0.4.4"
+version = "0.4.5"
 dependencies = [
  "console_error_panic_hook",
  "ogun-common",
@@ -2247,7 +2248,7 @@ dependencies = [
 
 [[package]]
 name = "ogun-wasm-util"
-version = "0.4.4"
+version = "0.4.5"
 dependencies = [
  "console_error_panic_hook",
  "js-sys",
@@ -3260,6 +3261,15 @@ checksum = "a0d7b3e8a3b6f2ee93ac391a0f757c13790caa0147892e3545cd549dd5b54bc0"
 dependencies = [
  "unicode_categories",
  "winnow 0.6.26",
+]
+
+[[package]]
+name = "sqlparser"
+version = "0.64.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "92e0d273b4f8ddd14a35ed36862acbc9cc96cec578e36ee1881a9d42e0e0f2c8"
+dependencies = [
+ "log",
 ]
 
 [[package]]

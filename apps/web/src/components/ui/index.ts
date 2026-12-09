@@ -17,7 +17,7 @@ export { ProgressOverlay } from './ProgressOverlay';
 export { ResultStatBar, type StatItem } from './ResultStatBar';
 export { SegmentedControl, type SegmentedOption } from './SegmentedControl';
 export { SliderField } from './SliderField';
-export { TextWorkbench } from './TextWorkbench';
+export { extractErrorLocation, TextWorkbench, type TextErrorLocation } from './TextWorkbench';
 export { ToolIcon, type ToolIconName } from './ToolIcon';
 export {
   ThemeProvider,

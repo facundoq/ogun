@@ -348,6 +348,8 @@ test.describe('PDF, Archive, Video/Audio & Image AI Tools', () => {
       '/img-to-pdf',
       '/pdf-unlock',
       '/image',
+      '/image-compress',
+      '/image-edit',
       '/exif',
       '/ocr',
       '/bg-remove',

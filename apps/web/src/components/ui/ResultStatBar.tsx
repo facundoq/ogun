@@ -42,7 +42,10 @@ export function ResultStatBar({
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-border-default bg-surface-subtle px-3.5 py-2.5 font-mono text-xs tabular-nums">
+    <div
+      data-testid="result-stat-bar"
+      className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-border-default bg-surface-subtle px-3.5 py-2.5 font-mono text-xs tabular-nums"
+    >
       {beforeBytes !== undefined && afterBytes !== undefined && (
         <div className="flex items-center gap-1.5">
           <span className="text-text-muted">{formatBytes(beforeBytes)}</span>

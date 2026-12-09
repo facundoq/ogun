@@ -21,6 +21,7 @@ slug.workspace = true
 serde_yaml_ng.workspace = true
 quick-xml.workspace = true
 sqlformat.workspace = true
+sqlparser.workspace = true
 csv.workspace = true
 rand.workspace = true
 

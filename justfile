@@ -73,8 +73,8 @@ lint:
 cap-sync: build-web
     cd apps/web && npx cap sync
 
-# Build web app for GitHub Pages subpath and push to the gh-pages branch
-deploy-pages base="/ogun/":
+# Build web app for GitHub Pages (custom domain root /) and push to the gh-pages branch
+deploy-pages base="/":
     #!/usr/bin/env bash
     set -euo pipefail
     VITE_BASE_PATH="{{base}}" pnpm --filter @ogun/web build

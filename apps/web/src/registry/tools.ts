@@ -714,20 +714,77 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
       `ogun doc convert input.${opts.from ?? 'md'} --from ${opts.from ?? 'markdown'} --to ${opts.to ?? 'html'} -o out.${opts.to ?? 'html'}`,
   },
 
-  // ── Images (4 — includes Local OCR & Background Remover) ──
+  // ── Images (6 — includes Local OCR & Background Remover) ──
   {
     id: 'img-convert',
-    name: 'Image Converter, Compressor & Editor',
+    name: 'Image Converter',
     category: 'image',
-    icon: 'photo-edit',
-    description: 'Convert & compress PNG/JPG/WebP/GIF/ICO, resize, rotate, mask shapes, grayscale, and watermark locally.',
+    icon: 'photo-down',
+    description: 'Convert images locally between WebP, PNG, JPG, GIF, BMP, and ICO with instant preview.',
     path: '/image',
-    aliases: ['/img', '/photo', '/webp'],
+    aliases: ['/img', '/photo', '/webp', '/image-convert'],
     engineDomain: 'img',
-    keywords: ['image', 'convert', 'compress', 'resize', 'webp', 'png', 'jpg', 'ico', 'watermark', 'rotate'],
+    keywords: ['image', 'convert', 'format', 'webp', 'png', 'jpg', 'jpeg', 'gif', 'bmp', 'ico'],
     acceptedMimeTypes: ['image/*'],
     cliTemplate: (opts = {}) =>
       `ogun img convert photo.png --format ${opts.format ?? 'webp'} -o out.${opts.format ?? 'webp'}`,
+  },
+  {
+    id: 'img-compress',
+    name: 'Image Compressor',
+    category: 'image',
+    icon: 'minimize',
+    description: 'Shrink image file sizes locally with quality and max-width controls plus instant before/after comparison.',
+    path: '/image-compress',
+    aliases: ['/compress-image', '/img-compress'],
+    engineDomain: 'img',
+    keywords: ['image', 'compress', 'optimize', 'shrink', 'quality', 'jpeg', 'webp', 'size'],
+    acceptedMimeTypes: ['image/*'],
+    cliTemplate: (opts = {}) => {
+      const parts = [
+        'ogun img convert photo.jpg',
+        `--format ${opts.format ?? 'webp'}`,
+        `--quality ${opts.quality ?? 75}`,
+      ];
+      if (opts.width) parts.push(`--width ${opts.width}`);
+      parts.push(`-o out.${opts.format ?? 'webp'}`);
+      return parts.join(' ');
+    },
+  },
+  {
+    id: 'img-edit',
+    name: 'Image Editor',
+    category: 'image',
+    icon: 'photo-edit',
+    description: 'Resize, rotate, flip, adjust brightness & contrast, apply filters, shape masks, borders, and watermarks locally.',
+    path: '/image-edit',
+    aliases: ['/img-edit', '/photo-edit', '/resize-image', '/watermark'],
+    engineDomain: 'img',
+    keywords: [
+      'image',
+      'edit',
+      'resize',
+      'rotate',
+      'flip',
+      'brightness',
+      'contrast',
+      'grayscale',
+      'invert',
+      'sharpen',
+      'mask',
+      'border',
+      'watermark',
+    ],
+    acceptedMimeTypes: ['image/*'],
+    cliTemplate: (opts = {}) => {
+      const parts = ['ogun img convert photo.png'];
+      if (opts.width) parts.push(`--width ${opts.width}`);
+      if (opts.rotateDeg) parts.push(`--rotate ${opts.rotateDeg}`);
+      if (opts.grayscale) parts.push('--grayscale');
+      if (opts.watermark) parts.push(`--watermark "${opts.watermark}"`);
+      parts.push(`-o edited.${opts.format ?? 'png'}`);
+      return parts.join(' ');
+    },
   },
   {
     id: 'img-exif',

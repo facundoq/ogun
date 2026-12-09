@@ -18,6 +18,9 @@ export function ErrorBanner({ error, onDismiss }: ErrorBannerProps) {
   if (!error) return null;
   const parsed = OgunToolError.fromUnknown(error);
   const hint = RECOVERY_HINTS[parsed.code] ?? RECOVERY_HINTS.Processing;
+  const lines = parsed.message.split('\n');
+  const headline = lines[0] ?? parsed.message;
+  const detail = lines.slice(1).join('\n').trim();
 
   return (
     <div
@@ -26,7 +29,12 @@ export function ErrorBanner({ error, onDismiss }: ErrorBannerProps) {
     >
       <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-status-danger" aria-hidden="true" />
       <div className="min-w-0 flex-1">
-        <p className="font-medium text-status-danger">{parsed.message}</p>
+        <p className="font-medium text-status-danger">{headline}</p>
+        {detail && (
+          <pre className="mt-1.5 overflow-x-auto whitespace-pre-wrap rounded-lg bg-surface-subtle p-2 font-mono text-xs text-text-muted">
+            {detail}
+          </pre>
+        )}
         <p className="mt-0.5 text-xs text-text-muted">{hint}</p>
       </div>
       {onDismiss && (

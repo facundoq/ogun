@@ -6,13 +6,16 @@ import { describe, expect, it } from 'vitest';
 import {
   ANDROID_APK_URL,
   ErrorBanner,
+  extractErrorLocation,
   GITHUB_REPO_URL,
   OGUN_LOGO_ANIMATED_SRC,
   OGUN_LOGO_MARK_SRC,
   OGUN_LOGO_STATIC_SRC,
   OgunLoader,
+  PreviewCanvas,
   ProgressOverlay,
   ResultStatBar,
+  TextWorkbench,
   ThemeProvider,
   ToolShell,
 } from '../components/ui';
@@ -267,9 +270,9 @@ describe('Tool Registry & Core UI Primitives', () => {
     localStorage.clear();
   });
 
-  it('covers all categories, 68 separated tools, native router threshold, and AI model catalog', () => {
+  it('covers all categories, 70 separated tools, native router threshold, and AI model catalog', () => {
     expect(TOOL_CATEGORIES).toHaveLength(12);
-    expect(TOOL_REGISTRY).toHaveLength(68);
+    expect(TOOL_REGISTRY).toHaveLength(70);
     const categoryColorSet = new Set(
       TOOL_CATEGORIES.filter((c): c is { id: ToolCategory; label: string } => c.id !== 'all').map(
         (c) => CATEGORY_COLORS[c.id].color,
@@ -360,5 +363,81 @@ describe('Tool Registry & Core UI Primitives', () => {
       expect(fgSet.size).toBe(11);
       expect(softSet.size).toBe(11);
     }
+  });
+
+  it('PreviewCanvas supports click-to-toggle Before/After, optional matte toggle, and true light/dark matte classes', () => {
+    const { rerender } = render(
+      <PreviewCanvas
+        beforeUrl="blob:before"
+        afterUrl="blob:after"
+        alt="sample.webp"
+        showMatteToggle={false}
+      />,
+    );
+
+    expect(screen.queryByRole('button', { name: 'checker' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'light' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'dark' })).toBeNull();
+
+    const beforeBtn = screen.getByRole('button', { name: 'Before' });
+    const afterBtn = screen.getByRole('button', { name: 'After' });
+    expect(afterBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(beforeBtn.getAttribute('aria-pressed')).toBe('false');
+
+    // Clicking the preview image toggles Before / After
+    const imgBtn = screen.getByRole('button', { name: /Showing after/i });
+    fireEvent.click(imgBtn);
+    expect(beforeBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(afterBtn.getAttribute('aria-pressed')).toBe('false');
+
+    fireEvent.click(screen.getByRole('button', { name: /Showing before/i }));
+    expect(afterBtn.getAttribute('aria-pressed')).toBe('true');
+
+    // When matte toggle is enabled, light/dark switch to true white/dark stage classes
+    rerender(
+      <PreviewCanvas
+        beforeUrl="blob:before"
+        afterUrl="blob:after"
+        alt="cutout.png"
+        showMatteToggle
+      />,
+    );
+    const lightBtn = screen.getByRole('button', { name: 'light' });
+    const darkBtn = screen.getByRole('button', { name: 'dark' });
+    fireEvent.click(lightBtn);
+    expect(document.querySelector('.bg-white')).not.toBeNull();
+    fireEvent.click(darkBtn);
+    expect(document.querySelector('.bg-zinc-950')).not.toBeNull();
+  });
+
+  it('extractErrorLocation parses all formatter error formats and TextWorkbench highlights offending tokens', () => {
+    expect(extractErrorLocation(new Error('Invalid JSON: key must be a string at line 2 column 5'))).toEqual({
+      line: 2,
+      column: 5,
+    });
+    expect(
+      extractErrorLocation(new Error('Invalid SQL: Expected SELECT, found: hello at Line: 1, Column: 1')),
+    ).toEqual({ line: 1, column: 1 });
+    expect(extractErrorLocation(new Error('Invalid JAVASCRIPT: Unexpected token (3:12)'))).toEqual({
+      line: 3,
+      column: 12,
+    });
+    expect(
+      extractErrorLocation(new Error('Invalid CSV: CSV error: record 2 (line: 2, byte: 6): found 2 fields')),
+    ).toEqual({ line: 2 });
+
+    render(
+      <TextWorkbench
+        inputValue={'{\n  bad: 1\n}'}
+        onInputChange={() => {}}
+        outputValue={undefined}
+        singlePane
+        errorLocation={{ line: 2, column: 3 }}
+      />,
+    );
+
+    const mark = screen.getByTestId('error-highlight');
+    expect(mark.textContent).toBe('bad');
+    expect(screen.getByText(/Error at line 2, col 3/)).toBeInTheDocument();
   });
 });

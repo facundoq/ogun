@@ -40,34 +40,55 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
           markdown: 'markdown',
           md: 'markdown',
         };
+        if (lang === 'html' && !/<[a-zA-Z!]/.test(code)) {
+          throw {
+            code: 'InvalidInput',
+            message:
+              'Invalid HTML: input must contain at least one HTML tag (e.g. <div>...</div>) at line 1 column 1.',
+          };
+        }
+
         const parser = parserMap[lang];
         if (!parser) {
           throw { code: 'InvalidInput', message: `Unsupported Prettier language: ${lang}` };
         }
-        result = await prettier.format(code, {
-          parser,
-          tabWidth,
-          plugins: [
-            babelPlugin,
-            estreePlugin,
-            typescriptPlugin,
-            htmlPlugin,
-            postcssPlugin,
-            yamlPlugin,
-            markdownPlugin,
-          ],
-        });
+        try {
+          result = await prettier.format(code, {
+            parser,
+            tabWidth,
+            plugins: [
+              babelPlugin,
+              estreePlugin,
+              typescriptPlugin,
+              htmlPlugin,
+              postcssPlugin,
+              yamlPlugin,
+              markdownPlugin,
+            ],
+          });
+        } catch (fmtErr) {
+          const msg = fmtErr instanceof Error ? fmtErr.message : String(fmtErr);
+          throw {
+            code: 'InvalidInput',
+            message: `Invalid ${lang.toUpperCase()}: ${msg}`,
+          };
+        }
         break;
       }
       case 'optimizeSvg': {
         const svg = String(p.svg ?? '');
         const multipass = Boolean(p.multipass ?? true);
-        const res = optimizeSvg(svg, { multipass });
-        result = {
-          data: res.data,
-          originalBytes: new TextEncoder().encode(svg).byteLength,
-          optimizedBytes: new TextEncoder().encode(res.data).byteLength,
-        };
+        try {
+          const res = optimizeSvg(svg, { multipass });
+          result = {
+            data: res.data,
+            originalBytes: new TextEncoder().encode(svg).byteLength,
+            optimizedBytes: new TextEncoder().encode(res.data).byteLength,
+          };
+        } catch (svgErr) {
+          const msg = svgErr instanceof Error ? svgErr.message : String(svgErr);
+          throw { code: 'InvalidInput', message: `Invalid SVG: ${msg}` };
+        }
         break;
       }
       default:
