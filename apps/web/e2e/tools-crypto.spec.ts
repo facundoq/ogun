@@ -138,13 +138,14 @@ test.describe('Crypto & Security Tools', () => {
     await expectCliCommand(page, /\$ ogun crypto decode - --format base64/);
   });
 
-  test('crypto-encrypt: auto-encrypts and auto-decrypts text live (AES-256-GCM & Age)', async ({
+  test('crypto-encrypt: auto-encrypts and auto-decrypts text live across all ciphers', async ({
     page,
   }) => {
     await page.goto('/encrypt');
     await expect(
-      page.getByRole('heading', { level: 1, name: 'Local File Encryption (Age & AES-256)' }),
+      page.getByRole('heading', { level: 1, name: 'Local File Encryption' }),
     ).toBeVisible();
+    await expect(page.getByText(/Remember your passphrase:/i)).toBeVisible();
 
     const passInput = page.getByPlaceholder('Enter strong passphrase...');
     const textInput = page.locator('textarea:not([readonly])').first();
@@ -154,17 +155,53 @@ test.describe('Crypto & Security Tools', () => {
     await passInput.fill('ogun-e2e-passphrase');
     await textInput.fill('Top secret Ogun round-trip payload');
 
+    // 1. Age (ASCII)
     await expect(output).toHaveValue(/-----BEGIN AGE ENCRYPTED FILE-----/, { timeout: 15_000 });
-    const armored = await output.inputValue();
+    const armoredAge = await output.inputValue();
 
-    // Switch to AES-256-GCM -> live re-encrypts automatically
+    // 2. AES-256-GCM (ASCII)
     await page.getByRole('radio', { name: 'AES-256-GCM', exact: true }).click();
-    await expect(page.getByText('aes256gcm', { exact: true })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText('aes256gcm-armor', { exact: true })).toBeVisible({ timeout: 10_000 });
+    await expect(output).toHaveValue(/-----BEGIN OGUN ENCRYPTED MESSAGE-----/);
+    const armoredAes = await output.inputValue();
 
-    // Round-trip auto-decrypt Age armored ciphertext
+    // 3. XChaCha20-Poly1305 (ASCII)
+    await page.getByRole('radio', { name: 'XChaCha20-Poly1305', exact: true }).click();
+    await expect(page.getByText('xchacha20poly1305-armor', { exact: true })).toBeVisible({
+      timeout: 10_000,
+    });
+    const armoredXChaCha = await output.inputValue();
+
+    // 4. ChaCha20-Poly1305 (ASCII)
+    await page.getByRole('radio', { name: 'ChaCha20-Poly1305', exact: true }).click();
+    await expect(page.getByText('chacha20poly1305-armor', { exact: true })).toBeVisible({
+      timeout: 10_000,
+    });
+    const armoredChaCha = await output.inputValue();
+
+    // 5. OpenSSL AES-256-CBC (Base64)
+    await page.getByRole('radio', { name: 'OpenSSL AES-256-CBC', exact: true }).click();
+    await expect(page.getByText('openssl-aes256cbc-base64', { exact: true })).toBeVisible({
+      timeout: 10_000,
+    });
+    await expect(output).toHaveValue(/^U2FsdGVkX1/);
+    const opensslB64 = await output.inputValue();
+
+    // Round-trip auto-decrypt every cipher format seamlessly
     await page.getByRole('radio', { name: 'Decrypt', exact: true }).click();
-    await page.locator('textarea:not([readonly])').first().fill(armored);
-    await expect(output).toHaveValue('Top secret Ogun round-trip payload', { timeout: 15_000 });
+    const decryptInput = page.locator('textarea:not([readonly])').first();
+
+    for (const [ciphertext, expectedAlgo] of [
+      [armoredAge, 'age'],
+      [armoredAes, 'aes256gcm'],
+      [armoredXChaCha, 'xchacha20poly1305'],
+      [armoredChaCha, 'chacha20poly1305'],
+      [opensslB64, 'openssl-aes256cbc'],
+    ] as const) {
+      await decryptInput.fill(ciphertext);
+      await expect(output).toHaveValue('Top secret Ogun round-trip payload', { timeout: 15_000 });
+      await expect(page.getByText(expectedAlgo, { exact: true })).toBeVisible();
+    }
 
     await expectCliCommand(page, /\$ ogun crypto decrypt input\.age/);
   });

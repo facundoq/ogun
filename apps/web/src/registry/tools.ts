@@ -223,19 +223,33 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
   },
   {
     id: 'crypto-encrypt',
-    name: 'Local File Encryption (Age & AES-256)',
+    name: 'Local File Encryption',
     category: 'crypto',
     icon: 'shield-lock',
-    description: 'Encrypt and decrypt sensitive files or notes locally with standard Age or AES-256-GCM.',
+    description:
+      'Encrypt and decrypt sensitive files or notes locally with Age, AES-256-GCM, XChaCha20-Poly1305, ChaCha20-Poly1305, or OpenSSL AES-256-CBC.',
     path: '/encrypt',
-    aliases: ['/decrypt', '/age', '/aes'],
+    aliases: ['/decrypt', '/age', '/aes', '/chacha20', '/xchacha20', '/openssl'],
     engineDomain: 'crypto',
-    keywords: ['encrypt', 'decrypt', 'age', 'aes', 'aes-256-gcm', 'cipher', 'privacy'],
+    keywords: [
+      'encrypt',
+      'decrypt',
+      'age',
+      'aes',
+      'aes-256-gcm',
+      'aes-256-cbc',
+      'chacha20',
+      'xchacha20',
+      'poly1305',
+      'openssl',
+      'cipher',
+      'privacy',
+    ],
     acceptedMimeTypes: ['*/*'],
     cliTemplate: (opts = {}) =>
       opts.action === 'decrypt'
         ? `ogun crypto decrypt input.age --passphrase "..." -o output.bin`
-        : `ogun crypto encrypt input.txt --algo ${opts.algorithm ?? 'age-armor'} --passphrase "..." -o secret.age`,
+        : `ogun crypto encrypt input.txt --algo ${opts.algorithm ?? 'age-armor'} --passphrase "..." -o secret.${opts.ext ?? 'age'}`,
   },
   {
     id: 'crypto-keygen',

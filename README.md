@@ -105,7 +105,7 @@ Because Ogun shares a single local core across **Web**, **Mobile**, and **CLI**,
 5. 🔍 **Regex Tester & Explainer:** Test regular expressions against sample text with real-time match highlighting and capture group breakdowns.
 6. 🆚 **Text & File Diff Checker:** Side-by-side and inline diff comparison for two text blocks or local files.
 7. ⏰ **Cron Expression Parser & Generator:** Translate cron schedules into plain English and preview upcoming execution timestamps.
-8. 🛡️ **Local File Encryption (`AES-256` / `Age`):** Encrypt and decrypt sensitive files or notes locally with a password before backing them up or sharing.
+8. 🛡️ **Local File Encryption (`Age` / `AES-256-GCM` / `XChaCha20-Poly1305` / `ChaCha20-Poly1305` / `OpenSSL AES-256-CBC`):** Encrypt and decrypt sensitive files or notes locally with a password before backing them up or sharing.
 9. 🗝️ **SSH / GPG Keypair Generator:** Generate `Ed25519` or `RSA` keypairs locally in your browser or terminal.
 10. ⚙️ **Chmod / Permission Calculator:** Visual and octal (`755`, `644`) Unix file permission calculator.
 

@@ -70,21 +70,20 @@ describe('Tool Registry & Core UI Primitives', () => {
     fireEvent.click(heroLogo.closest('button')!);
     expect(heroLogo.getAttribute('src')).toBe(OGUN_LOGO_STATIC_SRC);
 
-    // Footer contains Configuration and Android APK links (removed from top header)
+    // Header has Config button to the right of the search bar; expandable section opens between header and main
     const header = screen.getByRole('banner');
     expect(header).not.toHaveTextContent(/Offline Ready/i);
     const navIcon = header.querySelector('img');
     expect(navIcon?.getAttribute('src')).toBe(OGUN_LOGO_MARK_SRC);
     expect(OGUN_LOGO_MARK_SRC).toMatch(/favicon\.svg$/);
+
     const footer = screen.getByRole('contentinfo');
-    const configLink = within(footer).getByRole('link', { name: /Configuration/i });
     const apkLink = within(footer).getByRole('link', { name: /Android APK/i });
     const githubLink = within(footer).getByRole('link', { name: /GitHub/i });
-    const themeToggle = within(footer).getByRole('button', { name: /Switch theme/i });
-    expect(footer).toContainElement(configLink);
     expect(footer).toContainElement(apkLink);
     expect(footer).toContainElement(githubLink);
-    expect(footer).toContainElement(themeToggle);
+    expect(within(footer).queryByRole('link', { name: /Configuration/i })).not.toBeInTheDocument();
+    expect(within(footer).queryByRole('button', { name: /Dark|Light|System/i })).not.toBeInTheDocument();
     expect(footer).toHaveTextContent(/Powered by Rust WebAssembly/i);
     expect(within(footer).getByRole('link', { name: 'CLI' })).toBeInTheDocument();
     const versionBtn = within(footer).getByRole('button', { name: /^v\d+\.\d+\.\d+/ });
@@ -95,15 +94,38 @@ describe('Tool Registry & Core UI Primitives', () => {
     expect(within(footer).getByText(/Commit:/i)).toBeInTheDocument();
     expect(within(footer).getByText(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC/)).toBeInTheDocument();
     expect(screen.getByRole('main')).not.toHaveTextContent(/WebAssembly|Rust WASM|\$ ogun/i);
-    expect(within(header).queryByRole('button', { name: /Switch theme/i })).not.toBeInTheDocument();
-    expect(configLink).toHaveAttribute('href', '/offline');
     expect(apkLink).toHaveAttribute('href', ANDROID_APK_URL);
     expect(githubLink).toHaveAttribute('href', GITHUB_REPO_URL);
 
-    // Address-style search bar lives in the header (no duplicate search bar in main)
+    // Address-style search bar and Config button live in the header (Config to the right of search)
     const searchInput = screen.getByRole('combobox', { name: /Search tools or enter path/i });
+    const configBtn = within(header).getByRole('button', { name: /Configuration/i });
     expect(header).toContainElement(searchInput);
+    expect(header).toContainElement(configBtn);
+    expect(
+      searchInput.compareDocumentPosition(configBtn) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(screen.queryByLabelText('Filter tools')).not.toBeInTheDocument();
+
+    // Expandable configuration section opens between header and main with distinct surface class
+    expect(screen.queryByRole('region', { name: 'Configuration' })).not.toBeInTheDocument();
+    fireEvent.click(configBtn);
+    const configPanel = screen.getByRole('region', { name: 'Configuration' });
+    expect(configPanel.className).toContain('bg-surface-config');
+    expect(
+      header.compareDocumentPosition(configPanel) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      configPanel.compareDocumentPosition(screen.getByRole('main')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    const offlineLink = within(configPanel).getByRole('link', { name: /Offline Packs & Models/i });
+    expect(offlineLink).toHaveAttribute('href', '/offline');
+    expect(within(configPanel).getByRole('button', { name: 'Dark' })).toBeInTheDocument();
+    expect(within(configPanel).getByRole('button', { name: 'Light' })).toBeInTheDocument();
+    expect(within(configPanel).getByRole('button', { name: 'System' })).toBeInTheDocument();
+    fireEvent.click(configBtn);
+    expect(screen.queryByRole('region', { name: 'Configuration' })).not.toBeInTheDocument();
 
     fireEvent.focus(searchInput);
     fireEvent.change(searchInput, { target: { value: '/barcode' } });

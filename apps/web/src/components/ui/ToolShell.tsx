@@ -3,6 +3,7 @@ import {
   Check,
   Copy,
   Github,
+  HardDrive,
   Lock,
   Monitor,
   Moon,
@@ -12,6 +13,7 @@ import {
   Sun,
   Terminal,
   WifiOff,
+  X,
 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
@@ -25,7 +27,7 @@ import {
 import { HeaderSearchBar } from './HeaderSearchBar';
 import { OgunLogoMark } from './OgunLogo';
 import { ToolIcon } from './ToolIcon';
-import { useOnlineStatus, useTheme } from './ThemeContext';
+import { useOnlineStatus, useTheme, type ThemeMode } from './ThemeContext';
 
 export const GITHUB_REPO_URL =
   import.meta.env.VITE_GITHUB_REPO_URL || 'https://github.com/facundoq/ogun';
@@ -44,10 +46,6 @@ export function AppFooter({
   showLocalBadge?: boolean;
   cliCommand?: string;
 }) {
-  const online = useOnlineStatus();
-  const { mode, cycleMode } = useTheme();
-  const ThemeIcon = mode === 'dark' ? Moon : mode === 'light' ? Sun : Monitor;
-  const themeLabel = mode === 'dark' ? 'Dark' : mode === 'light' ? 'Light' : 'System';
   const [cliOpen, setCliOpen] = useState(false);
   const [cliCopied, setCliCopied] = useState(false);
   const [versionOpen, setVersionOpen] = useState(false);
@@ -128,23 +126,6 @@ export function AppFooter({
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <Link
-              to="/offline"
-              title={
-                online
-                  ? 'Configuration — manage offline WASM packs and models'
-                  : 'Offline mode active — manage configuration and pre-installed packs'
-              }
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-default bg-surface-card px-3.5 text-xs font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              {online ? (
-                <Settings className="h-4 w-4 text-accent" aria-hidden="true" />
-              ) : (
-                <WifiOff className="h-4 w-4 text-status-warning" aria-hidden="true" />
-              )}
-              <span>{online ? 'Configuration' : 'Configuration (Offline)'}</span>
-            </Link>
-
             <a
               href={ANDROID_APK_URL}
               target="_blank"
@@ -188,17 +169,6 @@ export function AppFooter({
               </button>
             )}
 
-            <button
-              type="button"
-              onClick={cycleMode}
-              title={`Theme: ${mode}`}
-              aria-label={`Switch theme (current: ${mode})`}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-default bg-surface-card px-3.5 text-xs font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              <ThemeIcon className="h-4 w-4 text-accent" aria-hidden="true" />
-              <span>{themeLabel}</span>
-            </button>
-
             <span className="px-1 text-xs text-text-muted">
               Powered by Rust WebAssembly
               {!cliCommand && (
@@ -239,37 +209,168 @@ interface AppBarProps {
   onSearchChange?: (value: string) => void;
 }
 
+const THEME_OPTIONS: readonly { value: ThemeMode; label: string; Icon: typeof Sun }[] = [
+  { value: 'system', label: 'System', Icon: Monitor },
+  { value: 'light', label: 'Light', Icon: Sun },
+  { value: 'dark', label: 'Dark', Icon: Moon },
+];
+
 export function GlobalAppBar({
   showBack = false,
   searchQuery,
   onSearchChange,
 }: AppBarProps) {
+  const [configOpen, setConfigOpen] = useState(false);
+  const online = useOnlineStatus();
+  const { mode, setMode } = useTheme();
+
+  useEffect(() => {
+    if (!configOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setConfigOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [configOpen]);
+
+  const toggleConfig = () => {
+    setConfigOpen((prev) => {
+      const next = !prev;
+      if (next && typeof window !== 'undefined' && window.scrollY > 40) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      return next;
+    });
+  };
+
   return (
-    <header className="sticky top-0 z-30 border-b border-border-default bg-surface-canvas/90 backdrop-blur-sm pt-[env(safe-area-inset-top)]">
-      <div className="mx-auto flex max-w-6xl items-center gap-2 sm:gap-3 px-4 py-2.5 sm:px-6">
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          {showBack && (
+    <>
+      <header className="sticky top-0 z-30 border-b border-border-default bg-surface-canvas/90 backdrop-blur-sm pt-[env(safe-area-inset-top)]">
+        <div className="mx-auto flex max-w-6xl items-center gap-2 sm:gap-3 px-4 py-2.5 sm:px-6">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            {showBack && (
+              <Link
+                to="/"
+                aria-label="Back to all tools"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border-default bg-surface-card text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </Link>
+            )}
             <Link
               to="/"
-              aria-label="Back to all tools"
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border-default bg-surface-card text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              aria-label="Ogun home"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl px-1.5 sm:px-2 font-semibold tracking-tight text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              <ArrowLeft className="h-4 w-4" />
+              <OgunLogoMark />
+              <span className="hidden sm:inline text-base">Ogun</span>
             </Link>
-          )}
-          <Link
-            to="/"
-            aria-label="Ogun home"
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl px-1.5 sm:px-2 font-semibold tracking-tight text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            <OgunLogoMark />
-            <span className="hidden sm:inline text-base">Ogun</span>
-          </Link>
-        </div>
+          </div>
 
-        <HeaderSearchBar query={searchQuery} onQueryChange={onSearchChange} />
-      </div>
-    </header>
+          <HeaderSearchBar query={searchQuery} onQueryChange={onSearchChange} />
+
+          <button
+            type="button"
+            onClick={toggleConfig}
+            aria-expanded={configOpen}
+            aria-controls="ogun-config-panel"
+            aria-label={online ? 'Configuration' : 'Configuration (Offline)'}
+            title={online ? 'Open configuration' : 'Open configuration (Offline mode active)'}
+            className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-xl border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+              configOpen
+                ? 'border-accent/50 bg-accent-soft text-accent'
+                : 'border-border-default bg-surface-card text-text-primary hover:border-border-strong'
+            }`}
+          >
+            {online ? (
+              <Settings className="h-4 w-4 text-accent" aria-hidden="true" />
+            ) : (
+              <WifiOff className="h-4 w-4 text-status-warning" aria-hidden="true" />
+            )}
+            <span className="hidden sm:inline">Config</span>
+          </button>
+        </div>
+      </header>
+
+      {configOpen && (
+        <section
+          id="ogun-config-panel"
+          aria-label="Configuration"
+          className="border-b border-border-strong bg-surface-config"
+        >
+          <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-4 sm:px-6">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Settings className="h-4 w-4 text-accent" aria-hidden="true" />
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-text-primary">
+                  Configuration
+                </h2>
+                {!online && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-status-warning/40 bg-status-warning/10 px-2 py-0.5 text-[11px] font-medium text-status-warning">
+                    <WifiOff className="h-3 w-3" aria-hidden="true" />
+                    Offline
+                  </span>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setConfigOpen(false)}
+                aria-label="Close configuration"
+                className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-border-default bg-surface-card text-text-muted hover:border-border-strong hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="text-xs font-medium text-text-muted">Theme</span>
+                <div
+                  role="group"
+                  aria-label="Theme"
+                  className="inline-flex items-center gap-1 rounded-xl border border-border-default bg-surface-card p-1"
+                >
+                  {THEME_OPTIONS.map(({ value, label, Icon }) => {
+                    const active = mode === value;
+                    return (
+                      <button
+                        key={value}
+                        type="button"
+                        onClick={() => setMode(value)}
+                        aria-pressed={active}
+                        className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                          active
+                            ? 'bg-accent-soft text-accent'
+                            : 'text-text-muted hover:text-text-primary'
+                        }`}
+                      >
+                        <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  to="/offline"
+                  onClick={() => setConfigOpen(false)}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-default bg-surface-card px-3.5 text-xs font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  {online ? (
+                    <HardDrive className="h-4 w-4 text-accent" aria-hidden="true" />
+                  ) : (
+                    <WifiOff className="h-4 w-4 text-status-warning" aria-hidden="true" />
+                  )}
+                  <span>{online ? 'Offline Packs & Models' : 'Offline Packs & Models (Offline)'}</span>
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+    </>
   );
 }
 

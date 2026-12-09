@@ -23,9 +23,52 @@ import { getToolById } from '../../registry/tools';
 const TOOL = getToolById('crypto-encrypt');
 const AUTO_RUN_MAX_BYTES = 2 * 1024 * 1024;
 
+type CipherFamily =
+  | 'age'
+  | 'aes256gcm'
+  | 'xchacha20poly1305'
+  | 'chacha20poly1305'
+  | 'openssl-aes256cbc';
+
+type OutputFormat = 'ascii' | 'binary';
+
+const CIPHER_OPTIONS = [
+  { value: 'age', label: 'Age' },
+  { value: 'aes256gcm', label: 'AES-256-GCM' },
+  { value: 'xchacha20poly1305', label: 'XChaCha20-Poly1305' },
+  { value: 'chacha20poly1305', label: 'ChaCha20-Poly1305' },
+  { value: 'openssl-aes256cbc', label: 'OpenSSL AES-256-CBC' },
+] as const;
+
+const CIPHER_HINTS: Record<CipherFamily, string> = {
+  age: 'Standard age format — compatible with the age CLI.',
+  aes256gcm: 'Authenticated AES-256-GCM cipher with PBKDF2-SHA256 key derivation.',
+  xchacha20poly1305: 'Modern authenticated cipher with 192-bit nonce, fast in software.',
+  chacha20poly1305: 'RFC 8439 authenticated cipher used in TLS 1.3 and WireGuard.',
+  'openssl-aes256cbc':
+    'Compatible with openssl enc -d -aes-256-cbc -pbkdf2 (unauthenticated CBC; prefer Age/AEAD unless OpenSSL compatibility is needed).',
+};
+
+function resolveAlgorithm(cipher: CipherFamily, format: OutputFormat): EncryptionAlgorithm {
+  const ascii = format === 'ascii';
+  switch (cipher) {
+    case 'age':
+      return ascii ? 'age-armor' : 'age';
+    case 'aes256gcm':
+      return ascii ? 'aes256gcm-armor' : 'aes256gcm';
+    case 'xchacha20poly1305':
+      return ascii ? 'xchacha20poly1305-armor' : 'xchacha20poly1305';
+    case 'chacha20poly1305':
+      return ascii ? 'chacha20poly1305-armor' : 'chacha20poly1305';
+    case 'openssl-aes256cbc':
+      return ascii ? 'openssl-aes256cbc-base64' : 'openssl-aes256cbc';
+  }
+}
+
 export default function CryptoEncryptTool() {
   const [action, setAction] = useState<'encrypt' | 'decrypt'>('encrypt');
-  const [algorithm, setAlgorithm] = useState<EncryptionAlgorithm>('age-armor');
+  const [cipher, setCipher] = useState<CipherFamily>('age');
+  const [outputFormat, setOutputFormat] = useState<OutputFormat>('ascii');
   const [mode, setMode] = useState<'text' | 'file'>('text');
   const [passphrase, setPassphrase] = useState('');
   const [textInput, setTextInput] = useState('Secret local note — encrypted in-browser.');
@@ -39,7 +82,13 @@ export default function CryptoEncryptTool() {
   const [error, setError] = useState<unknown>(null);
   const runIdRef = useRef(0);
 
+  const algorithm = resolveAlgorithm(cipher, outputFormat);
   const isLargeFile = mode === 'file' && Boolean(file && file.size > AUTO_RUN_MAX_BYTES);
+
+  const handleModeChange = (nextMode: 'text' | 'file') => {
+    setMode(nextMode);
+    setOutputFormat(nextMode === 'file' ? 'binary' : 'ascii');
+  };
 
   const execute = useCallback(
     async (runId: number) => {
@@ -87,7 +136,7 @@ export default function CryptoEncryptTool() {
     [action, algorithm, mode, passphrase, textInput, file],
   );
 
-  // Auto-run live for text & small files (debounced; faster for AES-256-GCM, slightly wider for Age scrypt)
+  // Auto-run live for text & small files (debounced; slightly wider for Age scrypt)
   useEffect(() => {
     if (isLargeFile) return;
     const id = ++runIdRef.current;
@@ -98,17 +147,19 @@ export default function CryptoEncryptTool() {
       setBusy(false);
       return;
     }
-    const delayMs = algorithm === 'aes256gcm' && action === 'encrypt' ? 220 : 400;
+    const delayMs = cipher !== 'age' && action === 'encrypt' ? 220 : 400;
     const timer = setTimeout(() => {
       void execute(id);
     }, delayMs);
     return () => clearTimeout(timer);
-  }, [execute, isLargeFile, passphrase, algorithm, action]);
+  }, [execute, isLargeFile, passphrase, cipher, action]);
 
   const outFilename =
     action === 'encrypt'
       ? `${file?.name ?? 'secret'}.${result?.suggestedExt ?? 'age'}`
-      : (file?.name ?? 'decrypted.bin').replace(/\.(age|asc|enc)$/i, '') || 'decrypted.bin';
+      : (file?.name ?? 'decrypted.bin').replace(/\.(age|asc|enc|b64)$/i, '') || 'decrypted.bin';
+
+  const isBinaryEncryptedOutput = action === 'encrypt' && outputFormat === 'binary';
 
   const largeFileActions = isLargeFile ? (
     <ActionBar
@@ -124,7 +175,11 @@ export default function CryptoEncryptTool() {
   return (
     <ToolShell
       tool={TOOL}
-      cliCommand={TOOL.cliTemplate({ action, algorithm })}
+      cliCommand={TOOL.cliTemplate({
+        action,
+        algorithm,
+        ext: result?.suggestedExt ?? (outputFormat === 'ascii' ? 'asc' : 'enc'),
+      })}
       actionBar={largeFileActions}
       inputPanel={
         <OptionGroup
@@ -132,7 +187,28 @@ export default function CryptoEncryptTool() {
           description={
             isLargeFile
               ? 'Large file detected (>2 MB) — click the button between input and output when ready.'
-              : 'Runs live automatically once a passphrase is entered.'
+              : action === 'decrypt'
+                ? 'Automatically detects Age, AES-256-GCM, XChaCha20-Poly1305, ChaCha20-Poly1305, and OpenSSL AES-256-CBC (binary or ASCII/Base64).'
+                : 'Runs live automatically once a passphrase is entered.'
+          }
+          info={
+            <div className="space-y-1.5">
+              <p>
+                <strong>Age</strong> uses scrypt + ChaCha20-Poly1305 and interoperates directly with
+                the <code>age</code> CLI.
+              </p>
+              <p>
+                <strong>AES-256-GCM</strong>, <strong>XChaCha20-Poly1305</strong>, and{' '}
+                <strong>ChaCha20-Poly1305</strong> derive 256-bit keys via PBKDF2-HMAC-SHA256
+                (100,000 iterations) with a random 128-bit salt and authenticated encryption tags.
+              </p>
+              <p>
+                <strong>OpenSSL AES-256-CBC</strong> matches{' '}
+                <code>openssl enc -aes-256-cbc -pbkdf2 -salt</code> (add <code>-a</code> for Base64
+                ASCII). CBC is unauthenticated; prefer Age or an AEAD cipher unless OpenSSL
+                interoperability is needed.
+              </p>
+            </div>
           }
         >
           <SegmentedControl
@@ -146,16 +222,27 @@ export default function CryptoEncryptTool() {
           />
 
           {action === 'encrypt' && (
-            <SegmentedControl
-              label="Cipher"
-              options={[
-                { value: 'age-armor', label: 'Age (ASCII)' },
-                { value: 'age', label: 'Age (Bin)' },
-                { value: 'aes256gcm', label: 'AES-256-GCM' },
-              ]}
-              value={algorithm}
-              onChange={setAlgorithm}
-            />
+            <>
+              <div className="flex flex-col gap-1.5">
+                <SegmentedControl
+                  label="Cipher"
+                  options={CIPHER_OPTIONS}
+                  value={cipher}
+                  onChange={setCipher}
+                />
+                <p className="text-xs text-text-muted">{CIPHER_HINTS[cipher]}</p>
+              </div>
+
+              <SegmentedControl
+                label="Output Format"
+                options={[
+                  { value: 'ascii', label: 'ASCII Text' },
+                  { value: 'binary', label: 'Binary' },
+                ]}
+                value={outputFormat}
+                onChange={setOutputFormat}
+              />
+            </>
           )}
 
           <SegmentedControl
@@ -165,7 +252,7 @@ export default function CryptoEncryptTool() {
               { value: 'file', label: 'File' },
             ]}
             value={mode}
-            onChange={setMode}
+            onChange={handleModeChange}
           />
 
           <div className="flex flex-col gap-1.5">
@@ -203,7 +290,7 @@ export default function CryptoEncryptTool() {
           ) : (
             <TextWorkbench
               singlePane
-              inputLabel={action === 'encrypt' ? 'Plaintext' : 'Armored Ciphertext'}
+              inputLabel={action === 'encrypt' ? 'Plaintext' : 'Encrypted Text'}
               inputValue={textInput}
               onInputChange={setTextInput}
               rows={6}
@@ -225,16 +312,27 @@ export default function CryptoEncryptTool() {
           )}
           {(result || textOutput) && (
             <>
-              <TextWorkbench
-                singlePane
-                readOnlyInput
-                inputLabel="Output Preview"
-                inputValue={textOutput}
-                downloadFilename={outFilename}
-                rows={10}
-              />
+              {isBinaryEncryptedOutput ? (
+                <div className="rounded-2xl border border-border-default bg-surface-card p-5 text-sm text-text-muted">
+                  <p className="font-medium text-text-primary">Encrypted binary output ready</p>
+                  <p className="mt-1 text-xs">
+                    Save <code className="font-mono text-text-primary">{outFilename}</code> below,
+                    or switch Output Format to <strong>ASCII Text</strong> for a copy-pasteable
+                    block.
+                  </p>
+                </div>
+              ) : (
+                <TextWorkbench
+                  singlePane
+                  readOnlyInput
+                  inputLabel="Output Preview"
+                  inputValue={textOutput}
+                  downloadFilename={outFilename}
+                  rows={10}
+                />
+              )}
               <ActionBar
-                copyValue={textOutput || null}
+                copyValue={isBinaryEncryptedOutput ? null : textOutput || null}
                 binary={
                   result
                     ? { bytes: result.bytes, filename: outFilename, mimeType: result.mimeType }

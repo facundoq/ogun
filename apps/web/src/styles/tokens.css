@@ -60,6 +60,7 @@
   --surface-canvas: #F8FAFC;
   --surface-card: #FFFFFF;
   --surface-subtle: #F1F5F9;
+  --surface-config: #E8EEF5;
   --border-default: #E2E8F0;
   --border-strong: #CBD5E1;
   --text-primary: #0F172A;
@@ -113,6 +114,7 @@
   --surface-canvas: #09090B;
   --surface-card: #18181B;
   --surface-subtle: #27272A;
+  --surface-config: #141419;
   --border-default: #27272A;
   --border-strong: #3F3F46;
   --text-primary: #FAFAFA;
@@ -166,6 +168,7 @@
   --color-surface-canvas: var(--surface-canvas);
   --color-surface-card: var(--surface-card);
   --color-surface-subtle: var(--surface-subtle);
+  --color-surface-config: var(--surface-config);
   --color-border-default: var(--border-default);
   --color-border-strong: var(--border-strong);
   --color-text-primary: var(--text-primary);

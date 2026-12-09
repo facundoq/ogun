@@ -10,11 +10,18 @@ test.describe('Phase 0 Vertical Slice — Desktop, Mobile, Theme & Offline PWA',
 
     await expect(page.getByText('Ogun: Offline Tool Collection')).toBeVisible();
 
-    // Test Light/Dark theme toggle
-    const themeBtn = page.getByRole('button', { name: /Switch theme/i });
-    await themeBtn.click();
-    await themeBtn.click();
+    // Open header Config button -> expandable configuration panel between header and main
+    const configBtn = page.getByRole('banner').getByRole('button', { name: /Configuration/i });
+    await configBtn.click();
+    const configPanel = page.getByRole('region', { name: 'Configuration' });
+    await expect(configPanel).toBeVisible();
+    await expect(configPanel.getByRole('link', { name: /Offline Packs & Models/i })).toBeVisible();
+
+    // Test Light/Dark theme switch inside expandable config panel
+    await configPanel.getByRole('button', { name: 'Dark', exact: true }).click();
     await expect(page.locator('html')).toHaveClass(/dark/);
+    await configBtn.click();
+    await expect(configPanel).toBeHidden();
 
     // Navigate to Hash tool and verify real Rust WASM SHA-256 of "abc"
     await page.getByRole('link', { name: /Hash & Checksum Generator/i }).click();

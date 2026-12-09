@@ -110,7 +110,17 @@ export interface PassphraseResult {
 }
 
 export type EncodingFormat = 'base64' | 'base64url' | 'base58' | 'hex' | 'url';
-export type EncryptionAlgorithm = 'age' | 'age-armor' | 'aes256gcm';
+export type EncryptionAlgorithm =
+  | 'age'
+  | 'age-armor'
+  | 'aes256gcm'
+  | 'aes256gcm-armor'
+  | 'xchacha20poly1305'
+  | 'xchacha20poly1305-armor'
+  | 'chacha20poly1305'
+  | 'chacha20poly1305-armor'
+  | 'openssl-aes256cbc'
+  | 'openssl-aes256cbc-base64';
 
 export interface JwtDecodeResult {
   header: Record<string, unknown>;

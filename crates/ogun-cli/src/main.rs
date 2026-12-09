@@ -167,7 +167,7 @@ enum CryptoCommands {
         #[arg(long)]
         json: bool,
     },
-    /// Encrypt a file or stdin using Age or AES-256-GCM
+    /// Encrypt a file or stdin (Age, AES-256-GCM, XChaCha20-Poly1305, ChaCha20-Poly1305, or OpenSSL AES-256-CBC)
     Encrypt {
         #[arg(default_value = "-")]
         input: String,
@@ -178,7 +178,7 @@ enum CryptoCommands {
         #[arg(short, long, default_value = "-")]
         output: String,
     },
-    /// Decrypt an Ogun AES-256-GCM or Age file
+    /// Decrypt an Age, Ogun AEAD (AES-256-GCM / XChaCha20 / ChaCha20), or OpenSSL AES-256-CBC file
     Decrypt {
         #[arg(default_value = "-")]
         input: String,
