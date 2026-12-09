@@ -2,7 +2,7 @@
 
 > **Your Offline-First, Cross-Platform Multitool**
 
-**Ogun** is a fast, 100% local utility suite for **web**, **mobile**, and the **command line**—built around a shared core library so your files never leave your device.
+**Ogun** is a fast, open-source, 100% local utility suite for **web**, **mobile**, and the **command line**—built around a shared core library so your files never leave your device.
 
 Whether you are converting academic citations, batch-processing images, trimming videos, or formatting data in a terminal, Ogun runs directly on your hardware with **zero server uploads**, **zero tracking**, and **full offline capability**.
 

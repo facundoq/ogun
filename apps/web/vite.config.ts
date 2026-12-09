@@ -91,7 +91,7 @@ export default defineConfig({
         name: 'Ogun — Local Offline Multitool',
         short_name: 'Ogun',
         description:
-          '100% local, offline-first utility suite for crypto, GIF studio, images, PDFs, documents, and developer workflows.',
+          'Open-source, 100% local, offline-first utility suite for crypto, GIF studio, images, PDFs, documents, and developer workflows.',
         theme_color: '#09090B',
         background_color: '#09090B',
         display: 'standalone',

@@ -1,4 +1,4 @@
-import { Lock, Unlock } from 'lucide-react';
+import { AlertTriangle, Lock, Unlock } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActionBar,
@@ -169,14 +169,33 @@ export default function CryptoEncryptTool() {
           />
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-text-primary">Passphrase</label>
+            <label htmlFor="crypto-encrypt-passphrase" className="text-sm font-medium text-text-primary">
+              Passphrase
+            </label>
             <input
+              id="crypto-encrypt-passphrase"
               type="password"
               value={passphrase}
               onChange={(e) => setPassphrase(e.target.value)}
               placeholder="Enter strong passphrase..."
               className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none"
             />
+            {action === 'encrypt' && (
+              <div
+                role="note"
+                className="flex items-start gap-2 rounded-xl border border-status-warning/40 bg-status-warning/10 px-3 py-2 text-xs leading-relaxed text-text-primary"
+              >
+                <AlertTriangle
+                  className="mt-0.5 h-4 w-4 shrink-0 text-status-warning"
+                  aria-hidden="true"
+                />
+                <span>
+                  <strong className="font-semibold">Remember your passphrase:</strong> everything is
+                  encrypted locally and never saved. Without this exact passphrase, your{' '}
+                  {mode === 'file' ? 'file' : 'message'} cannot be decrypted or recovered later.
+                </span>
+              </div>
+            )}
           </div>
 
           {mode === 'file' ? (

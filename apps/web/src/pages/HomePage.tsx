@@ -95,9 +95,9 @@ export default function HomePage() {
                 Ogun: Offline Tool Collection
               </h1>
               <p className="mt-2 max-w-2xl text-sm sm:text-base text-text-muted">
-                Ogun is a fast, 100% local utility suite for web and mobile. Every hash, password,
-                PDF, image, and GIF runs directly on your device — zero uploads, zero tracking,
-                instant offline boot.
+                Ogun is a fast, open-source, 100% local utility suite for web and mobile. Every
+                hash, password, PDF, image, and GIF runs directly on your device — zero uploads,
+                zero tracking, instant offline boot.
               </p>
             </div>
             <OgunHeroLogo className="mx-auto w-44 shrink-0 sm:mx-0 sm:w-48 md:w-56" />

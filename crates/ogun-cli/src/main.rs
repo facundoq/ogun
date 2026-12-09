@@ -48,7 +48,7 @@ use std::str::FromStr;
 #[command(
     name = "ogun",
     version,
-    about = "Ogun — 100% local, offline-first developer & media multitool"
+    about = "Ogun — open-source, 100% local, offline-first developer & media multitool"
 )]
 struct Cli {
     #[command(subcommand)]
