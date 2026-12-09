@@ -13,6 +13,14 @@ interface WasmPdfModule {
   extract_pdf_images: (bytes: Uint8Array, prefix?: string) => BinaryResult;
   images_to_pdf: (images: Uint8Array[], fitPage: boolean) => BinaryResult;
   unlock_pdf: (bytes: Uint8Array, password: string) => BinaryResult;
+  stamp_image_on_pdf: (
+    pdfBytes: Uint8Array,
+    imageBytes: Uint8Array,
+    page: number,
+    xRatio: number,
+    yRatio: number,
+    widthRatio: number,
+  ) => BinaryResult;
 }
 
 let wasmPromise: Promise<WasmPdfModule> | null = null;
@@ -85,6 +93,18 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
         break;
       case 'unlock':
         result = collectBinary(wasm.unlock_pdf(p.bytes as Uint8Array, String(p.password ?? '')));
+        break;
+      case 'stampImage':
+        result = collectBinary(
+          wasm.stamp_image_on_pdf(
+            p.pdfBytes as Uint8Array,
+            p.imageBytes as Uint8Array,
+            Number(p.page ?? 1),
+            Number(p.xRatio ?? 0.65),
+            Number(p.yRatio ?? 0.8),
+            Number(p.widthRatio ?? 0.25),
+          ),
+        );
         break;
       default:
         throw { code: 'InvalidInput', message: `Unknown pdf method: ${method}` };

@@ -6,13 +6,34 @@ use std::collections::{BTreeMap, HashSet};
 use std::io::{Cursor, Write};
 use zip::{ZipWriter, write::SimpleFileOptions};
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PdfPageSize {
+    pub width: f64,
+    pub height: f64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PdfInfo {
     pub version: String,
     pub page_count: usize,
     pub encrypted: bool,
     pub file_size: usize,
+    pub page_sizes: Vec<PdfPageSize>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PdfImageStampOptions {
+    /// 1-based page number to stamp the image onto
+    pub page: u32,
+    /// Normalized left edge position (0.0 = left, 1.0 = right)
+    pub x_ratio: f64,
+    /// Normalized top edge position (0.0 = top, 1.0 = bottom)
+    pub y_ratio: f64,
+    /// Normalized width relative to the visible page width (0.02..=1.0)
+    pub width_ratio: f64,
 }
 
 fn save_doc(doc: &mut Document) -> Result<Vec<u8>> {
@@ -28,11 +49,26 @@ fn save_doc(doc: &mut Document) -> Result<Vec<u8>> {
 pub fn inspect_pdf(bytes: &[u8]) -> Result<PdfInfo> {
     let doc = Document::load_mem(bytes)
         .map_err(|e| OgunError::UnsupportedFormat(format!("Failed to parse PDF: {e}")))?;
+    let pages = doc.get_pages();
+    let mut page_sizes = Vec::with_capacity(pages.len());
+    for page_id in pages.values() {
+        let (x0, y0, x1, y1) = get_page_box(&doc, *page_id);
+        let raw_w = (x1 - x0).max(1.0);
+        let raw_h = (y1 - y0).max(1.0);
+        let rot = get_page_rotation(&doc, *page_id);
+        let (width, height) = if matches!(rot, 90 | 270) {
+            (raw_h, raw_w)
+        } else {
+            (raw_w, raw_h)
+        };
+        page_sizes.push(PdfPageSize { width, height });
+    }
     Ok(PdfInfo {
         version: doc.version.clone(),
-        page_count: doc.get_pages().len(),
+        page_count: pages.len(),
         encrypted: doc.is_encrypted(),
         file_size: bytes.len(),
+        page_sizes,
     })
 }
 
@@ -301,6 +337,105 @@ fn get_page_box(doc: &Document, page_id: ObjectId) -> (f64, f64, f64, f64) {
         current = dict.get(b"Parent").and_then(Object::as_reference).ok();
     }
     (0.0, 0.0, 595.0, 842.0)
+}
+
+fn get_page_rotation(doc: &Document, page_id: ObjectId) -> i64 {
+    let mut seen = HashSet::new();
+    let mut current = Some(page_id);
+    while let Some(id) = current {
+        if !seen.insert(id) {
+            break;
+        }
+        let Ok(dict) = doc.get_dictionary(id) else {
+            break;
+        };
+        if let Ok(rot) = dict.get(b"Rotate")
+            && let Ok(deg) = rot.as_i64()
+        {
+            return deg.rem_euclid(360);
+        }
+        current = dict.get(b"Parent").and_then(Object::as_reference).ok();
+    }
+    0
+}
+
+fn register_xobject_in_dict(xobjs: &mut lopdf::Dictionary, xobj_id: ObjectId) -> String {
+    if !xobjs.has(b"Im_OGUN_SIGN") {
+        xobjs.set("Im_OGUN_SIGN", xobj_id);
+        return "Im_OGUN_SIGN".to_string();
+    }
+    let mut idx = 1usize;
+    loop {
+        let candidate = format!("Im_OGUN_SIGN_{idx}");
+        if !xobjs.has(candidate.as_bytes()) {
+            xobjs.set(candidate.as_str(), xobj_id);
+            return candidate;
+        }
+        idx += 1;
+    }
+}
+
+fn attach_xobject_to_resources_dict(
+    doc: &mut Document,
+    res_owner: ResourceTarget,
+    page_id: ObjectId,
+    xobj_id: ObjectId,
+) -> String {
+    let indirect_xobj_dict_id = match &res_owner {
+        ResourceTarget::Indirect(res_id) => doc
+            .get_dictionary(*res_id)
+            .ok()
+            .and_then(|res| res.get(b"XObject").ok())
+            .and_then(|o| o.as_reference().ok())
+            .filter(|xid| doc.get_dictionary(*xid).is_ok()),
+        ResourceTarget::DirectOnNode(node_id) => doc
+            .get_dictionary(*node_id)
+            .ok()
+            .and_then(|node| node.get(b"Resources").ok())
+            .and_then(|o| o.as_dict().ok())
+            .and_then(|res| res.get(b"XObject").ok())
+            .and_then(|o| o.as_reference().ok())
+            .filter(|xid| doc.get_dictionary(*xid).is_ok()),
+        ResourceTarget::None => None,
+    };
+
+    if let Some(xobj_dict_id) = indirect_xobj_dict_id
+        && let Ok(xobjs) = doc.get_dictionary_mut(xobj_dict_id)
+    {
+        return register_xobject_in_dict(xobjs, xobj_id);
+    }
+
+    match res_owner {
+        ResourceTarget::Indirect(res_id) => {
+            if let Ok(res) = doc.get_dictionary_mut(res_id) {
+                if let Ok(Object::Dictionary(xobjs)) = res.get_mut(b"XObject") {
+                    return register_xobject_in_dict(xobjs, xobj_id);
+                }
+                res.set("XObject", dictionary! { "Im_OGUN_SIGN" => xobj_id });
+                return "Im_OGUN_SIGN".to_string();
+            }
+        }
+        ResourceTarget::DirectOnNode(node_id) => {
+            if let Ok(node) = doc.get_dictionary_mut(node_id)
+                && let Ok(Object::Dictionary(res)) = node.get_mut(b"Resources")
+            {
+                if let Ok(Object::Dictionary(xobjs)) = res.get_mut(b"XObject") {
+                    return register_xobject_in_dict(xobjs, xobj_id);
+                }
+                res.set("XObject", dictionary! { "Im_OGUN_SIGN" => xobj_id });
+                return "Im_OGUN_SIGN".to_string();
+            }
+        }
+        ResourceTarget::None => {}
+    }
+
+    if let Ok(page_dict) = doc.get_dictionary_mut(page_id) {
+        page_dict.set(
+            "Resources",
+            dictionary! { "XObject" => dictionary! { "Im_OGUN_SIGN" => xobj_id } },
+        );
+    }
+    "Im_OGUN_SIGN".to_string()
 }
 
 fn register_font_in_dict(fonts: &mut lopdf::Dictionary, font_id: ObjectId) -> String {
@@ -735,6 +870,179 @@ pub fn images_to_pdf(images: &[&[u8]], fit_page: bool) -> Result<BinaryOutput> {
     Ok(BinaryOutput::new(out, "application/pdf", "pdf").with_stat("pageCount", kids.len()))
 }
 
+/// Place an image (such as a signature or stamp, with full alpha transparency support)
+/// at a specified normalized position and width on a given 1-based PDF page.
+pub fn stamp_image_on_pdf(
+    pdf_bytes: &[u8],
+    image_bytes: &[u8],
+    options: &PdfImageStampOptions,
+) -> Result<BinaryOutput> {
+    if !options.x_ratio.is_finite()
+        || !options.y_ratio.is_finite()
+        || !options.width_ratio.is_finite()
+    {
+        return Err(OgunError::InvalidInput(
+            "Position and size values must be finite numbers".to_string(),
+        ));
+    }
+
+    let mut doc = Document::load_mem(pdf_bytes)
+        .map_err(|e| OgunError::UnsupportedFormat(format!("Failed to parse PDF: {e}")))?;
+
+    if doc.is_encrypted() {
+        doc.decrypt("").map_err(|_| {
+            OgunError::InvalidInput(
+                "PDF is password-protected; unlock it first before signing".to_string(),
+            )
+        })?;
+        doc.trailer.remove(b"Encrypt");
+    }
+
+    let pages = doc.get_pages();
+    let total = pages.len();
+    let Some(&page_id) = pages.get(&options.page) else {
+        return Err(OgunError::InvalidInput(format!(
+            "Page {} is out of bounds (1..={total})",
+            options.page
+        )));
+    };
+
+    let dyn_img = image::load_from_memory(image_bytes)
+        .map_err(|e| OgunError::UnsupportedFormat(format!("Failed to decode image: {e}")))?;
+    let rgba = dyn_img.to_rgba8();
+    let (iw, ih) = rgba.dimensions();
+    if iw == 0 || ih == 0 {
+        return Err(OgunError::InvalidInput(
+            "Image dimensions must be greater than zero".to_string(),
+        ));
+    }
+
+    let has_alpha = rgba.pixels().any(|p| p.0[3] < 255);
+    let img_id = if has_alpha {
+        let pixel_count = (iw as usize) * (ih as usize);
+        let mut rgb_raw = Vec::with_capacity(pixel_count * 3);
+        let mut alpha_raw = Vec::with_capacity(pixel_count);
+        for p in rgba.pixels() {
+            rgb_raw.extend_from_slice(&p.0[..3]);
+            alpha_raw.push(p.0[3]);
+        }
+
+        let mut smask_stream = Stream::new(
+            dictionary! {
+                "Type" => "XObject",
+                "Subtype" => "Image",
+                "Width" => iw as i64,
+                "Height" => ih as i64,
+                "ColorSpace" => "DeviceGray",
+                "BitsPerComponent" => 8,
+            },
+            alpha_raw,
+        );
+        let _ = smask_stream.compress();
+        let smask_id = doc.add_object(smask_stream);
+
+        let mut img_stream = Stream::new(
+            dictionary! {
+                "Type" => "XObject",
+                "Subtype" => "Image",
+                "Width" => iw as i64,
+                "Height" => ih as i64,
+                "ColorSpace" => "DeviceRGB",
+                "BitsPerComponent" => 8,
+                "SMask" => smask_id,
+            },
+            rgb_raw,
+        );
+        let _ = img_stream.compress();
+        doc.add_object(img_stream)
+    } else {
+        let rgb = dyn_img.to_rgb8();
+        let mut jpg = Cursor::new(Vec::new());
+        JpegEncoder::new_with_quality(&mut jpg, 92)
+            .encode_image(&DynamicImage::ImageRgb8(rgb))
+            .map_err(|e| OgunError::Processing(format!("JPEG encode failed: {e}")))?;
+        doc.add_object(Stream::new(
+            dictionary! {
+                "Type" => "XObject",
+                "Subtype" => "Image",
+                "Width" => iw as i64,
+                "Height" => ih as i64,
+                "ColorSpace" => "DeviceRGB",
+                "BitsPerComponent" => 8,
+                "Filter" => "DCTDecode",
+            },
+            jpg.into_inner(),
+        ))
+    };
+
+    let res_target = find_page_resource_target(&doc, page_id);
+    let xobj_name = attach_xobject_to_resources_dict(&mut doc, res_target, page_id, img_id);
+
+    let (x0, y0, x1, y1) = get_page_box(&doc, page_id);
+    let raw_w = (x1 - x0).max(10.0);
+    let raw_h = (y1 - y0).max(10.0);
+    let rot = get_page_rotation(&doc, page_id);
+    let (disp_w, disp_h) = if matches!(rot, 90 | 270) {
+        (raw_h, raw_w)
+    } else {
+        (raw_w, raw_h)
+    };
+
+    let width_ratio = options.width_ratio.clamp(0.02, 1.0);
+    let mut vw = disp_w * width_ratio;
+    let mut vh = vw * (f64::from(ih) / f64::from(iw));
+    if vh > disp_h {
+        let scale = disp_h / vh;
+        vh = disp_h;
+        vw *= scale;
+    }
+
+    let vx = (options.x_ratio.clamp(0.0, 1.0) * disp_w).clamp(0.0, (disp_w - vw).max(0.0));
+    let vy = (options.y_ratio.clamp(0.0, 1.0) * disp_h).clamp(0.0, (disp_h - vh).max(0.0));
+
+    let (a, b, c, d, e, f) = match rot {
+        90 => (0.0, vw, -vh, 0.0, x0 + vy + vh, y0 + vx),
+        180 => (-vw, 0.0, 0.0, -vh, x1 - vx, y0 + vy + vh),
+        270 => (0.0, -vw, vh, 0.0, x1 - vy - vh, y1 - vx),
+        _ => (vw, 0.0, 0.0, vh, x0 + vx, y1 - vy - vh),
+    };
+
+    let existing_contents = collect_existing_content_streams(&doc, page_id);
+    let mut ops = String::new();
+    if !existing_contents.is_empty() {
+        ops.push_str("\nQ\n");
+    }
+    ops.push_str(&format!(
+        "q\n{a:.2} {b:.2} {c:.2} {d:.2} {e:.2} {f:.2} cm\n/{xobj_name} Do\nQ\n"
+    ));
+
+    let mut overlay_stream = Stream::new(dictionary! {}, ops.into_bytes());
+    let _ = overlay_stream.compress();
+    let overlay_id = doc.add_object(overlay_stream);
+
+    if existing_contents.is_empty() {
+        if let Ok(page_dict) = doc.get_dictionary_mut(page_id) {
+            page_dict.set("Contents", Object::Reference(overlay_id));
+        }
+    } else {
+        let q_stream_id = doc.add_object(Stream::new(dictionary! {}, b"q\n".to_vec()));
+        if let Ok(page_dict) = doc.get_dictionary_mut(page_id) {
+            let mut new_contents = Vec::with_capacity(existing_contents.len() + 2);
+            new_contents.push(Object::Reference(q_stream_id));
+            new_contents.extend(existing_contents);
+            new_contents.push(Object::Reference(overlay_id));
+            page_dict.set("Contents", Object::Array(new_contents));
+        }
+    }
+
+    let out = save_doc(&mut doc)?;
+    Ok(BinaryOutput::new(out, "application/pdf", "pdf")
+        .with_stat("inputBytes", pdf_bytes.len())
+        .with_stat("pageCount", total)
+        .with_stat("signedPage", options.page)
+        .with_stat("hasTransparency", has_alpha))
+}
+
 /// Unlock/decrypt a password-protected PDF (RC4/AES supported by lopdf).
 pub fn unlock_pdf(bytes: &[u8], password: &str) -> Result<BinaryOutput> {
     let mut doc = Document::load_mem(bytes)
@@ -933,5 +1241,97 @@ mod tests {
             assert!(text_p1_twice.contains("DRAFT COPY"));
             assert!(text_p1_twice.contains("SECOND PASS"));
         }
+    }
+
+    fn sample_transparent_png() -> Vec<u8> {
+        let mut img = image::RgbaImage::from_pixel(40, 20, image::Rgba([0, 0, 0, 0]));
+        for x in 4..36 {
+            img.put_pixel(x, 10, image::Rgba([15, 23, 42, 255]));
+        }
+        let mut buf = Cursor::new(Vec::new());
+        DynamicImage::ImageRgba8(img)
+            .write_to(&mut buf, image::ImageFormat::Png)
+            .unwrap();
+        buf.into_inner()
+    }
+
+    #[test]
+    fn stamp_image_supports_transparency_preserves_text_and_handles_rotation() {
+        let transparent_sig = sample_transparent_png();
+        let opaque_sig = sample_png();
+        let page_texts = ["Service Agreement 2026", "Signature Page"];
+
+        for layout in [
+            ResourceLayout::Direct,
+            ResourceLayout::IndirectResourcesAndFont,
+            ResourceLayout::InheritedFromParent,
+        ] {
+            let input_pdf = build_text_pdf(&page_texts, layout);
+            let info = inspect_pdf(&input_pdf).unwrap();
+            assert_eq!(info.page_sizes.len(), 2);
+            assert_eq!(info.page_sizes[0].width, 595.0);
+            assert_eq!(info.page_sizes[0].height, 842.0);
+
+            let signed = stamp_image_on_pdf(
+                &input_pdf,
+                &transparent_sig,
+                &PdfImageStampOptions {
+                    page: 2,
+                    x_ratio: 0.6,
+                    y_ratio: 0.78,
+                    width_ratio: 0.25,
+                },
+            )
+            .unwrap();
+
+            assert_eq!(signed.stats["signedPage"], serde_json::json!(2));
+            assert_eq!(signed.stats["hasTransparency"], serde_json::json!(true));
+
+            let doc = Document::load_mem(&signed.bytes).unwrap();
+            assert_eq!(doc.get_pages().len(), 2);
+            assert!(doc.extract_text(&[1]).unwrap().contains(page_texts[0]));
+            assert!(doc.extract_text(&[2]).unwrap().contains(page_texts[1]));
+
+            let has_smask = doc
+                .objects
+                .values()
+                .any(|o| matches!(o, Object::Stream(s) if s.dict.has(b"SMask")));
+            assert!(has_smask, "Transparent PNG signature must embed an /SMask");
+        }
+
+        // Opaque image + rotated page + out-of-bounds page error check
+        let base_pdf = build_text_pdf(&page_texts, ResourceLayout::Direct);
+        let rotated = rotate_pdf(&base_pdf, 90).unwrap();
+        let rot_info = inspect_pdf(&rotated.bytes).unwrap();
+        assert_eq!(rot_info.page_sizes[0].width, 842.0);
+        assert_eq!(rot_info.page_sizes[0].height, 595.0);
+
+        let signed_opaque = stamp_image_on_pdf(
+            &rotated.bytes,
+            &opaque_sig,
+            &PdfImageStampOptions {
+                page: 1,
+                x_ratio: 0.5,
+                y_ratio: 0.5,
+                width_ratio: 0.2,
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            signed_opaque.stats["hasTransparency"],
+            serde_json::json!(false)
+        );
+
+        let oob = stamp_image_on_pdf(
+            &base_pdf,
+            &transparent_sig,
+            &PdfImageStampOptions {
+                page: 9,
+                x_ratio: 0.5,
+                y_ratio: 0.5,
+                width_ratio: 0.2,
+            },
+        );
+        assert!(oob.is_err());
     }
 }

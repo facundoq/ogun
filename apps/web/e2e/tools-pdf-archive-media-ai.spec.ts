@@ -163,6 +163,58 @@ test.describe('PDF, Archive, Video/Audio & Image AI Tools', () => {
     await expect(page.getByText(/Drop a PDF document to|will appear here|PDF Output Ready/i)).toHaveCount(0);
   });
 
+  test('pdf-sign: renders PDF page preview, positions image overlay, and signs PDF', async ({
+    page,
+  }) => {
+    await page.goto('/pdf-sign');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'PDF Sign & Image Stamp' }),
+    ).toBeVisible();
+
+    const fileInputs = page.locator('input[type="file"]');
+    await fileInputs.nth(0).setInputFiles({
+      name: 'contract.pdf',
+      mimeType: 'application/pdf',
+      buffer: createMultiPagePdf(['Agreement Page 1', 'Signature Page 2']),
+    });
+    await expect(page.getByText('2 pages', { exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Page 1 Placement Preview')).toBeVisible();
+
+    // Switch to page 2 and upload a signature image
+    await page.getByRole('button', { name: 'Next page' }).click();
+    await expect(page.getByText('Page 2 Placement Preview')).toBeVisible();
+
+    await fileInputs.nth(1).setInputFiles({
+      name: 'signature.png',
+      mimeType: 'image/png',
+      buffer: TINY_GREEN_PNG,
+    });
+    await expect(page.getByAltText('Signature placement overlay')).toBeVisible();
+
+    // Choose Bottom Left preset and sign
+    await page.getByRole('button', { name: 'Bottom Left' }).click();
+    await expectCliCommand(
+      page,
+      /\$ ogun pdf sign document\.pdf --image signature\.png --page 2 --x 0\.08 --y 0\.80/,
+    );
+
+    await page.locator('main').getByRole('button', { name: 'Sign PDF', exact: true }).click();
+    await expect(page.getByText('Signed PDF Preview — Page 2')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('2 / 2', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('Signed PDF page 2 preview')).toBeVisible();
+
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.locator('main').getByRole('button', { name: 'Save', exact: true }).click(),
+    ]);
+    expect(download.suggestedFilename()).toBe('contract_signed.pdf');
+    const signedPath = await download.path();
+    expect(signedPath).not.toBeNull();
+    const signedText = readFileSync(signedPath!).toString('latin1');
+    expect(signedText).toContain('Signature Page 2');
+    expect(signedText).toContain('/Im_OGUN_SIGN');
+  });
+
   test('archive-extract & archive-create run as independent tools', async ({ page }) => {
     // Inspect & Extract
     await page.goto('/unzip');
@@ -374,6 +426,7 @@ test.describe('PDF, Archive, Video/Audio & Image AI Tools', () => {
       '/pdf-images',
       '/img-to-pdf',
       '/pdf-unlock',
+      '/pdf-sign',
       '/image',
       '/image-compress',
       '/image-edit',

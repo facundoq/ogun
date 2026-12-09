@@ -286,6 +286,26 @@ export const pdfEngine = {
     const { bytes: copy, transfer } = cloneBufferForTransfer(bytes);
     return pdfClient.call<BinaryResult>('unlock', { bytes: copy, password }, transfer);
   },
+  stampImage: (
+    pdfBytes: Uint8Array,
+    imageBytes: Uint8Array,
+    options: { page: number; xRatio: number; yRatio: number; widthRatio: number },
+  ) => {
+    const pdfCopy = cloneBufferForTransfer(pdfBytes);
+    const imgCopy = cloneBufferForTransfer(imageBytes);
+    return pdfClient.call<BinaryResult>(
+      'stampImage',
+      {
+        pdfBytes: pdfCopy.bytes,
+        imageBytes: imgCopy.bytes,
+        page: options.page,
+        xRatio: options.xRatio,
+        yRatio: options.yRatio,
+        widthRatio: options.widthRatio,
+      },
+      [...pdfCopy.transfer, ...imgCopy.transfer],
+    );
+  },
 };
 
 export const archiveEngine = {

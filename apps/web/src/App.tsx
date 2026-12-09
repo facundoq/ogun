@@ -184,6 +184,7 @@ const TOOL_COMPONENTS: Record<string, ComponentType> = {
   'pdf-unlock': lazy(() =>
     import('./tools/pdf-studio').then((m) => ({ default: m.PdfUnlockTool })),
   ),
+  'pdf-sign': lazy(() => import('./tools/pdf-sign')),
 
   // Archives (2)
   'archive-extract': lazy(() =>

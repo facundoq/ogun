@@ -1,9 +1,10 @@
 use js_sys::{Array, Object, Reflect, Uint8Array};
 use ogun_common::{BinaryOutput, OgunError};
 use ogun_pdf::{
-    compress_pdf as core_compress, extract_pdf_images_with_prefix as core_extract_images,
-    images_to_pdf as core_images_to_pdf, inspect_pdf as core_inspect, merge_pdfs as core_merge,
-    rotate_pdf as core_rotate, split_pdf as core_split, stamp_pdf as core_stamp,
+    PdfImageStampOptions, compress_pdf as core_compress,
+    extract_pdf_images_with_prefix as core_extract_images, images_to_pdf as core_images_to_pdf,
+    inspect_pdf as core_inspect, merge_pdfs as core_merge, rotate_pdf as core_rotate,
+    split_pdf as core_split, stamp_image_on_pdf as core_stamp_image, stamp_pdf as core_stamp,
     unlock_pdf as core_unlock,
 };
 use wasm_bindgen::prelude::*;
@@ -96,4 +97,22 @@ pub fn images_to_pdf(images: Array, fit_page: bool) -> Result<JsValue, JsValue> 
 #[wasm_bindgen]
 pub fn unlock_pdf(bytes: &[u8], password: &str) -> Result<JsValue, JsValue> {
     binary_output_to_js(core_unlock(bytes, password).map_err(to_js_err)?)
+}
+
+#[wasm_bindgen]
+pub fn stamp_image_on_pdf(
+    pdf_bytes: &[u8],
+    image_bytes: &[u8],
+    page: u32,
+    x_ratio: f64,
+    y_ratio: f64,
+    width_ratio: f64,
+) -> Result<JsValue, JsValue> {
+    let opts = PdfImageStampOptions {
+        page,
+        x_ratio,
+        y_ratio,
+        width_ratio,
+    };
+    binary_output_to_js(core_stamp_image(pdf_bytes, image_bytes, &opts).map_err(to_js_err)?)
 }

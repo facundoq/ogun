@@ -312,11 +312,24 @@ export interface ImageMetadataReport {
   hasExifOrTextMetadata: boolean;
 }
 
+export interface PdfPageSize {
+  width: number;
+  height: number;
+}
+
 export interface PdfInfo {
   version: string;
   pageCount: number;
   encrypted: boolean;
   fileSize: number;
+  pageSizes?: PdfPageSize[];
+}
+
+export interface PdfImageStampOptions {
+  page: number;
+  xRatio: number;
+  yRatio: number;
+  widthRatio: number;
 }
 
 export interface ArchiveEntryInfo {

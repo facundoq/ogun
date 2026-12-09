@@ -1067,6 +1067,31 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     acceptedMimeTypes: ['application/pdf'],
     cliTemplate: () => `ogun pdf unlock locked.pdf --password "..." -o unlocked.pdf`,
   },
+  {
+    id: 'pdf-sign',
+    name: 'PDF Sign & Image Stamp',
+    category: 'pdf',
+    icon: 'signature',
+    description:
+      'Place a signature, logo, or stamp image anywhere on a PDF page locally with live preview and transparent PNG support.',
+    path: '/pdf-sign',
+    aliases: ['/sign-pdf', '/pdf-image-stamp', '/sign'],
+    engineDomain: 'pdf',
+    keywords: [
+      'pdf',
+      'sign',
+      'signature',
+      'stamp',
+      'image',
+      'overlay',
+      'logo',
+      'png',
+      'document',
+    ],
+    acceptedMimeTypes: ['application/pdf', 'image/*'],
+    cliTemplate: (opts = {}) =>
+      `ogun pdf sign document.pdf --image signature.png --page ${opts.page ?? 1} --x ${opts.x ?? '0.65'} --y ${opts.y ?? '0.80'} --width ${opts.width ?? '0.25'} -o signed.pdf`,
+  },
 
   // ── Archives (2) ──
   {

@@ -1,0 +1,862 @@
+import {
+  ChevronLeft,
+  ChevronRight,
+  Eraser,
+  FileSignature,
+  Move,
+  Upload,
+  PenTool,
+} from 'lucide-react';
+import { GlobalWorkerOptions, getDocument } from 'pdfjs-dist';
+import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+} from 'react';
+import {
+  ActionBar,
+  ErrorBanner,
+  FileDropzone,
+  OptionGroup,
+  ResultStatBar,
+  SegmentedControl,
+  SliderField,
+  ToolShell,
+  type LoadedFile,
+} from '../../components/ui';
+import { engines, type BinaryResult, type PdfInfo } from '../../engines';
+import { getToolById } from '../../registry/tools';
+
+GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+
+const TOOL = getToolById('pdf-sign');
+
+type SigSourceMode = 'upload' | 'draw';
+
+const INK_COLORS = [
+  { label: 'Black', value: '#0F172A' },
+  { label: 'Navy', value: '#1E3A8A' },
+  { label: 'Blue', value: '#1D4ED8' },
+] as const;
+
+const POSITION_PRESETS = [
+  { label: 'Bottom Right', x: 0.65, y: 0.8 },
+  { label: 'Bottom Left', x: 0.08, y: 0.8 },
+  { label: 'Bottom Center', x: 0.375, y: 0.8 },
+  { label: 'Top Right', x: 0.65, y: 0.06 },
+] as const;
+
+function sanitizeStem(name: string | undefined): string {
+  const leaf = (name ?? '').replace(/^.*[\\/]/, '');
+  const withoutExt = leaf.replace(/\.[^./\\]+$/, '');
+  const cleaned = withoutExt.replace(/[<>:"/\\|?*]/g, '_').trim().replace(/^\.+|\.+$/g, '');
+  return cleaned || 'document';
+}
+
+function clamp(v: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, v));
+}
+
+/** Renders a single 1-based page of a PDF onto a crisp HTML5 canvas using PDF.js. */
+function PdfPageCanvas({
+  pdfBytes,
+  pageNumber,
+  fallbackAspect,
+  label,
+}: {
+  pdfBytes: Uint8Array;
+  pageNumber: number;
+  fallbackAspect: number;
+  label: string;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [rendered, setRendered] = useState(false);
+  const [renderError, setRenderError] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    let loadingTask: ReturnType<typeof getDocument> | null = null;
+
+    setRendered(false);
+    setRenderError(false);
+
+    const run = async () => {
+      try {
+        const copy = new Uint8Array(pdfBytes.byteLength);
+        copy.set(pdfBytes);
+        loadingTask = getDocument({ data: copy });
+        const pdfDoc = await loadingTask.promise;
+        if (cancelled) return;
+        const safePage = clamp(pageNumber, 1, pdfDoc.numPages);
+        const page = await pdfDoc.getPage(safePage);
+        if (cancelled) return;
+        const baseViewport = page.getViewport({ scale: 1 });
+        const targetWidth = 900;
+        const scale = Math.min(2.5, Math.max(1, targetWidth / Math.max(1, baseViewport.width)));
+        const viewport = page.getViewport({ scale });
+
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        canvas.width = Math.round(viewport.width);
+        canvas.height = Math.round(viewport.height);
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const renderTask = page.render({ canvas, canvasContext: ctx, viewport });
+        await renderTask.promise;
+        if (!cancelled) {
+          setRendered(true);
+        }
+      } catch {
+        if (!cancelled) {
+          setRenderError(true);
+        }
+      } finally {
+        if (loadingTask) {
+          void loadingTask.destroy();
+          loadingTask = null;
+        }
+      }
+    };
+
+    void run();
+    return () => {
+      cancelled = true;
+      if (loadingTask) {
+        void loadingTask.destroy();
+      }
+    };
+  }, [pdfBytes, pageNumber]);
+
+  return (
+    <div
+      className="relative w-full bg-white"
+      style={!rendered ? { aspectRatio: String(fallbackAspect) } : undefined}
+    >
+      <canvas
+        ref={canvasRef}
+        aria-label={label}
+        className={`block h-auto w-full select-none ${rendered ? 'opacity-100' : 'opacity-0'}`}
+      />
+      {!rendered && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-white p-4 text-center text-xs text-slate-600">
+          {renderError ? (
+            <>
+              <span className="font-semibold">Page {pageNumber} placement guide</span>
+              <span>Preview unavailable for this PDF; coordinates map directly to page bounds.</span>
+            </>
+          ) : (
+            <span>Rendering page {pageNumber}...</span>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Transparent PNG signature drawing pad (mouse + touch). */
+function SignaturePad({
+  onChange,
+}: {
+  onChange: (pngBytes: Uint8Array | null, dims: { width: number; height: number } | null) => void;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const drawingRef = useRef(false);
+  const hasInkRef = useRef(false);
+  const [inkColor, setInkColor] = useState<string>(INK_COLORS[0].value);
+  const [hasInk, setHasInk] = useState(false);
+
+  const exportCroppedPng = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !hasInkRef.current) {
+      onChange(null, null);
+      return;
+    }
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const { width, height } = canvas;
+    const data = ctx.getImageData(0, 0, width, height).data;
+
+    let minX = width;
+    let minY = height;
+    let maxX = 0;
+    let maxY = 0;
+    let found = false;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        if (data[(y * width + x) * 4 + 3] > 0) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+          found = true;
+        }
+      }
+    }
+    if (!found) {
+      onChange(null, null);
+      return;
+    }
+
+    const pad = 8;
+    const sx = Math.max(0, minX - pad);
+    const sy = Math.max(0, minY - pad);
+    const sw = Math.min(width - sx, maxX - minX + 1 + pad * 2);
+    const sh = Math.min(height - sy, maxY - minY + 1 + pad * 2);
+
+    const outCanvas = document.createElement('canvas');
+    outCanvas.width = sw;
+    outCanvas.height = sh;
+    const outCtx = outCanvas.getContext('2d');
+    if (!outCtx) return;
+    outCtx.drawImage(canvas, sx, sy, sw, sh, 0, 0, sw, sh);
+
+    outCanvas.toBlob((blob) => {
+      if (!blob) return;
+      void blob.arrayBuffer().then((buf) => {
+        onChange(new Uint8Array(buf), { width: sw, height: sh });
+      });
+    }, 'image/png');
+  }, [onChange]);
+
+  const getPoint = (e: PointerEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current!;
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((e.clientX - rect.left) / rect.width) * canvas.width,
+      y: ((e.clientY - rect.top) / rect.height) * canvas.height,
+    };
+  };
+
+  const handlePointerDown = (e: PointerEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    canvas.setPointerCapture(e.pointerId);
+    drawingRef.current = true;
+    const pt = getPoint(e);
+    ctx.strokeStyle = inkColor;
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(pt.x, pt.y);
+    ctx.lineTo(pt.x + 0.1, pt.y + 0.1);
+    ctx.stroke();
+    hasInkRef.current = true;
+    setHasInk(true);
+  };
+
+  const handlePointerMove = (e: PointerEvent<HTMLCanvasElement>) => {
+    if (!drawingRef.current || !canvasRef.current) return;
+    const ctx = canvasRef.current.getContext('2d');
+    if (!ctx) return;
+    const pt = getPoint(e);
+    ctx.lineTo(pt.x, pt.y);
+    ctx.stroke();
+  };
+
+  const handlePointerUp = () => {
+    if (!drawingRef.current) return;
+    drawingRef.current = false;
+    exportCroppedPng();
+  };
+
+  const clearPad = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    hasInkRef.current = false;
+    setHasInk(false);
+    onChange(null, null);
+  };
+
+  return (
+    <div className="flex flex-col gap-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5" role="group" aria-label="Ink color">
+          {INK_COLORS.map((c) => {
+            const active = inkColor === c.value;
+            return (
+              <button
+                key={c.value}
+                type="button"
+                onClick={() => setInkColor(c.value)}
+                aria-pressed={active}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                  active
+                    ? 'border-accent bg-accent-soft text-accent'
+                    : 'border-border-default bg-surface-subtle text-text-muted hover:text-text-primary'
+                }`}
+              >
+                <span
+                  className="h-3 w-3 rounded-full border border-border-strong"
+                  style={{ backgroundColor: c.value }}
+                  aria-hidden="true"
+                />
+                {c.label}
+              </button>
+            );
+          })}
+        </div>
+        <button
+          type="button"
+          onClick={clearPad}
+          disabled={!hasInk}
+          className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-muted hover:text-status-danger disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <Eraser className="h-3.5 w-3.5" aria-hidden="true" />
+          Clear
+        </button>
+      </div>
+      <div className="ogun-checkerboard overflow-hidden rounded-xl border border-border-strong">
+        <canvas
+          ref={canvasRef}
+          width={640}
+          height={220}
+          aria-label="Signature drawing pad"
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+          className="block h-36 w-full cursor-crosshair touch-none"
+        />
+      </div>
+      <p className="text-xs text-text-muted">
+        Draw your signature above — exported automatically as a transparent PNG.
+      </p>
+    </div>
+  );
+}
+
+export default function PdfSignTool() {
+  const [pdfFile, setPdfFile] = useState<LoadedFile | null>(null);
+  const [info, setInfo] = useState<PdfInfo | null>(null);
+
+  const [sigMode, setSigMode] = useState<SigSourceMode>('upload');
+  const [uploadedImg, setUploadedImg] = useState<LoadedFile | null>(null);
+  const [uploadedImgDims, setUploadedImgDims] = useState<{ width: number; height: number } | null>(
+    null,
+  );
+  const [drawnBytes, setDrawnBytes] = useState<Uint8Array | null>(null);
+  const [drawnDims, setDrawnDims] = useState<{ width: number; height: number } | null>(null);
+
+  const [page, setPage] = useState(1);
+  const [xRatio, setXRatio] = useState(0.65);
+  const [yRatio, setYRatio] = useState(0.8);
+  const [widthRatio, setWidthRatio] = useState(0.25);
+
+  const [result, setResult] = useState<BinaryResult | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [durationMs, setDurationMs] = useState<number | undefined>(undefined);
+  const [error, setError] = useState<unknown>(null);
+
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const dragOffsetRef = useRef<{ dx: number; dy: number } | null>(null);
+
+  const activeImageBytes = sigMode === 'upload' ? (uploadedImg?.bytes ?? null) : drawnBytes;
+  const activeImageDims = sigMode === 'upload' ? uploadedImgDims : drawnDims;
+
+  const activeImageUrl = useMemo(() => {
+    if (!activeImageBytes) return null;
+    const copy = new Uint8Array(activeImageBytes.byteLength);
+    copy.set(activeImageBytes);
+    const mime =
+      sigMode === 'upload' && uploadedImg?.type.startsWith('image/')
+        ? uploadedImg.type
+        : 'image/png';
+    return URL.createObjectURL(new Blob([copy.buffer], { type: mime }));
+  }, [activeImageBytes, sigMode, uploadedImg?.type]);
+
+  useEffect(() => {
+    return () => {
+      if (activeImageUrl) URL.revokeObjectURL(activeImageUrl);
+    };
+  }, [activeImageUrl]);
+
+  // Measure uploaded image natural dimensions for exact aspect-ratio clamping
+  useEffect(() => {
+    if (!uploadedImg) {
+      setUploadedImgDims(null);
+      return;
+    }
+    const copy = new Uint8Array(uploadedImg.bytes.byteLength);
+    copy.set(uploadedImg.bytes);
+    const url = URL.createObjectURL(
+      new Blob([copy.buffer], {
+        type: uploadedImg.type.startsWith('image/') ? uploadedImg.type : 'image/png',
+      }),
+    );
+    const img = new Image();
+    img.onload = () => {
+      setUploadedImgDims({
+        width: img.naturalWidth || 1,
+        height: img.naturalHeight || 1,
+      });
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = () => {
+      setUploadedImgDims({ width: 3, height: 1 });
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
+  }, [uploadedImg]);
+
+  const pageSize = info?.pageSizes?.[page - 1] ?? { width: 595, height: 842 };
+  const pageAspect = pageSize.width / Math.max(1, pageSize.height);
+
+  // Height ratio of the stamped image relative to page height (matching Rust stamp_image_on_pdf)
+  const heightRatio = useMemo(() => {
+    const imgAspect =
+      activeImageDims && activeImageDims.width > 0
+        ? activeImageDims.height / activeImageDims.width
+        : 0.4;
+    return clamp(widthRatio * imgAspect * pageAspect, 0.02, 1);
+  }, [activeImageDims, widthRatio, pageAspect]);
+
+  const clampedX = clamp(xRatio, 0, Math.max(0, 1 - widthRatio));
+  const clampedY = clamp(yRatio, 0, Math.max(0, 1 - heightRatio));
+
+  const handlePdfUpload = async (f: LoadedFile) => {
+    setPdfFile(f);
+    setInfo(null);
+    setResult(null);
+    setError(null);
+    setPage(1);
+    try {
+      const inspected = await engines.pdf.inspect(f.bytes);
+      setInfo(inspected);
+    } catch (err) {
+      setError(err);
+    }
+  };
+
+  const clearPdf = () => {
+    setPdfFile(null);
+    setInfo(null);
+    setResult(null);
+    setError(null);
+    setPage(1);
+  };
+
+  const handleDrawnChange = useCallback(
+    (bytes: Uint8Array | null, dims: { width: number; height: number } | null) => {
+      setDrawnBytes(bytes);
+      setDrawnDims(dims);
+      setResult(null);
+    },
+    [],
+  );
+
+  const updatePosFromClient = (clientX: number, clientY: number, centerOnCursor: boolean) => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const rect = stage.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+
+    const rawX = (clientX - rect.left) / rect.width;
+    const rawY = (clientY - rect.top) / rect.height;
+
+    const nextX = centerOnCursor
+      ? rawX - widthRatio / 2
+      : rawX - (dragOffsetRef.current?.dx ?? widthRatio / 2);
+    const nextY = centerOnCursor
+      ? rawY - heightRatio / 2
+      : rawY - (dragOffsetRef.current?.dy ?? heightRatio / 2);
+
+    setXRatio(Number(clamp(nextX, 0, Math.max(0, 1 - widthRatio)).toFixed(3)));
+    setYRatio(Number(clamp(nextY, 0, Math.max(0, 1 - heightRatio)).toFixed(3)));
+    setResult(null);
+  };
+
+  const handleStagePointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (!activeImageBytes) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const rect = e.currentTarget.getBoundingClientRect();
+    const clickX = (e.clientX - rect.left) / rect.width;
+    const clickY = (e.clientY - rect.top) / rect.height;
+    const insideSig =
+      clickX >= clampedX &&
+      clickX <= clampedX + widthRatio &&
+      clickY >= clampedY &&
+      clickY <= clampedY + heightRatio;
+
+    if (insideSig) {
+      dragOffsetRef.current = { dx: clickX - clampedX, dy: clickY - clampedY };
+    } else {
+      dragOffsetRef.current = { dx: widthRatio / 2, dy: heightRatio / 2 };
+      updatePosFromClient(e.clientX, e.clientY, true);
+    }
+  };
+
+  const handleStagePointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (!dragOffsetRef.current) return;
+    updatePosFromClient(e.clientX, e.clientY, false);
+  };
+
+  const handleStagePointerUp = () => {
+    dragOffsetRef.current = null;
+  };
+
+  const handleOverlayKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const step = e.shiftKey ? 0.05 : 0.01;
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      setXRatio((v) => Number(clamp(v - step, 0, Math.max(0, 1 - widthRatio)).toFixed(3)));
+      setResult(null);
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      setXRatio((v) => Number(clamp(v + step, 0, Math.max(0, 1 - widthRatio)).toFixed(3)));
+      setResult(null);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setYRatio((v) => Number(clamp(v - step, 0, Math.max(0, 1 - heightRatio)).toFixed(3)));
+      setResult(null);
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setYRatio((v) => Number(clamp(v + step, 0, Math.max(0, 1 - heightRatio)).toFixed(3)));
+      setResult(null);
+    }
+  };
+
+  const handleSign = async () => {
+    if (!pdfFile || !activeImageBytes) return;
+    setBusy(true);
+    setError(null);
+    setResult(null);
+    const start = performance.now();
+    try {
+      const out = await engines.pdf.stampImage(pdfFile.bytes, activeImageBytes, {
+        page,
+        xRatio: clampedX,
+        yRatio: clampedY,
+        widthRatio,
+      });
+      setResult(out);
+      setDurationMs(performance.now() - start);
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const outFilename = `${sanitizeStem(pdfFile?.name)}_signed.pdf`;
+
+  const actions = (
+    <ActionBar
+      verticalOnDesktop
+      primaryLabel="Sign PDF"
+      primaryIcon={<FileSignature className="h-4 w-4" />}
+      onPrimary={() => void handleSign()}
+      primaryDisabled={!pdfFile || !activeImageBytes}
+      primaryBusy={busy}
+    />
+  );
+
+  const inputPanel = (
+    <>
+      <OptionGroup title="Source PDF">
+        <FileDropzone
+          accept="application/pdf,.pdf"
+          label="Drop a PDF document or browse"
+          file={pdfFile}
+          onFile={(f) => void handlePdfUpload(f)}
+          onClear={clearPdf}
+        />
+
+        {info && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-default bg-surface-subtle px-3.5 py-2 font-mono text-xs tabular-nums">
+            <span className="font-semibold text-accent">
+              {info.pageCount} {info.pageCount === 1 ? 'page' : 'pages'}
+            </span>
+            <span className="text-text-muted">
+              PDF {info.version} · {Math.round(pageSize.width)}×{Math.round(pageSize.height)} pt
+            </span>
+          </div>
+        )}
+      </OptionGroup>
+
+      <OptionGroup
+        title="Signature / Stamp Image"
+        description="Upload a PNG/JPG/WebP image (transparent PNGs keep their transparency) or draw a signature."
+      >
+        <SegmentedControl
+          label="Signature Source"
+          options={[
+            { value: 'upload', label: 'Upload Image' },
+            { value: 'draw', label: 'Draw Signature' },
+          ]}
+          value={sigMode}
+          onChange={(next) => {
+            setSigMode(next);
+            setResult(null);
+          }}
+        />
+
+        {sigMode === 'upload' ? (
+          <FileDropzone
+            accept="image/*"
+            label="Drop a signature or stamp image (PNG / JPG / WebP)"
+            hint="Transparent PNG backgrounds are preserved cleanly over the PDF page."
+            file={uploadedImg}
+            onFile={(f) => {
+              setUploadedImg(f);
+              setResult(null);
+            }}
+            onClear={() => {
+              setUploadedImg(null);
+              setResult(null);
+            }}
+            enablePaste={false}
+          />
+        ) : (
+          <SignaturePad onChange={handleDrawnChange} />
+        )}
+      </OptionGroup>
+
+      {pdfFile && (
+        <OptionGroup
+          title="Position & Size"
+          description="Click or drag directly on the page preview, or adjust exact coordinates below."
+        >
+          {info && info.pageCount > 1 && (
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-medium text-text-primary">Target Page</span>
+              <div className="inline-flex items-center gap-1.5">
+                <button
+                  type="button"
+                  aria-label="Previous page"
+                  disabled={page <= 1}
+                  onClick={() => {
+                    setPage((p) => Math.max(1, p - 1));
+                    setResult(null);
+                  }}
+                  className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-border-default bg-surface-subtle text-text-primary hover:border-border-strong disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <span className="min-w-20 text-center font-mono text-xs font-semibold tabular-nums text-text-primary">
+                  Page {page} / {info.pageCount}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Next page"
+                  disabled={page >= info.pageCount}
+                  onClick={() => {
+                    setPage((p) => Math.min(info.pageCount, p + 1));
+                    setResult(null);
+                  }}
+                  className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-border-default bg-surface-subtle text-text-primary hover:border-border-strong disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Quick position presets">
+            {POSITION_PRESETS.map((preset) => (
+              <button
+                key={preset.label}
+                type="button"
+                onClick={() => {
+                  setXRatio(preset.x);
+                  setYRatio(preset.y);
+                  setResult(null);
+                }}
+                className="inline-flex min-h-9 items-center rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-primary hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+
+          <SliderField
+            label="Image Width"
+            value={Math.round(widthRatio * 100)}
+            min={5}
+            max={90}
+            step={1}
+            defaultValue={25}
+            unit="%"
+            onChange={(v) => {
+              setWidthRatio(v / 100);
+              setResult(null);
+            }}
+          />
+
+          <SliderField
+            label="Horizontal Position (X)"
+            value={Math.round(clampedX * 100)}
+            min={0}
+            max={Math.max(0, Math.round((1 - widthRatio) * 100))}
+            step={1}
+            defaultValue={65}
+            unit="%"
+            onChange={(v) => {
+              setXRatio(v / 100);
+              setResult(null);
+            }}
+          />
+
+          <SliderField
+            label="Vertical Position (Y)"
+            value={Math.round(clampedY * 100)}
+            min={0}
+            max={Math.max(0, Math.round((1 - heightRatio) * 100))}
+            step={1}
+            defaultValue={80}
+            unit="%"
+            onChange={(v) => {
+              setYRatio(v / 100);
+              setResult(null);
+            }}
+          />
+        </OptionGroup>
+      )}
+    </>
+  );
+
+  const outputPanel = (
+    <>
+      <ErrorBanner error={error} onDismiss={() => setError(null)} />
+
+      {pdfFile && !result && (
+        <OptionGroup
+          title={`Page ${page} Placement Preview`}
+          description={
+            activeImageUrl
+              ? 'Click or drag on the page to position your signature, then click Sign PDF.'
+              : 'Add a signature image on the left to position it on this page.'
+          }
+        >
+          <div
+            ref={stageRef}
+            onPointerDown={handleStagePointerDown}
+            onPointerMove={handleStagePointerMove}
+            onPointerUp={handleStagePointerUp}
+            onPointerCancel={handleStagePointerUp}
+            className={`relative mx-auto w-full max-w-xl overflow-hidden rounded-xl border border-border-strong shadow-sm ${
+              activeImageUrl ? 'cursor-crosshair touch-none' : ''
+            }`}
+          >
+            <PdfPageCanvas
+              pdfBytes={pdfFile.bytes}
+              pageNumber={page}
+              fallbackAspect={pageAspect}
+              label={`PDF page ${page} preview`}
+            />
+
+            {activeImageUrl && (
+              <div
+                role="slider"
+                tabIndex={0}
+                aria-label="Signature position on page (use arrow keys to nudge)"
+                aria-valuetext={`X ${Math.round(clampedX * 100)}%, Y ${Math.round(clampedY * 100)}%, Width ${Math.round(widthRatio * 100)}%`}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(clampedX * 100)}
+                onKeyDown={handleOverlayKeyDown}
+                style={{
+                  left: `${clampedX * 100}%`,
+                  top: `${clampedY * 100}%`,
+                  width: `${widthRatio * 100}%`,
+                }}
+                className="group absolute cursor-move select-none rounded border-2 border-dashed border-accent bg-accent/5 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <img
+                  src={activeImageUrl}
+                  alt="Signature placement overlay"
+                  draggable={false}
+                  className="pointer-events-none block h-auto w-full"
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-6 left-0 inline-flex items-center gap-1 whitespace-nowrap rounded bg-accent px-1.5 py-0.5 font-mono text-[10px] font-semibold text-accent-foreground shadow"
+                >
+                  <Move className="h-2.5 w-2.5" />
+                  {Math.round(clampedX * 100)}%, {Math.round(clampedY * 100)}%
+                </span>
+              </div>
+            )}
+          </div>
+
+          {!activeImageUrl && (
+            <div className="flex items-center gap-2 rounded-xl border border-border-default bg-surface-subtle px-3 py-2 text-xs text-text-muted">
+              {sigMode === 'upload' ? (
+                <Upload className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
+              ) : (
+                <PenTool className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
+              )}
+              <span>
+                {sigMode === 'upload'
+                  ? 'Upload a signature image to preview and position it here.'
+                  : 'Draw your signature on the pad to preview and position it here.'}
+              </span>
+            </div>
+          )}
+        </OptionGroup>
+      )}
+
+      {result && (
+        <>
+          <ResultStatBar
+            beforeBytes={pdfFile?.size ?? 0}
+            afterBytes={result.bytes.byteLength}
+            durationMs={durationMs}
+            items={[
+              { label: 'Signed Page', value: `${page} / ${info?.pageCount ?? 1}` },
+              {
+                label: 'Alpha',
+                value: result.stats.hasTransparency ? 'Transparent PNG' : 'Opaque',
+              },
+            ]}
+          />
+          <OptionGroup title={`Signed PDF Preview — Page ${page}`}>
+            <div className="mx-auto w-full max-w-xl overflow-hidden rounded-xl border border-border-strong shadow-sm">
+              <PdfPageCanvas
+                pdfBytes={result.bytes}
+                pageNumber={page}
+                fallbackAspect={pageAspect}
+                label={`Signed PDF page ${page} preview`}
+              />
+            </div>
+            <ActionBar
+              binary={{
+                bytes: result.bytes,
+                filename: outFilename,
+                mimeType: result.mimeType,
+              }}
+            />
+          </OptionGroup>
+        </>
+      )}
+    </>
+  );
+
+  return (
+    <ToolShell
+      tool={TOOL}
+      cliCommand={TOOL.cliTemplate({
+        page,
+        x: clampedX.toFixed(2),
+        y: clampedY.toFixed(2),
+        width: widthRatio.toFixed(2),
+      })}
+      actionBar={actions}
+      inputPanel={inputPanel}
+      outputPanel={outputPanel}
+    />
+  );
+}

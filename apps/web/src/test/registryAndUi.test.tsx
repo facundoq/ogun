@@ -341,9 +341,9 @@ describe('Tool Registry & Core UI Primitives', () => {
     localStorage.clear();
   });
 
-  it('covers all categories, 70 separated tools, native router threshold, and AI model catalog', () => {
+  it('covers all categories, 71 separated tools, native router threshold, and AI model catalog', () => {
     expect(TOOL_CATEGORIES).toHaveLength(12);
-    expect(TOOL_REGISTRY).toHaveLength(70);
+    expect(TOOL_REGISTRY).toHaveLength(71);
     const categoryColorSet = new Set(
       TOOL_CATEGORIES.filter((c): c is { id: ToolCategory; label: string } => c.id !== 'all').map(
         (c) => CATEGORY_COLORS[c.id].color,

@@ -29,8 +29,8 @@ use ogun_img::{
     inspect_image_metadata, process_image, strip_metadata_lossless,
 };
 use ogun_pdf::{
-    compress_pdf, extract_pdf_images_with_prefix, images_to_pdf, inspect_pdf, merge_pdfs,
-    rotate_pdf, split_pdf, stamp_pdf,
+    PdfImageStampOptions, compress_pdf, extract_pdf_images_with_prefix, images_to_pdf, inspect_pdf,
+    merge_pdfs, rotate_pdf, split_pdf, stamp_image_on_pdf, stamp_pdf,
 };
 use ogun_text::{
     CaseStyle, DiffAlgorithm, FindReplaceOptions, FormatLanguage, FormatOptions, LineOptions,
@@ -698,6 +698,22 @@ enum PdfCommands {
         inputs: Vec<String>,
         #[arg(long)]
         fit: bool,
+        #[arg(short, long)]
+        output: String,
+    },
+    /// Place a signature or stamp image on a PDF page at a given normalized position
+    Sign {
+        input: String,
+        #[arg(long)]
+        image: String,
+        #[arg(long, default_value_t = 1)]
+        page: u32,
+        #[arg(long, default_value_t = 0.65)]
+        x: f64,
+        #[arg(long, default_value_t = 0.80)]
+        y: f64,
+        #[arg(long, default_value_t = 0.25)]
+        width: f64,
         #[arg(short, long)]
         output: String,
     },
@@ -1741,6 +1757,26 @@ fn run(cli: Cli) -> Result<()> {
             } => {
                 let bytes = read_all_input(&input)?;
                 let out = stamp_pdf(&bytes, watermark.as_deref(), page_numbers)?;
+                write_all_output(&output, &out.bytes)?;
+            }
+            PdfCommands::Sign {
+                input,
+                image,
+                page,
+                x,
+                y,
+                width,
+                output,
+            } => {
+                let pdf_bytes = read_all_input(&input)?;
+                let img_bytes = read_all_input(&image)?;
+                let opts = PdfImageStampOptions {
+                    page,
+                    x_ratio: x,
+                    y_ratio: y,
+                    width_ratio: width,
+                };
+                let out = stamp_image_on_pdf(&pdf_bytes, &img_bytes, &opts)?;
                 write_all_output(&output, &out.bytes)?;
             }
             PdfCommands::ExtractImages { input, output } => {

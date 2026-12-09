@@ -1,6 +1,6 @@
 {
   "name": "@ogun/web",
-  "version": "0.4.8",
+  "version": "0.4.9",
   "private": true,
   "type": "module",
   "scripts": {
@@ -29,6 +29,7 @@
     "@fontsource/jetbrains-mono": "^5.2.6",
     "@tabler/icons-react": "^3.55.0",
     "lucide-react": "^0.511.0",
+    "pdfjs-dist": "^6.5.438",
     "prettier": "^3.10.2",
     "react": "^19.1.0",
     "react-colorful": "^5.9.0",
