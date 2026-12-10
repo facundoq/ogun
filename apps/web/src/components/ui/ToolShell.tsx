@@ -100,7 +100,7 @@ export function GlobalAppBar({
 }: AppBarProps) {
   const [configOpen, setConfigOpen] = useState(false);
   const online = useOnlineStatus();
-  const { mode, setMode } = useTheme();
+  const { mode, setMode, showCliCommand, setShowCliCommand } = useTheme();
   const showAndroidApk = isAndroidPlatform();
 
   useEffect(() => {
@@ -208,33 +208,63 @@ export function GlobalAppBar({
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="text-xs font-medium text-text-muted">Theme</span>
-                <div
-                  role="group"
-                  aria-label="Theme"
-                  className="inline-flex items-center gap-1 rounded-xl border border-border-default bg-surface-card p-1"
-                >
-                  {THEME_OPTIONS.map(({ value, label, Icon }) => {
-                    const active = mode === value;
-                    return (
-                      <button
-                        key={value}
-                        type="button"
-                        onClick={() => setMode(value)}
-                        aria-pressed={active}
-                        className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                          active
-                            ? 'bg-accent-soft text-accent'
-                            : 'text-text-muted hover:text-text-primary'
-                        }`}
-                      >
-                        <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>{label}</span>
-                      </button>
-                    );
-                  })}
+              <div className="flex flex-wrap items-center gap-4">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="text-xs font-medium text-text-muted">Theme</span>
+                  <div
+                    role="group"
+                    aria-label="Theme"
+                    className="inline-flex items-center gap-1 rounded-xl border border-border-default bg-surface-card p-1"
+                  >
+                    {THEME_OPTIONS.map(({ value, label, Icon }) => {
+                      const active = mode === value;
+                      return (
+                        <button
+                          key={value}
+                          type="button"
+                          onClick={() => setMode(value)}
+                          aria-pressed={active}
+                          className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                            active
+                              ? 'bg-accent-soft text-accent'
+                              : 'text-text-muted hover:text-text-primary'
+                          }`}
+                        >
+                          <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
+
+                <label
+                  htmlFor="ogun-show-cli-toggle"
+                  className="inline-flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border border-border-default bg-surface-card px-3.5 text-xs font-medium text-text-primary hover:border-border-strong"
+                >
+                  <Terminal className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+                  <span>Show CLI command</span>
+                  <button
+                    id="ogun-show-cli-toggle"
+                    type="button"
+                    role="switch"
+                    aria-checked={showCliCommand}
+                    onClick={() => setShowCliCommand(!showCliCommand)}
+                    className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card ${
+                      showCliCommand
+                        ? 'border-accent bg-accent'
+                        : 'border-border-strong bg-surface-subtle'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-3.5 w-3.5 rounded-full transition-transform ${
+                        showCliCommand
+                          ? 'translate-x-4 bg-accent-foreground'
+                          : 'translate-x-0.5 bg-text-muted'
+                      }`}
+                    />
+                  </button>
+                </label>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -330,6 +360,7 @@ export function ToolShell({
   mobileActionBar,
   layout = 'split',
 }: ToolShellProps) {
+  const { showCliCommand } = useTheme();
   const [favorite, setFavorite] = useState(() => isFavoriteTool(tool.id));
   const [cliCopied, setCliCopied] = useState(false);
   const [cliInfoOpen, setCliInfoOpen] = useState(false);
@@ -427,7 +458,7 @@ export function ToolShell({
           </div>
         )}
 
-        {cliCommand && (
+        {cliCommand && showCliCommand && (
           <section
             aria-label="CLI command"
             className="mt-6 rounded-2xl border border-border-default bg-surface-card px-4 py-3"

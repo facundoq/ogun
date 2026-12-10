@@ -180,8 +180,11 @@ test.describe('PDF, Archive, Video/Audio & Image AI Tools', () => {
     await expect(page.getByText('2 pages', { exact: true })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText('Page 1 Placement Preview')).toBeVisible();
 
-    // Switch to page 2 and upload a signature image
-    await page.getByRole('button', { name: 'Next page' }).click();
+    // Target Page selector lives right inside the PDF preview card, and there is no Sign PDF button
+    await expect(page.locator('main').getByRole('button', { name: 'Sign PDF' })).toHaveCount(0);
+    const previewCard = page.locator('section', { hasText: 'Page 1 Placement Preview' });
+    await expect(previewCard.getByText('Target Page')).toBeVisible();
+    await previewCard.getByRole('button', { name: 'Next page' }).click();
     await expect(page.getByText('Page 2 Placement Preview')).toBeVisible();
 
     await fileInputs.nth(1).setInputFiles({
@@ -191,17 +194,13 @@ test.describe('PDF, Archive, Video/Audio & Image AI Tools', () => {
     });
     await expect(page.getByAltText('Signature placement overlay')).toBeVisible();
 
-    // Choose Bottom Left preset and sign
+    // Choose Bottom Left preset and save directly (signature applied on save/share)
     await page.getByRole('button', { name: 'Bottom Left' }).click();
     await expectCliCommand(
       page,
       /\$ ogun pdf sign document\.pdf --image signature\.png --page 2 --x 0\.08 --y 0\.80/,
     );
-
-    await page.locator('main').getByRole('button', { name: 'Sign PDF', exact: true }).click();
-    await expect(page.getByText('Signed PDF Preview — Page 2')).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText('2 / 2', { exact: true })).toBeVisible();
-    await expect(page.getByLabel('Signed PDF page 2 preview')).toBeVisible();
+    await expect(page.locator('main').getByRole('button', { name: 'Share', exact: true })).toBeVisible();
 
     const [download] = await Promise.all([
       page.waitForEvent('download'),

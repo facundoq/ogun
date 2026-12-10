@@ -46,6 +46,17 @@ test.describe('Phase 0 Vertical Slice — Desktop, Mobile, Theme & Offline PWA',
     await cliRegion.getByRole('button', { name: 'About ogun CLI' }).click();
     await expect(cliRegion.getByText(/standalone command-line app/i)).toBeVisible();
 
+    // Verify Config toggle can hide and restore the CLI command note
+    await configBtn.click();
+    const cliToggle = configPanel.getByRole('switch', { name: /Show CLI command/i });
+    await expect(cliToggle).toHaveAttribute('aria-checked', 'true');
+    await cliToggle.click();
+    await expect(cliToggle).toHaveAttribute('aria-checked', 'false');
+    await expect(page.getByRole('region', { name: 'CLI command' })).toHaveCount(0);
+    await cliToggle.click();
+    await expect(page.getByRole('region', { name: 'CLI command' })).toBeVisible();
+    await configBtn.click();
+
     // Test separated UUID & Password tools
     await page.goto('/uuid');
     await expect(page.getByRole('heading', { name: /UUID, ULID & NanoID Generator/i })).toBeVisible();

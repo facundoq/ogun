@@ -112,7 +112,7 @@ export default function HomePage() {
         <section className="mb-10">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-text-muted">
-              Categories ({filtered.length})
+              Category ({filtered.length} {filtered.length === 1 ? 'tool' : 'tools'} available)
             </h2>
           </div>
 

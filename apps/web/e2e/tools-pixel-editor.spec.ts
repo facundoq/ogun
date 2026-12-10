@@ -30,6 +30,21 @@ test.describe('Pixel Image Editor & Drawing', () => {
     const canvas = page.getByTestId('pixel-editor-canvas');
     await expect(canvas).toBeVisible();
 
+    // No CLI command section should be shown for the interactive pixel editor
+    await expect(page.getByRole('region', { name: 'CLI command' })).toHaveCount(0);
+
+    // Command palette sits on top of the canvas, uses two rows, with Color Chooser pinned first
+    const toolbar = page.getByRole('toolbar', { name: 'Drawing and editing tools' });
+    const toolbarBox = (await toolbar.boundingBox())!;
+    const canvasInitialBox = (await canvas.boundingBox())!;
+    expect(toolbarBox.y + toolbarBox.height).toBeLessThanOrEqual(canvasInitialBox.y + 4);
+
+    const colorBtnBox = (await toolbar.getByRole('button', { name: /Color picker/i }).boundingBox())!;
+    const brushBtnBox = (await toolbar.getByRole('button', { name: 'Soft Brush', exact: true }).boundingBox())!;
+    const lineBtnBox = (await toolbar.getByRole('button', { name: 'Line', exact: true }).boundingBox())!;
+    expect(colorBtnBox.x).toBeLessThan(brushBtnBox.x);
+    expect(lineBtnBox.y).toBeGreaterThan(brushBtnBox.y + 20);
+
     // Initial center pixel is white from Background layer
     expect(await sampleCanvasCenterRgb(page)).toEqual([255, 255, 255, 255]);
 
@@ -123,7 +138,18 @@ test.describe('Pixel Image Editor & Drawing', () => {
     await expect(
       page.getByRole('heading', { level: 1, name: 'Pixel Image Editor & Drawing' }),
     ).toBeVisible();
-    await expect(page.getByTestId('pixel-editor-canvas')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'CLI command' })).toHaveCount(0);
+    const mobileCanvas = page.getByTestId('pixel-editor-canvas');
+    await expect(mobileCanvas).toBeVisible();
+
+    // Mobile: 2-row palette sits above canvas with always-visible Color Chooser first
+    const mobileToolbar = page.getByRole('toolbar', { name: 'Drawing and editing tools' });
+    const mToolbarBox = (await mobileToolbar.boundingBox())!;
+    const mCanvasBox = (await mobileCanvas.boundingBox())!;
+    expect(mToolbarBox.y + mToolbarBox.height).toBeLessThanOrEqual(mCanvasBox.y + 4);
+    const mColorBox = (await mobileToolbar.getByRole('button', { name: /Color picker/i }).boundingBox())!;
+    const mBrushBox = (await mobileToolbar.getByRole('button', { name: 'Soft Brush', exact: true }).boundingBox())!;
+    expect(mColorBox.x).toBeLessThan(mBrushBox.x);
 
     // Layers drawer starts closed on mobile and opens on toggle
     await expect(page.getByRole('heading', { name: /Layers \(2\)/ })).toHaveCount(0);

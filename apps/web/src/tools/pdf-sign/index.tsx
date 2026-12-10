@@ -1,11 +1,12 @@
 import {
   ChevronLeft,
   ChevronRight,
+  Download,
   Eraser,
-  FileSignature,
   Move,
-  Upload,
   PenTool,
+  Share2,
+  Upload,
 } from 'lucide-react';
 import { GlobalWorkerOptions, getDocument } from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
@@ -19,17 +20,17 @@ import {
   type PointerEvent,
 } from 'react';
 import {
-  ActionBar,
   ErrorBanner,
   FileDropzone,
+  OgunLoader,
   OptionGroup,
-  ResultStatBar,
   SegmentedControl,
   SliderField,
   ToolShell,
   type LoadedFile,
 } from '../../components/ui';
-import { engines, type BinaryResult, type PdfInfo } from '../../engines';
+import { engines, type PdfInfo } from '../../engines';
+import { saveFile, shareFile } from '../../platform';
 import { getToolById } from '../../registry/tools';
 
 GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
@@ -356,9 +357,7 @@ export default function PdfSignTool() {
   const [yRatio, setYRatio] = useState(0.8);
   const [widthRatio, setWidthRatio] = useState(0.25);
 
-  const [result, setResult] = useState<BinaryResult | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [durationMs, setDurationMs] = useState<number | undefined>(undefined);
+  const [busyAction, setBusyAction] = useState<'save' | 'share' | null>(null);
   const [error, setError] = useState<unknown>(null);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -430,7 +429,6 @@ export default function PdfSignTool() {
   const handlePdfUpload = async (f: LoadedFile) => {
     setPdfFile(f);
     setInfo(null);
-    setResult(null);
     setError(null);
     setPage(1);
     try {
@@ -444,7 +442,6 @@ export default function PdfSignTool() {
   const clearPdf = () => {
     setPdfFile(null);
     setInfo(null);
-    setResult(null);
     setError(null);
     setPage(1);
   };
@@ -453,7 +450,6 @@ export default function PdfSignTool() {
     (bytes: Uint8Array | null, dims: { width: number; height: number } | null) => {
       setDrawnBytes(bytes);
       setDrawnDims(dims);
-      setResult(null);
     },
     [],
   );
@@ -476,7 +472,6 @@ export default function PdfSignTool() {
 
     setXRatio(Number(clamp(nextX, 0, Math.max(0, 1 - widthRatio)).toFixed(3)));
     setYRatio(Number(clamp(nextY, 0, Math.max(0, 1 - heightRatio)).toFixed(3)));
-    setResult(null);
   };
 
   const handleStagePointerDown = (e: PointerEvent<HTMLDivElement>) => {
@@ -513,28 +508,24 @@ export default function PdfSignTool() {
     if (e.key === 'ArrowLeft') {
       e.preventDefault();
       setXRatio((v) => Number(clamp(v - step, 0, Math.max(0, 1 - widthRatio)).toFixed(3)));
-      setResult(null);
     } else if (e.key === 'ArrowRight') {
       e.preventDefault();
       setXRatio((v) => Number(clamp(v + step, 0, Math.max(0, 1 - widthRatio)).toFixed(3)));
-      setResult(null);
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       setYRatio((v) => Number(clamp(v - step, 0, Math.max(0, 1 - heightRatio)).toFixed(3)));
-      setResult(null);
     } else if (e.key === 'ArrowDown') {
       e.preventDefault();
       setYRatio((v) => Number(clamp(v + step, 0, Math.max(0, 1 - heightRatio)).toFixed(3)));
-      setResult(null);
     }
   };
 
-  const handleSign = async () => {
-    if (!pdfFile || !activeImageBytes) return;
-    setBusy(true);
+  const outFilename = `${sanitizeStem(pdfFile?.name)}_signed.pdf`;
+
+  const handleExportSigned = async (action: 'save' | 'share') => {
+    if (!pdfFile || !activeImageBytes || busyAction) return;
+    setBusyAction(action);
     setError(null);
-    setResult(null);
-    const start = performance.now();
     try {
       const out = await engines.pdf.stampImage(pdfFile.bytes, activeImageBytes, {
         page,
@@ -542,27 +533,17 @@ export default function PdfSignTool() {
         yRatio: clampedY,
         widthRatio,
       });
-      setResult(out);
-      setDurationMs(performance.now() - start);
+      if (action === 'save') {
+        await saveFile(out.bytes, outFilename, out.mimeType);
+      } else {
+        await shareFile(out.bytes, outFilename, out.mimeType);
+      }
     } catch (err) {
       setError(err);
     } finally {
-      setBusy(false);
+      setBusyAction(null);
     }
   };
-
-  const outFilename = `${sanitizeStem(pdfFile?.name)}_signed.pdf`;
-
-  const actions = (
-    <ActionBar
-      verticalOnDesktop
-      primaryLabel="Sign PDF"
-      primaryIcon={<FileSignature className="h-4 w-4" />}
-      onPrimary={() => void handleSign()}
-      primaryDisabled={!pdfFile || !activeImageBytes}
-      primaryBusy={busy}
-    />
-  );
 
   const inputPanel = (
     <>
@@ -598,10 +579,7 @@ export default function PdfSignTool() {
             { value: 'draw', label: 'Draw Signature' },
           ]}
           value={sigMode}
-          onChange={(next) => {
-            setSigMode(next);
-            setResult(null);
-          }}
+          onChange={setSigMode}
         />
 
         {sigMode === 'upload' ? (
@@ -610,14 +588,8 @@ export default function PdfSignTool() {
             label="Drop a signature or stamp image (PNG / JPG / WebP)"
             hint="Transparent PNG backgrounds are preserved cleanly over the PDF page."
             file={uploadedImg}
-            onFile={(f) => {
-              setUploadedImg(f);
-              setResult(null);
-            }}
-            onClear={() => {
-              setUploadedImg(null);
-              setResult(null);
-            }}
+            onFile={setUploadedImg}
+            onClear={() => setUploadedImg(null)}
             enablePaste={false}
           />
         ) : (
@@ -630,41 +602,6 @@ export default function PdfSignTool() {
           title="Position & Size"
           description="Click or drag directly on the page preview, or adjust exact coordinates below."
         >
-          {info && info.pageCount > 1 && (
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-medium text-text-primary">Target Page</span>
-              <div className="inline-flex items-center gap-1.5">
-                <button
-                  type="button"
-                  aria-label="Previous page"
-                  disabled={page <= 1}
-                  onClick={() => {
-                    setPage((p) => Math.max(1, p - 1));
-                    setResult(null);
-                  }}
-                  className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-border-default bg-surface-subtle text-text-primary hover:border-border-strong disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                >
-                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <span className="min-w-20 text-center font-mono text-xs font-semibold tabular-nums text-text-primary">
-                  Page {page} / {info.pageCount}
-                </span>
-                <button
-                  type="button"
-                  aria-label="Next page"
-                  disabled={page >= info.pageCount}
-                  onClick={() => {
-                    setPage((p) => Math.min(info.pageCount, p + 1));
-                    setResult(null);
-                  }}
-                  className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-border-default bg-surface-subtle text-text-primary hover:border-border-strong disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                >
-                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-          )}
-
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Quick position presets">
             {POSITION_PRESETS.map((preset) => (
               <button
@@ -673,7 +610,6 @@ export default function PdfSignTool() {
                 onClick={() => {
                   setXRatio(preset.x);
                   setYRatio(preset.y);
-                  setResult(null);
                 }}
                 className="inline-flex min-h-9 items-center rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-primary hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
@@ -690,10 +626,7 @@ export default function PdfSignTool() {
             step={1}
             defaultValue={25}
             unit="%"
-            onChange={(v) => {
-              setWidthRatio(v / 100);
-              setResult(null);
-            }}
+            onChange={(v) => setWidthRatio(v / 100)}
           />
 
           <SliderField
@@ -704,10 +637,7 @@ export default function PdfSignTool() {
             step={1}
             defaultValue={65}
             unit="%"
-            onChange={(v) => {
-              setXRatio(v / 100);
-              setResult(null);
-            }}
+            onChange={(v) => setXRatio(v / 100)}
           />
 
           <SliderField
@@ -718,10 +648,7 @@ export default function PdfSignTool() {
             step={1}
             defaultValue={80}
             unit="%"
-            onChange={(v) => {
-              setYRatio(v / 100);
-              setResult(null);
-            }}
+            onChange={(v) => setYRatio(v / 100)}
           />
         </OptionGroup>
       )}
@@ -732,15 +659,44 @@ export default function PdfSignTool() {
     <>
       <ErrorBanner error={error} onDismiss={() => setError(null)} />
 
-      {pdfFile && !result && (
+      {pdfFile && (
         <OptionGroup
           title={`Page ${page} Placement Preview`}
           description={
             activeImageUrl
-              ? 'Click or drag on the page to position your signature, then click Sign PDF.'
+              ? 'Click or drag on the page to position your signature, then save or share your signed PDF.'
               : 'Add a signature image on the left to position it on this page.'
           }
         >
+          {info && info.pageCount > 1 && (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-border-default bg-surface-subtle px-3 py-2">
+              <span className="text-sm font-medium text-text-primary">Target Page</span>
+              <div className="inline-flex items-center gap-1.5">
+                <button
+                  type="button"
+                  aria-label="Previous page"
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-border-default bg-surface-card text-text-primary hover:border-border-strong disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <span className="min-w-20 text-center font-mono text-xs font-semibold tabular-nums text-text-primary">
+                  Page {page} / {info.pageCount}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Next page"
+                  disabled={page >= info.pageCount}
+                  onClick={() => setPage((p) => Math.min(info.pageCount, p + 1))}
+                  className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-border-default bg-surface-card text-text-primary hover:border-border-strong disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          )}
+
           <div
             ref={stageRef}
             onPointerDown={handleStagePointerDown}
@@ -792,7 +748,36 @@ export default function PdfSignTool() {
             )}
           </div>
 
-          {!activeImageUrl && (
+          {activeImageUrl ? (
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                disabled={busyAction !== null}
+                onClick={() => void handleExportSigned('save')}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-canvas"
+              >
+                {busyAction === 'save' ? (
+                  <OgunLoader size="xs" />
+                ) : (
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                )}
+                <span>{busyAction === 'save' ? 'Saving...' : 'Save'}</span>
+              </button>
+              <button
+                type="button"
+                disabled={busyAction !== null}
+                onClick={() => void handleExportSigned('share')}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border-default bg-surface-card px-4 py-2.5 text-sm font-medium text-text-primary hover:border-border-strong hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-canvas"
+              >
+                {busyAction === 'share' ? (
+                  <OgunLoader size="xs" />
+                ) : (
+                  <Share2 className="h-4 w-4" aria-hidden="true" />
+                )}
+                <span>{busyAction === 'share' ? 'Sharing...' : 'Share'}</span>
+              </button>
+            </div>
+          ) : (
             <div className="flex items-center gap-2 rounded-xl border border-border-default bg-surface-subtle px-3 py-2 text-xs text-text-muted">
               {sigMode === 'upload' ? (
                 <Upload className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
@@ -808,40 +793,6 @@ export default function PdfSignTool() {
           )}
         </OptionGroup>
       )}
-
-      {result && (
-        <>
-          <ResultStatBar
-            beforeBytes={pdfFile?.size ?? 0}
-            afterBytes={result.bytes.byteLength}
-            durationMs={durationMs}
-            items={[
-              { label: 'Signed Page', value: `${page} / ${info?.pageCount ?? 1}` },
-              {
-                label: 'Alpha',
-                value: result.stats.hasTransparency ? 'Transparent PNG' : 'Opaque',
-              },
-            ]}
-          />
-          <OptionGroup title={`Signed PDF Preview — Page ${page}`}>
-            <div className="mx-auto w-full max-w-xl overflow-hidden rounded-xl border border-border-strong shadow-sm">
-              <PdfPageCanvas
-                pdfBytes={result.bytes}
-                pageNumber={page}
-                fallbackAspect={pageAspect}
-                label={`Signed PDF page ${page} preview`}
-              />
-            </div>
-            <ActionBar
-              binary={{
-                bytes: result.bytes,
-                filename: outFilename,
-                mimeType: result.mimeType,
-              }}
-            />
-          </OptionGroup>
-        </>
-      )}
     </>
   );
 
@@ -854,7 +805,6 @@ export default function PdfSignTool() {
         y: clampedY.toFixed(2),
         width: widthRatio.toFixed(2),
       })}
-      actionBar={actions}
       inputPanel={inputPanel}
       outputPanel={outputPanel}
     />

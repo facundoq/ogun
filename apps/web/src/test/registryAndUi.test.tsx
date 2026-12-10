@@ -46,7 +46,12 @@ describe('Tool Registry & Core UI Primitives', () => {
   it('registers all 4 Phase 0 pilot tools with valid CLI templates', () => {
     expect(TOOL_REGISTRY.length).toBeGreaterThanOrEqual(4);
     for (const tool of TOOL_REGISTRY) {
-      expect(tool.cliTemplate()).toMatch(/^ogun /);
+      const cli = tool.cliTemplate();
+      if (tool.id === 'img-paint') {
+        expect(cli).toBeUndefined();
+      } else {
+        expect(cli).toMatch(/^ogun /);
+      }
     }
     expect(searchTools('blake3').map((t) => t.id)).toContain('crypto-hash');
     expect(searchTools('reverse', 'gif').map((t) => t.id)).toContain('gif-reverse');
@@ -133,7 +138,9 @@ describe('Tool Registry & Core UI Primitives', () => {
       'QR Code & Barcode Generator',
     );
 
-    const categoriesHeading = screen.getByRole('heading', { name: /Categories/i });
+    const categoriesHeading = screen.getByRole('heading', {
+      name: /Category \(\d+ tools? available\)/i,
+    });
     const aboutHeading = screen.getByRole('heading', { name: 'ogun: Offline Tool Collection' });
     expect(
       Boolean(searchInput.compareDocumentPosition(aboutHeading) & Node.DOCUMENT_POSITION_FOLLOWING),
@@ -143,6 +150,13 @@ describe('Tool Registry & Core UI Primitives', () => {
         aboutHeading.compareDocumentPosition(categoriesHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
       ),
     ).toBe(true);
+
+    // Clear search and select a category to verify "Category (n tools available)"
+    fireEvent.change(searchInput, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: /^PDF$/ }));
+    expect(
+      screen.getByRole('heading', { name: 'Category (9 tools available)' }),
+    ).toBeInTheDocument();
   });
 
   it('renders ErrorBanner and ResultStatBar cleanly', () => {
@@ -201,12 +215,24 @@ describe('Tool Registry & Core UI Primitives', () => {
     expect(infoBtn.getAttribute('aria-expanded')).toBe('true');
     expect(within(cliRegion).getByText(/command-line app/i)).toBeInTheDocument();
 
-    // Local badge, Powered by Rust WebAssembly, and version live inside the Config panel
+    // Local badge, Powered by Rust WebAssembly, version, and Show CLI toggle live inside the Config panel
     fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: /Configuration/i }));
     const configPanel = screen.getByRole('region', { name: 'Configuration' });
     expect(within(configPanel).getByText('Local')).toBeInTheDocument();
     expect(configPanel).toHaveTextContent(/Powered by Rust WebAssembly/i);
     expect(configPanel).toHaveTextContent(/ogun v\d+\.\d+\.\d+/);
+
+    // Toggling Show CLI command off hides the CLI command section; toggling back on restores it
+    const cliToggle = within(configPanel).getByRole('switch', { name: /Show CLI command/i });
+    expect(cliToggle.getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(cliToggle);
+    expect(cliToggle.getAttribute('aria-checked')).toBe('false');
+    expect(within(main).queryByRole('region', { name: 'CLI command' })).not.toBeInTheDocument();
+
+    fireEvent.click(cliToggle);
+    expect(cliToggle.getAttribute('aria-checked')).toBe('true');
+    expect(within(main).getByRole('region', { name: 'CLI command' })).toBeInTheDocument();
+    localStorage.clear();
   });
 
   it('formats merged PDF filenames as name_date_n.pdf using up to 10 chars of the first file', () => {

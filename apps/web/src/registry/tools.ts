@@ -27,7 +27,7 @@ export interface ToolDescriptor {
   engineDomain: string;
   keywords: string[];
   acceptedMimeTypes?: string[];
-  cliTemplate: (opts?: Record<string, string | number | boolean | undefined>) => string;
+  cliTemplate: (opts?: Record<string, string | number | boolean | undefined>) => string | undefined;
 }
 
 export const TOOL_CATEGORIES: { id: 'all' | ToolCategory; label: string }[] = [
@@ -792,7 +792,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
       'sketch',
     ],
     acceptedMimeTypes: ['image/*'],
-    cliTemplate: () => `ogun img convert drawing.png -o edited.png`,
+    cliTemplate: () => undefined,
   },
   {
     id: 'img-convert',

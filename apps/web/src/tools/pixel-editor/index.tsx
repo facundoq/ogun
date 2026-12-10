@@ -1,4 +1,5 @@
 import {
+  ArrowLeftRight,
   Blend,
   Brush,
   Circle,
@@ -122,29 +123,49 @@ interface ToolMeta {
   Icon: ComponentType<{ className?: string }>;
 }
 
-const TOOLS: readonly ToolMeta[] = [
-  { id: 'move', label: 'Move Layer', shortcut: 'V', group: 'nav', Icon: Move },
-  { id: 'hand', label: 'Pan Canvas', shortcut: 'H', group: 'nav', Icon: Hand },
-  { id: 'crop', label: 'Crop Canvas', shortcut: 'C', group: 'nav', Icon: Crop },
-  { id: 'select-rect', label: 'Rect Select', shortcut: 'M', group: 'select', Icon: SquareDashed },
-  { id: 'select-ellipse', label: 'Ellipse Select', group: 'select', Icon: Circle },
-  { id: 'select-lasso', label: 'Lasso Select', shortcut: 'L', group: 'select', Icon: Lasso },
-  { id: 'select-wand', label: 'Magic Wand', shortcut: 'W', group: 'select', Icon: Wand2 },
-  { id: 'pencil', label: 'Pixel Pencil', shortcut: 'P', group: 'draw', Icon: Pencil },
+const TOOL_ROW_1: readonly ToolMeta[] = [
   { id: 'brush', label: 'Soft Brush', shortcut: 'B', group: 'draw', Icon: Brush },
+  { id: 'pencil', label: 'Pixel Pencil', shortcut: 'P', group: 'draw', Icon: Pencil },
+  { id: 'eraser', label: 'Eraser', shortcut: 'E', group: 'draw', Icon: Eraser },
+  { id: 'bucket', label: 'Paint Bucket', shortcut: 'G', group: 'fill', Icon: PaintBucket },
+  { id: 'eyedropper', label: 'Eyedropper', shortcut: 'I', group: 'fill', Icon: Pipette },
+  { id: 'gradient', label: 'Gradient Fill', group: 'fill', Icon: Blend },
   { id: 'marker', label: 'Calligraphy Marker', group: 'draw', Icon: Highlighter },
   { id: 'spray', label: 'Spray / Airbrush', group: 'draw', Icon: SprayCan },
-  { id: 'eraser', label: 'Eraser', shortcut: 'E', group: 'draw', Icon: Eraser },
   { id: 'smudge', label: 'Smudge / Blend', group: 'draw', Icon: Sparkles },
   { id: 'blur-brush', label: 'Blur Brush', group: 'draw', Icon: Droplet },
-  { id: 'bucket', label: 'Paint Bucket', shortcut: 'G', group: 'fill', Icon: PaintBucket },
-  { id: 'gradient', label: 'Gradient Fill', group: 'fill', Icon: Blend },
-  { id: 'eyedropper', label: 'Eyedropper', shortcut: 'I', group: 'fill', Icon: Pipette },
+  { id: 'text', label: 'Text Tool', shortcut: 'T', group: 'shape', Icon: Type },
+];
+
+const TOOL_ROW_2: readonly ToolMeta[] = [
   { id: 'line', label: 'Line', group: 'shape', Icon: Minus },
   { id: 'rect', label: 'Rectangle', group: 'shape', Icon: Square },
   { id: 'ellipse', label: 'Ellipse', group: 'shape', Icon: Circle },
   { id: 'polygon', label: 'Polygon / Star', group: 'shape', Icon: Hexagon },
-  { id: 'text', label: 'Text Tool', shortcut: 'T', group: 'shape', Icon: Type },
+  { id: 'select-rect', label: 'Rect Select', shortcut: 'M', group: 'select', Icon: SquareDashed },
+  { id: 'select-ellipse', label: 'Ellipse Select', group: 'select', Icon: Circle },
+  { id: 'select-lasso', label: 'Lasso Select', shortcut: 'L', group: 'select', Icon: Lasso },
+  { id: 'select-wand', label: 'Magic Wand', shortcut: 'W', group: 'select', Icon: Wand2 },
+  { id: 'move', label: 'Move Layer', shortcut: 'V', group: 'nav', Icon: Move },
+  { id: 'crop', label: 'Crop Canvas', shortcut: 'C', group: 'nav', Icon: Crop },
+  { id: 'hand', label: 'Pan Canvas', shortcut: 'H', group: 'nav', Icon: Hand },
+];
+
+const TOOLS: readonly ToolMeta[] = [...TOOL_ROW_1, ...TOOL_ROW_2];
+
+const QUICK_COLORS: readonly string[] = [
+  '#000000',
+  '#FFFFFF',
+  '#EF4444',
+  '#F97316',
+  '#EAB308',
+  '#22C55E',
+  '#2563EB',
+  '#6366F1',
+  '#A855F7',
+  '#EC4899',
+  '#78350F',
+  '#64748B',
 ];
 
 const MAX_HISTORY = 30;
@@ -2071,6 +2092,136 @@ export default function PixelEditorTool() {
         </div>
       </div>
 
+      {/* Two-Row Drawing & Editing Command Palette (above canvas, Color Chooser pinned first & always visible) */}
+      <div
+        role="toolbar"
+        aria-label="Drawing and editing tools"
+        className="relative flex items-center gap-2.5 rounded-2xl border border-border-default bg-surface-card p-2"
+      >
+        {/* Always-Visible Color Chooser (pinned first on the left) */}
+        <div className="flex shrink-0 items-center gap-2 pr-2.5 border-r border-border-default">
+          <div className="flex flex-col items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setColorPickerOpen((o) => !o)}
+              aria-expanded={colorPickerOpen}
+              aria-label={`Color picker (Primary ${fgColor}, Secondary ${bgColor})`}
+              title="Click to open full color picker (X to swap, D to reset)"
+              className={`relative h-11 w-11 shrink-0 rounded-xl border bg-surface-subtle p-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                colorPickerOpen ? 'border-accent ring-2 ring-accent/30' : 'border-border-default hover:border-accent'
+              }`}
+            >
+              <span
+                className="absolute bottom-1 right-1 h-5 w-5 rounded-md border border-border-strong shadow-xs"
+                style={{ backgroundColor: bgColor }}
+              />
+              <span
+                className="absolute left-1 top-1 h-6 w-6 rounded-md border-2 border-surface-card shadow-sm"
+                style={{ backgroundColor: fgColor }}
+              />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setFgColor(bgColor);
+                setBgColor(fgColor);
+              }}
+              title="Swap primary & secondary colors (X)"
+              aria-label="Swap colors"
+              className="inline-flex h-6 w-11 items-center justify-center rounded-md border border-border-default bg-surface-subtle text-text-muted hover:border-border-strong hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <ArrowLeftRight className="h-3 w-3" />
+            </button>
+          </div>
+
+          <div
+            aria-label="Quick color swatches"
+            className="hidden sm:grid grid-cols-6 gap-1"
+          >
+            {QUICK_COLORS.map((hex) => {
+              const activeHex = (colorSlot === 'fg' ? fgColor : bgColor).toUpperCase();
+              const isSelected = activeHex === hex;
+              return (
+                <button
+                  key={hex}
+                  type="button"
+                  onClick={() => {
+                    if (colorSlot === 'fg') setFgColor(hex);
+                    else setBgColor(hex);
+                  }}
+                  aria-label={`Quick color ${hex}`}
+                  title={`Set ${colorSlot === 'fg' ? 'primary' : 'secondary'} color to ${hex}`}
+                  className={`h-6 w-6 rounded-md border transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                    isSelected ? 'border-accent ring-2 ring-accent/50' : 'border-border-default'
+                  }`}
+                  style={{ backgroundColor: hex }}
+                />
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Floating Full Color Picker Popover */}
+        {colorPickerOpen && (
+          <div className="absolute left-0 top-full z-40 mt-2">
+            <ColorPickerPopover
+              fgColor={fgColor}
+              bgColor={bgColor}
+              activeSlot={colorSlot}
+              onChangeSlot={setColorSlot}
+              onChangeFg={setFgColor}
+              onChangeBg={setBgColor}
+              onSwap={() => {
+                setFgColor(bgColor);
+                setBgColor(fgColor);
+              }}
+              onReset={() => {
+                setFgColor('#000000');
+                setBgColor('#FFFFFF');
+              }}
+              onClose={() => setColorPickerOpen(false)}
+            />
+          </div>
+        )}
+
+        {/* Two-Row Grouped Drawing & Editing Tools */}
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5 overflow-x-auto py-0.5">
+          {[TOOL_ROW_1, TOOL_ROW_2].map((row, rowIdx) => (
+            <div key={rowIdx} className="flex items-center gap-1">
+              {row.map(({ id, label, shortcut, group, Icon }, idx) => {
+                const active = activeTool === id;
+                const prevGroup = idx > 0 ? row[idx - 1].group : group;
+                const showDivider = idx > 0 && prevGroup !== group;
+                return (
+                  <div key={id} className="flex shrink-0 items-center gap-1">
+                    {showDivider && (
+                      <span
+                        aria-hidden="true"
+                        className="mx-0.5 h-6 w-px shrink-0 bg-border-default"
+                      />
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setActiveTool(id)}
+                      aria-pressed={active}
+                      aria-label={label}
+                      title={shortcut ? `${label} (${shortcut})` : label}
+                      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                        active
+                          ? 'border-accent bg-accent text-accent-foreground shadow-xs'
+                          : 'border-transparent bg-surface-subtle/60 text-text-primary hover:border-border-strong hover:bg-surface-subtle'
+                      }`}
+                    >
+                      <Icon className="h-4 w-4" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* Context-Sensitive Tool Options Bar */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-border-default bg-surface-card/90 px-3 py-2 text-xs">
         <span className="font-semibold text-accent">
@@ -2497,83 +2648,10 @@ export default function PixelEditorTool() {
         )}
       </div>
 
-      {/* Main Studio Body: Left Tool Dock + Canvas Stage + Right Layers Panel */}
+      {/* Main Studio Body: Canvas Stage + Right Layers Panel */}
       <div className="relative flex flex-col gap-2.5 lg:flex-row">
-        {/* Desktop Left Tool Dock (2-column compact palette) / Mobile Horizontal Scrollable Dock */}
-        <div
-          role="toolbar"
-          aria-label="Drawing and editing tools"
-          className="order-2 flex items-center gap-1 overflow-x-auto rounded-2xl border border-border-default bg-surface-card p-2 lg:order-1 lg:w-[92px] lg:shrink-0 lg:flex-col lg:overflow-visible"
-        >
-          <div className="flex items-center gap-1 lg:grid lg:grid-cols-2 lg:gap-1">
-            {TOOLS.map(({ id, label, shortcut, Icon }) => {
-              const active = activeTool === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setActiveTool(id)}
-                  aria-pressed={active}
-                  aria-label={label}
-                  title={shortcut ? `${label} (${shortcut})` : label}
-                  className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                    active
-                      ? 'border-accent bg-accent text-accent-foreground shadow-xs'
-                      : 'border-transparent bg-surface-subtle/60 text-text-primary hover:border-border-strong hover:bg-surface-subtle'
-                  }`}
-                >
-                  <Icon className="h-4 w-4" />
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Primary / Secondary Color Swatches */}
-          <div className="relative ml-2 flex shrink-0 items-center lg:ml-0 lg:mt-2 lg:w-full lg:justify-center lg:border-t lg:border-border-default lg:pt-2.5">
-            <button
-              type="button"
-              onClick={() => setColorPickerOpen((o) => !o)}
-              aria-label={`Color picker (Primary ${fgColor}, Secondary ${bgColor})`}
-              title="Click to open color picker (X to swap, D to reset)"
-              className="relative h-10 w-10 rounded-xl border border-border-default bg-surface-subtle p-1 hover:border-accent"
-            >
-              <span
-                className="absolute bottom-1 right-1 h-5 w-5 rounded-md border border-border-strong shadow-xs"
-                style={{ backgroundColor: bgColor }}
-              />
-              <span
-                className="absolute left-1 top-1 h-6 w-6 rounded-md border-2 border-surface-card shadow-sm"
-                style={{ backgroundColor: fgColor }}
-              />
-            </button>
-          </div>
-        </div>
-
-        {/* Floating Color Picker Popover */}
-        {colorPickerOpen && (
-          <div className="absolute bottom-16 left-2 z-40 lg:bottom-auto lg:left-[100px] lg:top-12">
-            <ColorPickerPopover
-              fgColor={fgColor}
-              bgColor={bgColor}
-              activeSlot={colorSlot}
-              onChangeSlot={setColorSlot}
-              onChangeFg={setFgColor}
-              onChangeBg={setBgColor}
-              onSwap={() => {
-                setFgColor(bgColor);
-                setBgColor(fgColor);
-              }}
-              onReset={() => {
-                setFgColor('#000000');
-                setBgColor('#FFFFFF');
-              }}
-              onClose={() => setColorPickerOpen(false)}
-            />
-          </div>
-        )}
-
-        {/* Center Interactive Pixel Canvas Viewport */}
-        <div className="relative order-1 flex min-h-[440px] flex-1 flex-col overflow-hidden rounded-2xl border border-border-default bg-zinc-900/95 lg:order-2 lg:min-h-[600px]">
+        {/* Interactive Pixel Canvas Viewport */}
+        <div className="relative flex min-h-[440px] flex-1 flex-col overflow-hidden rounded-2xl border border-border-default bg-zinc-900/95 lg:min-h-[600px]">
           <div
             ref={viewportRef}
             onWheel={(e) => {
@@ -2687,7 +2765,7 @@ export default function PixelEditorTool() {
 
         {/* Right Layers Panel */}
         {layersOpen && (
-          <div className="order-3 h-[340px] w-full lg:h-[600px] lg:w-72 lg:shrink-0">
+          <div className="h-[340px] w-full lg:h-[600px] lg:w-72 lg:shrink-0">
             <LayersPanel
               layers={layers}
               activeLayerId={resolvedActiveLayerId}
@@ -2743,7 +2821,6 @@ export default function PixelEditorTool() {
   return (
     <ToolShell
       tool={tool}
-      cliCommand={tool.cliTemplate()}
       layout="studio"
       inputPanel={studioContent}
       outputPanel={null}
