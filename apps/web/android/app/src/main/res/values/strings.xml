@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Ogun</string>
-    <string name="title_activity_main">Ogun</string>
+    <string name="app_name">ogun</string>
+    <string name="title_activity_main">ogun</string>
     <string name="package_name">dev.ogun.app</string>
     <string name="custom_url_scheme">dev.ogun.app</string>
 </resources>

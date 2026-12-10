@@ -201,9 +201,9 @@ test.describe('Dev, Everyday, Design & Barcode Tools', () => {
     await expect(page.getByText('EAN13', { exact: true })).toBeVisible({ timeout: 10_000 });
 
     await page.getByRole('radio', { name: 'Code 128', exact: true }).click();
-    await expect(contentInput).toHaveValue('OGUN-2026');
+    await expect(contentInput).toHaveValue('ogun-2026');
     await expect(page.getByText('CODE128', { exact: true })).toBeVisible({ timeout: 10_000 });
-    await expectCliCommand(page, /\$ ogun barcode generate "OGUN-2026" --format code128/);
+    await expectCliCommand(page, /\$ ogun barcode generate "ogun-2026" --format code128/);
 
     // Alias /barcode opens the generator directly
     await page.goto('/barcode');

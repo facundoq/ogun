@@ -1,6 +1,6 @@
-# 🦀 Rust vs. 📘 TypeScript — Architecture & Library Analysis for Ogun
+# 🦀 Rust vs. 📘 TypeScript — Architecture & Library Analysis for ogun
 
-> Evaluating **Rust**, **TypeScript**, and a **Hybrid (Rust Core + TypeScript UI)** approach for building **Ogun** across **Web (WASM/PWA)**, **Mobile (iOS & Android)**, and **CLI (`$ ogun`)**.
+> Evaluating **Rust**, **TypeScript**, and a **Hybrid (Rust Core + TypeScript UI)** approach for building **ogun** across **Web (WASM/PWA)**, **Mobile (iOS & Android)**, and **CLI (`$ ogun`)**.
 
 ---
 
@@ -18,7 +18,7 @@
 
 > [!TIP]
 > **Key Takeaway:**
-> - Choose **Hybrid (Rust Core + TypeScript UI via Tauri 2 or Capacitor/WASM)** if Ogun's flagship differentiator is a **true native CLI + high-performance Mobile/WASM media & binary core** (GIF Studio, Image processing, Archives, Crypto, Hashing multi-GB files).
+> - Choose **Hybrid (Rust Core + TypeScript UI via Tauri 2 or Capacitor/WASM)** if ogun's flagship differentiator is a **true native CLI + high-performance Mobile/WASM media & binary core** (GIF Studio, Image processing, Archives, Crypto, Hashing multi-GB files).
 > - Choose **Pure TypeScript (Web/PWA + Capacitor + Bun CLI)** if **maximum shipping speed** with a single language is top priority and you are willing to run mobile inside a WebView (accepting WKWebView memory ceilings on huge media files).
 
 ---
@@ -172,7 +172,7 @@ Legend:
 
 ---
 
-## 🏗️ Recommended Architecture for Ogun
+## 🏗️ Recommended Architecture for ogun
 
 ```mermaid
 flowchart TD
@@ -191,9 +191,9 @@ flowchart TD
     WASM -.->|"Web Heavy Exceptions (~5%)"| FFMPEG_W["🎬 @ffmpeg/ffmpeg WASM / WebCodecs"]
 ```
 
-### Why the Hybrid (**Rust Core + TypeScript UI**) Architecture Wins for Ogun
+### Why the Hybrid (**Rust Core + TypeScript UI**) Architecture Wins for ogun
 
-1. **90% of Ogun's tools are binary/media/crypto/parsing workloads** where Rust gives you **one pure-Rust codebase** that compiles cleanly to:
+1. **90% of ogun's tools are binary/media/crypto/parsing workloads** where Rust gives you **one pure-Rust codebase** that compiles cleanly to:
    - A tiny, instant-startup **CLI (`$ ogun`)**
    - **Native ARM64 iOS & Android** (no WebView RAM limits, true multi-GB streaming, full SIMD)
    - **Modular lazy-loaded WASM bundles** on the Web (split per tool group—e.g., `ogun-gif.wasm`, `ogun-pdf.wasm`, `ogun-crypto.wasm`—so users only download the 100–500 KB chunk for the tool they open!).

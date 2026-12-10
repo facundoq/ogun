@@ -1,4 +1,4 @@
-# 🏗️ Ogun Architecture Blueprint
+# 🏗️ ogun Architecture Blueprint
 
 > **Stack:** Hybrid **Rust Core & CLI** (`ogun-core` + `$ ogun`) + **TypeScript Web/Mobile UI** (**React + Vite + Tailwind CSS** PWA + **Capacitor** for iOS & Android).
 >
@@ -320,7 +320,7 @@ To ensure all 60+ tools feel like **one cohesive, precision workbench** rather t
 
 ```text
 ┌─────────────────────────────────────────────────────────────────────┐
-│ [← Back / ⌘K Search]          🛠️ Ogun          [Offline ✓] [Theme] │  ← Global App Bar
+│ [← Back / ⌘K Search]          🛠️ ogun          [Offline ✓] [Theme] │  ← Global App Bar
 ├─────────────────────────────────────────────────────────────────────┤
 │ 🎞️ Reverse a GIF Animation               [🔒 Local] [$ ogun gif...] │  ← Tool Header + CLI Copy
 │ Quickly reverse all frames in an animated GIF.                      │
@@ -383,7 +383,7 @@ Individual tools **must not** invent custom buttons, sliders, dropzones, or erro
 
 ## 🔌 6. Handling Platform Exceptions (~10% of Tools)
 
-Not every tool fits pure-Rust `wasm32-unknown-unknown`. Ogun handles exceptions cleanly behind the **Engine Router**:
+Not every tool fits pure-Rust `wasm32-unknown-unknown`. ogun handles exceptions cleanly behind the **Engine Router**:
 
 | Tool / Scenario | Web (PWA) Implementation | Mobile (Capacitor) Implementation | CLI (`$ ogun`) Implementation |
 | :--- | :--- | :--- | :--- |

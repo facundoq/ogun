@@ -961,7 +961,7 @@ export function DesignPaletteTool() {
 
 export function DesignFaviconTool() {
   const [file, setFile] = useState<LoadedFile | null>(null);
-  const [appName, setAppName] = useState('Ogun App');
+  const [appName, setAppName] = useState('ogun App');
   const [result, setResult] = useState<BinaryResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [durationMs, setDurationMs] = useState<number | undefined>(undefined);

@@ -43,15 +43,15 @@ export function OgunHeroLogo({ className = '' }: OgunHeroLogoProps) {
       aria-pressed={animated}
       aria-label={
         animated
-          ? 'Ogun logo (animated) — click to switch to static logo'
-          : 'Ogun logo (static) — click to animate logo'
+          ? 'ogun logo (animated) — click to switch to static logo'
+          : 'ogun logo (static) — click to animate logo'
       }
       title={animated ? 'Click to show static logo' : 'Click to animate logo'}
       className={`group relative block aspect-[4/3] overflow-hidden rounded-xl border border-border-default bg-[#1F2224] shadow-sm transition-colors hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${className}`}
     >
       <img
         src={src}
-        alt="Ogun logo"
+        alt="ogun logo"
         decoding="async"
         className="h-full w-full object-cover object-center"
       />

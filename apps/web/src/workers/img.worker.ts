@@ -62,7 +62,7 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
         break;
       case 'generateFaviconPack':
         result = collectBinary(
-          wasm.generate_favicon_pack(p.bytes as Uint8Array, String(p.appName ?? 'Ogun App')),
+          wasm.generate_favicon_pack(p.bytes as Uint8Array, String(p.appName ?? 'ogun App')),
         );
         break;
       default:

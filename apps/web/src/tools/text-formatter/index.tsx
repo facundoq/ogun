@@ -47,7 +47,7 @@ const SAMPLES: Record<Lang, string> = {
   javascript: 'export function greet(name){const msg="Hello, "+name;return msg.trim()}',
   typescript:
     'export function greet(name:string):string{const msg:string="Hello, "+name;return msg.trim()}',
-  html: '<section class="card"><h1>Ogun</h1><p>Offline utilities</p></section>',
+  html: '<section class="card"><h1>ogun</h1><p>Offline utilities</p></section>',
   css: '.card{display:flex;gap:12px;padding:16px;border-radius:12px}',
   csv: 'name,role,offline\nOgun,Suite,true\nCLI,Native,true',
 };

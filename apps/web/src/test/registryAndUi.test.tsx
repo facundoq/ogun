@@ -61,11 +61,11 @@ describe('Tool Registry & Core UI Primitives', () => {
         </MemoryRouter>
       </ThemeProvider>,
     );
-    expect(screen.getByText('Ogun: Offline Tool Collection')).toBeInTheDocument();
+    expect(screen.getByText('ogun: Offline Tool Collection')).toBeInTheDocument();
     expect(screen.getByText('Hash & Checksum Generator')).toBeInTheDocument();
     expect(screen.getByText('GIF Player & Inspector')).toBeInTheDocument();
 
-    const heroLogo = screen.getByAltText('Ogun logo') as HTMLImageElement;
+    const heroLogo = screen.getByAltText('ogun logo') as HTMLImageElement;
     expect(heroLogo.getAttribute('src')).toBe(OGUN_LOGO_ANIMATED_SRC);
     fireEvent.click(heroLogo.closest('button')!);
     expect(heroLogo.getAttribute('src')).toBe(OGUN_LOGO_STATIC_SRC);
@@ -133,7 +133,7 @@ describe('Tool Registry & Core UI Primitives', () => {
     );
 
     const categoriesHeading = screen.getByRole('heading', { name: /Categories/i });
-    const aboutHeading = screen.getByRole('heading', { name: 'Ogun: Offline Tool Collection' });
+    const aboutHeading = screen.getByRole('heading', { name: 'ogun: Offline Tool Collection' });
     expect(
       Boolean(searchInput.compareDocumentPosition(aboutHeading) & Node.DOCUMENT_POSITION_FOLLOWING),
     ).toBe(true);
@@ -384,6 +384,7 @@ describe('Tool Registry & Core UI Primitives', () => {
     expect(getToolById('calc-clock').category).toBe('time');
     expect(getToolById('calc-bill').category).toBe('everyday');
     expect(getToolById('calc-pomodoro').category).toBe('everyday');
+    expect(getToolById('barcode-scan').category).toBe('everyday');
     expect(searchTools('ffmpeg', 'media').map((t) => t.id)).toContain('video-convert');
     expect(searchTools('ocr', 'image').map((t) => t.id)).toContain('ai-ocr');
     expect(searchTools('chroma', 'image').map((t) => t.id)).toContain('ai-bg-remove');

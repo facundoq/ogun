@@ -22,7 +22,7 @@ test.describe('PDF, Archive, Video/Audio & Image AI Tools', () => {
     await page.locator('input[type="file"]').setInputFiles({
       name: 'sample.pdf',
       mimeType: 'application/pdf',
-      buffer: createMinimalPdf('Ogun Rotate Test'),
+      buffer: createMinimalPdf('ogun Rotate Test'),
     });
     await page.locator('main').getByRole('button', { name: 'Rotate PDF' }).click();
     await expect(page.getByText('PDF Output Ready')).toBeVisible({ timeout: 15_000 });
@@ -224,7 +224,7 @@ test.describe('PDF, Archive, Video/Audio & Image AI Tools', () => {
     await page.locator('input[type="file"]').setInputFiles({
       name: 'bundle.zip',
       mimeType: 'application/zip',
-      buffer: createMinimalZip('notes/readme.txt', 'Ogun archive test payload\n'),
+      buffer: createMinimalZip('notes/readme.txt', 'ogun archive test payload\n'),
     });
     await expect(page.getByText('notes/readme.txt')).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole('button', { name: 'Extract', exact: true }).first()).toBeVisible();

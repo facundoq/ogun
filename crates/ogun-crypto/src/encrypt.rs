@@ -124,10 +124,10 @@ fn try_unwrap_ogun_armor(input: &[u8]) -> Result<Option<Vec<u8>>> {
     }
     let after_begin = trimmed
         .strip_prefix(OGUN_ARMOR_BEGIN)
-        .ok_or_else(|| OgunError::InvalidInput("Malformed Ogun armored header".to_string()))?;
+        .ok_or_else(|| OgunError::InvalidInput("Malformed ogun armored header".to_string()))?;
     let Some(end_idx) = after_begin.find(OGUN_ARMOR_END) else {
         return Err(OgunError::InvalidInput(
-            "Ogun armored message is missing its closing footer".to_string(),
+            "ogun armored message is missing its closing footer".to_string(),
         ));
     };
     let b64: String = after_begin[..end_idx]
@@ -135,7 +135,7 @@ fn try_unwrap_ogun_armor(input: &[u8]) -> Result<Option<Vec<u8>>> {
         .filter(|c| !c.is_whitespace())
         .collect();
     let decoded = BASE64_STANDARD.decode(b64).map_err(|_| {
-        OgunError::InvalidInput("Ogun armored message contains invalid Base64 data".to_string())
+        OgunError::InvalidInput("ogun armored message contains invalid Base64 data".to_string())
     })?;
     Ok(Some(decoded))
 }
@@ -557,7 +557,7 @@ fn decrypt_openssl_binary(
     )
 }
 
-/// Automatically detects Ogun AEAD (`OGUN1` AES-256-GCM, `OGUN2` XChaCha20-Poly1305,
+/// Automatically detects ogun AEAD (`OGUN1` AES-256-GCM, `OGUN2` XChaCha20-Poly1305,
 /// `OGUN3` ChaCha20-Poly1305 — binary or ASCII-armored), OpenSSL `Salted__` AES-256-CBC
 /// (binary or `-a` Base64), and standard `age` (binary or ASCII-armored) and decrypts
 /// with the provided passphrase.
@@ -574,17 +574,17 @@ pub fn decrypt_bytes(
 
     progress.check(0, Some(2), "Detecting format & deriving key")?;
 
-    // 1. Ogun ASCII-armored AEAD container
+    // 1. ogun ASCII-armored AEAD container
     if let Some(decoded) = try_unwrap_ogun_armor(ciphertext)? {
         if let Some(out) = decrypt_ogun_binary(&decoded, ciphertext.len(), passphrase, progress)? {
             return Ok(out);
         }
         return Err(OgunError::UnsupportedFormat(
-            "Ogun armored block does not contain a recognized cipher header".to_string(),
+            "ogun armored block does not contain a recognized cipher header".to_string(),
         ));
     }
 
-    // 2. Raw binary Ogun AEAD containers (OGUN1 / OGUN2 / OGUN3)
+    // 2. Raw binary ogun AEAD containers (OGUN1 / OGUN2 / OGUN3)
     if let Some(out) = decrypt_ogun_binary(ciphertext, ciphertext.len(), passphrase, progress)? {
         return Ok(out);
     }
@@ -601,7 +601,7 @@ pub fn decrypt_bytes(
     let armor_reader = age::armor::ArmoredReader::new(ciphertext);
     let decryptor = age::Decryptor::new(armor_reader).map_err(|e| {
         OgunError::UnsupportedFormat(format!(
-            "Not a recognized Age, Ogun AEAD, or OpenSSL encrypted file: {e}"
+            "Not a recognized Age, ogun AEAD, or OpenSSL encrypted file: {e}"
         ))
     })?;
     progress.check(1, Some(2), "Decrypting (Age)")?;
@@ -634,7 +634,7 @@ mod tests {
     #[test]
     fn roundtrips_all_algorithms_and_rejects_wrong_passphrase() {
         let mut p = NoopProgress;
-        let msg = "Top secret local notes inside Ogun — with UTF-8 accents: café, niño, árbol!"
+        let msg = "Top secret local notes inside ogun — with UTF-8 accents: café, niño, árbol!"
             .as_bytes();
 
         for algo in [

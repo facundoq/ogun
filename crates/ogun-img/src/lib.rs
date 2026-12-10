@@ -485,8 +485,8 @@ pub fn generate_favicon_pack(bytes: &[u8], app_name: &str) -> Result<BinaryOutpu
         zip.write_all(&ico)?;
 
         let manifest = serde_json::json!({
-            "name": if app_name.trim().is_empty() { "Ogun App" } else { app_name.trim() },
-            "short_name": if app_name.trim().is_empty() { "Ogun" } else { app_name.trim() },
+            "name": if app_name.trim().is_empty() { "ogun App" } else { app_name.trim() },
+            "short_name": if app_name.trim().is_empty() { "ogun" } else { app_name.trim() },
             "icons": [
                 { "src": "/android-chrome-192x192.png", "sizes": "192x192", "type": "image/png" },
                 { "src": "/android-chrome-512x512.png", "sizes": "512x512", "type": "image/png" }
@@ -533,7 +533,7 @@ mod tests {
         let stripped = strip_metadata_lossless(&png).unwrap();
         assert!(stripped.bytes.starts_with(b"\x89PNG"));
 
-        let pack = generate_favicon_pack(&png, "Ogun").unwrap();
+        let pack = generate_favicon_pack(&png, "ogun").unwrap();
         assert!(pack.bytes.len() > 200);
     }
 }

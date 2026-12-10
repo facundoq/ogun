@@ -180,7 +180,7 @@ function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string 
     <>
       <OptionGroup
         title={mode === 'audio' ? 'Source Media' : 'Source Video'}
-        info={`FFmpeg WASM Engine · Runtime: ${mediaEngine.isMultiThreaded() ? 'Multi-Threaded SharedArrayBuffer' : 'Single-Threaded (no COOP/COEP required)'}. Core loads on-demand (~31 MB) on first run and runs locally in your browser.`}
+        info={`FFmpeg WASM Engine · Runtime: ${mediaEngine.isMultiThreaded() ? 'Multi-Threaded SharedArrayBuffer' : 'Single-Threaded (no COOP/COEP required)'}. ${mediaEngine.isBundledOffline() ? 'Bundled locally inside this app for 100% offline use — no download required.' : 'Core loads on-demand (~31 MB) on first run and runs locally in your browser.'}`}
       >
         <FileDropzone
           accept={mode === 'audio' ? 'video/*,audio/*' : 'video/*'}

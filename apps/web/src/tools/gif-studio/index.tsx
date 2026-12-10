@@ -63,7 +63,7 @@ function GifStudioWorkspace({ mode, toolId }: { mode: StudioMode; toolId: string
     'gradient',
   );
   const [genWidth, setGenWidth] = useState(128);
-  const [genLabel, setGenLabel] = useState('OGUN');
+  const [genLabel, setGenLabel] = useState('ogun');
 
   const [beforeUrl, setBeforeUrl] = useState<string | null>(null);
   const [afterUrl, setAfterUrl] = useState<string | null>(null);

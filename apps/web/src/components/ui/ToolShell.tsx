@@ -156,11 +156,11 @@ export function GlobalAppBar({
             )}
             <Link
               to="/"
-              aria-label="Ogun home"
+              aria-label="ogun home"
               className="inline-flex min-h-11 items-center gap-2 rounded-xl px-1.5 sm:px-2 font-semibold tracking-tight text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <OgunLogoMark />
-              <span className="hidden sm:inline text-base">Ogun</span>
+              <span className="hidden sm:inline text-base">ogun</span>
             </Link>
           </div>
 
@@ -280,7 +280,7 @@ export function GlobalAppBar({
                   href={GITHUB_REPO_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  title="View Ogun source code on GitHub"
+                  title="View ogun source code on GitHub"
                   className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-default bg-surface-card px-3.5 text-xs font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   <Github className="h-4 w-4 text-accent" aria-hidden="true" />
@@ -302,7 +302,7 @@ export function GlobalAppBar({
                     href={`${GITHUB_REPO_URL}/releases/latest`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    title="Download the Ogun CLI binary from GitHub Releases"
+                    title="Download the ogun CLI binary from GitHub Releases"
                     className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border-default bg-surface-card px-3.5 font-mono text-xs font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   >
                     <Terminal className="h-4 w-4 text-accent" aria-hidden="true" />

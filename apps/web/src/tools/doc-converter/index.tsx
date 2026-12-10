@@ -34,7 +34,7 @@ export default function DocConverterTool() {
   const [from, setFrom] = useState<'markdown' | 'html' | 'txt' | 'docx'>('markdown');
   const [to, setTo] = useState<'html' | 'markdown' | 'txt' | 'docx' | 'pdf'>('html');
   const [textInput, setTextInput] = useState(
-    '# Ogun Document Converter\n\nConvert **Markdown**, **HTML**, **TXT**, **DOCX**, and **PDF** 100% locally.\n\n- Zero server uploads\n- Full offline privacy',
+    '# ogun Document Converter\n\nConvert **Markdown**, **HTML**, **TXT**, **DOCX**, and **PDF** 100% locally.\n\n- Zero server uploads\n- Full offline privacy',
   );
   const [file, setFile] = useState<LoadedFile | null>(null);
   const [result, setResult] = useState<BinaryResult | null>(null);

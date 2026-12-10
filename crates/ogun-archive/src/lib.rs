@@ -393,7 +393,7 @@ mod tests {
     #[test]
     fn creates_inspects_and_extracts_zip_7z_tar_and_targz() {
         let files: &[(&str, &[u8])] = &[
-            ("hello.txt", b"Hello from Ogun archive!"),
+            ("hello.txt", b"Hello from ogun archive!"),
             ("nested/data.json", br#"{"ok":true}"#),
             ("empty.txt", b""),
         ];
@@ -410,7 +410,7 @@ mod tests {
             assert_eq!(report.entry_count, 3);
 
             let extracted = extract_entry(&packed.bytes, "hello.txt", None).unwrap();
-            assert_eq!(extracted.bytes, b"Hello from Ogun archive!");
+            assert_eq!(extracted.bytes, b"Hello from ogun archive!");
 
             let empty = extract_entry(&packed.bytes, "empty.txt", None).unwrap();
             assert!(empty.bytes.is_empty());

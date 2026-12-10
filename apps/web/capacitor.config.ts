@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'dev.ogun.app',
-  appName: 'Ogun',
+  appName: 'ogun',
   webDir: 'dist',
   server: {
     androidScheme: 'https',

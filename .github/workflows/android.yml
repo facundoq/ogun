@@ -61,8 +61,8 @@ jobs:
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build Web bundle
-        run: pnpm --filter @ogun/web build
+      - name: Build Web bundle (with bundled FFmpeg & Tesseract)
+        run: pnpm --filter @ogun/web build:offline
 
       - name: Sync Capacitor Android project
         run: pnpm --filter @ogun/web exec cap sync android

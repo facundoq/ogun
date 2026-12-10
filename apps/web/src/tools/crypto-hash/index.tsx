@@ -29,7 +29,7 @@ const MODE_OPTIONS = [
 
 export default function CryptoHashTool() {
   const [inputMode, setInputMode] = useState<'text' | 'file'>('text');
-  const [text, setText] = useState('Hello, Ogun!');
+  const [text, setText] = useState('Hello, ogun!');
   const [file, setFile] = useState<LoadedFile | null>(null);
   const [expectedChecksum, setExpectedChecksum] = useState('');
   const [results, setResults] = useState<HashResult[]>([]);

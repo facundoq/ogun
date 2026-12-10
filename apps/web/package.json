@@ -1,16 +1,21 @@
 {
   "name": "@ogun/web",
-  "version": "0.4.10",
+  "version": "0.4.11",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:offline": "tsc -b && vite build --mode offline",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "cap:sync:android": "pnpm run build:offline && cap sync android",
+    "cap:sync:ios": "pnpm run build:offline && cap sync ios",
+    "cap:sync:desktop": "pnpm run build:offline && cap sync @capawesome/capacitor-electron",
+    "cap:run:desktop": "cap run @capawesome/capacitor-electron"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.0",
@@ -42,8 +47,15 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^7.4.0",
+    "@capawesome/capacitor-electron": "^0.2.3",
+    "@ffmpeg/core": "0.12.6",
     "@playwright/test": "^1.52.0",
     "@tailwindcss/vite": "^4.1.8",
+    "@tesseract.js-data/deu": "1.0.0",
+    "@tesseract.js-data/eng": "1.0.0",
+    "@tesseract.js-data/fra": "1.0.0",
+    "@tesseract.js-data/por": "1.0.0",
+    "@tesseract.js-data/spa": "1.0.0",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.3.0",
     "@types/node": "^22.15.0",

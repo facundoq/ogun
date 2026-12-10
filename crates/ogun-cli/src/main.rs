@@ -48,7 +48,7 @@ use std::str::FromStr;
 #[command(
     name = "ogun",
     version,
-    about = "Ogun — open-source, 100% local, offline-first developer & media multitool"
+    about = "ogun — open-source, 100% local, offline-first developer & media multitool"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -178,7 +178,7 @@ enum CryptoCommands {
         #[arg(short, long, default_value = "-")]
         output: String,
     },
-    /// Decrypt an Age, Ogun AEAD (AES-256-GCM / XChaCha20 / ChaCha20), or OpenSSL AES-256-CBC file
+    /// Decrypt an Age, ogun AEAD (AES-256-GCM / XChaCha20 / ChaCha20), or OpenSSL AES-256-CBC file
     Decrypt {
         #[arg(default_value = "-")]
         input: String,
@@ -624,7 +624,7 @@ enum ImgCommands {
     },
     FaviconPack {
         input: String,
-        #[arg(long, default_value = "Ogun App")]
+        #[arg(long, default_value = "ogun App")]
         name: String,
         #[arg(short, long)]
         output: String,

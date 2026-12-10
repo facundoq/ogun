@@ -120,7 +120,7 @@ test.describe('Crypto & Security Tools', () => {
     const output = page.locator('textarea[readonly]').first();
 
     // Default Base64 auto-encode
-    await expect(output).toHaveValue('T2d1biBydW5zIDEwMCUgbG9jYWxseSBpbiBSdXN0IFdBU00h', {
+    await expect(output).toHaveValue('b2d1biBydW5zIDEwMCUgbG9jYWxseSBpbiBSdXN0IFdBU00h', {
       timeout: 15_000,
     });
 
@@ -153,7 +153,7 @@ test.describe('Crypto & Security Tools', () => {
 
     // Auto-runs live when passphrase & text are provided (no Run button needed)
     await passInput.fill('ogun-e2e-passphrase');
-    await textInput.fill('Top secret Ogun round-trip payload');
+    await textInput.fill('Top secret ogun round-trip payload');
 
     // 1. Age (ASCII)
     await expect(output).toHaveValue(/-----BEGIN AGE ENCRYPTED FILE-----/, { timeout: 15_000 });
@@ -199,7 +199,7 @@ test.describe('Crypto & Security Tools', () => {
       [opensslB64, 'openssl-aes256cbc'],
     ] as const) {
       await decryptInput.fill(ciphertext);
-      await expect(output).toHaveValue('Top secret Ogun round-trip payload', { timeout: 15_000 });
+      await expect(output).toHaveValue('Top secret ogun round-trip payload', { timeout: 15_000 });
       await expect(page.getByText(expectedAlgo, { exact: true })).toBeVisible();
     }
 

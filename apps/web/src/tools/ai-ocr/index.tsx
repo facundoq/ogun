@@ -15,6 +15,9 @@ import {
 import type { ToolProgress } from '../../engines/types';
 import { getToolById } from '../../registry/tools';
 
+const HAS_BUNDLED_TESSDATA =
+  typeof __OGUN_BUNDLED_OFFLINE_ASSETS__ !== 'undefined' && __OGUN_BUNDLED_OFFLINE_ASSETS__;
+
 const TOOL = getToolById('ai-ocr');
 
 const LANGUAGES = [
@@ -43,11 +46,12 @@ export default function AiOcrTool() {
       const { createWorker } = await import('tesseract.js');
       const tesseractBase = new URL(
         `${import.meta.env.BASE_URL}tesseract/`,
-        window.location.origin,
+        document.baseURI,
       ).href;
       const worker = await createWorker(lang, 1, {
         workerPath: `${tesseractBase}worker.min.js`,
         corePath: tesseractBase,
+        ...(HAS_BUNDLED_TESSDATA ? { langPath: `${tesseractBase}lang` } : {}),
         workerBlobURL: false,
         logger: (m) => {
           if (typeof m.progress === 'number') {
@@ -90,7 +94,11 @@ export default function AiOcrTool() {
     <OptionGroup
       title="Source Image"
       description="Extract text locally — images never leave your device."
-      info="Powered by Tesseract.js WASM. Selected language packs (~4 MB each) download on demand on first use and are cached locally for offline use."
+      info={
+        HAS_BUNDLED_TESSDATA
+          ? 'Powered by Tesseract.js WASM. All language packs (English, Spanish, French, German, Portuguese) are bundled locally inside this app for 100% offline use.'
+          : 'Powered by Tesseract.js WASM. Selected language packs (~4 MB each) download on demand on first use and are cached locally for offline use.'
+      }
     >
       <SegmentedControl label="Language Pack" options={LANGUAGES} value={lang} onChange={setLang} />
       <FileDropzone

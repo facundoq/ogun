@@ -58,7 +58,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
           <input
             ref={inputRef}
             type="text"
-            aria-label="Search Ogun tools"
+            aria-label="Search ogun tools"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
@@ -75,7 +75,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                 openTool(results[selectedIndex].path);
               }
             }}
-            placeholder="Search Ogun tools (e.g. hash, uuid, gif, reverse)..."
+            placeholder="Search ogun tools (e.g. hash, uuid, gif, reverse)..."
             className="w-full bg-transparent text-sm text-text-primary placeholder:text-text-muted focus:outline-none"
           />
           <button

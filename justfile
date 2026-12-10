@@ -49,9 +49,13 @@ build-wasm-all:
 build-cli:
     cargo build --release -p ogun-cli
 
-# Build WASM packs and Vite PWA bundle
+# Build WASM packs and lightweight Vite PWA bundle (on-demand FFmpeg & Tesseract langs)
 build-web: build-wasm-all
     pnpm --filter @ogun/web build
+
+# Build WASM packs and full offline Vite bundle (bundled FFmpeg WASM + all Tesseract language packs)
+build-web-offline: build-wasm-all
+    pnpm --filter @ogun/web build:offline
 
 # Start Vite dev server
 dev:
@@ -69,9 +73,29 @@ lint:
     cargo clippy --workspace --all-targets -- -D warnings
     pnpm --filter @ogun/web typecheck
 
-# Build web assets and sync Capacitor native shells
-cap-sync: build-web
-    cd apps/web && npx cap sync
+# Build offline web assets (with bundled FFmpeg & Tesseract) and sync Capacitor Android, iOS & Desktop shells
+cap-sync: build-web-offline
+    cd apps/web && npx cap sync android && npx cap sync ios && npx cap sync @capawesome/capacitor-electron
+
+# Sync Android shell with bundled FFmpeg & Tesseract
+cap-sync-android: build-web-offline
+    cd apps/web && npx cap sync android
+
+# Sync iOS shell with bundled FFmpeg & Tesseract
+cap-sync-ios: build-web-offline
+    cd apps/web && npx cap sync ios
+
+# Sync Desktop Electron shell with bundled FFmpeg & Tesseract
+cap-sync-desktop: build-web-offline
+    cd apps/web && npx cap sync @capawesome/capacitor-electron
+
+# Package Linux desktop installers (.AppImage & .deb) with bundled FFmpeg & Tesseract
+pack-desktop-linux: cap-sync-desktop
+    cd apps/web/electron && npm run pack:linux
+
+# Package Windows desktop installers (NSIS & portable .exe) with bundled FFmpeg & Tesseract
+pack-desktop-win: cap-sync-desktop
+    cd apps/web/electron && npm run pack:win
 
 # Build web app for GitHub Pages (custom domain root /) and push to the gh-pages branch
 deploy-pages base="/":
@@ -88,5 +112,5 @@ deploy-pages base="/":
     cd "$tmp_dir"
     git init --object-format="$obj_fmt" -b gh-pages
     git add -A
-    git commit -m "Deploy Ogun webapp to GitHub Pages"
+    git commit -m "Deploy ogun webapp to GitHub Pages"
     git push --force "$remote_url" gh-pages:gh-pages

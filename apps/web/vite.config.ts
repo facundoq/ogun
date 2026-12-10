@@ -30,156 +30,201 @@ const gitCommit = resolveGitCommit();
 const rawBase = process.env.VITE_BASE_PATH || '/';
 const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
 
-function resolveTesseractAssets(): Record<string, string> {
+const TESSERACT_BUNDLED_LANGS = ['eng', 'spa', 'fra', 'deu', 'por'] as const;
+
+interface SelfHostedAsset {
+  srcPath: string;
+  contentType: string;
+}
+
+function resolveSelfHostedAssets(bundleOfflineAssets: boolean): Record<string, SelfHostedAsset> {
   const requireFromWeb = createRequire(import.meta.url);
   const tessPkg = requireFromWeb.resolve('tesseract.js/package.json');
   const requireFromTess = createRequire(tessPkg);
   const coreDir = dirname(requireFromTess.resolve('tesseract.js-core/package.json'));
-  return {
-    'worker.min.js': join(dirname(tessPkg), 'dist', 'worker.min.js'),
-    'tesseract-core-lstm.wasm.js': join(coreDir, 'tesseract-core-lstm.wasm.js'),
-    'tesseract-core-simd-lstm.wasm.js': join(coreDir, 'tesseract-core-simd-lstm.wasm.js'),
-    'tesseract-core-relaxedsimd-lstm.wasm.js': join(
-      coreDir,
-      'tesseract-core-relaxedsimd-lstm.wasm.js',
-    ),
+
+  const assets: Record<string, SelfHostedAsset> = {
+    'tesseract/worker.min.js': {
+      srcPath: join(dirname(tessPkg), 'dist', 'worker.min.js'),
+      contentType: 'application/javascript; charset=utf-8',
+    },
+    'tesseract/tesseract-core-lstm.wasm.js': {
+      srcPath: join(coreDir, 'tesseract-core-lstm.wasm.js'),
+      contentType: 'application/javascript; charset=utf-8',
+    },
+    'tesseract/tesseract-core-simd-lstm.wasm.js': {
+      srcPath: join(coreDir, 'tesseract-core-simd-lstm.wasm.js'),
+      contentType: 'application/javascript; charset=utf-8',
+    },
+    'tesseract/tesseract-core-relaxedsimd-lstm.wasm.js': {
+      srcPath: join(coreDir, 'tesseract-core-relaxedsimd-lstm.wasm.js'),
+      contentType: 'application/javascript; charset=utf-8',
+    },
   };
+
+  if (bundleOfflineAssets) {
+    for (const lang of TESSERACT_BUNDLED_LANGS) {
+      const langPkgDir = dirname(requireFromWeb.resolve(`@tesseract.js-data/${lang}/package.json`));
+      assets[`tesseract/lang/${lang}.traineddata.gz`] = {
+        srcPath: join(langPkgDir, '4.0.0_best_int', `${lang}.traineddata.gz`),
+        contentType: 'application/gzip',
+      };
+    }
+
+    const ffmpegDistDir = dirname(dirname(requireFromWeb.resolve('@ffmpeg/core')));
+    assets['ffmpeg/ffmpeg-core.js'] = {
+      srcPath: join(ffmpegDistDir, 'esm', 'ffmpeg-core.js'),
+      contentType: 'text/javascript; charset=utf-8',
+    };
+    assets['ffmpeg/ffmpeg-core.wasm'] = {
+      srcPath: join(ffmpegDistDir, 'esm', 'ffmpeg-core.wasm'),
+      contentType: 'application/wasm',
+    };
+  }
+
+  return assets;
 }
 
-function selfHostTesseractPlugin(basePath: string): Plugin {
-  const assets = resolveTesseractAssets();
-  const routePrefix = `${basePath}tesseract/`;
+function selfHostOfflineAssetsPlugin(basePath: string, bundleOfflineAssets: boolean): Plugin {
+  const assets = resolveSelfHostedAssets(bundleOfflineAssets);
 
   return {
-    name: 'ogun-self-host-tesseract',
+    name: 'ogun-self-host-offline-assets',
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         const urlPath = req.url?.split('?')[0];
-        if (!urlPath || !urlPath.startsWith(routePrefix)) return next();
-        const filename = urlPath.slice(routePrefix.length);
-        const filePath = assets[filename];
-        if (!filePath) return next();
-        res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
-        res.end(readFileSync(filePath));
+        if (!urlPath || !urlPath.startsWith(basePath)) return next();
+        const relPath = urlPath.slice(basePath.length);
+        const asset = assets[relPath];
+        if (!asset) return next();
+        res.setHeader('Content-Type', asset.contentType);
+        res.end(readFileSync(asset.srcPath));
       });
     },
     writeBundle(options) {
-      const outDir = join(options.dir ?? 'dist', 'tesseract');
-      mkdirSync(outDir, { recursive: true });
-      for (const [filename, srcPath] of Object.entries(assets)) {
-        copyFileSync(srcPath, join(outDir, filename));
+      const baseOutDir = options.dir ?? 'dist';
+      for (const [relPath, asset] of Object.entries(assets)) {
+        const destPath = join(baseOutDir, relPath);
+        mkdirSync(dirname(destPath), { recursive: true });
+        copyFileSync(asset.srcPath, destPath);
       }
     },
   };
 }
 
-export default defineConfig({
-  base,
-  define: {
-    __APP_VERSION__: JSON.stringify(pkg.version),
-    __APP_BUILD_TIME__: JSON.stringify(buildTime),
-    __APP_GIT_COMMIT__: JSON.stringify(gitCommit),
-  },
-  plugins: [
-    react(),
-    tailwindcss(),
-    selfHostTesseractPlugin(base),
-    VitePWA({
-      registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'theme-init.js', 'icons/*', 'fonts/*.woff2'],
-      manifest: {
-        name: 'Ogun — Local Offline Multitool',
-        short_name: 'Ogun',
-        description:
-          'Open-source, 100% local, offline-first utility suite for crypto, GIF studio, images, PDFs, documents, and developer workflows.',
-        theme_color: '#09090B',
-        background_color: '#09090B',
-        display: 'standalone',
-        start_url: base,
-        scope: base,
-        icons: [
-          {
-            src: `${base}icons/icon-192.png`,
-            sizes: '192x192',
-            type: 'image/png',
-            purpose: 'any maskable',
-          },
-          {
-            src: `${base}icons/icon-512.png`,
-            sizes: '512x512',
-            type: 'image/png',
-            purpose: 'any maskable',
-          },
-          {
-            src: `${base}favicon.svg`,
-            sizes: 'any',
-            type: 'image/svg+xml',
-            purpose: 'any',
-          },
-        ],
-      },
-      workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,jpg,gif,woff2,json}'],
-        globIgnores: ['tesseract/**'],
-        navigateFallback: `${base}index.html`,
-        maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
-        runtimeCaching: [
-          {
-            urlPattern: /\/tesseract\/.*\.js$/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'ogun-tesseract-runtime',
-              expiration: {
-                maxEntries: 8,
-                maxAgeSeconds: 60 * 60 * 24 * 365,
-              },
-              cacheableResponse: {
-                statuses: [0, 200],
+export default defineConfig(({ mode }) => {
+  const bundleOfflineAssets =
+    mode === 'offline' || process.env.VITE_BUNDLE_OFFLINE_ASSETS === 'true';
+
+  return {
+    base,
+    define: {
+      __APP_VERSION__: JSON.stringify(pkg.version),
+      __APP_BUILD_TIME__: JSON.stringify(buildTime),
+      __APP_GIT_COMMIT__: JSON.stringify(gitCommit),
+      __OGUN_BUNDLED_OFFLINE_ASSETS__: JSON.stringify(bundleOfflineAssets),
+    },
+    plugins: [
+      react(),
+      tailwindcss(),
+      selfHostOfflineAssetsPlugin(base, bundleOfflineAssets),
+      VitePWA({
+        registerType: 'autoUpdate',
+        includeAssets: ['favicon.svg', 'theme-init.js', 'icons/*', 'fonts/*.woff2'],
+        manifest: {
+          name: 'ogun — Local Offline Multitool',
+          short_name: 'ogun',
+          description:
+            'Open-source, 100% local, offline-first utility suite for crypto, GIF studio, images, PDFs, documents, and developer workflows.',
+          theme_color: '#09090B',
+          background_color: '#09090B',
+          display: 'standalone',
+          start_url: base,
+          scope: base,
+          icons: [
+            {
+              src: `${base}icons/icon-192.png`,
+              sizes: '192x192',
+              type: 'image/png',
+              purpose: 'any maskable',
+            },
+            {
+              src: `${base}icons/icon-512.png`,
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'any maskable',
+            },
+            {
+              src: `${base}favicon.svg`,
+              sizes: 'any',
+              type: 'image/svg+xml',
+              purpose: 'any',
+            },
+          ],
+        },
+        workbox: {
+          globPatterns: ['**/*.{js,css,html,svg,png,jpg,gif,woff2,json}'],
+          globIgnores: ['tesseract/**', 'ffmpeg/**'],
+          navigateFallback: `${base}index.html`,
+          maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
+          runtimeCaching: [
+            {
+              urlPattern: /\/tesseract\/.*\.js$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'ogun-tesseract-runtime',
+                expiration: {
+                  maxEntries: 8,
+                  maxAgeSeconds: 60 * 60 * 24 * 365,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
               },
             },
-          },
-          {
-            urlPattern: /\/wasm\/.*\.wasm$/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'ogun-wasm-packs',
-              expiration: {
-                maxEntries: 32,
-                maxAgeSeconds: 60 * 60 * 24 * 365,
-              },
-              cacheableResponse: {
-                statuses: [0, 200],
-              },
-            },
-          },
-          {
-            urlPattern: /\/wasm\/.*\.js$/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'ogun-wasm-glue',
-              expiration: {
-                maxEntries: 32,
-                maxAgeSeconds: 60 * 60 * 24 * 365,
-              },
-              cacheableResponse: {
-                statuses: [0, 200],
+            {
+              urlPattern: /\/wasm\/.*\.wasm$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'ogun-wasm-packs',
+                expiration: {
+                  maxEntries: 32,
+                  maxAgeSeconds: 60 * 60 * 24 * 365,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
               },
             },
-          },
-        ],
-      },
-    }),
-  ],
-  optimizeDeps: {
-    exclude: ['@ffmpeg/ffmpeg', '@ffmpeg/util'],
-  },
-  worker: {
-    format: 'es',
-  },
-  test: {
-    environment: 'jsdom',
-    globals: true,
-    setupFiles: ['./src/test/setup.ts'],
-    exclude: ['e2e/**', 'node_modules/**'],
-  },
+            {
+              urlPattern: /\/wasm\/.*\.js$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'ogun-wasm-glue',
+                expiration: {
+                  maxEntries: 32,
+                  maxAgeSeconds: 60 * 60 * 24 * 365,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+          ],
+        },
+      }),
+    ],
+    optimizeDeps: {
+      exclude: ['@ffmpeg/ffmpeg', '@ffmpeg/util'],
+    },
+    worker: {
+      format: 'es',
+    },
+    test: {
+      environment: 'jsdom',
+      globals: true,
+      setupFiles: ['./src/test/setup.ts'],
+      exclude: ['e2e/**', 'electron/**', 'android/**', 'ios/**', 'node_modules/**'],
+    },
+  };
 });

@@ -31,7 +31,7 @@ export default function CryptoEncodeTool() {
   const [format, setFormat] = useState<EncodingFormat>('base64');
   const [direction, setDirection] = useState<'encode' | 'decode'>('encode');
   const [sourceMode, setSourceMode] = useState<'text' | 'file'>('text');
-  const [input, setInput] = useState('Ogun runs 100% locally in Rust WASM!');
+  const [input, setInput] = useState('ogun runs 100% locally in Rust WASM!');
   const [file, setFile] = useState<LoadedFile | null>(null);
   const [output, setOutput] = useState('');
   const [decodedBytes, setDecodedBytes] = useState<Uint8Array | null>(null);

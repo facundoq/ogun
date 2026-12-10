@@ -73,12 +73,11 @@ jobs:
           name: ogun-${{ matrix.target }}
           path: dist/*
 
-  build-android:
-    name: Build Ogun Android APK
+  build-wasm:
+    name: Build Rust WASM Packs
     runs-on: ubuntu-latest
     env:
       CARGO_TERM_COLOR: always
-      CAPACITOR_TELEMETRY: 'off'
     steps:
       - name: Checkout repository (SHA-256)
         shell: bash
@@ -98,13 +97,6 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
-      - uses: pnpm/action-setup@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-
       - name: Install just and wasm-pack
         uses: taiki-e/install-action@v2
         with:
@@ -116,11 +108,49 @@ jobs:
       - name: Build all 8 Rust WASM packs
         run: just build-wasm-all
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wasm-packs-build
+          path: apps/web/public/wasm
+          retention-days: 1
+
+  build-android:
+    name: Build ogun Android APK
+    needs: [build-wasm]
+    runs-on: ubuntu-latest
+    env:
+      CARGO_TERM_COLOR: always
+      CAPACITOR_TELEMETRY: 'off'
+    steps:
+      - name: Checkout repository (SHA-256)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          AUTH=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${AUTH}" fetch --no-tags --depth=1 origin "${GITHUB_SHA}" \
+            || git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${AUTH}" fetch --no-tags --depth=1 origin "${GITHUB_REF}"
+          git checkout --detach FETCH_HEAD
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: wasm-packs-build
+          path: apps/web/public/wasm
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build Web bundle
-        run: pnpm --filter @ogun/web build
+      - name: Build Web bundle (with bundled FFmpeg & Tesseract)
+        run: pnpm --filter @ogun/web build:offline
 
       - name: Sync Capacitor Android project
         run: pnpm --filter @ogun/web exec cap sync android
@@ -191,14 +221,162 @@ jobs:
           name: ogun-android
           path: dist/*
 
+  build-ios:
+    name: Build ogun iOS (Unsigned IPA)
+    needs: [build-wasm]
+    runs-on: macos-latest
+    env:
+      CAPACITOR_TELEMETRY: 'off'
+    steps:
+      - name: Checkout repository (SHA-256)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          AUTH=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${AUTH}" fetch --no-tags --depth=1 origin "${GITHUB_SHA}" \
+            || git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${AUTH}" fetch --no-tags --depth=1 origin "${GITHUB_REF}"
+          git checkout --detach FETCH_HEAD
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: wasm-packs-build
+          path: apps/web/public/wasm
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Web bundle (with bundled FFmpeg & Tesseract)
+        run: pnpm --filter @ogun/web build:offline
+
+      - name: Sync Capacitor iOS project
+        run: pnpm --filter @ogun/web exec cap sync ios
+
+      - name: Build unsigned iOS app bundle
+        working-directory: apps/web/ios/App
+        run: |
+          xcodebuild \
+            -workspace App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package unsigned iOS IPA
+        run: |
+          mkdir -p dist Payload
+          cp -R apps/web/ios/App/build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry dist/ogun-ios-unsigned.ipa Payload
+          (cd dist && shasum -a 256 ogun-ios-unsigned.ipa > ogun-ios-unsigned.ipa.sha256)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ogun-ios
+          path: dist/*
+
+  build-desktop:
+    name: Build ogun Desktop (${{ matrix.platform }})
+    needs: [build-wasm]
+    runs-on: ${{ matrix.os }}
+    env:
+      CAPACITOR_TELEMETRY: 'off'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux
+            os: ubuntu-latest
+            pack_script: pack:linux
+          - platform: windows
+            os: windows-latest
+            pack_script: pack:win
+    steps:
+      - name: Checkout repository (SHA-256)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          AUTH=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${AUTH}" fetch --no-tags --depth=1 origin "${GITHUB_SHA}" \
+            || git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${AUTH}" fetch --no-tags --depth=1 origin "${GITHUB_REF}"
+          git checkout --detach FETCH_HEAD
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: wasm-packs-build
+          path: apps/web/public/wasm
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Web bundle (with bundled FFmpeg & Tesseract)
+        run: pnpm --filter @ogun/web build:offline
+
+      - name: Sync Capacitor Electron desktop project
+        run: pnpm --filter @ogun/web exec cap sync @capawesome/capacitor-electron
+
+      - name: Install Electron dependencies
+        working-directory: apps/web/electron
+        run: npm ci
+
+      - name: Package desktop application
+        working-directory: apps/web/electron
+        run: npm run ${{ matrix.pack_script }}
+
+      - name: Collect Linux desktop artifacts
+        if: matrix.platform == 'linux'
+        run: |
+          mkdir -p dist
+          cp apps/web/electron/dist/*.AppImage apps/web/electron/dist/*.deb dist/
+          (cd dist && for f in *.AppImage *.deb; do sha256sum "$f" > "${f}.sha256"; done)
+
+      - name: Collect Windows desktop artifacts
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item "apps/web/electron/dist/*.exe" -Destination "dist/"
+          Get-ChildItem "dist/*.exe" | ForEach-Object {
+            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
+            "$hash  $($_.Name)" | Out-File -Encoding ascii "$($_.FullName).sha256"
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ogun-desktop-${{ matrix.platform }}
+          path: dist/*
+
   publish:
     name: Create GitHub Release
-    needs: [build, build-android]
+    needs: [build, build-android, build-ios, build-desktop]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with:
+          pattern: ogun-*
           path: artifacts
           merge-multiple: true
       - name: Combine checksums

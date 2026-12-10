@@ -8,6 +8,15 @@ export function isNativePlatform(): boolean {
   return Capacitor.isNativePlatform();
 }
 
+export function isMobileNativePlatform(): boolean {
+  const platform = Capacitor.getPlatform();
+  return Capacitor.isNativePlatform() && (platform === 'android' || platform === 'ios');
+}
+
+export function isDesktopElectronPlatform(): boolean {
+  return Capacitor.getPlatform() === 'electron';
+}
+
 export function isAndroidPlatform(): boolean {
   if (Capacitor.getPlatform() === 'android') return true;
   if (typeof navigator === 'undefined') return false;
@@ -42,7 +51,7 @@ function uint8ToBase64(bytes: Uint8Array): string {
 }
 
 export async function hapticImpact(style: 'light' | 'medium' | 'heavy' = 'light'): Promise<void> {
-  if (!isNativePlatform()) return;
+  if (!isMobileNativePlatform()) return;
   try {
     const mapped =
       style === 'heavy'
@@ -58,7 +67,7 @@ export async function hapticImpact(style: 'light' | 'medium' | 'heavy' = 'light'
 
 export async function copyText(text: string): Promise<boolean> {
   try {
-    if (isNativePlatform()) {
+    if (isMobileNativePlatform()) {
       await Clipboard.write({ string: text });
     } else if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(text);
@@ -84,7 +93,7 @@ export async function saveFile(
   filename: string,
   mimeType: string,
 ): Promise<void> {
-  if (isNativePlatform()) {
+  if (isMobileNativePlatform()) {
     const base64 = uint8ToBase64(bytes);
     await Filesystem.writeFile({
       path: filename,
@@ -118,7 +127,7 @@ export async function shareFile(
   mimeType: string,
   title?: string,
 ): Promise<boolean> {
-  if (isNativePlatform()) {
+  if (isMobileNativePlatform()) {
     const base64 = uint8ToBase64(bytes);
     const written = await Filesystem.writeFile({
       path: filename,

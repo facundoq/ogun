@@ -1,0 +1,133 @@
+name: Build Desktop Apps (Linux & Windows)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  CAPACITOR_TELEMETRY: 'off'
+
+jobs:
+  build-wasm:
+    name: Build Rust WASM Packs
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository (SHA-256)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          AUTH=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${AUTH}" fetch --no-tags --depth=1 origin "${GITHUB_SHA}" \
+            || git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${AUTH}" fetch --no-tags --depth=1 origin "${GITHUB_REF}"
+          git checkout --detach FETCH_HEAD
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install just and wasm-pack
+        uses: taiki-e/install-action@v2
+        with:
+          tool: just,wasm-pack
+
+      - name: Install wasm-opt (binaryen)
+        run: sudo apt-get update && sudo apt-get install -y binaryen
+
+      - name: Build all 8 Rust WASM packs
+        run: just build-wasm-all
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ogun-wasm-packs
+          path: apps/web/public/wasm
+          retention-days: 1
+
+  desktop:
+    name: Build Desktop (${{ matrix.platform }})
+    needs: [build-wasm]
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux
+            os: ubuntu-latest
+            pack_script: pack:linux
+          - platform: windows
+            os: windows-latest
+            pack_script: pack:win
+    steps:
+      - name: Checkout repository (SHA-256)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          AUTH=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${AUTH}" fetch --no-tags --depth=1 origin "${GITHUB_SHA}" \
+            || git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${AUTH}" fetch --no-tags --depth=1 origin "${GITHUB_REF}"
+          git checkout --detach FETCH_HEAD
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ogun-wasm-packs
+          path: apps/web/public/wasm
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Web bundle (with bundled FFmpeg & Tesseract)
+        run: pnpm --filter @ogun/web build:offline
+
+      - name: Sync Capacitor Electron desktop project
+        run: pnpm --filter @ogun/web exec cap sync @capawesome/capacitor-electron
+
+      - name: Install Electron dependencies
+        working-directory: apps/web/electron
+        run: npm ci
+
+      - name: Package desktop application
+        working-directory: apps/web/electron
+        run: npm run ${{ matrix.pack_script }}
+
+      - name: Upload Linux desktop artifacts
+        if: matrix.platform == 'linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ogun-desktop-linux
+          path: |
+            apps/web/electron/dist/*.AppImage
+            apps/web/electron/dist/*.deb
+          if-no-files-found: error
+
+      - name: Upload Windows desktop artifacts
+        if: matrix.platform == 'windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ogun-desktop-windows
+          path: |
+            apps/web/electron/dist/*.exe
+          if-no-files-found: error

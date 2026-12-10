@@ -61,7 +61,7 @@ export function BarcodeGenerateTool() {
               setFormat(next);
               if (next === 'ean13') setContent('4006381333931');
               else if (next === 'upca') setContent('036000291452');
-              else if (next === 'code128') setContent('OGUN-2026');
+              else if (next === 'code128') setContent('ogun-2026');
               else if (next === 'qr') setContent('https://ogun.local');
             }}
           />

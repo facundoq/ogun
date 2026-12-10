@@ -18,7 +18,7 @@ function crc32(buf: Uint8Array): number {
   return (crc ^ 0xffffffff) >>> 0;
 }
 
-export function createMinimalZip(filename = 'hello.txt', content = 'Hello from Ogun ZIP test!\n'): Buffer {
+export function createMinimalZip(filename = 'hello.txt', content = 'Hello from ogun ZIP test!\n'): Buffer {
   const nameBytes = Buffer.from(filename, 'utf8');
   const dataBytes = Buffer.from(content, 'utf8');
   const crc = crc32(dataBytes);
@@ -126,7 +126,7 @@ export function createMultiPagePdf(labels: string[]): Buffer {
   return Buffer.concat(chunks);
 }
 
-export function createMinimalPdf(label = 'Ogun Test PDF'): Buffer {
+export function createMinimalPdf(label = 'ogun Test PDF'): Buffer {
   return createMultiPagePdf([label]);
 }
 

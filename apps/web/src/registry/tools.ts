@@ -495,7 +495,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     cliTemplate: () => `ogun calc ua "$USER_AGENT" --json`,
   },
 
-  // ── Software Development (4) ──
+  // ── Software Development (3) ──
   {
     id: 'calc-programmer',
     name: 'Programmer & Bitwise Calculator',
@@ -532,19 +532,6 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     keywords: ['qr', 'qrcode', 'barcode', 'ean13', 'upca', 'code128', 'datamatrix', 'generate'],
     cliTemplate: (opts = {}) =>
       `ogun barcode generate "${opts.content ?? 'https://ogun.local'}" --format ${opts.format ?? 'qr'} -o code.png`,
-  },
-  {
-    id: 'barcode-scan',
-    name: 'QR & Barcode Scanner',
-    category: 'dev',
-    icon: 'scan',
-    description: 'Decode QR codes and 1D/2D barcodes directly from local images without uploading.',
-    path: '/scan',
-    aliases: ['/barcode-scan', '/qr-scan'],
-    engineDomain: 'util',
-    keywords: ['qr', 'barcode', 'scan', 'decode', 'reader', 'image'],
-    acceptedMimeTypes: ['image/*'],
-    cliTemplate: () => `ogun barcode decode photo.png`,
   },
 
   // ── Time (3) ──
@@ -586,7 +573,20 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     cliTemplate: () => `ogun calc world-clock`,
   },
 
-  // ── Everyday (2) ──
+  // ── Everyday (3) ──
+  {
+    id: 'barcode-scan',
+    name: 'QR & Barcode Scanner',
+    category: 'everyday',
+    icon: 'scan',
+    description: 'Decode QR codes and 1D/2D barcodes directly from local images without uploading.',
+    path: '/scan',
+    aliases: ['/barcode-scan', '/qr-scan'],
+    engineDomain: 'util',
+    keywords: ['qr', 'barcode', 'scan', 'decode', 'reader', 'image'],
+    acceptedMimeTypes: ['image/*'],
+    cliTemplate: () => `ogun barcode decode photo.png`,
+  },
   {
     id: 'calc-bill',
     name: 'Bill & Tip Splitter',

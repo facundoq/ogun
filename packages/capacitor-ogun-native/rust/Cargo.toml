@@ -5,7 +5,7 @@ name = "ogun-native-ffi"
 version = "0.3.0"
 edition = "2024"
 license = "MIT"
-description = "UniFFI native streaming bridge for Ogun Capacitor mobile plugin (iOS Swift & Android Kotlin)"
+description = "UniFFI native streaming bridge for ogun Capacitor mobile plugin (iOS Swift & Android Kotlin)"
 
 [lib]
 crate-type = ["cdylib", "staticlib", "rlib"]

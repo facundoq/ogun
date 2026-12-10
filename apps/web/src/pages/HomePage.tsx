@@ -62,17 +62,17 @@ export default function HomePage() {
                     : 'Recently Used'}
               </p>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-stretch gap-1.5 sm:items-center sm:gap-2">
               {quickAccessTools.map(({ tool, isFavorite }) => (
                 <Link
                   key={tool.id}
                   to={tool.path}
-                  className={`inline-flex min-h-10 items-center gap-2 rounded-xl border bg-surface-card px-3.5 py-2 text-sm font-medium text-text-primary hover:border-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                  className={`inline-flex min-h-9 max-w-[calc(50%-0.25rem)] items-center gap-1.5 rounded-xl border bg-surface-card px-2.5 py-1.5 text-xs font-medium leading-tight text-text-primary hover:border-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:min-h-10 sm:max-w-none sm:gap-2 sm:px-3 sm:text-sm ${
                     isFavorite ? 'border-status-warning/50' : 'border-border-default'
                   }`}
                 >
                   <ToolIcon name={tool.icon} category={tool.category} size="sm" />
-                  <span>{tool.name}</span>
+                  <span className="min-w-0 break-words">{tool.name}</span>
                   {isFavorite && (
                     <Star
                       className="h-3.5 w-3.5 shrink-0 fill-current text-status-warning"
@@ -85,7 +85,7 @@ export default function HomePage() {
           </section>
         )}
 
-        {/* What is Ogun */}
+        {/* What is ogun */}
         <section className="mb-8 rounded-2xl border border-border-default bg-surface-card p-5 sm:p-8">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0 flex-1">
@@ -96,10 +96,10 @@ export default function HomePage() {
                 </span>
               </div>
               <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-text-primary">
-                Ogun: Offline Tool Collection
+                ogun: Offline Tool Collection
               </h1>
               <p className="mt-2 max-w-2xl text-sm sm:text-base text-text-muted">
-                Ogun is a fast, open-source, 100% local utility suite for web and mobile. Every
+                ogun is a fast, open-source, 100% local utility suite for web and mobile. Every
                 hash, password, PDF, image, and GIF runs directly on your device — zero uploads,
                 zero tracking, instant offline boot.
               </p>

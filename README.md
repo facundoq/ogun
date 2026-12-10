@@ -1,136 +1,124 @@
-# 🛠️ Ogun
+<p align="center">
+  <img src="apps/web/public/icons/1796463258355.gif" alt="ogun logo" width="220" />
+</p>
 
-> **Your Offline-First, Cross-Platform Multitool**
+<h1 align="center">
+  <img src="apps/web/public/favicon.svg" alt="ogun icon" width="32" height="32" align="absmiddle" />
+  ogun
+</h1>
 
-**Ogun** is a fast, open-source, 100% local utility suite for **web**, **mobile**, and the **command line**—built around a shared core library so your files never leave your device.
+<p align="center">
+  <strong>Your Open-Source, Offline-First, Cross-Platform Multitool</strong> · <a href="https://ogun.download">ogun.download</a>
+</p>
 
-Whether you are converting academic citations, batch-processing images, trimming videos, or formatting data in a terminal, Ogun runs directly on your hardware with **zero server uploads**, **zero tracking**, and **full offline capability**.
+**ogun** is a fast, open-source, 100% local suite of **71 utilities across 14 categories** for **web**, **mobile**, **desktop**, and the **command line**—built around a shared Rust core so your files never leave your device.
 
----
+Whether you are signing a PDF, converting academic citations, editing GIFs, encrypting files, transcoding videos, running OCR, or formatting data in a terminal, ogun executes directly on your hardware with **zero server uploads**, **zero tracking**, and **full offline capability**.
 
-## 📑 Table of Contents
-
-- [🧭 Core Philosophy & Architecture](#-core-philosophy--architecture)
-- [🧰 Complete Suite of Utilities](#-complete-suite-of-utilities)
-  - [📄 1. Document & Format Conversion](#-1-document--format-conversion)
-  - [🖼️ 2. Image & Graphics Studio](#-2-image--graphics-studio)
-  - [🎞️ 3. GIF & Animation Studio](#-3-gif--animation-studio)
-  - [🎬 4. Video & Audio Processing](#-4-video--audio-processing)
-  - [💻 5. Text, Code & Data Formatting](#-5-text-code--data-formatting)
-  - [🧮 6. Calculators, Security & Network](#-6-calculators-security--network)
-- [✨ 30 Additional High-Value Utilities for Ogun](#-30-additional-high-value-utilities-for-ogun)
-  - [🔐 Developer & Security Tools](#-developer--security-tools)
-  - [✍️ Text, Writing & Academic Tools](#-text-writing--academic-tools)
-  - [🎨 Media, Design & Everyday Utilities](#-media-design--everyday-utilities)
+**[Browse the complete catalog of all 71 tools in `tools.md`](tools.md)**
 
 ---
 
-## 🧭 Core Philosophy & Architecture
+## Core Philosophy
 
-- 🔒 **100% Client-Side & Private:** Every calculation, conversion, and media edit executes locally on your device's CPU/GPU (powered by WebAssembly/native bindings). Your files, documents, and inputs are never sent to a remote server.
-- ⚡ **Offline-First & Instant:** No upload queues, no file size paywalls, and no internet required. Once installed or cached, every tool works seamlessly offline.
-- 📱 **Mobile-First UI:** Designed from the ground up with a clean, touch-friendly interface for phones and tablets, scaling effortlessly to desktop browsers and installable PWAs.
-- ⌨️ **Shared Core Library & CLI (`$ ogun`):** Every tool is powered by a unified, modular core library. Use the exact same engines in the mobile/web app or script them directly in your terminal (`ogun pdf merge`, `ogun img resize`, `ogun gif reverse`, `ogun fmt json`).
-
----
-
-## 🧰 Complete Suite of Utilities
-
-### 📄 1. Document & Format Conversion
-
-- 📝 **Document Converter:** Convert seamlessly between `TXT`, `Markdown`, `HTML`, `DOCX`, `ODT`, `RTF`, and `PDF`.
-- 📊 **Academic & Data Formats:** Convert `BibTeX`, `RIS`, `CSL-JSON`, `CSV`, `TSV`, `JSON`, `YAML`, `TOML`, `XML`, and Excel (`XLSX`/`XLS`).
-- ✂️ **PDF Merge & Split:** Combine multiple PDFs into one or extract specific page ranges locally.
-- 🖼️ **PDF Image Extractor:** Extract all embedded high-resolution images from any PDF into a ZIP archive.
-- 🗜️ **PDF Compressor & Rotator:** Shrink PDF file sizes, reorder pages, or fix page orientation.
-- 📷 **Image to PDF:** Bundle scanned receipts or photos into a single, properly sized PDF document.
-
-### 🖼️ 2. Image & Graphics Studio
-
-- 🔄 **Image Converter:** Batch-convert between `JPG`, `PNG`, `WebP`, `AVIF`, `GIF`, `APNG`, `SVG`, `BMP`, and `ICO`.
-- 📉 **Image Compressor:** Reduce file sizes with adjustable lossy and lossless compression without visible quality loss.
-- 📐 **Image Resizer & Cropper:** Scale by exact pixels or percentage, upscale/downscale, or crop to standard aspect ratios (`1:1`, `4:3`, `16:9`).
-- ✨ **Background Remover & Chroma Key:** Local AI/ML-powered background removal and green/blue-screen chroma keying outputting transparent PNGs right on your device.
-- 💧 **Rotate, Flip & Watermark:** Batch-orient images, strip/edit EXIF metadata, and stamp text or logo watermarks.
-- 🕶️ **Privacy Redaction, Filters & Framing:** Blur, pixelate, or censor sensitive regions; adjust brightness, contrast, sharpness, grayscale, invert, silhouette, stencil, and dithering; add/remove borders, padding, outlines, rounded corners, and shape masks.
-- 🎨 **Color Converter & Palette Extractor:** Convert between `HEX`, `RGB`, `HSL`, `CMYK`, and `OKLCH`, or extract dominant color palettes from any image.
-
-### 🎞️ 3. GIF & Animation Studio
-
-- ⏯️ **GIF Player, Inspector & Analyzer:** Step through GIFs frame by frame at custom FPS, preview on light/dark/custom backgrounds, inspect alpha transparency masks, and analyze dimensions, file size, frame count, framerate, loop count, total duration, and embedded color palettes.
-- ✂️ **GIF Frame Editor & Splitter:** Extract individual frames or export full still-image sequences (`PNG`/`JPG`/`WebP`), split animations into custom grids, trim frame ranges, remove or decimate frames, reorder/insert/shuffle frames, and freeze or pause on specific frames.
-- 🧩 **GIF Maker, Converter & Sprite Sheet Studio:** Assemble animated GIFs from image sequences or sprite sheets, convert GIFs into horizontal/vertical/grid sprite sheets (`GIF` ↔ Sprite Sheet), and convert between animated (`GIF`, `APNG`, animated `WebP`, animated `AVIF`) and still formats (`PNG`, `JPG`, `WebP`, `BMP`).
-- ⏩ **GIF Speed, Loop & Transition Controller:** Speed up or slow down playback, set exact FPS or target total duration, normalize per-frame delays, reverse animations, create boomerang (ping-pong) loops, customize or disable loop counts (play once), and apply fade-in, fade-out, or cross-fade transitions.
-- 🗜️ **GIF Optimizer, Quantizer & Palette Studio:** Compress and optimize GIF memory/file size with adjustable quality, reduce and quantize color palettes with dithering controls, recolor or replace specific tones, apply retro console or web-safe palettes, and toggle progressive interlacing.
-- 📐 **GIF Transform, Canvas & Shape Framing:** Resize, upscale, downscale, zoom, crop, rotate to any angle, flip horizontally/vertically, expand or fit canvas dimensions, add/remove borders, padding, outlines, and strokes, round corners, and mask into circles, squares, stars, wavy edges, or Polaroid frames.
-- 🪄 **GIF Background, Transparency & Edge Cleanup:** Remove backgrounds or green/blue-screen chroma keys, make any selected color transparent, fill or replace transparent areas with solid colors or images, and refine, feather, or clean jagged transparent edges.
-- 🎭 **GIF Filters, Effects & Privacy Redaction:** Censor, blur, or pixelate sensitive regions across frames; sharpen, adjust brightness/contrast, invert colors, or convert to grayscale, silhouette, and stencil; apply glitch effects, low-quality retro distortion, and white noise.
-- 💬 **GIF Text, Overlays & Watermarks:** Burn in custom captions and subtitles, create scrolling marquee text banners, overlay live running timers or frame counters, and stamp text or logo watermarks.
-- 🧪 **Utility & Placeholder GIF Generator:** Generate custom-spec solid color, gradient, random-pixel noise, single-frame, placeholder, empty, and `1x1` spacer GIFs for testing and web development.
-
-### 🎬 4. Video & Audio Processing
-
-- 🎞️ **Video Converter:** Transcode locally between `MP4`, `WebM`, `MOV`, `MKV`, `AVI`, `WMV`, and `GIF` (powered by client-side FFmpeg/Wasm).
-- 📏 **Video Resizer & Cropper:** Change video resolution, aspect ratio, or crop frames for mobile and social formats.
-- ✂️ **Video Trimmer & Compressor:** Cut clips precisely by timestamp and compress large recordings to target file sizes.
-- 🎵 **Audio Extractor & Converter:** Strip audio tracks from videos or convert between `MP3`, `WAV`, `OGG`, `FLAC`, and `M4A`.
-
-### 💻 5. Text, Code & Data Formatting
-
-- 🧹 **Code & Data Formatter:** Pretty-print, minify, and validate `JSON`, `YAML`, `XML`, `SQL`, `HTML`, `CSS`, `JS`/`TS`, and `CSV`.
-- 🔢 **Word, Character & Sentence Counter:** Real-time counts for words, characters (with/without spaces), sentences, paragraphs, and estimated reading/speaking time.
-- 🔤 **Case Converter:** Transform text between `UPPERCASE`, `lowercase`, `Title Case`, `Sentence case`, `camelCase`, `snake_case`, `kebab-case`, and `CONSTANT_CASE`.
-- 📱 **QR Code Generator & Scanner:** Generate customizable QR codes (`PNG`/`SVG`) from text, URLs, or Wi-Fi credentials, and decode QR codes from local images or your camera.
-
-### 🧮 6. Calculators, Security & Network
-
-- 🧪 **Scientific & Programmer Calculator:** Everyday math alongside hex/binary/octal bitwise operations.
-- ⚖️ **Unit Converter:** Instant conversions for length, weight, temperature, volume, speed, area, data storage, and time.
-- 📅 **Date & Time Calculator:** Calculate exact differences between dates, add/subtract days, find ISO week numbers, and convert Unix timestamps.
-- 🔑 **Password & Passphrase Generator:** Cryptographically secure local generation of random passwords, memorable passphrases, and PINs.
-- 🌐 **Network & IP Info:** Inspect your local/public IP details, subnet masks, CIDR ranges, and user-agent string.
+- **100% Client-Side & Private:** Every calculation, conversion, and media edit executes locally via Rust WebAssembly or native binaries. Files and inputs are never sent to a remote server.
+- **Offline-First & Instant:** No upload queues, no accounts, no file size paywalls, and no internet required.
+- **One Codebase Across Every Screen:** A touch-friendly, WCAG AA/AAA-audited React UI packaged for the Web (PWA), Android, iOS, Linux Desktop, and Windows Desktop with zero UI duplication.
+- **Unified Core & Native CLI (`$ ogun`):** The same Rust engines power both the GUI and the standalone CLI (`ogun pdf sign`, `ogun img convert`, `ogun gif reverse`, `ogun crypto encrypt`, `ogun text fmt`).
 
 ---
 
-## ✨ 30 Additional High-Value Utilities for Ogun
+## Supported Platforms
 
-Because Ogun shares a single local core across **Web**, **Mobile**, and **CLI**, these 30 extra tools add massive daily utility with minimal bloat:
+| Platform | Packaging / Distribution | Offline Media & OCR (FFmpeg + Tesseract) |
+| :--- | :--- | :--- |
+| **Web (PWA)** | Hosted at [ogun.download](https://ogun.download) — works on any desktop or mobile browser and installs as a Progressive Web App | **Lightweight on-demand:** downloads FFmpeg WASM (~31 MB) and OCR language packs (~1–3 MB each) on first use or via `/offline`, then caches them locally |
+| **Android** | Capacitor 7 APK / AAB (GitHub Releases) | **Fully bundled offline:** ships all 8 Rust WASM packs, FFmpeg WASM core, and all 5 Tesseract OCR language packs (`eng`, `spa`, `fra`, `deu`, `por`) |
+| **iOS** | Capacitor 7 iOS app (`apps/web/ios`, unsigned `.ipa` in CI) | **Fully bundled offline:** ships all 8 Rust WASM packs, FFmpeg WASM core, and all 5 Tesseract OCR language packs |
+| **Linux Desktop** | Capacitor + `@capawesome/capacitor-electron` (`.AppImage` & `.deb`) | **Fully bundled offline:** ships all 8 Rust WASM packs, FFmpeg WASM core, and all 5 Tesseract OCR language packs |
+| **Windows Desktop** | Capacitor + `@capawesome/capacitor-electron` (NSIS installer & portable `.exe`) | **Fully bundled offline:** ships all 8 Rust WASM packs, FFmpeg WASM core, and all 5 Tesseract OCR language packs |
+| **Command Line (`ogun`)** | Native Rust binaries for Linux (`x86_64`, `aarch64`), macOS (`x86_64`, `aarch64`), and Windows (`x86_64`) | Uses system `ffmpeg` and `tesseract` when invoking `ogun video`, `ogun audio`, or `ogun ocr`; all other domains are compiled natively into the single binary |
 
-### 🔐 Developer & Security Tools
+---
 
-1. #️⃣ **Hash & Checksum Generator/Verifier:** Compute `MD5`, `SHA-1`, `SHA-256`, `SHA-512`, and `BLAKE3` hashes for text or multi-gigabyte local files.
-2. 🆔 **UUID / ULID / NanoID Generator:** Bulk-generate `v4`/`v7` UUIDs, sortable ULIDs, and custom-alphabet NanoIDs.
-3. 🪪 **JWT Decoder & Inspector:** Decode JSON Web Token headers and payloads offline without pasting sensitive tokens onto third-party sites.
-4. 🔀 **Base64 / Base58 / Hex / URL Encoder & Decoder:** Encode or decode strings, images, GIFs, and binary files into Base64, Base58, Hex, or URL-safe formats.
-5. 🔍 **Regex Tester & Explainer:** Test regular expressions against sample text with real-time match highlighting and capture group breakdowns.
-6. 🆚 **Text & File Diff Checker:** Side-by-side and inline diff comparison for two text blocks or local files.
-7. ⏰ **Cron Expression Parser & Generator:** Translate cron schedules into plain English and preview upcoming execution timestamps.
-8. 🛡️ **Local File Encryption (`Age` / `AES-256-GCM` / `XChaCha20-Poly1305` / `ChaCha20-Poly1305` / `OpenSSL AES-256-CBC`):** Encrypt and decrypt sensitive files or notes locally with a password before backing them up or sharing.
-9. 🗝️ **SSH / GPG Keypair Generator:** Generate `Ed25519` or `RSA` keypairs locally in your browser or terminal.
-10. ⚙️ **Chmod / Permission Calculator:** Visual and octal (`755`, `644`) Unix file permission calculator.
+## Tool Categories (71 Tools)
 
-### ✍️ Text, Writing & Academic Tools
+See **[tools.md](tools.md)** for the full Table of Contents, routes, descriptions, and CLI commands for all 71 tools:
 
-11. 📚 **BibTeX Cleaner & Validator:** Deduplicate, format, sort, and verify required fields in `.bib` bibliography files.
-12. 📋 **Markdown Table Generator & Formatter:** Build or align messy Markdown tables visually or convert `CSV` straight into Markdown.
-13. 📑 **Duplicate Line Remover & Sorter:** Sort lines alphabetically/numerically, shuffle, reverse, trim whitespace, and deduplicate lists.
-14. 🔎 **Find & Replace (with Regex):** Batch find-and-replace across text or multiple local text files.
-15. 🎲 **Lorem Ipsum & Fake Data Generator:** Generate realistic placeholder paragraphs, names, emails, and mock JSON datasets.
-16. 🔗 **Slug & Filename Sanitizer:** Convert titles into clean URL slugs or safe cross-platform filenames.
-17. 🔡 **Diacritics & Accent Stripper:** Normalize Unicode text and strip accents or special characters cleanly.
+- **Crypto & Security (7):** Hash & Checksum, UUID/ULID/NanoID, Password/Passphrase/PIN, JWT Inspector, Base64/Base58/Hex/URL, Local File Encryption (Age / AES-256-GCM / XChaCha20 / ChaCha20 / OpenSSL), SSH Ed25519 Keygen
+- **Text & Code (12):** Code & Data Formatter, Word/Char Counter, Case Converter, Diff Checker, Regex Tester & AST Explainer, Cron Parser, Line Sorter/Deduplicator, Find & Replace, URL Slugger, Accent Stripper, Lorem & Mock JSON, CSV → Markdown Table
+- **Math (2):** Scientific Calculator, Unit Converter
+- **Network (2):** CIDR & Subnet Calculator, IP & User-Agent Inspector
+- **Software Development (3):** Programmer & Bitwise Calculator, Unix Chmod Calculator, QR & Barcode Generator
+- **Time (3):** Date Difference Calculator, Unix Timestamp Converter, World Clock & Timezones
+- **Everyday (3):** QR & Barcode Scanner, Bill & Tip Splitter, Pomodoro Focus Timer
+- **Design & Color (6):** WCAG Contrast Checker, Aspect Ratio & DPI/PPI, Color & OKLCH Converter, Image Palette Extractor, Favicon Pack Generator, SVG Optimizer (SVGO)
+- **Docs & Data (4):** CSV/JSON/YAML/TOML/XML/XLSX Converter, BibTeX Cleaner & Validator, Citation Converter (APA/Chicago/IEEE/MLA/RIS/CSL), Document Converter (MD/HTML/DOCX/PDF)
+- **Images (6):** Image Converter, Image Compressor, Image Editor, EXIF Inspector & Stripper, Local OCR, Background & Chroma Key Remover
+- **GIF (8):** Player & Inspector, Reverser, Speed, Editor/Masks/FX, Palette Optimizer & Quantizer, Frame Splitter & Boomerang, GIF to Sprite Sheet, Utility GIF Creator
+- **PDF (9):** Merge, Split, Rotate, Compress, Watermark & Page Numbers, Image Extractor, Images to PDF, Unlocker, PDF Sign & Image Stamp
+- **Archives (2):** Archive Inspector & Extractor (`.zip`, `.tar`, `.tar.gz`, `.gz`, `.7z`), Archive Creator (`.zip`, `.7z`, `.tar`, `.tar.gz`)
+- **Video & Audio (4):** Video Format Converter, Video Crop & Social Resizer, Video Trimmer & Size Compressor, Audio Extractor & Converter
 
-### 🎨 Media, Design & Everyday Utilities
+---
 
-18. 📸 **EXIF & Metadata Viewer / Stripper:** Inspect camera settings, GPS coordinates, and timestamps on photos—and strip them for privacy before sharing.
-19. 🧩 **SVG Optimizer (`SVGO`):** Minify SVG markup and remove redundant editor metadata without losing visual fidelity.
-20. 🌟 **Favicon & App Icon Pack Generator:** Turn one source image into a complete set of iOS, Android, and Web favicons + manifest snippets.
-21. 👁️ **Contrast Checker (WCAG):** Verify foreground/background color accessibility ratios (`AA`/`AAA`) for UI design.
-22. 📐 **Aspect Ratio & Pixel Density Calculator:** Compute proportional dimensions, DPI/PPI, and responsive breakpoints.
-23. 🔒 **PDF Password Protector & Unlocker:** Add or remove password protection on local PDF files.
-24. 🔖 **PDF Page Number & Watermark Stamper:** Add custom page numbers, headers, or confidential watermarks to PDFs.
-25. 📦 **Archive Extractor & Compressor:** Create and unpack `.zip`, `.tar`, `.gz`, and `.7z` archives directly in the browser or CLI.
-26. 👁️‍🗨️ **OCR (Image to Text):** Extract selectable text from screenshots, scans, and photos using local Tesseract/Wasm models.
-27. 🍅 **Pomodoro & Focus Timer:** Clean, offline interval timer with local session stats.
-28. 🌍 **World Clock & Timezone Converter:** Compare meeting times across cities and UTC offsets without ads.
-29. 🏷️ **Barcode Generator & Reader:** Generate `EAN-13`, `UPC-A`, `Code 128`, and `DataMatrix` barcodes alongside QR codes.
-30. 🧾 **Split Bill & Percentage Calculator:** Quick everyday math for discounts, tips, tax breakdowns, and percentage changes.
+## Technologies Used
+
+### Core Engines & WebAssembly
+- **Rust Workspace (`crates/`):** 11 pure-Rust core libraries (`ogun-crypto`, `ogun-gif`, `ogun-img`, `ogun-pdf`, `ogun-archive`, `ogun-text`, `ogun-calc`, `ogun-barcode`, `ogun-doc`, `ogun-media-core`, `ogun-common`) shared between the native CLI (`ogun-cli`) and WebAssembly.
+- **8 Domain-Split WASM Packs (`crates/ogun-wasm-*`):** Compiled via `wasm-pack` (`--target web`) and size-optimized with Binaryen `wasm-opt -Oz`, executed off the main thread in dedicated Web Workers.
+
+### Web UI & Offline Runtime
+- **Frontend:** React 19, TypeScript, Vite 6, React Router 7, Tailwind CSS 4, Tabler & Lucide icons, `@fontsource/inter` & `@fontsource/jetbrains-mono`.
+- **PWA & Caching:** `vite-plugin-pwa` + Workbox (`CacheFirst` runtime caching for WASM packs and self-hosted assets) with an offline pack manager at `/offline`.
+- **Accessibility:** WCAG 2.1 AA/AAA color tokens across Light & Dark themes, keyboard-accessible controls, skip navigation, and `aria` semantics.
+
+### Cross-Platform Mobile & Desktop Shells
+- **Capacitor 7 (`@capacitor/core`, `@capacitor/android`, `@capacitor/ios`):** Packages the offline web bundle for Android and iOS using native plugins for filesystem, sharing, clipboard, and haptics.
+- **Desktop (`@capawesome/capacitor-electron`, Electron, `electron-builder`):** Wraps the exact same Capacitor offline build into Linux (`.AppImage`, `.deb`) and Windows (NSIS installer & portable `.exe`) desktop apps with a hardened sandbox and WASM-compatible CSP.
+
+### Media, OCR, PDF & Format Libraries
+- **Video & Audio:** [`@ffmpeg/ffmpeg`](https://github.com/ffmpegwasm/ffmpeg.wasm) + `@ffmpeg/core` (single-threaded FFmpeg WASM, zero COOP/COEP headers required).
+- **OCR:** [`tesseract.js`](https://github.com/naptha/tesseract.js) + `@tesseract.js-data/{eng,spa,fra,deu,por}` (self-hosted worker & SIMD/LSTM WASM cores, bundled language packs on mobile/desktop).
+- **PDF Rendering:** [`pdfjs-dist`](https://mozilla.github.io/pdf.js/) (live local page rendering for PDF Sign & Image Stamp).
+- **Code, SVG & Academic Formats:** Prettier, `sql-formatter`, SVGO, and `@citation-js/core` + `@citation-js/plugin-csl`.
+
+### Build, Quality & Testing
+- **Tooling:** Cargo, `just`, `pnpm` workspaces, GitHub Actions CI/CD (Pages, Android, Linux/Windows Desktop, iOS, and multi-target CLI releases).
+- **Testing:** `cargo test --workspace`, Vitest + React Testing Library, and Playwright end-to-end tests running in headless Chrome (including real `ffprobe`-verified FFmpeg WASM conversions).
+
+---
+
+## Development & Building
+
+```bash
+# Build all 8 Rust WASM packs + lightweight Web PWA
+just build-web
+
+# Start local dev server
+just dev
+
+# Build full offline bundle (with FFmpeg WASM + all 5 Tesseract OCR language packs)
+just build-web-offline
+
+# Sync Capacitor shells (automatically uses the full offline bundle)
+just cap-sync-android
+just cap-sync-ios
+just cap-sync-desktop
+
+# Package Linux or Windows desktop apps
+just pack-desktop-linux
+just pack-desktop-win
+
+# Build the native Rust CLI
+just build-cli
+
+# Run Rust, TypeScript, and Vitest test suites
+just test
+```
+
+---
+
+## License
+
+Open-source under the terms in [LICENSE](LICENSE).

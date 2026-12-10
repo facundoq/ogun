@@ -28,7 +28,7 @@ const CASE_LABELS: [string, string][] = [
 ];
 
 export function TextCounterTool() {
-  const [text, setText] = useState('Ogun offline multitool — fast Rust WASM utilities!');
+  const [text, setText] = useState('ogun offline multitool — fast Rust WASM utilities!');
   const [stats, setStats] = useState<TextStats | null>(null);
   const [error, setError] = useState<unknown>(null);
 
@@ -101,7 +101,7 @@ export function TextCounterTool() {
 }
 
 export function TextCaseTool() {
-  const [text, setText] = useState('Ogun offline multitool — fast Rust WASM utilities!');
+  const [text, setText] = useState('ogun offline multitool — fast Rust WASM utilities!');
   const [cases, setCases] = useState<Record<string, string>>({});
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);

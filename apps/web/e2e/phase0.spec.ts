@@ -8,7 +8,7 @@ test.describe('Phase 0 Vertical Slice — Desktop, Mobile, Theme & Offline PWA',
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
 
-    await expect(page.getByText('Ogun: Offline Tool Collection')).toBeVisible();
+    await expect(page.getByText('ogun: Offline Tool Collection')).toBeVisible();
 
     // Open header Config button -> expandable configuration panel between header and main
     const configBtn = page.getByRole('banner').getByRole('button', { name: /Configuration/i });

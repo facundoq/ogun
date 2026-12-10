@@ -1,6 +1,6 @@
-# 📋 Ogun — Detailed Implementation Plan
+# 📋 ogun — Detailed Implementation Plan
 
-> Step-by-step execution roadmap for building **Ogun** using the hybrid **Rust Core & CLI** + **React + Vite + Tailwind CSS PWA + Capacitor** architecture defined in [ARCHITECTURE.md](./ARCHITECTURE.md).
+> Step-by-step execution roadmap for building **ogun** using the hybrid **Rust Core & CLI** + **React + Vite + Tailwind CSS PWA + Capacitor** architecture defined in [ARCHITECTURE.md](./ARCHITECTURE.md).
 >
 > Reference docs: [README.md](./README.md) (complete utility catalog) · [RUST_VS_TYPESCRIPT.md](./RUST_VS_TYPESCRIPT.md) (crate & package compatibility matrix) · [ARCHITECTURE.md](./ARCHITECTURE.md) (system design & UI style guidelines).
 
@@ -183,7 +183,7 @@ Based on the local environment check:
 
 ## 🎨 Phase 2 — Media, Full GIF Studio, PDF & Archive Powerhouses
 
-**Goal:** Deliver Ogun's flagship high-performance binary/media engines—powered by pure Rust SIMD/zero-copy processing on CLI and lazy-loaded WASM Workers on Web & Capacitor.
+**Goal:** Deliver ogun's flagship high-performance binary/media engines—powered by pure Rust SIMD/zero-copy processing on CLI and lazy-loaded WASM Workers on Web & Capacitor.
 
 ### Milestone 2.1 — Shared 2D Raster/Vector Helpers (`ogun-media-core` or shared module in `ogun-img`)
 Before duplicating pixel filters across Image and GIF tools, build one shared pure-Rust frame-processing module operating on `RgbaImage`:
@@ -231,7 +231,7 @@ Wire the shared raster module across multi-frame animations (`gif` + `gifski` + 
 
 ## 🎬 Phase 3 — Heavy Video/Audio, Local AI/OCR & Native Mobile Acceleration
 
-**Goal:** Round out the heavy compute / OS-bound ~10% of Ogun's catalog using clean Engine Router adapters and selective Capacitor native plugins without compromising Web or CLI parity.
+**Goal:** Round out the heavy compute / OS-bound ~10% of ogun's catalog using clean Engine Router adapters and selective Capacitor native plugins without compromising Web or CLI parity.
 
 ### Milestone 3.1 — Video & Audio Processing Suite
 - [x] Define `VideoAudioEngine` interface in `apps/web/src/engines/media.ts`:
@@ -262,7 +262,7 @@ Wire the shared raster module across multi-frame animations (`gif` + `gifski` + 
 ### Milestone 3.4 — Release Engineering, Benchmarks & Distribution
 - [x] **CLI Distribution:** Configure `cargo-dist` (or GitHub Actions release matrix) for signed binaries across `x86_64`/`aarch64` Linux, macOS (Universal/Apple Silicon), Windows + `cargo install ogun-cli` + Homebrew formula.
 - [x] **Web PWA Production Hardening:** Strict Content Security Policy (`connect-src 'none'` by default except opt-in model downloads / IP lookup), Lighthouse PWA 100/100 audit, automated WASM bundle-size regression gate in CI.
-- [x] **Capacitor App Store Builds:** App icons/splash screens (generated with Ogun's own Favicon/App Icon tool!), iOS Privacy Manifest (`PrivacyInfo.xcprivacy`), Android Play Store AAB signing, and physical device memory stress tests.
+- [x] **Capacitor App Store Builds:** App icons/splash screens (generated with ogun's own Favicon/App Icon tool!), iOS Privacy Manifest (`PrivacyInfo.xcprivacy`), Android Play Store AAB signing, and physical device memory stress tests.
 
 ---
 

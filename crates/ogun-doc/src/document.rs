@@ -2153,12 +2153,12 @@ mod tests {
 
     #[test]
     fn converts_markdown_html_docx_and_pdf() {
-        let md = b"# Hello Ogun\n\nThis is **local** conversion.";
+        let md = b"# Hello ogun\n\nThis is **local** conversion.";
         let html = convert_document(md, DocumentFormat::Markdown, DocumentFormat::Html).unwrap();
         assert!(
             String::from_utf8(html.bytes.clone())
                 .unwrap()
-                .contains("<h1>Hello Ogun</h1>")
+                .contains("<h1>Hello ogun</h1>")
         );
 
         let back_md =
@@ -2166,12 +2166,12 @@ mod tests {
         assert!(
             String::from_utf8(back_md.bytes)
                 .unwrap()
-                .contains("Hello Ogun")
+                .contains("Hello ogun")
         );
 
         let docx = convert_document(md, DocumentFormat::Markdown, DocumentFormat::Docx).unwrap();
         let extracted = docx_to_text(&docx.bytes).unwrap();
-        assert!(extracted.contains("Hello Ogun"));
+        assert!(extracted.contains("Hello ogun"));
 
         let pdf = convert_document(md, DocumentFormat::Markdown, DocumentFormat::Pdf).unwrap();
         assert!(pdf.bytes.starts_with(b"%PDF-1.4"));

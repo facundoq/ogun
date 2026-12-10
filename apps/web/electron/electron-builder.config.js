@@ -1,0 +1,38 @@
+/** @type {import('electron-builder').Configuration} */
+module.exports = {
+  appId: 'dev.ogun.app',
+  productName: 'ogun',
+  directories: {
+    output: 'dist',
+    buildResources: 'assets',
+  },
+  files: [
+    'build/**/*',
+    'app/**/*',
+    'generated/**/*',
+    // `assets` is also the electron-builder `buildResources` directory, whose
+    // contents are NOT packaged by default. Include it explicitly so the
+    // splash screen (and any other runtime assets) ship in the app.
+    'assets/**/*',
+    'package.json',
+    // Platform runtime + plugins, prepared by `capacitor-electron vendor`.
+    { from: 'vendor/node_modules', to: 'node_modules' },
+  ],
+  linux: {
+    category: 'Utility',
+    icon: 'assets/icon.png',
+    maintainer: 'ogun Contributors <facundoq@gmail.com>',
+    syncDesktopName: true,
+    target: ['AppImage', 'deb'],
+    artifactName: 'ogun-desktop-linux-${arch}.${ext}',
+  },
+  win: {
+    icon: 'assets/icon.ico',
+    target: ['nsis', 'portable'],
+    artifactName: 'ogun-desktop-windows-${arch}-${target}.${ext}',
+  },
+  nsis: {
+    oneClick: false,
+    allowToChangeInstallationDirectory: true,
+  },
+};

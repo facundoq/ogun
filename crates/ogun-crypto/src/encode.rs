@@ -98,7 +98,7 @@ mod tests {
 
     #[test]
     fn roundtrips_all_encodings() {
-        let sample = b"Ogun local encoder: 100% private & offline!";
+        let sample = b"ogun local encoder: 100% private & offline!";
         for fmt in [
             EncodingFormat::Base64,
             EncodingFormat::Base64Url,

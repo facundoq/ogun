@@ -138,7 +138,7 @@ export function CalcIpTool() {
 
           <OptionGroup
             title="Public IP Lookup (Opt-In)"
-            description="Ogun makes zero background network calls. Tap below only if you want to query your public IP."
+            description="ogun makes zero background network calls. Tap below only if you want to query your public IP."
           >
             <button
               type="button"

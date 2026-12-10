@@ -9,13 +9,16 @@ export interface OnDemandModelSpec {
   url: string;
 }
 
+export const HAS_BUNDLED_OFFLINE_ASSETS =
+  typeof __OGUN_BUNDLED_OFFLINE_ASSETS__ !== 'undefined' && __OGUN_BUNDLED_OFFLINE_ASSETS__;
+
 export const AI_MODEL_CATALOG: OnDemandModelSpec[] = [
   {
     id: 'tess-eng',
     name: 'Tesseract OCR — English (fast)',
     category: 'ocr',
     description: 'Compact LSTM English recognition model for local screenshot & scan OCR.',
-    approxBytes: 4_100_000,
+    approxBytes: 2_950_000,
     url: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int/eng.traineddata.gz',
   },
   {
@@ -23,15 +26,39 @@ export const AI_MODEL_CATALOG: OnDemandModelSpec[] = [
     name: 'Tesseract OCR — Spanish',
     category: 'ocr',
     description: 'Local Spanish OCR language pack.',
-    approxBytes: 4_300_000,
+    approxBytes: 2_300_000,
     url: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/spa@1.0.0/4.0.0_best_int/spa.traineddata.gz',
+  },
+  {
+    id: 'tess-fra',
+    name: 'Tesseract OCR — French',
+    category: 'ocr',
+    description: 'Local French OCR language pack.',
+    approxBytes: 1_500_000,
+    url: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/fra@1.0.0/4.0.0_best_int/fra.traineddata.gz',
+  },
+  {
+    id: 'tess-deu',
+    name: 'Tesseract OCR — German',
+    category: 'ocr',
+    description: 'Local German OCR language pack.',
+    approxBytes: 1_900_000,
+    url: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/deu@1.0.0/4.0.0_best_int/deu.traineddata.gz',
+  },
+  {
+    id: 'tess-por',
+    name: 'Tesseract OCR — Portuguese',
+    category: 'ocr',
+    description: 'Local Portuguese OCR language pack.',
+    approxBytes: 1_800_000,
+    url: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/por@1.0.0/4.0.0_best_int/por.traineddata.gz',
   },
   {
     id: 'ffmpeg-core',
     name: 'FFmpeg WASM Core (Single-Threaded)',
     category: 'media',
     description: 'Client-side video/audio transcoding WASM core (zero COOP/COEP headers needed).',
-    approxBytes: 31_000_000,
+    approxBytes: 32_100_000,
     url: 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm/ffmpeg-core.wasm',
   },
 ];
@@ -39,6 +66,7 @@ export const AI_MODEL_CATALOG: OnDemandModelSpec[] = [
 const MODEL_CACHE_NAME = 'ogun-ai-models';
 
 export async function isModelCached(spec: OnDemandModelSpec): Promise<boolean> {
+  if (HAS_BUNDLED_OFFLINE_ASSETS) return true;
   if (typeof caches === 'undefined') return false;
   const cache = await caches.open(MODEL_CACHE_NAME);
   const match = await cache.match(spec.url);

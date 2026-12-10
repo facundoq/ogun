@@ -118,7 +118,7 @@ test.describe('Documents & Citations Tools', () => {
     const output = page.locator('textarea[readonly]').first();
 
     // Markdown -> HTML auto-converts live
-    await expect(output).toHaveValue(/<h1>Ogun Document Converter<\/h1>/, { timeout: 15_000 });
+    await expect(output).toHaveValue(/<h1>ogun Document Converter<\/h1>/, { timeout: 15_000 });
     await expect(output).toHaveValue(/<strong>Markdown<\/strong>/);
 
     // Markdown -> PDF auto-converts live
