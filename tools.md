@@ -5,7 +5,7 @@
 
 > Back to [README.md](README.md) · Live Web App: [ogun.download](https://ogun.download)
 
-ogun ships **71 local, offline-first utilities** organized into **14 categories**. Every tool runs 100% on your device (Web PWA, Android, iOS, Linux & Windows Desktop, and the `ogun` CLI) with zero server uploads.
+ogun ships **72 local, offline-first utilities** organized into **14 categories**. Every tool runs 100% on your device (Web PWA, Android, iOS, Linux & Windows Desktop, and the `ogun` CLI) with zero server uploads.
 
 ---
 
@@ -20,7 +20,7 @@ ogun ships **71 local, offline-first utilities** organized into **14 categories*
 7. [Everyday (3)](#everyday-3)
 8. [Design & Color (6)](#design--color-6)
 9. [Docs & Data (4)](#docs--data-4)
-10. [Images (6)](#images-6)
+10. [Images (7)](#images-7)
 11. [GIF (8)](#gif-8)
 12. [PDF (9)](#pdf-9)
 13. [Archives (2)](#archives-2)
@@ -133,10 +133,11 @@ ogun ships **71 local, offline-first utilities** organized into **14 categories*
 
 ---
 
-## Images (6)
+## Images (7)
 
 | Tool | Route | Description | CLI Example |
 | :--- | :--- | :--- | :--- |
+| **Pixel Image Editor & Drawing** | `/paint` | Full pixel-level drawing and image studio with layers, 16 blend modes, pencil/brush/marker/spray/smudge/blur/eraser tools, kaleidoscope symmetry, marquee/lasso/magic-wand selections, transforms, filters, and PNG/JPEG/WebP + multi-layer project export. | `ogun img convert drawing.png -o edited.png` |
 | **Image Converter** | `/image` | Convert images locally between WebP, PNG, JPG, GIF, BMP, and ICO with instant preview. | `ogun img convert photo.png --format webp -o out.webp` |
 | **Image Compressor** | `/image-compress` | Shrink image file sizes locally with quality and max-width controls plus instant before/after comparison. | `ogun img convert photo.jpg --format webp --quality 75 -o out.webp` |
 | **Image Editor** | `/image-edit` | Resize, rotate, flip, adjust brightness & contrast, apply filters, shape masks, borders, and watermarks locally. | `ogun img convert photo.png -o edited.png` |

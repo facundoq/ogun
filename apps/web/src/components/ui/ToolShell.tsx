@@ -364,7 +364,7 @@ interface ToolShellProps {
   actionBar?: ReactNode;
   /** @deprecated Use actionBar instead; rendered between input and output */
   mobileActionBar?: ReactNode;
-  layout?: 'split' | 'stacked';
+  layout?: 'split' | 'stacked' | 'studio';
 }
 
 export function ToolShell({
@@ -397,7 +397,9 @@ export function ToolShell({
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto w-full max-w-6xl flex-1 px-4 py-4 sm:px-6 sm:py-6 pb-8 focus:outline-none"
+        className={`mx-auto w-full flex-1 px-4 py-4 sm:px-6 sm:py-6 pb-8 focus:outline-none ${
+          layout === 'studio' ? 'max-w-[1600px]' : 'max-w-6xl'
+        }`}
       >
         {/* Tool Header */}
         <div className="mb-5">
@@ -428,7 +430,9 @@ export function ToolShell({
         </div>
 
         {/* Workbench Grid — Action bar sits directly between Input and Output */}
-        {layout === 'split' ? (
+        {layout === 'studio' ? (
+          <div className="flex flex-col gap-4">{inputPanel}</div>
+        ) : layout === 'split' ? (
           middleActions ? (
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,5fr)_auto_minmax(0,7fr)] items-start">
               <div className="flex flex-col gap-4">{inputPanel}</div>

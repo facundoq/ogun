@@ -364,9 +364,11 @@ describe('Tool Registry & Core UI Primitives', () => {
     localStorage.clear();
   });
 
-  it('covers all categories, 71 separated tools, native router threshold, and AI model catalog', () => {
+  it('covers all categories, 72 separated tools, native router threshold, and AI model catalog', () => {
     expect(TOOL_CATEGORIES).toHaveLength(15);
-    expect(TOOL_REGISTRY).toHaveLength(71);
+    expect(TOOL_REGISTRY).toHaveLength(72);
+    expect(getToolById('img-paint').name).toBe('Pixel Image Editor & Drawing');
+    expect(searchTools('sumopaint', 'image').map((t) => t.id)).toContain('img-paint');
     const categoryColorSet = new Set(
       TOOL_CATEGORIES.filter((c): c is { id: ToolCategory; label: string } => c.id !== 'all').map(
         (c) => CATEGORY_COLORS[c.id].color,

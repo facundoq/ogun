@@ -119,7 +119,8 @@ const TOOL_COMPONENTS: Record<string, ComponentType> = {
   'doc-citations': lazy(() => import('./tools/doc-citations')),
   'doc-converter': lazy(() => import('./tools/doc-converter')),
 
-  // Images (6)
+  // Images (7)
+  'img-paint': lazy(() => import('./tools/pixel-editor')),
   'img-convert': lazy(() =>
     import('./tools/img-studio').then((m) => ({ default: m.ImgConvertTool })),
   ),
