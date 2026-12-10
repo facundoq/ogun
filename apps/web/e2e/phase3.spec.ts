@@ -46,9 +46,9 @@ test('Phase 3: Separated Video/Audio Tools, OCR, Background Remover & On-Demand 
     timeout: 20_000,
   });
 
-  // 4. Offline Packs page shows both 8 WASM packs and On-Demand AI/Media models with upfront sizes
+  // 4. Tool Plugins page shows both 8 plugins and On-Demand AI/Media models with upfront sizes
   await page.goto('/offline');
-  await expect(page.getByRole('heading', { name: /Offline WASM Packs/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Tool Plugins/i })).toBeVisible();
   await expect(page.getByRole('heading', { name: /On-Demand AI & Media Models/i })).toBeVisible();
   await expect(page.getByRole('heading', { name: /FFmpeg WASM Core/i })).toBeVisible();
   await expect(page.getByRole('heading', { name: /Tesseract OCR — English/i })).toBeVisible();

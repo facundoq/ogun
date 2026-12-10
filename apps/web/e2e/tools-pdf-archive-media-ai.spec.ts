@@ -137,10 +137,23 @@ test.describe('PDF, Archive, Video/Audio & Image AI Tools', () => {
     expect(stampedRaw).toContain('/F1');
     expect(stampedRaw).toContain('/F_OGUN');
 
-    // 7. PDF Image Extractor names both the ZIP and extracted images after the original PDF
+    // 7. PDF Image Extractor shows "No Images Found" (without generating a ZIP) when PDF has no images,
+    //    and names both the ZIP and extracted images after the original PDF when images exist
     await page.goto('/pdf-images');
     await expect(page.getByRole('heading', { level: 1, name: 'PDF Image Extractor' })).toBeVisible();
     await expect(page.getByText(/Drop a PDF document to|will appear here|PDF Output Ready/i)).toHaveCount(0);
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'text-only.pdf',
+      mimeType: 'application/pdf',
+      buffer: createMinimalPdf('Text only without images'),
+    });
+    await page.locator('main').getByRole('button', { name: 'Extract Embedded Images' }).click();
+    await expect(page.getByRole('heading', { name: 'No Images Found' })).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(page.getByText(/No embedded images were found/i)).toBeVisible();
+    await expect(page.locator('main').getByRole('button', { name: 'Save', exact: true })).toHaveCount(0);
+
     await page.locator('input[type="file"]').setInputFiles({
       name: 'brochure.pdf',
       mimeType: 'application/pdf',

@@ -7,89 +7,23 @@ import {
   clearAllCachedModels,
   deleteCachedModel,
   downloadModel,
+  downloadToolPlugin,
   formatModelSize,
   HAS_BUNDLED_OFFLINE_ASSETS,
   isModelBundled,
   listCachedModelIds,
+  PRELOAD_UPDATED_EVENT,
+  TOOL_PLUGIN_CACHE,
+  TOOL_PLUGIN_GLUE_CACHE,
+  TOOL_PLUGINS,
   type OnDemandModelSpec,
+  type ToolPluginSpec,
 } from '../platform/modelCache';
-
-interface WasmPackInfo {
-  domain: string;
-  label: string;
-  description: string;
-  wasmUrl: string;
-  jsUrl: string;
-}
-
-const BASE = import.meta.env.BASE_URL;
-
-const WASM_PACKS: WasmPackInfo[] = [
-  {
-    domain: 'crypto',
-    label: 'Crypto & Security',
-    description: 'Hashes, UUID/ULID/NanoID, Passwords, JWT, Base64/58, AES-GCM/Age, SSH Keygen',
-    wasmUrl: `${BASE}wasm/crypto/ogun_wasm_crypto_bg.wasm`,
-    jsUrl: `${BASE}wasm/crypto/ogun_wasm_crypto.js`,
-  },
-  {
-    domain: 'gif',
-    label: 'GIF & Animation Studio',
-    description: 'Frame inspector, reverse, speed/FPS, sprite sheets, optimizer, filters, and framing',
-    wasmUrl: `${BASE}wasm/gif/ogun_wasm_gif_bg.wasm`,
-    jsUrl: `${BASE}wasm/gif/ogun_wasm_gif.js`,
-  },
-  {
-    domain: 'img',
-    label: 'Image & Graphics Studio',
-    description: 'Convert, compress, resize, filters, chroma key, EXIF strip, colors, and favicon packs',
-    wasmUrl: `${BASE}wasm/img/ogun_wasm_img_bg.wasm`,
-    jsUrl: `${BASE}wasm/img/ogun_wasm_img.js`,
-  },
-  {
-    domain: 'pdf',
-    label: 'PDF Powerhouse',
-    description: 'Merge, split, rotate, compress, watermark/page numbers, image extract, and img→PDF',
-    wasmUrl: `${BASE}wasm/pdf/ogun_wasm_pdf_bg.wasm`,
-    jsUrl: `${BASE}wasm/pdf/ogun_wasm_pdf.js`,
-  },
-  {
-    domain: 'archive',
-    label: 'Archive Studio (.zip / .tar.gz / .7z)',
-    description: 'Inspect file trees, selectively extract files, and build .zip/.tar/.tar.gz archives',
-    wasmUrl: `${BASE}wasm/archive/ogun_wasm_archive_bg.wasm`,
-    jsUrl: `${BASE}wasm/archive/ogun_wasm_archive.js`,
-  },
-  {
-    domain: 'text',
-    label: 'Text, Regex, Diff & Cron',
-    description: 'Unicode stats, case converter, diff, regex AST, cron, lines, formatters',
-    wasmUrl: `${BASE}wasm/text/ogun_wasm_text_bg.wasm`,
-    jsUrl: `${BASE}wasm/text/ogun_wasm_text.js`,
-  },
-  {
-    domain: 'util',
-    label: 'Calculators, Network & Barcodes',
-    description: 'Scientific/programmer calc, units, dates/TZ, chmod, CIDR, WCAG, QR/Barcodes',
-    wasmUrl: `${BASE}wasm/util/ogun_wasm_util_bg.wasm`,
-    jsUrl: `${BASE}wasm/util/ogun_wasm_util.js`,
-  },
-  {
-    domain: 'doc',
-    label: 'Documents, Spreadsheets & Citations',
-    description: 'CSV/JSON/YAML/TOML/XML/XLSX, BibTeX/RIS/CSL-JSON, Markdown/HTML/DOCX/PDF',
-    wasmUrl: `${BASE}wasm/doc/ogun_wasm_doc_bg.wasm`,
-    jsUrl: `${BASE}wasm/doc/ogun_wasm_doc.js`,
-  },
-];
 
 interface PackStatus {
   cached: boolean;
   bytes: number | null;
 }
-
-const PACK_CACHE = 'ogun-wasm-packs';
-const GLUE_CACHE = 'ogun-wasm-glue';
 
 export default function OfflinePacksPage() {
   const [statuses, setStatuses] = useState<Record<string, PackStatus>>({});
@@ -101,7 +35,7 @@ export default function OfflinePacksPage() {
   const inspectCaches = useCallback(async () => {
     const next: Record<string, PackStatus> = {};
     if (typeof caches === 'undefined') {
-      for (const pack of WASM_PACKS) {
+      for (const pack of TOOL_PLUGINS) {
         next[pack.domain] = { cached: false, bytes: null };
       }
       setStatuses(next);
@@ -109,7 +43,7 @@ export default function OfflinePacksPage() {
     }
 
     const cacheNames = await caches.keys();
-    for (const pack of WASM_PACKS) {
+    for (const pack of TOOL_PLUGINS) {
       let found: Response | undefined;
       for (const name of cacheNames) {
         const cache = await caches.open(name);
@@ -142,21 +76,18 @@ export default function OfflinePacksPage() {
 
   useEffect(() => {
     void inspectCaches();
+    const onPreloadUpdate = () => void inspectCaches();
+    window.addEventListener(PRELOAD_UPDATED_EVENT, onPreloadUpdate);
+    return () => window.removeEventListener(PRELOAD_UPDATED_EVENT, onPreloadUpdate);
   }, [inspectCaches]);
 
-  const downloadPack = async (pack: WasmPackInfo) => {
+  const downloadPack = async (pack: ToolPluginSpec) => {
     setBusyDomain(pack.domain);
     setError(null);
     try {
-      const [wasmRes, jsRes] = await Promise.all([fetch(pack.wasmUrl), fetch(pack.jsUrl)]);
-      if (!wasmRes.ok || !jsRes.ok) {
-        throw new Error(`Pack '${pack.label}' is not built or unavailable right now.`);
-      }
-      if (typeof caches !== 'undefined') {
-        const wasmCache = await caches.open(PACK_CACHE);
-        const glueCache = await caches.open(GLUE_CACHE);
-        await wasmCache.put(pack.wasmUrl, wasmRes.clone());
-        await glueCache.put(pack.jsUrl, jsRes.clone());
+      const ok = await downloadToolPlugin(pack);
+      if (!ok) {
+        throw new Error(`Plugin '${pack.label}' is not built or unavailable right now.`);
       }
       await inspectCaches();
     } catch (err) {
@@ -170,14 +101,8 @@ export default function OfflinePacksPage() {
     setBusyDomain('all');
     setError(null);
     try {
-      for (const pack of WASM_PACKS) {
-        const [wasmRes, jsRes] = await Promise.all([fetch(pack.wasmUrl), fetch(pack.jsUrl)]);
-        if (wasmRes.ok && jsRes.ok && typeof caches !== 'undefined') {
-          const wasmCache = await caches.open(PACK_CACHE);
-          const glueCache = await caches.open(GLUE_CACHE);
-          await wasmCache.put(pack.wasmUrl, wasmRes.clone());
-          await glueCache.put(pack.jsUrl, jsRes.clone());
-        }
+      for (const pack of TOOL_PLUGINS) {
+        await downloadToolPlugin(pack);
       }
       await inspectCaches();
     } catch (err) {
@@ -192,8 +117,8 @@ export default function OfflinePacksPage() {
     setError(null);
     try {
       if (typeof caches !== 'undefined') {
-        await caches.delete(PACK_CACHE);
-        await caches.delete(GLUE_CACHE);
+        await caches.delete(TOOL_PLUGIN_CACHE);
+        await caches.delete(TOOL_PLUGIN_GLUE_CACHE);
       }
       await inspectCaches();
     } catch (err) {
@@ -263,12 +188,12 @@ export default function OfflinePacksPage() {
             <div className="flex items-center gap-2">
               <HardDrive className="h-5 w-5 text-accent" />
               <h1 className="text-xl sm:text-2xl font-semibold tracking-tight">
-                Offline WASM Packs
+                Tool Plugins
               </h1>
             </div>
             <p className="mt-1 text-sm text-text-muted">
-              Pre-download per-domain Rust WebAssembly engines so every tool works on flights and
-              offline devices.
+              Per-domain local engines that preload automatically in the background on the web so
+              every tool works instantaneously offline.
             </p>
           </div>
 
@@ -298,13 +223,13 @@ export default function OfflinePacksPage() {
 
         <div className="mb-4 flex items-center justify-between rounded-xl border border-border-default bg-surface-subtle px-4 py-2.5 font-mono text-xs tabular-nums">
           <span>
-            Cached: {cachedCount} / {WASM_PACKS.length} packs
+            Cached: {cachedCount} / {TOOL_PLUGINS.length} plugins
           </span>
           <span>Storage used: {formatBytes(totalBytes)}</span>
         </div>
 
         <div className="flex flex-col gap-3">
-          {WASM_PACKS.map((pack) => {
+          {TOOL_PLUGINS.map((pack) => {
             const st = statuses[pack.domain];
             const isCached = Boolean(st?.cached);
             return (

@@ -37,6 +37,11 @@ pub struct PdfImageStampOptions {
 }
 
 fn save_doc(doc: &mut Document) -> Result<Vec<u8>> {
+    // Normalize binary_mark so PDFs whose line-2 comment contains ASCII bytes (< 128)
+    // never fail lopdf's ISO 19005 validation on save ("Invalid binary mark").
+    if doc.binary_mark.len() < 4 || !doc.binary_mark.iter().all(|&b| b >= 128) {
+        doc.binary_mark = vec![0xE2, 0xE3, 0xCF, 0xD3];
+    }
     doc.trailer.remove(b"Prev");
     doc.trailer.remove(b"XRefStm");
     doc.trailer.remove(b"DecodeParms");
@@ -731,13 +736,14 @@ pub fn extract_pdf_images_with_prefix(bytes: &[u8], prefix: Option<&str>) -> Res
             if !is_img {
                 continue;
             }
-            let filter = stream
-                .dict
-                .get(b"Filter")
-                .ok()
-                .and_then(|o| o.as_name().ok())
-                .unwrap_or(b"");
-            if filter == b"DCTDecode" {
+            let is_dct = match stream.dict.get(b"Filter") {
+                Ok(Object::Name(n)) => n == b"DCTDecode",
+                Ok(Object::Array(arr)) => arr
+                    .iter()
+                    .any(|item| matches!(item, Object::Name(n) if n == b"DCTDecode")),
+                _ => false,
+            };
+            if is_dct {
                 image_streams.push(&stream.content);
             }
         }
@@ -745,6 +751,10 @@ pub fn extract_pdf_images_with_prefix(bytes: &[u8], prefix: Option<&str>) -> Res
 
     let base = sanitize_image_prefix(prefix);
     let total = image_streams.len();
+    if total == 0 {
+        return Ok(BinaryOutput::new(Vec::new(), "application/zip", "zip")
+            .with_stat("extractedImages", 0));
+    }
     let mut cursor = Cursor::new(Vec::new());
     {
         let mut zip = ZipWriter::new(&mut cursor);
@@ -1333,5 +1343,34 @@ mod tests {
             },
         );
         assert!(oob.is_err());
+    }
+
+    #[test]
+    fn stamp_handles_pdf_with_invalid_ascii_binary_mark() {
+        let valid_pdf = build_text_pdf(&["Notas del curso"], ResourceLayout::Direct);
+        // Replace the 4-byte high-bit binary mark on line 2 in-place (preserving xref offsets)
+        // with ASCII bytes (< 128), which real-world PDFs sometimes emit and lopdf rejects on save.
+        let mut malformed = valid_pdf.clone();
+        let first_nl = malformed.iter().position(|&b| b == b'\n').unwrap();
+        assert_eq!(malformed[first_nl + 1], b'%');
+        malformed[first_nl + 2..first_nl + 6].copy_from_slice(b"ABCD");
+
+        // Confirm lopdf actually loaded the invalid ASCII binary mark before our fix normalizes it
+        let raw_loaded = Document::load_mem(&malformed).unwrap();
+        assert_eq!(raw_loaded.binary_mark, b"ABCD");
+
+        let stamped = stamp_pdf(&malformed, Some("CONFIDENTIAL"), true).unwrap();
+        assert_eq!(inspect_pdf(&stamped.bytes).unwrap().page_count, 1);
+
+        let rotated = rotate_pdf(&malformed, 90).unwrap();
+        assert_eq!(inspect_pdf(&rotated.bytes).unwrap().page_count, 1);
+    }
+
+    #[test]
+    fn extract_images_returns_empty_without_zip_when_pdf_has_no_images() {
+        let text_only = build_text_pdf(&["Plain text only, zero images"], ResourceLayout::Direct);
+        let out = extract_pdf_images(&text_only).unwrap();
+        assert_eq!(out.stats["extractedImages"], serde_json::json!(0));
+        assert!(out.bytes.is_empty());
     }
 }

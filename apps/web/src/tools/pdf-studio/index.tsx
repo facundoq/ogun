@@ -323,6 +323,11 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
     op === 'compress' &&
     result !== null &&
     isCannotCompressPdf(beforeBytes, result.bytes.byteLength);
+  const noImagesExtracted =
+    !isBatchMode &&
+    op === 'extract' &&
+    result !== null &&
+    Number(result.stats.extractedImages ?? 0) === 0;
 
   const outName = isBatchMode
     ? `ogun-pdf-${op}-batch.zip`
@@ -549,6 +554,19 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
           <ActionBar
             binary={{ bytes: result.bytes, filename: outName, mimeType: result.mimeType }}
           />
+        </OptionGroup>
+      ) : result && noImagesExtracted ? (
+        <OptionGroup title="No Images Found">
+          <ResultStatBar
+            durationMs={durationMs}
+            items={[
+              { label: 'Images', value: '0', tone: 'warning' },
+              { label: 'Status', value: 'No ZIP generated' },
+            ]}
+          />
+          <p className="text-sm text-text-muted">
+            No embedded images were found in this PDF, so no ZIP archive was generated.
+          </p>
         </OptionGroup>
       ) : result && cannotCompress ? (
         <OptionGroup title="Cannot compress">

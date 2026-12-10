@@ -1,7 +1,9 @@
-import { Fragment, lazy, Suspense, type ComponentType } from 'react';
+import { Fragment, lazy, Suspense, useEffect, type ComponentType } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { OgunLoader, ThemeProvider } from './components/ui';
+import { OgunLoader, ThemeProvider, useOnlineStatus, useTheme } from './components/ui';
 import HomePage from './pages/HomePage';
+import { isNativePlatform } from './platform';
+import { HAS_BUNDLED_OFFLINE_ASSETS, preloadAllInBackground } from './platform/modelCache';
 import { NativeShareListener } from './platform/nativeShareBridge';
 import { TOOL_REGISTRY } from './registry/tools';
 
@@ -54,10 +56,11 @@ const TOOL_COMPONENTS: Record<string, ComponentType> = {
     import('./tools/text-utilities').then((m) => ({ default: m.TextMdTableTool })),
   ),
 
-  // Math, Network & Dev (7)
+  // Math, Network & Dev (8)
   'calc-scientific': lazy(() =>
     import('./tools/calc-math-units').then((m) => ({ default: m.CalcScientificTool })),
   ),
+  'calc-stats': lazy(() => import('./tools/calc-stats')),
   'calc-programmer': lazy(() =>
     import('./tools/calc-math-units').then((m) => ({ default: m.CalcProgrammerTool })),
   ),
@@ -236,9 +239,45 @@ function LoadingFallback() {
   );
 }
 
+function BackgroundPreloader() {
+  const { backgroundPreload } = useTheme();
+  const online = useOnlineStatus();
+
+  useEffect(() => {
+    if (!backgroundPreload || !online) return;
+    if (HAS_BUNDLED_OFFLINE_ASSETS || isNativePlatform()) return;
+    // Avoid competing with automated browser test runners on external CDN downloads
+    if (typeof navigator !== 'undefined' && navigator.webdriver) return;
+
+    const controller = new AbortController();
+    let idleId: number | null = null;
+    const timer = window.setTimeout(() => {
+      const start = () => {
+        void preloadAllInBackground({ signal: controller.signal, includeModels: true });
+      };
+      if (typeof window.requestIdleCallback === 'function') {
+        idleId = window.requestIdleCallback(start, { timeout: 5000 });
+      } else {
+        start();
+      }
+    }, 1500);
+
+    return () => {
+      window.clearTimeout(timer);
+      if (idleId !== null && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(idleId);
+      }
+      controller.abort();
+    };
+  }, [backgroundPreload, online]);
+
+  return null;
+}
+
 export default function App() {
   return (
     <ThemeProvider>
+      <BackgroundPreloader />
       <BrowserRouter basename={import.meta.env.BASE_URL}>
         <NativeShareListener />
         <Suspense fallback={<LoadingFallback />}>

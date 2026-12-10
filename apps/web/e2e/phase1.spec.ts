@@ -27,9 +27,9 @@ test.describe('Phase 1 Suites — Text, Calc, Barcode, Doc & Offline Packs', () 
       timeout: 15_000,
     });
 
-    // 5. Offline Packs Manager
+    // 5. Tool Plugins Manager
     await page.goto('/offline');
-    await expect(page.getByRole('heading', { name: 'Offline WASM Packs' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Tool Plugins' })).toBeVisible();
     await expect(page.getByText(/Download All for Offline Use/i)).toBeVisible();
   });
 });

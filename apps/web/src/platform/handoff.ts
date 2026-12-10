@@ -10,11 +10,34 @@ export interface ToolHandoff {
   createdAt: number;
 }
 
+export interface SmartDropSnapshot {
+  text: string;
+  files: LoadedFile[];
+  source: 'smart-drop' | 'share-target' | 'android-share';
+}
+
 const HANDOFF_TTL_MS = 60_000;
 export const INCOMING_SHARE_EVENT = 'ogun:incoming-share';
 
 let pendingToolHandoff: ToolHandoff | null = null;
 let pendingIncomingShare: ToolHandoff | null = null;
+let lastSmartDropSnapshot: SmartDropSnapshot = {
+  text: '',
+  files: [],
+  source: 'smart-drop',
+};
+
+export function getSmartDropSnapshot(): SmartDropSnapshot {
+  return lastSmartDropSnapshot;
+}
+
+export function setSmartDropSnapshot(snapshot: SmartDropSnapshot): void {
+  lastSmartDropSnapshot = snapshot;
+}
+
+export function clearSmartDropSnapshot(): void {
+  lastSmartDropSnapshot = { text: '', files: [], source: 'smart-drop' };
+}
 
 function isFresh(h: ToolHandoff | null): h is ToolHandoff {
   return h !== null && Date.now() - h.createdAt <= HANDOFF_TTL_MS;

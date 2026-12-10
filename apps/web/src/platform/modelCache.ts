@@ -1,5 +1,13 @@
 import { formatBytes } from './index';
 
+export interface ToolPluginSpec {
+  domain: string;
+  label: string;
+  description: string;
+  wasmUrl: string;
+  jsUrl: string;
+}
+
 export interface OnDemandModelSpec {
   id: string;
   name: string;
@@ -9,8 +17,74 @@ export interface OnDemandModelSpec {
   url: string;
 }
 
+const BASE = import.meta.env.BASE_URL;
+
+export const TOOL_PLUGIN_CACHE = 'ogun-wasm-packs';
+export const TOOL_PLUGIN_GLUE_CACHE = 'ogun-wasm-glue';
+export const MODEL_CACHE_NAME = 'ogun-ai-models';
+export const PRELOAD_UPDATED_EVENT = 'ogun:preload-updated';
+
 export const HAS_BUNDLED_OFFLINE_ASSETS =
   typeof __OGUN_BUNDLED_OFFLINE_ASSETS__ !== 'undefined' && __OGUN_BUNDLED_OFFLINE_ASSETS__;
+
+export const TOOL_PLUGINS: ToolPluginSpec[] = [
+  {
+    domain: 'crypto',
+    label: 'Crypto & Security',
+    description: 'Hashes, UUID/ULID/NanoID, Passwords, JWT, Base64/58, AES-GCM/Age, SSH Keygen',
+    wasmUrl: `${BASE}wasm/crypto/ogun_wasm_crypto_bg.wasm`,
+    jsUrl: `${BASE}wasm/crypto/ogun_wasm_crypto.js`,
+  },
+  {
+    domain: 'gif',
+    label: 'GIF & Animation Studio',
+    description: 'Frame inspector, reverse, speed/FPS, sprite sheets, optimizer, filters, and framing',
+    wasmUrl: `${BASE}wasm/gif/ogun_wasm_gif_bg.wasm`,
+    jsUrl: `${BASE}wasm/gif/ogun_wasm_gif.js`,
+  },
+  {
+    domain: 'img',
+    label: 'Image & Graphics Studio',
+    description: 'Convert, compress, resize, filters, chroma key, EXIF strip, colors, and favicon packs',
+    wasmUrl: `${BASE}wasm/img/ogun_wasm_img_bg.wasm`,
+    jsUrl: `${BASE}wasm/img/ogun_wasm_img.js`,
+  },
+  {
+    domain: 'pdf',
+    label: 'PDF Powerhouse',
+    description: 'Merge, split, rotate, compress, watermark/page numbers, image extract, and img→PDF',
+    wasmUrl: `${BASE}wasm/pdf/ogun_wasm_pdf_bg.wasm`,
+    jsUrl: `${BASE}wasm/pdf/ogun_wasm_pdf.js`,
+  },
+  {
+    domain: 'archive',
+    label: 'Archive Studio (.zip / .tar.gz / .7z)',
+    description: 'Inspect file trees, selectively extract files, and build .zip/.tar/.tar.gz archives',
+    wasmUrl: `${BASE}wasm/archive/ogun_wasm_archive_bg.wasm`,
+    jsUrl: `${BASE}wasm/archive/ogun_wasm_archive.js`,
+  },
+  {
+    domain: 'text',
+    label: 'Text, Regex, Diff & Cron',
+    description: 'Unicode stats, case converter, diff, regex AST, cron, lines, formatters',
+    wasmUrl: `${BASE}wasm/text/ogun_wasm_text_bg.wasm`,
+    jsUrl: `${BASE}wasm/text/ogun_wasm_text.js`,
+  },
+  {
+    domain: 'util',
+    label: 'Calculators, Network & Barcodes',
+    description: 'Scientific/programmer calc, units, dates/TZ, chmod, CIDR, WCAG, QR/Barcodes',
+    wasmUrl: `${BASE}wasm/util/ogun_wasm_util_bg.wasm`,
+    jsUrl: `${BASE}wasm/util/ogun_wasm_util.js`,
+  },
+  {
+    domain: 'doc',
+    label: 'Documents, Spreadsheets & Citations',
+    description: 'CSV/JSON/YAML/TOML/XML/XLSX, BibTeX/RIS/CSL-JSON, Markdown/HTML/DOCX/PDF',
+    wasmUrl: `${BASE}wasm/doc/ogun_wasm_doc_bg.wasm`,
+    jsUrl: `${BASE}wasm/doc/ogun_wasm_doc.js`,
+  },
+];
 
 export const AI_MODEL_CATALOG: OnDemandModelSpec[] = [
   {
@@ -71,10 +145,50 @@ export const AI_MODEL_CATALOG: OnDemandModelSpec[] = [
   },
 ];
 
-const MODEL_CACHE_NAME = 'ogun-ai-models';
+function notifyPreloadUpdated(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(PRELOAD_UPDATED_EVENT));
+  }
+}
 
 export function isModelBundled(spec: OnDemandModelSpec): boolean {
   return HAS_BUNDLED_OFFLINE_ASSETS && (spec.category === 'ocr' || spec.category === 'media');
+}
+
+export async function isToolPluginCached(plugin: ToolPluginSpec): Promise<boolean> {
+  if (typeof caches === 'undefined') return false;
+  const cacheNames = await caches.keys();
+  for (const name of cacheNames) {
+    const cache = await caches.open(name);
+    const match = await cache.match(plugin.wasmUrl);
+    if (match) return true;
+  }
+  return false;
+}
+
+export async function downloadToolPlugin(
+  plugin: ToolPluginSpec,
+  signal?: AbortSignal,
+): Promise<boolean> {
+  const [wasmRes, jsRes] = await Promise.all([
+    fetch(plugin.wasmUrl, { signal }),
+    fetch(plugin.jsUrl, { signal }),
+  ]);
+  if (!wasmRes.ok || !jsRes.ok) {
+    return false;
+  }
+  if (typeof caches !== 'undefined') {
+    const [wasmCache, glueCache] = await Promise.all([
+      caches.open(TOOL_PLUGIN_CACHE),
+      caches.open(TOOL_PLUGIN_GLUE_CACHE),
+    ]);
+    await Promise.all([
+      wasmCache.put(plugin.wasmUrl, wasmRes.clone()),
+      glueCache.put(plugin.jsUrl, jsRes.clone()),
+    ]);
+  }
+  notifyPreloadUpdated();
+  return true;
 }
 
 export async function isModelCached(spec: OnDemandModelSpec): Promise<boolean> {
@@ -96,8 +210,23 @@ export async function listCachedModelIds(): Promise<Record<string, boolean>> {
 export async function downloadModel(
   spec: OnDemandModelSpec,
   onProgress?: (loaded: number, total: number) => void,
+  signal?: AbortSignal,
 ): Promise<void> {
-  const res = await fetch(spec.url);
+  if (spec.id === 'ai-bg-isnet-q8') {
+    try {
+      const { preload } = await import('@imgly/background-removal');
+      await preload({
+        model: 'isnet_quint8',
+        progress: (_key, current, total) => {
+          onProgress?.(current, total || spec.approxBytes);
+        },
+      });
+    } catch {
+      // Fall through to manifest cache fetch if preload fails in a restricted/test environment
+    }
+  }
+
+  const res = await fetch(spec.url, { signal });
   if (!res.ok) {
     throw new Error(`Failed to fetch ${spec.name} (HTTP ${res.status})`);
   }
@@ -108,6 +237,10 @@ export async function downloadModel(
 
   if (reader) {
     while (true) {
+      if (signal?.aborted) {
+        await reader.cancel().catch(() => {});
+        throw new DOMException('Aborted', 'AbortError');
+      }
       const { done, value } = await reader.read();
       if (done) break;
       if (value) {
@@ -116,6 +249,11 @@ export async function downloadModel(
         onProgress?.(loaded, total);
       }
     }
+  } else {
+    const buf = new Uint8Array(await res.arrayBuffer());
+    chunks.push(buf);
+    loaded = buf.byteLength;
+    onProgress?.(loaded, total || loaded);
   }
 
   const combined = new Uint8Array(loaded);
@@ -135,19 +273,79 @@ export async function downloadModel(
     });
     await cache.put(spec.url, cachedRes);
   }
+  notifyPreloadUpdated();
 }
 
 export async function deleteCachedModel(spec: OnDemandModelSpec): Promise<void> {
   if (typeof caches === 'undefined') return;
   const cache = await caches.open(MODEL_CACHE_NAME);
   await cache.delete(spec.url);
+  notifyPreloadUpdated();
 }
 
 export async function clearAllCachedModels(): Promise<void> {
   if (typeof caches === 'undefined') return;
   await caches.delete(MODEL_CACHE_NAME);
+  notifyPreloadUpdated();
 }
 
 export function formatModelSize(spec: OnDemandModelSpec): string {
   return `~${formatBytes(spec.approxBytes)}`;
+}
+
+let activePreloadPromise: Promise<void> | null = null;
+
+/**
+ * Quietly preloads uncached Tool Plugins and On-Demand AI/Media models sequentially
+ * in the background so web users get near-instant offline readiness without blocking UI.
+ */
+export async function preloadAllInBackground(options?: {
+  signal?: AbortSignal;
+  includeModels?: boolean;
+  onItemComplete?: (id: string) => void;
+}): Promise<void> {
+  if (typeof caches === 'undefined' || typeof fetch === 'undefined') return;
+  if (options?.signal?.aborted) return;
+
+  const run = async () => {
+    const includeModels = options?.includeModels ?? true;
+
+    // 1. Preload lightweight Tool Plugins first
+    for (const plugin of TOOL_PLUGINS) {
+      if (options?.signal?.aborted) return;
+      try {
+        const cached = await isToolPluginCached(plugin);
+        if (!cached) {
+          const ok = await downloadToolPlugin(plugin, options?.signal);
+          if (ok) options?.onItemComplete?.(`plugin:${plugin.domain}`);
+        }
+      } catch {
+        // Ignore transient offline/network/abort errors in background preloader
+      }
+    }
+
+    if (!includeModels) return;
+
+    // 2. Preload unbundled On-Demand AI & Media Models
+    for (const model of AI_MODEL_CATALOG) {
+      if (options?.signal?.aborted) return;
+      if (isModelBundled(model)) continue;
+      try {
+        const cached = await isModelCached(model);
+        if (!cached) {
+          await downloadModel(model, undefined, options?.signal);
+          options?.onItemComplete?.(`model:${model.id}`);
+        }
+      } catch {
+        // Ignore transient offline/network/abort errors in background preloader
+      }
+    }
+  };
+
+  if (!activePreloadPromise) {
+    activePreloadPromise = run().finally(() => {
+      activePreloadPromise = null;
+    });
+  }
+  return activePreloadPromise;
 }

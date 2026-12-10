@@ -95,10 +95,50 @@ async function imageDataToPngBytes(imageData: ImageData): Promise<Uint8Array> {
   return new Uint8Array(await blob.arrayBuffer());
 }
 
+export interface ImageResizeOptions {
+  maxWidth?: number;
+  width?: number;
+  height?: number;
+  scaleFactor?: number;
+}
+
+export function resolveTargetDimensions(
+  srcW: number,
+  srcH: number,
+  options?: ImageResizeOptions,
+): { width: number; height: number } {
+  const safeW = Math.max(1, Math.round(srcW));
+  const safeH = Math.max(1, Math.round(srcH));
+  if (!options) return { width: safeW, height: safeH };
+
+  if (options.scaleFactor && options.scaleFactor > 0 && Math.abs(options.scaleFactor - 1) > 1e-4) {
+    return {
+      width: Math.max(1, Math.round(safeW * options.scaleFactor)),
+      height: Math.max(1, Math.round(safeH * options.scaleFactor)),
+    };
+  }
+  const reqW = options.width && options.width > 0 ? Math.round(options.width) : 0;
+  const reqH = options.height && options.height > 0 ? Math.round(options.height) : 0;
+  if (reqW > 0 && reqH > 0) {
+    return { width: reqW, height: reqH };
+  }
+  if (reqW > 0) {
+    return { width: reqW, height: Math.max(1, Math.round(safeH * (reqW / safeW))) };
+  }
+  if (reqH > 0) {
+    return { width: Math.max(1, Math.round(safeW * (reqH / safeH))), height: reqH };
+  }
+  const maxWidth = options.maxWidth ?? 0;
+  if (maxWidth > 0 && safeW > maxWidth) {
+    return { width: maxWidth, height: Math.max(1, Math.round(safeH * (maxWidth / safeW))) };
+  }
+  return { width: safeW, height: safeH };
+}
+
 export async function decodeToImageData(
   bytes: Uint8Array,
   sourceMime: string | null,
-  options?: { maxWidth?: number; flattenWhite?: boolean },
+  options?: ImageResizeOptions & { flattenWhite?: boolean },
 ): Promise<ImageData> {
   const copy = new Uint8Array(bytes.byteLength);
   copy.set(bytes);
@@ -112,15 +152,15 @@ export async function decodeToImageData(
     });
     const srcW = img.naturalWidth || img.width;
     const srcH = img.naturalHeight || img.height;
-    const maxWidth = options?.maxWidth ?? 0;
-    const outW = maxWidth > 0 && srcW > maxWidth ? maxWidth : srcW;
-    const outH = Math.max(1, Math.round(srcH * (outW / Math.max(1, srcW))));
+    const { width: outW, height: outH } = resolveTargetDimensions(srcW, srcH, options);
 
     const canvas = document.createElement('canvas');
     canvas.width = outW;
     canvas.height = outH;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas 2D context unavailable');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     if (options?.flattenWhite) {
       ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(0, 0, outW, outH);
@@ -151,14 +191,19 @@ export async function encodeAdvancedImage(
   filename: string | undefined,
   sourceMime: string | null,
   format: AdvancedImageFormat,
-  options: { quality?: number; maxWidth?: number; oxipngLevel?: number } = {},
+  options: ImageResizeOptions & { quality?: number; oxipngLevel?: number } = {},
 ): Promise<BinaryResult> {
   const normalized = await normalizeImageInput(rawBytes, filename, sourceMime ?? undefined);
   const quality = Math.min(100, Math.max(10, options.quality ?? 80));
-  const maxWidth = options.maxWidth ?? 0;
+  const resizeOpts: ImageResizeOptions = {
+    maxWidth: options.maxWidth,
+    width: options.width,
+    height: options.height,
+    scaleFactor: options.scaleFactor,
+  };
 
   if (format === 'webp') {
-    const imgData = await decodeToImageData(normalized.bytes, normalized.mimeType, { maxWidth });
+    const imgData = await decodeToImageData(normalized.bytes, normalized.mimeType, resizeOpts);
     const canvas = document.createElement('canvas');
     canvas.width = imgData.width;
     canvas.height = imgData.height;
@@ -185,7 +230,7 @@ export async function encodeAdvancedImage(
   }
 
   const imageData = await decodeToImageData(normalized.bytes, normalized.mimeType, {
-    maxWidth,
+    ...resizeOpts,
     flattenWhite: format === 'mozjpeg',
   });
 

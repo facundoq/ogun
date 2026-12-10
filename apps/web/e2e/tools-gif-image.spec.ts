@@ -194,7 +194,7 @@ test.describe('GIF, Image & Design Tools', () => {
     await expect(page.locator('main').getByRole('button', { name: 'Save', exact: true })).toBeVisible({
       timeout: 15_000,
     });
-    await expect(page.getByText('4×4')).toBeVisible();
+    await expect(page.getByText('4×4', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'checker', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'light', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'dark', exact: true })).toHaveCount(0);

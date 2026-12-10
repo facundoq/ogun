@@ -5,7 +5,7 @@
 
 > Back to [README.md](README.md) · Live Web App: [ogun.download](https://ogun.download)
 
-ogun ships **72 local, offline-first utilities** organized into **14 categories**. Every tool runs 100% on your device (Web PWA, Android, iOS, Linux & Windows Desktop, and the `ogun` CLI) with zero server uploads.
+ogun ships **73 local, offline-first utilities** organized into **14 categories**. Every tool runs 100% on your device (Web PWA, Android, iOS, Linux & Windows Desktop, and the `ogun` CLI) with zero server uploads.
 
 ---
 
@@ -13,7 +13,7 @@ ogun ships **72 local, offline-first utilities** organized into **14 categories*
 
 1. [Crypto & Security (7)](#crypto--security-7)
 2. [Text & Code (12)](#text--code-12)
-3. [Math (2)](#math-2)
+3. [Math (3)](#math-3)
 4. [Network (2)](#network-2)
 5. [Software Development (3)](#software-development-3)
 6. [Time (3)](#time-3)
@@ -61,12 +61,13 @@ ogun ships **72 local, offline-first utilities** organized into **14 categories*
 
 ---
 
-## Math (2)
+## Math (3)
 
 | Tool | Route | Description | CLI Example |
 | :--- | :--- | :--- | :--- |
 | **Scientific Calculator** | `/calc` | Evaluate scientific math expressions with trig, logarithms, roots, powers, and constants locally. | `ogun calc eval "2 + 3 * 4"` |
 | **Unit Converter** | `/units` | Convert length, weight, temperature, volume, speed, area, digital data, and time units offline. | `ogun calc unit length 1 km mi` |
+| **Statistical Toolbox** | `/stats` | Plot 1D/2D datasets (histogram + KDE, box plot, ECDF, scatter + linear regression, residuals) and compute mean, median, quartiles, std dev, variance, correlation, and outliers locally. | *(GUI-only)* |
 
 ---
 

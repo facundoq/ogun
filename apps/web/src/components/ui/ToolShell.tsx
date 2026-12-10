@@ -1,6 +1,7 @@
 import {
   ArrowLeft,
   Check,
+  CloudDownload,
   Copy,
   Github,
   HardDrive,
@@ -19,6 +20,7 @@ import {
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { copyText, isAndroidPlatform } from '../../platform';
+import { HAS_BUNDLED_OFFLINE_ASSETS } from '../../platform/modelCache';
 import {
   isFavoriteTool,
   recordRecentTool,
@@ -99,8 +101,16 @@ export function GlobalAppBar({
   onSearchChange,
 }: AppBarProps) {
   const [configOpen, setConfigOpen] = useState(false);
+  const [wasmInfoOpen, setWasmInfoOpen] = useState(false);
   const online = useOnlineStatus();
-  const { mode, setMode, showCliCommand, setShowCliCommand } = useTheme();
+  const {
+    mode,
+    setMode,
+    showCliCommand,
+    setShowCliCommand,
+    backgroundPreload,
+    setBackgroundPreload,
+  } = useTheme();
   const showAndroidApk = isAndroidPlatform();
 
   useEffect(() => {
@@ -265,6 +275,36 @@ export function GlobalAppBar({
                     />
                   </button>
                 </label>
+
+                {!HAS_BUNDLED_OFFLINE_ASSETS && (
+                  <label
+                    htmlFor="ogun-bg-preload-toggle"
+                    className="inline-flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border border-border-default bg-surface-card px-3.5 text-xs font-medium text-text-primary hover:border-border-strong"
+                  >
+                    <CloudDownload className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+                    <span>Preload plugins &amp; models</span>
+                    <button
+                      id="ogun-bg-preload-toggle"
+                      type="button"
+                      role="switch"
+                      aria-checked={backgroundPreload}
+                      onClick={() => setBackgroundPreload(!backgroundPreload)}
+                      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card ${
+                        backgroundPreload
+                          ? 'border-accent bg-accent'
+                          : 'border-border-strong bg-surface-subtle'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-3.5 w-3.5 rounded-full transition-transform ${
+                          backgroundPreload
+                            ? 'translate-x-4 bg-accent-foreground'
+                            : 'translate-x-0.5 bg-text-muted'
+                        }`}
+                      />
+                    </button>
+                  </label>
+                )}
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -278,7 +318,7 @@ export function GlobalAppBar({
                   ) : (
                     <WifiOff className="h-4 w-4 text-status-warning" aria-hidden="true" />
                   )}
-                  <span>{online ? 'Offline Packs & Models' : 'Offline Packs & Models (Offline)'}</span>
+                  <span>{online ? 'Tool Plugins & Models' : 'Tool Plugins & Models (Offline)'}</span>
                 </Link>
 
                 {showAndroidApk && (
@@ -318,19 +358,49 @@ export function GlobalAppBar({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-default/60 pt-3 text-xs text-text-muted">
-              <div className="flex flex-wrap items-center gap-2">
-                {showLocalBadge && (
-                  <span className="inline-flex min-h-7 items-center gap-1.5 rounded-lg border border-border-default bg-surface-card px-2.5 text-xs font-medium text-text-primary">
-                    <Lock className="h-3.5 w-3.5 text-status-success" aria-hidden="true" />
-                    Local
+            <div className="flex flex-col gap-2 border-t border-border-default/60 pt-3 text-xs text-text-muted">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {showLocalBadge && (
+                    <span className="inline-flex min-h-7 items-center gap-1.5 rounded-lg border border-border-default bg-surface-card px-2.5 text-xs font-medium text-text-primary">
+                      <Lock className="h-3.5 w-3.5 text-status-success" aria-hidden="true" />
+                      Local
+                    </span>
+                  )}
+                  <span className="inline-flex items-center gap-1.5">
+                    <span>Powered by Rust WebAssembly</span>
+                    <button
+                      type="button"
+                      onClick={() => setWasmInfoOpen((v) => !v)}
+                      aria-expanded={wasmInfoOpen}
+                      aria-label="What does Powered by Rust WebAssembly mean?"
+                      title="What does Powered by Rust WebAssembly mean?"
+                      className={`inline-flex h-6 w-6 items-center justify-center rounded-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                        wasmInfoOpen
+                          ? 'border-accent/40 bg-accent-soft text-accent'
+                          : 'border-border-default bg-surface-card text-text-muted hover:border-border-strong hover:text-text-primary'
+                      }`}
+                    >
+                      <Info className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
                   </span>
-                )}
-                <span>Powered by Rust WebAssembly</span>
+                </div>
+                <span className="font-mono text-xs tabular-nums text-text-muted">
+                  ogun <strong className="font-semibold text-text-primary">v{APP_VERSION}</strong>
+                </span>
               </div>
-              <span className="font-mono text-xs tabular-nums text-text-muted">
-                ogun <strong className="font-semibold text-text-primary">v{APP_VERSION}</strong>
-              </span>
+
+              {wasmInfoOpen && (
+                <div
+                  role="note"
+                  className="rounded-xl border border-border-default bg-surface-card px-3.5 py-2.5 text-xs leading-relaxed text-text-muted"
+                >
+                  <strong className="font-semibold text-text-primary">Rust WebAssembly (WASM)</strong>{' '}
+                  compiles ogun&apos;s Rust processing engines into fast, sandboxed bytecode that
+                  runs directly inside your browser. Your files and data stay 100% private on your
+                  device with near-native speed, zero server uploads, and full offline support.
+                </div>
+              )}
             </div>
           </div>
         </section>

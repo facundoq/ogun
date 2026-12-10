@@ -164,4 +164,80 @@ test.describe('Smart Drop Hub, Batch ZIP Processing, Next-Gen Codecs, AI BG & Sh
     await expect(homeHub.getByText('Detected: Raster Image')).toBeVisible();
     await expect(homeHub.getByText('shared-photo.png', { exact: true })).toBeVisible();
   });
+
+  test('Smart Drop Hub restores input on back navigation, unpacks uniform image ZIPs for batch tools, and Image Converter supports quality & resize', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    // 1. Persistence across navigation back to Home
+    await page.goto('/');
+    const dropHub = page.getByRole('region', { name: 'Drop or paste anything' });
+    const jwt = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI0MiJ9.signature123';
+    await dropHub.getByRole('textbox').fill(jwt);
+    await expect(dropHub.getByText('Detected: JWT Token')).toBeVisible();
+    await dropHub.getByRole('button', { name: /JWT Decoder & Inspector/i }).click();
+    await expect(page).toHaveURL(/\/jwt$/);
+
+    // Navigate back to Home -> JWT input is still restored so user can choose another tool!
+    await page.getByRole('link', { name: /Back to all tools/i }).click();
+    await expect(page).toHaveURL(/\/$/);
+    const restoredHub = page.getByRole('region', { name: 'Drop or paste anything' });
+    await expect(restoredHub.getByRole('textbox')).toHaveValue(jwt);
+    await expect(restoredHub.getByText('Detected: JWT Token')).toBeVisible();
+
+    // Clear removes the persisted snapshot
+    await restoredHub.getByRole('button', { name: /Clear smart detection input/i }).click();
+    await expect(restoredHub.getByRole('textbox')).toHaveValue('');
+
+    // 2. Image Converter quality + PNG compression + Scale Factor & Resolution resize
+    await page.goto('/image');
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'tile.png',
+      mimeType: 'image/png',
+      buffer: TINY_GREEN_PNG,
+    });
+    await expect(page.getByText('4×4', { exact: true })).toBeVisible({ timeout: 15_000 });
+
+    // Codec settings: JPEG Quality & PNG OxiPNG Compression Level
+    await page.getByRole('radio', { name: 'JPG', exact: true }).click();
+    await expect(page.getByText('JPEG Quality')).toBeVisible();
+    await page.getByRole('radio', { name: 'PNG', exact: true }).click();
+    await expect(page.getByText('PNG Compression Level (OxiPNG)')).toBeVisible();
+
+    // Scale Factor 2x -> 8x8
+    await page.getByRole('radio', { name: 'Scale Factor', exact: true }).click();
+    await page.getByRole('button', { name: '2×', exact: true }).click();
+    await expect(page.getByText('8×8')).toBeVisible({ timeout: 15_000 });
+
+    // Exact Resolution -> 64x64
+    await page.getByRole('radio', { name: 'Resolution', exact: true }).click();
+    await page.getByLabel('Width (px)').fill('64');
+    await expect(page.getByText('64×64')).toBeVisible({ timeout: 15_000 });
+
+    // 3. Uniform image ZIP (< 100 MB) in Smart Drop Hub -> direct batch Image Converter handoff
+    // Build a real ZIP containing 2 PNGs via /zip first
+    await page.goto('/zip');
+    await page.locator('input[type="file"]').setInputFiles([
+      { name: 'one.png', mimeType: 'image/png', buffer: TINY_GREEN_PNG },
+      { name: 'two.png', mimeType: 'image/png', buffer: TINY_GREEN_PNG },
+    ]);
+    await page.locator('main').getByRole('button', { name: /Build \.zip Archive/i }).click();
+    const [zipDownload] = await Promise.all([
+      page.waitForEvent('download'),
+      page.locator('main').getByRole('button', { name: 'Save', exact: true }).click(),
+    ]);
+    const zipPath = await zipDownload.path();
+    expect(zipPath).not.toBeNull();
+
+    await page.goto('/');
+    const zipHub = page.getByRole('region', { name: 'Drop or paste anything' });
+    await zipHub.locator('input[type="file"]').setInputFiles(zipPath!);
+    await expect(zipHub.getByText('Detected: ZIP of 2 Images (Batch)')).toBeVisible({
+      timeout: 15_000,
+    });
+    await zipHub.getByRole('button', { name: /Image Converter/i }).click();
+    await expect(page).toHaveURL(/\/image$/);
+    await expect(page.getByText('Batch Converted (2 Images)')).toBeVisible({ timeout: 15_000 });
+  });
 });

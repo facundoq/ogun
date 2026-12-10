@@ -178,8 +178,10 @@ export function ArchiveCreateTool() {
             onChange={setPackFormat}
           />
           <FileDropzone
+            multiple
             label="Add files to pack locally"
             onFile={(f) => setPackFiles((prev) => [...prev, f])}
+            onFiles={(fs) => setPackFiles((prev) => [...prev, ...fs])}
           />
           {packFiles.length > 0 && (
             <ul className="flex flex-col gap-1.5 font-mono text-xs">

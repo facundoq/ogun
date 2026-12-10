@@ -9,11 +9,14 @@ interface ThemeContextValue {
   cycleMode: () => void;
   showCliCommand: boolean;
   setShowCliCommand: (show: boolean) => void;
+  backgroundPreload: boolean;
+  setBackgroundPreload: (enabled: boolean) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 const STORAGE_KEY = 'ogun-theme';
 const SHOW_CLI_STORAGE_KEY = 'ogun-show-cli-command';
+const BG_PRELOAD_STORAGE_KEY = 'ogun-bg-preload';
 
 function getSystemDark(): boolean {
   if (typeof window === 'undefined' || !window.matchMedia) return false;
@@ -40,6 +43,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
   });
 
+  const [backgroundPreload, setBackgroundPreloadState] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(BG_PRELOAD_STORAGE_KEY) !== 'false';
+    } catch {
+      return true;
+    }
+  });
+
   useEffect(() => {
     try {
       localStorage.setItem(SHOW_CLI_STORAGE_KEY, String(showCliCommand));
@@ -47,6 +58,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       // ignore storage errors
     }
   }, [showCliCommand]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(BG_PRELOAD_STORAGE_KEY, String(backgroundPreload));
+    } catch {
+      // ignore storage errors
+    }
+  }, [backgroundPreload]);
 
   useEffect(() => {
     if (!window.matchMedia) return;
@@ -78,10 +97,20 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setModeState((prev) => (prev === 'system' ? 'light' : prev === 'light' ? 'dark' : 'system'));
   };
   const setShowCliCommand = (show: boolean) => setShowCliCommandState(show);
+  const setBackgroundPreload = (enabled: boolean) => setBackgroundPreloadState(enabled);
 
   return (
     <ThemeContext.Provider
-      value={{ mode, resolved, setMode, cycleMode, showCliCommand, setShowCliCommand }}
+      value={{
+        mode,
+        resolved,
+        setMode,
+        cycleMode,
+        showCliCommand,
+        setShowCliCommand,
+        backgroundPreload,
+        setBackgroundPreload,
+      }}
     >
       {children}
     </ThemeContext.Provider>

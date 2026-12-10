@@ -11,11 +11,11 @@
   <strong>Your Open-Source, Offline-First, Cross-Platform Multitool</strong> · <a href="https://ogun.download">ogun.download</a>
 </p>
 
-**ogun** is a fast, open-source, 100% local suite of **72 utilities across 14 categories** for **web**, **mobile**, **desktop**, and the **command line**—built around a shared Rust core so your files never leave your device.
+**ogun** is a fast, open-source, 100% local suite of **73 utilities across 14 categories** for **web**, **mobile**, **desktop**, and the **command line**—built around a shared Rust core so your files never leave your device.
 
 Whether you are signing a PDF, converting academic citations, editing GIFs, encrypting files, transcoding videos, running OCR, or formatting data in a terminal, ogun executes directly on your hardware with **zero server uploads**, **zero tracking**, and **full offline capability**.
 
-**[Browse the complete catalog of all 72 tools in `tools.md`](tools.md)**
+**[Browse the complete catalog of all 73 tools in `tools.md`](tools.md)**
 
 ---
 
@@ -45,13 +45,13 @@ Whether you are signing a PDF, converting academic citations, editing GIFs, encr
 
 ---
 
-## Tool Categories (72 Tools)
+## Tool Categories (73 Tools)
 
-See **[tools.md](tools.md)** for the full Table of Contents, routes, descriptions, and CLI commands for all 72 tools:
+See **[tools.md](tools.md)** for the full Table of Contents, routes, descriptions, and CLI commands for all 73 tools:
 
 - **Crypto & Security (7):** Hash & Checksum, UUID/ULID/NanoID, Password/Passphrase/PIN, JWT Inspector, Base64/Base58/Hex/URL, Local File Encryption (Age / AES-256-GCM / XChaCha20 / ChaCha20 / OpenSSL), SSH Ed25519 Keygen
 - **Text & Code (12):** Code & Data Formatter, Word/Char Counter, Case Converter, Diff Checker, Regex Tester & AST Explainer, Cron Parser, Line Sorter/Deduplicator, Find & Replace, URL Slugger, Accent Stripper, Lorem & Mock JSON, CSV → Markdown Table
-- **Math (2):** Scientific Calculator, Unit Converter
+- **Math (3):** Scientific Calculator, Unit Converter, Statistical Toolbox
 - **Network (2):** CIDR & Subnet Calculator, IP & User-Agent Inspector
 - **Software Development (3):** Programmer & Bitwise Calculator, Unix Chmod Calculator, QR & Barcode Generator
 - **Time (3):** Date Difference Calculator, Unix Timestamp Converter, World Clock & Timezones

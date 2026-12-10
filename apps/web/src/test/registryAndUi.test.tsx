@@ -47,7 +47,7 @@ describe('Tool Registry & Core UI Primitives', () => {
     expect(TOOL_REGISTRY.length).toBeGreaterThanOrEqual(4);
     for (const tool of TOOL_REGISTRY) {
       const cli = tool.cliTemplate();
-      if (tool.id === 'img-paint') {
+      if (tool.id === 'img-paint' || tool.id === 'calc-stats') {
         expect(cli).toBeUndefined();
       } else {
         expect(cli).toMatch(/^ogun /);
@@ -117,7 +117,7 @@ describe('Tool Registry & Core UI Primitives', () => {
       configPanel.compareDocumentPosition(screen.getByRole('main')) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    const offlineLink = within(configPanel).getByRole('link', { name: /Offline Packs & Models/i });
+    const offlineLink = within(configPanel).getByRole('link', { name: /Tool Plugins & Models/i });
     const githubLink = within(configPanel).getByRole('link', { name: /GitHub/i });
     expect(offlineLink).toHaveAttribute('href', '/offline');
     // Android APK download button is hidden on non-Android platforms
@@ -126,6 +126,17 @@ describe('Tool Registry & Core UI Primitives', () => {
     expect(within(configPanel).getByRole('link', { name: 'CLI' })).toBeInTheDocument();
     expect(configPanel).toHaveTextContent(/Powered by Rust WebAssembly/i);
     expect(configPanel).toHaveTextContent(/ogun v\d+\.\d+\.\d+/);
+    const wasmInfoBtn = within(configPanel).getByRole('button', {
+      name: /What does Powered by Rust WebAssembly mean/i,
+    });
+    expect(wasmInfoBtn).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(wasmInfoBtn);
+    expect(wasmInfoBtn).toHaveAttribute('aria-expanded', 'true');
+    expect(within(configPanel).getByRole('note')).toHaveTextContent(/sandboxed bytecode/i);
+    const preloadSwitch = within(configPanel).getByRole('switch', {
+      name: /Preload plugins & models/i,
+    });
+    expect(preloadSwitch).toHaveAttribute('aria-checked', 'true');
     expect(within(configPanel).getByRole('button', { name: 'Dark' })).toBeInTheDocument();
     expect(within(configPanel).getByRole('button', { name: 'Light' })).toBeInTheDocument();
     expect(within(configPanel).getByRole('button', { name: 'System' })).toBeInTheDocument();
@@ -399,19 +410,20 @@ describe('Tool Registry & Core UI Primitives', () => {
     localStorage.clear();
   });
 
-  it('covers all categories, 72 separated tools, native router threshold, and AI model catalog', () => {
+  it('covers all categories, 73 separated tools, native router threshold, and AI model catalog', () => {
     expect(TOOL_CATEGORIES).toHaveLength(15);
-    expect(TOOL_REGISTRY).toHaveLength(72);
+    expect(TOOL_REGISTRY).toHaveLength(73);
     expect(getToolById('img-paint').name).toBe('Pixel Image Editor & Drawing');
     expect(searchTools('sumopaint', 'image').map((t) => t.id)).toContain('img-paint');
     const categoryColorSet = new Set(
-      TOOL_CATEGORIES.filter((c): c is { id: ToolCategory; label: string } => c.id !== 'all').map(
+      TOOL_CATEGORIES.filter((c): c is { id: ToolCategory; label: string; emoji: string } => c.id !== 'all').map(
         (c) => CATEGORY_COLORS[c.id].color,
       ),
     );
     expect(categoryColorSet.size).toBe(14);
     expect(getToolById('calc-scientific').category).toBe('math');
     expect(getToolById('calc-units').category).toBe('math');
+    expect(getToolById('calc-stats').category).toBe('math');
     expect(getToolById('calc-subnet').category).toBe('network');
     expect(getToolById('calc-ip').category).toBe('network');
     expect(getToolById('calc-programmer').category).toBe('dev');
@@ -474,7 +486,7 @@ describe('Tool Registry & Core UI Primitives', () => {
     };
 
     const categories = TOOL_CATEGORIES.filter(
-      (c): c is { id: ToolCategory; label: string } => c.id !== 'all',
+      (c): c is { id: ToolCategory; label: string; emoji: string } => c.id !== 'all',
     ).map((c) => c.id);
 
     for (const [themeName, regex] of [

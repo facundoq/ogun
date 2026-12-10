@@ -8,9 +8,11 @@ import {
   isHeicBytes,
   isJxlBytes,
   qualityToAvifCqLevel,
+  resolveTargetDimensions,
 } from '../engines/imageCodecs';
 import {
   buildVideoConvertArgs,
+  isLikelyAv1Bytes,
   mediaEngine,
   NATIVE_COMPATIBLE_VIDEO_CODECS,
   resetDesktopCapabilitiesCache,
@@ -18,19 +20,24 @@ import {
 import HomePage from '../pages/HomePage';
 import {
   clearPendingHandoff,
+  clearSmartDropSnapshot,
   consumePendingHandoff,
   detectFilesPayload,
   detectTextPayload,
+  detectZipBatchFromEntries,
   setPendingHandoff,
+  ZIP_BATCH_MAX_BYTES,
 } from '../platform';
 import { decodeNativeSharePayload } from '../platform/nativeShareBridge';
-import { TOOL_REGISTRY } from '../registry/tools';
+import { preloadAllInBackground, TOOL_PLUGINS } from '../platform/modelCache';
+import { TOOL_CATEGORIES, TOOL_REGISTRY } from '../registry/tools';
 
 const REPO_ROOT = resolve(__dirname, '../../../..');
 
 describe('Highest-Leverage Upgrades: Smart Detection, Batch, Codecs, Share Target, Desktop & Docker', () => {
   afterEach(() => {
     clearPendingHandoff();
+    clearSmartDropSnapshot();
     resetDesktopCapabilitiesCache();
     delete window.ogunDesktop;
   });
@@ -250,6 +257,10 @@ describe('Highest-Leverage Upgrades: Smart Detection, Batch, Codecs, Share Targe
       'utf8',
     );
     expect(electronBuilder).toContain("target: ['dmg', 'zip']");
+
+    // Ensure web index.html CSP permits ONNX AI background removal model downloads
+    const indexHtml = readFileSync(resolve(REPO_ROOT, 'apps/web/index.html'), 'utf8');
+    expect(indexHtml).toContain('https://staticimgly.com');
   });
 
   it('keeps Smart Detection suggestions 100% consistent with TOOL_REGISTRY and useToolHandoff handlers', () => {
@@ -294,5 +305,107 @@ describe('Highest-Leverage Upgrades: Smart Detection, Batch, Codecs, Share Targe
 
     const missingHandoffs = suggestedIds.filter((id) => !handoffIds.has(id));
     expect(missingHandoffs).toEqual([]);
+  });
+
+  it('preloads uncached Tool Plugins in the background and skips already-cached plugins', async () => {
+    const store = new Map<string, Response>();
+    // Pre-seed the first plugin so preloader skips it
+    store.set(TOOL_PLUGINS[0].wasmUrl, new Response(new Uint8Array([1, 2, 3])));
+
+    const mockCache = {
+      match: vi.fn(async (url: string) => store.get(url)),
+      put: vi.fn(async (url: string, res: Response) => {
+        store.set(url, res);
+      }),
+    };
+    const origCaches = globalThis.caches;
+    const origFetch = globalThis.fetch;
+    Object.defineProperty(globalThis, 'caches', {
+      configurable: true,
+      value: {
+        keys: vi.fn(async () => ['ogun-wasm-packs']),
+        open: vi.fn(async () => mockCache),
+      },
+    });
+    const fetchSpy = vi.fn(async () => new Response(new Uint8Array([4, 5, 6]), { status: 200 }));
+    globalThis.fetch = fetchSpy as unknown as typeof fetch;
+
+    try {
+      const completed: string[] = [];
+      await preloadAllInBackground({
+        includeModels: false,
+        onItemComplete: (id) => completed.push(id),
+      });
+      // First plugin was already cached, so remaining 7 should be preloaded
+      expect(completed).toHaveLength(TOOL_PLUGINS.length - 1);
+      expect(completed).not.toContain(`plugin:${TOOL_PLUGINS[0].domain}`);
+      expect(completed).toContain(`plugin:${TOOL_PLUGINS[1].domain}`);
+      expect(fetchSpy).toHaveBeenCalledTimes((TOOL_PLUGINS.length - 1) * 2);
+    } finally {
+      Object.defineProperty(globalThis, 'caches', { configurable: true, value: origCaches });
+      globalThis.fetch = origFetch;
+    }
+  });
+
+  it('detects AV1 markers, computes resize target dimensions, assigns unique category emojis, and detects uniform ZIP batches (< 100 MB)', () => {
+    // AV1 container markers
+    expect(isLikelyAv1Bytes(new TextEncoder().encode('\x1aE\xdf\xa3webm...V_AV1...'))).toBe(true);
+    expect(isLikelyAv1Bytes(new TextEncoder().encode('\x00\x00\x00\x18ftypav01'))).toBe(true);
+    expect(isLikelyAv1Bytes(new TextEncoder().encode('normal h264 mp4 header'))).toBe(false);
+
+    // Image Converter resize calculations
+    expect(resolveTargetDimensions(100, 50, { scaleFactor: 2 })).toEqual({ width: 200, height: 100 });
+    expect(resolveTargetDimensions(100, 50, { scaleFactor: 0.5 })).toEqual({ width: 50, height: 25 });
+    expect(resolveTargetDimensions(100, 50, { width: 40 })).toEqual({ width: 40, height: 20 });
+    expect(resolveTargetDimensions(100, 50, { width: 80, height: 80 })).toEqual({ width: 80, height: 80 });
+
+    // Every category has a unique colorful emoji icon
+    const emojis = TOOL_CATEGORIES.map((c) => c.emoji);
+    expect(emojis.every((e) => e.length > 0)).toBe(true);
+    expect(new Set(emojis).size).toBe(TOOL_CATEGORIES.length);
+
+    // Uniform ZIP batch detection (< 100 MB)
+    const imgZip = detectZipBatchFromEntries(
+      [
+        { name: '__MACOSX/', isDir: true },
+        { name: '__MACOSX/._a.png', isDir: false },
+        { name: 'photos/', isDir: true },
+        { name: 'photos/a.png', isDir: false },
+        { name: 'photos/b.jpg', isDir: false },
+        { name: '.DS_Store', isDir: false },
+      ],
+      'album.zip',
+      1024 * 50,
+    );
+    expect(imgZip?.kind).toBe('images');
+    expect(imgZip?.entryPaths).toEqual(['photos/a.png', 'photos/b.jpg']);
+    expect(imgZip?.suggestions[0].toolId).toBe('img-convert');
+    expect(imgZip?.suggestions[0].extractZipForBatch).toBe(true);
+
+    const pdfZip = detectZipBatchFromEntries(
+      [
+        { name: 'one.pdf', isDir: false },
+        { name: 'two.pdf', isDir: false },
+      ],
+      'docs.zip',
+      2048,
+    );
+    expect(pdfZip?.kind).toBe('pdfs');
+    expect(pdfZip?.suggestions[0].toolId).toBe('pdf-merge');
+
+    // Mixed formats or >= 100 MB should NOT trigger uniform ZIP batch mode
+    expect(
+      detectZipBatchFromEntries(
+        [
+          { name: 'a.png', isDir: false },
+          { name: 'notes.txt', isDir: false },
+        ],
+        'mixed.zip',
+        1024,
+      ),
+    ).toBeNull();
+    expect(
+      detectZipBatchFromEntries([{ name: 'a.png', isDir: false }], 'huge.zip', ZIP_BATCH_MAX_BYTES),
+    ).toBeNull();
   });
 });

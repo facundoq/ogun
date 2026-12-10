@@ -1789,7 +1789,11 @@ fn run(cli: Cli) -> Result<()> {
                         .and_then(|s| s.to_str())
                 };
                 let out = extract_pdf_images_with_prefix(&bytes, prefix)?;
-                write_all_output(&output, &out.bytes)?;
+                if out.bytes.is_empty() {
+                    eprintln!("No embedded images found in PDF; no ZIP archive created.");
+                } else {
+                    write_all_output(&output, &out.bytes)?;
+                }
             }
             PdfCommands::FromImages {
                 inputs,

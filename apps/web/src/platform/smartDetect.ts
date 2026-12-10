@@ -6,6 +6,7 @@ export interface SmartSuggestion {
   reason: string;
   badge?: string;
   formatHint?: string;
+  extractZipForBatch?: boolean;
   priority: number;
 }
 
@@ -227,6 +228,7 @@ export function detectTextPayload(raw: string): SmartDetectionResult | null {
     summary = `${lineCount} rows detected`;
     suggestions.push(
       { toolId: 'doc-data-converter', reason: 'Convert CSV ↔ JSON, YAML, XLSX', badge: 'Best Match', formatHint: isTsv ? 'tsv' : 'csv', priority: 100 },
+      { toolId: 'calc-stats', reason: 'Plot 1D/2D data & compute statistics', priority: 92 },
       { toolId: 'text-md-table', reason: 'Convert to Markdown table', priority: 88 },
       { toolId: 'text-formatter', reason: 'Format & validate CSV', formatHint: 'csv', priority: 70 },
     );
@@ -523,6 +525,7 @@ export function detectFilesPayload(files: LoadedFile[]): SmartDetectionResult {
         detectedLabel = 'Structured Data File';
         suggestions.push(
           { toolId: 'doc-data-converter', reason: 'Convert CSV / JSON / YAML / TOML / XML / XLSX', badge: 'Best Match', priority: 100 },
+          { toolId: 'calc-stats', reason: 'Plot 1D/2D data & compute summary statistics', priority: 90 },
           { toolId: 'text-formatter', reason: 'Format, validate & minify', priority: 88 },
         );
         break;
@@ -573,4 +576,167 @@ export function detectFilesPayload(files: LoadedFile[]): SmartDetectionResult {
     summary,
     suggestions: dedupeSuggestions(suggestions).slice(0, 6),
   };
+}
+
+export const ZIP_BATCH_MAX_BYTES = 100 * 1024 * 1024; // 100 MB
+
+export function isZipFile(file: LoadedFile): boolean {
+  const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+  const mime = (file.type || '').toLowerCase();
+  const hasZipMagic =
+    file.bytes.byteLength >= 4 &&
+    file.bytes[0] === 0x50 &&
+    file.bytes[1] === 0x4b &&
+    (file.bytes[2] === 0x03 || file.bytes[2] === 0x05 || file.bytes[2] === 0x07);
+  return ext === 'zip' || mime === 'application/zip' || hasZipMagic;
+}
+
+export interface ZipBatchAnalysis {
+  kind: 'images' | 'pdfs';
+  entryPaths: string[];
+  detectedLabel: string;
+  summary: string;
+  suggestions: SmartSuggestion[];
+}
+
+function isIgnoredArchiveEntry(name: string): boolean {
+  const normalized = name.replace(/\\/g, '/').trim();
+  if (!normalized || normalized.endsWith('/')) return true;
+  const parts = normalized.split('/');
+  if (parts.some((p) => p === '__MACOSX')) return true;
+  const base = parts[parts.length - 1] ?? '';
+  if (!base || base === '.DS_Store' || base === 'Thumbs.db' || base.startsWith('._')) return true;
+  return false;
+}
+
+function classifyArchiveEntryExt(name: string): 'image' | 'heic' | 'pdf' | 'other' {
+  const ext = name.split('.').pop()?.toLowerCase() ?? '';
+  if (ext === 'heic' || ext === 'heif') return 'heic';
+  if (['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'ico', 'avif', 'jxl', 'svg'].includes(ext)) {
+    return 'image';
+  }
+  if (ext === 'pdf') return 'pdf';
+  return 'other';
+}
+
+/**
+ * Checks whether all real files inside a ZIP (< 100 MB) share a single batchable family
+ * (e.g. all images or all PDFs), returning batch tool suggestions that unpack & feed the ZIP.
+ */
+export function detectZipBatchFromEntries(
+  entries: { name?: string; path?: string; isDir?: boolean }[],
+  zipName: string,
+  zipBytes: number,
+): ZipBatchAnalysis | null {
+  if (zipBytes >= ZIP_BATCH_MAX_BYTES) return null;
+  const realPaths = entries
+    .filter((e) => !e.isDir)
+    .map((e) => e.path ?? e.name ?? '')
+    .filter((p) => !isIgnoredArchiveEntry(p));
+  if (realPaths.length === 0) return null;
+
+  const cats = realPaths.map(classifyArchiveEntryExt);
+  const allImages = cats.every((c) => c === 'image' || c === 'heic');
+  const allPdfs = cats.every((c) => c === 'pdf');
+  const count = realPaths.length;
+
+  if (allImages) {
+    const hasHeic = cats.includes('heic');
+    return {
+      kind: 'images',
+      entryPaths: realPaths,
+      detectedLabel: hasHeic
+        ? `ZIP of ${count} ${count === 1 ? 'Image' : 'Images'} (incl. HEIC · Batch)`
+        : `ZIP of ${count} ${count === 1 ? 'Image' : 'Images'} (Batch)`,
+      summary: `${zipName} · ${count} ${count === 1 ? 'image' : 'images'} · ${formatBytes(zipBytes)}`,
+      suggestions: [
+        {
+          toolId: 'img-convert',
+          reason: `Batch convert all ${count} images from ZIP`,
+          badge: 'ZIP Batch',
+          extractZipForBatch: true,
+          priority: 105,
+        },
+        {
+          toolId: 'img-compress',
+          reason: `Batch compress all ${count} images from ZIP`,
+          badge: 'ZIP Batch',
+          extractZipForBatch: true,
+          priority: 102,
+        },
+        {
+          toolId: 'img-exif',
+          reason: `Batch strip EXIF from all ${count} images`,
+          badge: 'ZIP Batch',
+          extractZipForBatch: true,
+          priority: 98,
+        },
+        {
+          toolId: 'ai-ocr',
+          reason: `Batch OCR across all ${count} images`,
+          badge: 'ZIP Batch',
+          extractZipForBatch: true,
+          priority: 94,
+        },
+        {
+          toolId: 'pdf-from-images',
+          reason: `Combine all ${count} images into 1 PDF`,
+          badge: 'ZIP Batch',
+          extractZipForBatch: true,
+          priority: 90,
+        },
+        {
+          toolId: 'archive-extract',
+          reason: 'Inspect archive tree & extract files',
+          priority: 85,
+        },
+      ],
+    };
+  }
+
+  if (allPdfs) {
+    return {
+      kind: 'pdfs',
+      entryPaths: realPaths,
+      detectedLabel: `ZIP of ${count} ${count === 1 ? 'PDF' : 'PDFs'} (Batch)`,
+      summary: `${zipName} · ${count} ${count === 1 ? 'PDF' : 'PDFs'} · ${formatBytes(zipBytes)}`,
+      suggestions: [
+        {
+          toolId: 'pdf-merge',
+          reason: `Merge all ${count} PDFs from ZIP into one`,
+          badge: 'ZIP Batch',
+          extractZipForBatch: true,
+          priority: 105,
+        },
+        {
+          toolId: 'pdf-compress',
+          reason: `Batch compress all ${count} PDFs from ZIP`,
+          badge: 'ZIP Batch',
+          extractZipForBatch: true,
+          priority: 102,
+        },
+        {
+          toolId: 'pdf-rotate',
+          reason: `Batch rotate all ${count} PDFs from ZIP`,
+          badge: 'ZIP Batch',
+          extractZipForBatch: true,
+          priority: 98,
+        },
+        {
+          toolId: 'pdf-stamp',
+          reason: `Batch watermark all ${count} PDFs from ZIP`,
+          badge: 'ZIP Batch',
+          extractZipForBatch: true,
+          priority: 94,
+        },
+        {
+          toolId: 'archive-extract',
+          reason: 'Inspect archive tree & extract files',
+          priority: 85,
+        },
+      ],
+    };
+  }
+
+  return null;
 }

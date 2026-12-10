@@ -30,6 +30,8 @@ import {
 import {
   encodeAdvancedImage,
   normalizeImageInput,
+  resolveTargetDimensions,
+  type ImageResizeOptions,
 } from '../../engines/imageCodecs';
 import { copyText, useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
@@ -93,16 +95,67 @@ function useBlobUrl(bytes: Uint8Array | null, mimeType: string | null): string |
   return url;
 }
 
-async function convertSingleImage(file: LoadedFile, format: ConvertFormat): Promise<BinaryResult> {
+type ConvertResizeMode = 'original' | 'scale' | 'resolution';
+
+interface ConvertSingleOptions extends ImageResizeOptions {
+  quality: number;
+  pngCompression: number;
+}
+
+async function convertSingleImage(
+  file: LoadedFile,
+  format: ConvertFormat,
+  opts: ConvertSingleOptions,
+): Promise<BinaryResult> {
+  const sourceMime = inferImageMimeFromFile(file);
   if (format === 'avif' || format === 'jxl') {
-    return encodeAdvancedImage(file.bytes, file.name, inferImageMimeFromFile(file), format, {
-      quality: 84,
+    return encodeAdvancedImage(file.bytes, file.name, sourceMime, format, {
+      quality: opts.quality,
+      width: opts.width,
+      height: opts.height,
+      scaleFactor: opts.scaleFactor,
     });
   }
+  if (format === 'png' && opts.pngCompression > 0) {
+    try {
+      return await encodeAdvancedImage(file.bytes, file.name, sourceMime, 'oxipng', {
+        oxipngLevel: opts.pngCompression,
+        width: opts.width,
+        height: opts.height,
+        scaleFactor: opts.scaleFactor,
+      });
+    } catch {
+      // Fall back to Rust WASM PNG encoder if OxiPNG WASM fails to initialize
+    }
+  }
+  if (format === 'webp') {
+    try {
+      return await encodeAdvancedImage(file.bytes, file.name, sourceMime, 'webp', {
+        quality: opts.quality,
+        width: opts.width,
+        height: opts.height,
+        scaleFactor: opts.scaleFactor,
+      });
+    } catch {
+      // Fall back to Rust WASM WebP encoder
+    }
+  }
+
   const normalized = await normalizeImageInput(file.bytes, file.name, file.type);
+  let targetW = opts.width;
+  let targetH = opts.height;
+  if (opts.scaleFactor && Math.abs(opts.scaleFactor - 1) > 1e-4) {
+    const meta = await engines.img.inspectMetadata(normalized.bytes);
+    const dims = resolveTargetDimensions(meta.width, meta.height, { scaleFactor: opts.scaleFactor });
+    targetW = dims.width;
+    targetH = dims.height;
+  }
   return engines.img.processImage(normalized.bytes, {
     format,
-    quality: 92,
+    quality: opts.quality,
+    width: targetW,
+    height: targetH,
+    preserveAspect: !(targetW && targetH),
   });
 }
 
@@ -133,6 +186,14 @@ async function compressSingleImage(
 export function ImgConvertTool() {
   const [files, setFiles] = useState<LoadedFile[]>([]);
   const [format, setFormat] = useState<ConvertFormat>('webp');
+  const [quality, setQuality] = useState(90);
+  const [pngCompression, setPngCompression] = useState(2);
+  const [resizeMode, setResizeMode] = useState<ConvertResizeMode>('original');
+  const [scaleFactor, setScaleFactor] = useState(1);
+  const [targetWidth, setTargetWidth] = useState('');
+  const [targetHeight, setTargetHeight] = useState('');
+  const [lockAspect, setLockAspect] = useState(true);
+  const [sourceDims, setSourceDims] = useState<{ width: number; height: number } | null>(null);
 
   const [result, setResult] = useState<BinaryResult | null>(null);
   const [batchItems, setBatchItems] = useState<BatchOutputEntry[]>([]);
@@ -158,6 +219,36 @@ export function ImgConvertTool() {
   const beforeUrl = useBlobUrl(singleFile?.bytes ?? null, inferImageMimeFromFile(singleFile));
   const afterUrl = useBlobUrl(result?.bytes ?? null, result?.mimeType ?? null);
 
+  // Inspect dimensions when a single source image is loaded to support aspect-locked resolution inputs
+  useEffect(() => {
+    if (!singleFile) {
+      setSourceDims(null);
+      return;
+    }
+    let cancelled = false;
+    void normalizeImageInput(singleFile.bytes, singleFile.name, singleFile.type)
+      .then((norm) => engines.img.inspectMetadata(norm.bytes))
+      .then((meta) => {
+        if (!cancelled) {
+          setSourceDims({ width: meta.width, height: meta.height });
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setSourceDims(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [singleFile]);
+
+  const parsedW = Number.parseInt(targetWidth, 10);
+  const parsedH = Number.parseInt(targetHeight, 10);
+  const effectiveW =
+    resizeMode === 'resolution' && Number.isFinite(parsedW) && parsedW > 0 ? parsedW : undefined;
+  const effectiveH =
+    resizeMode === 'resolution' && Number.isFinite(parsedH) && parsedH > 0 ? parsedH : undefined;
+  const effectiveScale = resizeMode === 'scale' ? scaleFactor : undefined;
+
   useEffect(() => {
     const id = ++runIdRef.current;
     if (files.length === 0) {
@@ -169,6 +260,14 @@ export function ImgConvertTool() {
       return;
     }
 
+    const convertOpts: ConvertSingleOptions = {
+      quality,
+      pngCompression,
+      scaleFactor: effectiveScale,
+      width: effectiveW,
+      height: effectiveH,
+    };
+
     const timer = setTimeout(async () => {
       const start = performance.now();
       setError(null);
@@ -179,7 +278,7 @@ export function ImgConvertTool() {
           if (format === 'avif' || format === 'jxl') {
             setProgress({ current: 1, total: 1, stage: `Encoding ${format.toUpperCase()}...` });
           }
-          const out = await convertSingleImage(files[0], format);
+          const out = await convertSingleImage(files[0], format, convertOpts);
           if (runIdRef.current !== id) return;
           setResult(out);
           setDurationMs(performance.now() - start);
@@ -195,7 +294,7 @@ export function ImgConvertTool() {
               total: files.length,
               stage: `Converting ${i + 1}/${files.length}: ${f.name}`,
             });
-            const out = await convertSingleImage(f, format);
+            const out = await convertSingleImage(f, format, convertOpts);
             const ext = out.suggestedExt || (format === 'jpeg' ? 'jpg' : format);
             const filename = deduplicateFilename(`${getFileStem(f.name)}.${ext}`, usedNames);
             outputs.push({
@@ -222,9 +321,32 @@ export function ImgConvertTool() {
       } finally {
         if (runIdRef.current === id) setProgress(null);
       }
-    }, 120);
+    }, 150);
     return () => clearTimeout(timer);
-  }, [files, format]);
+  }, [files, format, quality, pngCompression, effectiveScale, effectiveW, effectiveH]);
+
+  const supportsQuality =
+    format === 'webp' || format === 'jpeg' || format === 'avif' || format === 'jxl';
+
+  const handleWidthChange = (raw: string) => {
+    setTargetWidth(raw);
+    const w = Number.parseInt(raw, 10);
+    if (lockAspect && sourceDims && Number.isFinite(w) && w > 0) {
+      setTargetHeight(String(Math.max(1, Math.round((w * sourceDims.height) / sourceDims.width))));
+    } else if (!raw.trim() && lockAspect) {
+      setTargetHeight('');
+    }
+  };
+
+  const handleHeightChange = (raw: string) => {
+    setTargetHeight(raw);
+    const h = Number.parseInt(raw, 10);
+    if (lockAspect && sourceDims && Number.isFinite(h) && h > 0) {
+      setTargetWidth(String(Math.max(1, Math.round((h * sourceDims.width) / sourceDims.height))));
+    } else if (!raw.trim() && lockAspect) {
+      setTargetWidth('');
+    }
+  };
 
   const outName = `${getFileStem(singleFile?.name)}.${result?.suggestedExt ?? (format === 'jpeg' ? 'jpg' : format)}`;
   const batchBeforeBytes = files.reduce((s, f) => s + f.size, 0);
@@ -273,7 +395,7 @@ export function ImgConvertTool() {
             />
           </OptionGroup>
 
-          <OptionGroup title="Output Format">
+          <OptionGroup title="Output Format & Codec Settings">
             <SegmentedControl
               label="Target Format"
               options={[
@@ -289,6 +411,135 @@ export function ImgConvertTool() {
               value={format}
               onChange={setFormat}
             />
+
+            {supportsQuality && (
+              <SliderField
+                label={`${format === 'jpeg' ? 'JPEG' : format.toUpperCase()} Quality`}
+                value={quality}
+                min={10}
+                max={100}
+                defaultValue={90}
+                unit="%"
+                onChange={setQuality}
+              />
+            )}
+
+            {format === 'png' && (
+              <SliderField
+                label="PNG Compression Level (OxiPNG)"
+                value={pngCompression}
+                min={0}
+                max={6}
+                step={1}
+                defaultValue={2}
+                onChange={setPngCompression}
+              />
+            )}
+          </OptionGroup>
+
+          <OptionGroup
+            title="Resize"
+            description={
+              sourceDims
+                ? `Source resolution: ${sourceDims.width}×${sourceDims.height} px`
+                : 'Optionally scale by a factor or set a target resolution.'
+            }
+          >
+            <SegmentedControl
+              label="Resize Mode"
+              options={[
+                { value: 'original', label: 'Original' },
+                { value: 'scale', label: 'Scale Factor' },
+                { value: 'resolution', label: 'Resolution' },
+              ]}
+              value={resizeMode}
+              onChange={(next) => {
+                setResizeMode(next);
+                if (next === 'resolution' && sourceDims && !targetWidth && !targetHeight) {
+                  setTargetWidth(String(sourceDims.width));
+                  setTargetHeight(String(sourceDims.height));
+                }
+              }}
+            />
+
+            {resizeMode === 'scale' && (
+              <>
+                <SliderField
+                  label="Scale Factor"
+                  value={scaleFactor}
+                  min={0.25}
+                  max={4}
+                  step={0.25}
+                  defaultValue={1}
+                  unit="×"
+                  onChange={setScaleFactor}
+                />
+                <div className="flex flex-wrap gap-1.5">
+                  {[0.25, 0.5, 0.75, 1.5, 2, 3].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setScaleFactor(preset)}
+                      className={`min-h-8 rounded-lg border px-2.5 font-mono text-xs font-medium transition-colors ${
+                        scaleFactor === preset
+                          ? 'border-accent bg-accent-soft text-accent'
+                          : 'border-border-default bg-surface-subtle text-text-muted hover:text-text-primary'
+                      }`}
+                    >
+                      {preset}×
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+
+            {resizeMode === 'resolution' && (
+              <>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="flex flex-col gap-1">
+                    <label
+                      htmlFor="img-convert-width"
+                      className="text-xs font-semibold text-text-muted"
+                    >
+                      Width (px)
+                    </label>
+                    <input
+                      id="img-convert-width"
+                      type="number"
+                      min={1}
+                      max={16384}
+                      value={targetWidth}
+                      onChange={(e) => handleWidthChange(e.target.value)}
+                      placeholder={sourceDims ? String(sourceDims.width) : 'Auto'}
+                      className="min-h-10 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-sm tabular-nums text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <label
+                      htmlFor="img-convert-height"
+                      className="text-xs font-semibold text-text-muted"
+                    >
+                      Height (px)
+                    </label>
+                    <input
+                      id="img-convert-height"
+                      type="number"
+                      min={1}
+                      max={16384}
+                      value={targetHeight}
+                      onChange={(e) => handleHeightChange(e.target.value)}
+                      placeholder={sourceDims ? String(sourceDims.height) : 'Auto'}
+                      className="min-h-10 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-sm tabular-nums text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
+                    />
+                  </div>
+                </div>
+                <ToggleField
+                  label="Lock aspect ratio"
+                  checked={lockAspect}
+                  onChange={setLockAspect}
+                />
+              </>
+            )}
           </OptionGroup>
         </>
       }

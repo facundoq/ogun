@@ -176,3 +176,6 @@ apps/web/ios/DerivedData/
 playwright-report/
 test-results/
 
+# Local manual test scratch media
+test_data/
+

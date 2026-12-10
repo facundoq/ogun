@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { AppFooter, GlobalAppBar, OgunHeroLogo, SmartDropHub, ToolIcon } from '../components/ui';
 import {
   CATEGORY_COLORS,
+  CATEGORY_EMOJIS,
   CATEGORY_LABELS,
   getFavoriteToolIds,
   getQuickAccessTools,
@@ -143,7 +144,7 @@ export default function HomePage() {
                           }
                       : undefined
                   }
-                  className={`min-h-10 rounded-full border px-4 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                  className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-4 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                     colors
                       ? active
                         ? 'shadow-xs'
@@ -153,7 +154,10 @@ export default function HomePage() {
                         : 'border-border-default bg-surface-card text-text-muted hover:border-border-strong hover:text-text-primary'
                   }`}
                 >
-                  {cat.label}
+                  <span aria-hidden="true" className="text-sm leading-none">
+                    {cat.emoji}
+                  </span>
+                  <span>{cat.label}</span>
                 </button>
               );
             })}
@@ -183,9 +187,12 @@ export default function HomePage() {
                               backgroundColor: colors.soft,
                               borderColor: colors.border,
                             }}
-                            className="rounded-lg border px-2.5 py-0.5 text-[11px] font-semibold"
+                            className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-0.5 text-[11px] font-semibold"
                           >
-                            {CATEGORY_LABELS[tool.category]}
+                            <span aria-hidden="true" className="text-xs leading-none">
+                              {CATEGORY_EMOJIS[tool.category]}
+                            </span>
+                            <span>{CATEGORY_LABELS[tool.category]}</span>
                           </span>
                           <button
                             type="button"

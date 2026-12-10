@@ -15,7 +15,9 @@ test.describe('Phase 0 Vertical Slice — Desktop, Mobile, Theme & Offline PWA',
     await configBtn.click();
     const configPanel = page.getByRole('region', { name: 'Configuration' });
     await expect(configPanel).toBeVisible();
-    await expect(configPanel.getByRole('link', { name: /Offline Packs & Models/i })).toBeVisible();
+    await expect(configPanel.getByRole('link', { name: /Tool Plugins & Models/i })).toBeVisible();
+    await configPanel.getByRole('button', { name: /What does Powered by Rust WebAssembly mean/i }).click();
+    await expect(configPanel.getByRole('note')).toContainText(/Rust WebAssembly/i);
 
     // Test Light/Dark theme switch inside expandable config panel
     await configPanel.getByRole('button', { name: 'Dark', exact: true }).click();

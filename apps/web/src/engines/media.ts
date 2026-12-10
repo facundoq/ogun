@@ -262,6 +262,223 @@ function sanitizeExt(inputName: string): string {
   return cleaned || 'mp4';
 }
 
+function containsAsciiMarker(haystack: Uint8Array, marker: string, maxScan = 65536): boolean {
+  const limit = Math.min(haystack.byteLength, maxScan);
+  const len = marker.length;
+  if (limit < len) return false;
+  outer: for (let i = 0; i <= limit - len; i++) {
+    for (let j = 0; j < len; j++) {
+      if (haystack[i + j] !== marker.charCodeAt(j)) continue outer;
+    }
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Detects AV1 video streams in WebM/MKV (`V_AV1`) or MP4/MOV (`av01`) containers.
+ * Single-threaded `@ffmpeg/core` WASM lacks a software AV1 decoder (`libdav1d`),
+ * so AV1 inputs should be transcoded via browser WebCodecs (`mediabunny`).
+ */
+export function isLikelyAv1Bytes(bytes: Uint8Array): boolean {
+  return containsAsciiMarker(bytes, 'V_AV1') || containsAsciiMarker(bytes, 'av01');
+}
+
+function isFfmpegDecodeFailure(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err ?? '');
+  return /Error while decoding stream|Invalid data found when processing input|hardware accelerated AV1|Decoder .* not found|Unsupported codec/i.test(
+    msg,
+  );
+}
+
+function canUseWebCodecsForFormat(format: VideoOutputFormat): boolean {
+  return (
+    typeof VideoDecoder !== 'undefined' &&
+    typeof VideoEncoder !== 'undefined' &&
+    (format === 'mp4' || format === 'webm' || format === 'mov' || format === 'mkv')
+  );
+}
+
+async function transcodeWithWebCodecs(
+  bytes: Uint8Array,
+  options: VideoConvertOptions,
+  exec?: ToolExecutionOptions,
+): Promise<BinaryResult> {
+  exec?.onProgress?.({
+    current: 8,
+    total: 100,
+    stage: `Preparing WebCodecs hardware transcode to ${options.outputFormat.toUpperCase()}`,
+  });
+
+  const {
+    ALL_FORMATS,
+    BufferSource,
+    BufferTarget,
+    Conversion,
+    Input,
+    MkvOutputFormat,
+    MovOutputFormat,
+    Mp4OutputFormat,
+    Output,
+    WebMOutputFormat,
+  } = await import('mediabunny');
+
+  const inputCopy = new Uint8Array(bytes.byteLength);
+  inputCopy.set(bytes);
+  const input = new Input({
+    source: new BufferSource(inputCopy),
+    formats: ALL_FORMATS,
+  });
+
+  try {
+    const target = new BufferTarget();
+    const format =
+      options.outputFormat === 'webm'
+        ? new WebMOutputFormat()
+        : options.outputFormat === 'mov'
+          ? new MovOutputFormat({ fastStart: 'in-memory' })
+          : options.outputFormat === 'mkv'
+            ? new MkvOutputFormat()
+            : new Mp4OutputFormat({ fastStart: 'in-memory' });
+
+    const output = new Output({ format, target });
+
+    // Compute target dimensions & crop/fit strategy matching FFmpeg behavior
+    let width: number | undefined;
+    let height: number | undefined;
+    let fit: 'cover' | 'contain' | 'fill' | undefined;
+
+    if (options.aspectPreset === '9:16') {
+      width = toEvenDimension(options.scaleWidth ?? 1080);
+      height = toEvenDimension((width * 16) / 9);
+      fit = 'cover';
+    } else if (options.aspectPreset === '1:1') {
+      width = toEvenDimension(options.scaleWidth ?? 1080);
+      height = width;
+      fit = 'cover';
+    } else if (options.aspectPreset === '16:9') {
+      width = toEvenDimension(options.scaleWidth ?? 1280);
+      height = toEvenDimension((width * 9) / 16);
+      fit = 'cover';
+    } else if (options.customWidth || options.customHeight) {
+      if (options.customWidth && options.customHeight) {
+        width = toEvenDimension(options.customWidth);
+        height = toEvenDimension(options.customHeight);
+        fit = 'fill';
+      } else if (options.customWidth) {
+        width = toEvenDimension(options.customWidth);
+      } else if (options.customHeight) {
+        height = toEvenDimension(options.customHeight);
+      }
+    } else if (options.maxHeight && options.maxHeight > 0) {
+      const primaryVideo = await input.getPrimaryVideoTrack();
+      if (primaryVideo && primaryVideo.displayHeight > options.maxHeight) {
+        height = toEvenDimension(options.maxHeight);
+      }
+    } else if (options.scaleWidth && options.scaleWidth > 0) {
+      width = toEvenDimension(options.scaleWidth);
+    }
+
+    const codecMap: Partial<Record<VideoCodec, 'avc' | 'hevc' | 'vp8' | 'vp9' | 'av1'>> = {
+      libx264: 'avc',
+      libx265: 'hevc',
+      libvpx: 'vp8',
+      'libvpx-vp9': 'vp9',
+      libsvtav1: 'av1',
+    };
+    const requestedCodec = options.videoCodec ? codecMap[options.videoCodec] : undefined;
+
+    let bitrate: number | undefined;
+    if (options.targetSizeMb && options.targetSizeMb > 0) {
+      const dur = Math.max(
+        1,
+        options.durationSeconds ?? (await input.computeDuration().catch(() => 15)) ?? 15,
+      );
+      const audioBps = options.removeAudio ? 0 : 96_000;
+      bitrate = Math.max(
+        128_000,
+        Math.round((options.targetSizeMb * 8 * 1024 * 1024) / dur - audioBps),
+      );
+    }
+
+    const start =
+      options.startSeconds !== undefined && options.startSeconds > 0
+        ? options.startSeconds
+        : undefined;
+    const end =
+      options.durationSeconds !== undefined && options.durationSeconds > 0
+        ? (start ?? 0) + options.durationSeconds
+        : undefined;
+    const trim = start !== undefined || end !== undefined ? { start, end } : undefined;
+
+    const conversion = await Conversion.init({
+      input,
+      output,
+      tracks: 'primary',
+      showWarnings: false,
+      trim,
+      video: {
+        width,
+        height,
+        fit,
+        codec: requestedCodec,
+        bitrate,
+        forceTranscode: Boolean(width || height || fit || requestedCodec || bitrate),
+      },
+      audio: options.removeAudio ? { discard: true } : undefined,
+    });
+
+    if (!conversion.isValid) {
+      const reasons = conversion.discardedTracks
+        .map((d) => `${d.track.type}: ${d.reason}`)
+        .join(', ');
+      throw new Error(
+        `WebCodecs could not transcode this video to ${options.outputFormat.toUpperCase()}${reasons ? ` (${reasons})` : ''}.`,
+      );
+    }
+
+    conversion.onProgress = (progress) => {
+      const pct = Number.isFinite(progress)
+        ? Math.max(10, Math.min(99, Math.round(10 + progress * 89)))
+        : 10;
+      exec?.onProgress?.({
+        current: pct,
+        total: 100,
+        stage: `Transcoding with WebCodecs to ${options.outputFormat.toUpperCase()}`,
+      });
+    };
+
+    const onAbort = () => {
+      void conversion.cancel();
+    };
+    exec?.signal?.addEventListener('abort', onAbort, { once: true });
+
+    try {
+      await conversion.execute();
+    } finally {
+      exec?.signal?.removeEventListener('abort', onAbort);
+    }
+
+    if (!target.buffer) {
+      throw new Error('WebCodecs conversion produced an empty output buffer.');
+    }
+
+    const outBytes = new Uint8Array(target.buffer);
+    return {
+      bytes: outBytes,
+      mimeType: MIME_MAP[options.outputFormat] ?? 'application/octet-stream',
+      suggestedExt: options.outputFormat,
+      stats: {
+        inputBytes: bytes.byteLength,
+        outputBytes: outBytes.byteLength,
+        engine: 'webcodecs',
+      },
+    };
+  } finally {
+    input.dispose();
+  }
+}
+
 function summarizeFfmpegError(
   logs: string[],
   exitCode: number,
@@ -431,6 +648,16 @@ export const mediaEngine: VideoAudioEngine = {
       };
     }
 
+    // Proactively use browser WebCodecs (mediabunny) for AV1 inputs when transcoding,
+    // because @ffmpeg/core WASM lacks a software AV1 decoder.
+    if (
+      isLikelyAv1Bytes(bytes) &&
+      options.videoCodec !== 'copy' &&
+      canUseWebCodecsForFormat(options.outputFormat)
+    ) {
+      return transcodeWithWebCodecs(bytes, options, exec);
+    }
+
     const ff = await ensureFfmpeg(exec);
     const runId = `${Date.now()}_${++runCounter}`;
     const inExt = sanitizeExt(inputName);
@@ -483,6 +710,14 @@ export const mediaEngine: VideoAudioEngine = {
     } catch (err) {
       if (isWasmCrashError(err)) {
         resetFfmpeg();
+      }
+      if (
+        !aborted &&
+        options.videoCodec !== 'copy' &&
+        isFfmpegDecodeFailure(err) &&
+        canUseWebCodecsForFormat(options.outputFormat)
+      ) {
+        return transcodeWithWebCodecs(bytes, options, exec);
       }
       if (err instanceof Error) throw err;
       throw new Error(String(err));

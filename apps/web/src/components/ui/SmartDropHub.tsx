@@ -1,30 +1,53 @@
-import { ArrowRight, ClipboardPaste, FileUp, Sparkles, X } from 'lucide-react';
+import { ArrowRight, ClipboardPaste, FileUp, Loader2, Sparkles, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { engines } from '../../engines';
 import {
+  clearSmartDropSnapshot,
   consumeIncomingShare,
   detectFilesPayload,
   detectTextPayload,
+  detectZipBatchFromEntries,
   formatBytes,
+  getSmartDropSnapshot,
   INCOMING_SHARE_EVENT,
+  inferMimeFromFilename,
+  isZipFile,
   readRawFilesToLoaded,
   setPendingHandoff,
+  setSmartDropSnapshot,
+  ZIP_BATCH_MAX_BYTES,
   type SmartDetectionResult,
+  type SmartSuggestion,
   type ToolHandoff,
+  type ZipBatchAnalysis,
 } from '../../platform';
 import { CATEGORY_COLORS, getToolById } from '../../registry/tools';
 import type { LoadedFile } from './FileDropzone';
 import { ToolIcon } from './ToolIcon';
 
+// Cache extracted ZIP batch entries in memory so navigating back lets the user try another batch tool instantly
+const zipExtractionCache = new WeakMap<Uint8Array, LoadedFile[]>();
+
 export function SmartDropHub() {
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const [text, setText] = useState('');
-  const [files, setFiles] = useState<LoadedFile[]>([]);
-  const [source, setSource] = useState<'smart-drop' | 'share-target' | 'android-share'>('smart-drop');
+  const initialSnapshot = getSmartDropSnapshot();
+  const [text, setText] = useState(() => initialSnapshot.text);
+  const [files, setFiles] = useState<LoadedFile[]>(() => initialSnapshot.files);
+  const [source, setSource] = useState<'smart-drop' | 'share-target' | 'android-share'>(
+    () => initialSnapshot.source,
+  );
   const [dragging, setDragging] = useState(false);
   const [pasteFeedback, setPasteFeedback] = useState<string | null>(null);
+  const [zipBatch, setZipBatch] = useState<ZipBatchAnalysis | null>(null);
+  const [extractingZip, setExtractingZip] = useState(false);
+
+  // Persist current Smart Drop Hub input across route navigation so returning to Home keeps it ready
+  useEffect(() => {
+    setSmartDropSnapshot({ text, files, source });
+  }, [text, files, source]);
 
   const applyIncoming = useCallback((incoming: ToolHandoff) => {
     if (incoming.files && incoming.files.length > 0) {
@@ -135,19 +158,91 @@ export function SmartDropHub() {
     }
   };
 
+  // Inspect single ZIP files (< 100 MB) to detect uniform-format archives for direct batch handoff
+  useEffect(() => {
+    if (files.length !== 1 || !isZipFile(files[0]) || files[0].size >= ZIP_BATCH_MAX_BYTES) {
+      setZipBatch(null);
+      return;
+    }
+    let cancelled = false;
+    const zipFile = files[0];
+    setZipBatch(null);
+    void engines.archive
+      .inspect(zipFile.bytes, zipFile.name)
+      .then((report) => {
+        if (cancelled) return;
+        setZipBatch(detectZipBatchFromEntries(report.entries, zipFile.name, zipFile.size));
+      })
+      .catch(() => {
+        if (!cancelled) setZipBatch(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [files]);
+
   const detection: SmartDetectionResult | null = useMemo(() => {
-    if (files.length > 0) return detectFilesPayload(files);
+    if (files.length > 0) {
+      if (zipBatch && files.length === 1) {
+        return {
+          kind: 'files',
+          detectedLabel: zipBatch.detectedLabel,
+          summary: zipBatch.summary,
+          suggestions: zipBatch.suggestions,
+        };
+      }
+      return detectFilesPayload(files);
+    }
     if (text.trim().length > 0) return detectTextPayload(text);
     return null;
-  }, [files, text]);
+  }, [files, text, zipBatch]);
 
-  const handleOpenSuggestion = (toolId: string, formatHint?: string) => {
-    const tool = getToolById(toolId);
+  const handleOpenSuggestion = async (suggestion: SmartSuggestion) => {
+    const tool = getToolById(suggestion.toolId);
+
+    if (suggestion.extractZipForBatch && zipBatch && files.length === 1) {
+      const zipFile = files[0];
+      let extracted = zipExtractionCache.get(zipFile.bytes);
+      if (!extracted) {
+        setExtractingZip(true);
+        setPasteFeedback(null);
+        try {
+          const outFiles: LoadedFile[] = [];
+          for (const entryPath of zipBatch.entryPaths) {
+            const res = await engines.archive.extract(zipFile.bytes, entryPath, zipFile.name);
+            const baseName = entryPath.split('/').pop() || entryPath;
+            outFiles.push({
+              name: baseName,
+              size: res.bytes.byteLength,
+              type: inferMimeFromFilename(baseName, res.mimeType || 'application/octet-stream'),
+              bytes: res.bytes,
+            });
+          }
+          extracted = outFiles;
+          zipExtractionCache.set(zipFile.bytes, extracted);
+        } catch {
+          setPasteFeedback('Could not extract files from this ZIP archive.');
+          setExtractingZip(false);
+          return;
+        } finally {
+          setExtractingZip(false);
+        }
+      }
+      setPendingHandoff({
+        targetToolId: suggestion.toolId,
+        files: extracted,
+        formatHint: suggestion.formatHint,
+        source,
+      });
+      navigate(tool.path);
+      return;
+    }
+
     setPendingHandoff({
-      targetToolId: toolId,
+      targetToolId: suggestion.toolId,
       text: files.length === 0 && text.trim().length > 0 ? text : undefined,
       files: files.length > 0 ? files : undefined,
-      formatHint,
+      formatHint: suggestion.formatHint,
       source,
     });
     navigate(tool.path);
@@ -156,8 +251,10 @@ export function SmartDropHub() {
   const handleClear = () => {
     setText('');
     setFiles([]);
+    setZipBatch(null);
     setSource('smart-drop');
     setPasteFeedback(null);
+    clearSmartDropSnapshot();
   };
 
   const hasPayload = files.length > 0 || text.trim().length > 0;
@@ -326,7 +423,16 @@ export function SmartDropHub() {
               </span>
               <span className="font-mono text-xs text-text-muted">{detection.summary}</span>
             </div>
-            <span className="text-xs text-text-muted">Click a tool to open pre-loaded</span>
+            <span className="inline-flex items-center gap-1.5 text-xs text-text-muted">
+              {extractingZip ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" aria-hidden="true" />
+                  Unpacking ZIP for batch tool...
+                </>
+              ) : (
+                'Click a tool to open pre-loaded'
+              )}
+            </span>
           </div>
 
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -337,8 +443,9 @@ export function SmartDropHub() {
                 <button
                   key={suggestion.toolId}
                   type="button"
-                  onClick={() => handleOpenSuggestion(suggestion.toolId, suggestion.formatHint)}
-                  className="group flex min-h-14 items-center gap-3 rounded-xl border border-border-default bg-surface-subtle/70 p-3 text-left transition-colors hover:border-accent hover:bg-surface-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  disabled={extractingZip}
+                  onClick={() => void handleOpenSuggestion(suggestion)}
+                  className="group flex min-h-14 items-center gap-3 rounded-xl border border-border-default bg-surface-subtle/70 p-3 text-left transition-colors hover:border-accent hover:bg-surface-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60"
                 >
                   <ToolIcon name={tool.icon} category={tool.category} size="sm" badge />
                   <div className="min-w-0 flex-1">

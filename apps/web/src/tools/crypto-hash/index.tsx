@@ -71,15 +71,19 @@ export default function CryptoHashTool() {
         signal: controller.signal,
         onProgress: (p) => setProgress(p),
       });
+      if (controller.signal.aborted) return;
       setResults(hashes);
       setDurationMs(performance.now() - start);
     } catch (err) {
+      if (controller.signal.aborted) return;
       if ((err as { code?: string })?.code !== 'Cancelled') {
         setError(err);
       }
     } finally {
-      setBusy(false);
-      setProgress(null);
+      if (!controller.signal.aborted) {
+        setBusy(false);
+        setProgress(null);
+      }
     }
   };
 

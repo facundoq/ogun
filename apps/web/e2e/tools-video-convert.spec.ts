@@ -197,4 +197,48 @@ test.describe('Video Format Converter — Real Desktop FFmpeg WASM Conversions',
 
     expect(pageErrors).toEqual([]);
   });
+
+  test('Video Crop & Social Resizer crops AV1 WebM (grinch.webm stream) to 9:16 via WebCodecs', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    const pageErrors: string[] = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await page.goto('/video-crop');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Video Crop & Social Resizer' }),
+    ).toBeVisible();
+
+    await page
+      .locator('input[type="file"]')
+      .setInputFiles(resolve(__dirname, 'fixtures/grinch-av1-3s.webm'));
+
+    // Choose 9:16 preset at width 320 -> 320x568
+    await page.getByRole('radio', { name: '9:16', exact: true }).click();
+    const widthInput = page.getByRole('spinbutton', { name: 'Output Width value' });
+    await widthInput.fill('320');
+
+    await page.locator('main').getByRole('button', { name: 'Crop & Export MP4' }).click();
+
+    await expect(page.getByText('Processed Media Ready')).toBeVisible({ timeout: 90_000 });
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(page.locator('main video')).toBeVisible();
+
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.locator('main').getByRole('button', { name: 'Save', exact: true }).click(),
+    ]);
+    const outPath = await download.path();
+    expect(outPath).not.toBeNull();
+    expect(statSync(outPath!).size).toBeGreaterThan(1024);
+
+    const probe = probeMedia(outPath!);
+    const video = probe.streams.find((s) => s.codec_type === 'video');
+    expect(video?.width).toBe(320);
+    expect(video?.height).toBe(568);
+    expect(Number(probe.format.duration)).toBeGreaterThan(2.0);
+    expect(Number(probe.format.duration)).toBeLessThan(4.0);
+    expect(pageErrors).toEqual([]);
+  });
 });

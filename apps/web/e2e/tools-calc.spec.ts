@@ -219,4 +219,53 @@ test.describe('Dev, Everyday, Design & Barcode Tools', () => {
     ).toBeVisible();
     await expect(page.getByText(/Drop an image containing a QR code or barcode/i)).toBeVisible();
   });
+
+  test('calc-stats: plots 1D/2D datasets and computes mean, median, quartiles, std dev, and linear regression', async ({
+    page,
+  }) => {
+    await page.goto('/stats');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Statistical Toolbox' }),
+    ).toBeVisible();
+
+    // Default 1D dataset renders Histogram canvas & summary metrics
+    const histCanvas = page.locator('canvas[role="img"]').first();
+    await expect(histCanvas).toBeVisible();
+    const box = await histCanvas.boundingBox();
+    expect((box?.width ?? 0) > 100 && (box?.height ?? 0) > 100).toBe(true);
+
+    // Custom 1D dataset with exact known mean/median/quartiles/IQR
+    const input = page.getByRole('textbox', { name: 'Statistical dataset input' });
+    await input.fill('10, 20, 30, 40, 50');
+    await expect(page.getByText('1D (5 values)')).toBeVisible();
+    await expect(page.locator('dt', { hasText: 'Arithmetic Mean' }).locator('+ dd')).toHaveText('30');
+    await expect(page.locator('dt', { hasText: 'Median (Q2)' }).locator('+ dd')).toHaveText('30');
+    await expect(page.locator('dt', { hasText: 'Q1 (25%)' }).locator('+ dd')).toHaveText('20');
+    await expect(page.locator('dt', { hasText: 'Q3 (75%)' }).locator('+ dd')).toHaveText('40');
+    await expect(page.locator('dt', { hasText: 'IQR (Q3 − Q1)' }).locator('+ dd')).toHaveText('20');
+
+    // Switch to Box Plot SVG and ECDF
+    await page.getByRole('radio', { name: 'Box Plot', exact: true }).click();
+    await expect(page.locator('svg[role="img"]')).toBeVisible();
+    await page.getByRole('radio', { name: 'ECDF', exact: true }).click();
+    await expect(page.locator('canvas[role="img"]')).toBeVisible();
+
+    // 2D exact linear data y = 2x + 3
+    await input.fill('X,Y\n1,5\n2,7\n3,9\n4,11\n5,13');
+    await expect(page.getByText('2D (5 X/Y pairs)')).toBeVisible();
+    await expect(page.getByText('y = 2x + 3')).toBeVisible();
+    await expect(page.locator('dt', { hasText: 'Pearson r' }).locator('+ dd')).toHaveText('1');
+    await expect(page.locator('dt', { hasText: 'R² (Fit)' }).locator('+ dd')).toHaveText('1');
+
+    // Switch 2D plot modes (Line & Residuals)
+    await page.getByRole('radio', { name: 'Line', exact: true }).click();
+    await expect(page.locator('canvas[role="img"]')).toBeVisible();
+    await page.getByRole('radio', { name: 'Residuals', exact: true }).click();
+    await expect(page.locator('canvas[role="img"]')).toBeVisible();
+
+    // Invalid input shows alert and hides stale output panels
+    await input.fill('not valid numbers');
+    await expect(page.getByRole('alert')).toBeVisible();
+    await expect(page.getByText('Correlation & Linear Regression')).toHaveCount(0);
+  });
 });
