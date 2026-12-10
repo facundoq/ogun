@@ -1,7 +1,8 @@
-import { CornerDownLeft, Search, X } from 'lucide-react';
+import { CornerDownLeft, Search, Sparkles, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { getRecentToolIds, resolveDirectRoute, searchTools } from '../../registry/tools';
+import { detectTextPayload, setPendingHandoff } from '../../platform';
+import { getRecentToolIds, getToolById, resolveDirectRoute, searchTools } from '../../registry/tools';
 import { ToolIcon } from './ToolIcon';
 
 interface HeaderSearchBarProps {
@@ -84,6 +85,22 @@ export function HeaderSearchBar({ query: controlledQuery, onQueryChange }: Heade
   const filterText =
     !isControlled && !isHome && activeQuery === location.pathname ? '' : activeQuery;
 
+  const smartMatch = useMemo(() => {
+    const trimmed = filterText.trim();
+    if (!trimmed || trimmed.startsWith('/')) return null;
+    const detected = detectTextPayload(trimmed);
+    if (!detected || detected.detectedLabel === 'Plain Text' || detected.suggestions.length === 0) {
+      return null;
+    }
+    const top = detected.suggestions[0];
+    return {
+      detectedLabel: detected.detectedLabel,
+      suggestion: top,
+      tool: getToolById(top.toolId),
+      payload: trimmed,
+    };
+  }, [filterText]);
+
   const results = useMemo(() => {
     const matched = searchTools(filterText);
     if (filterText.trim().length > 0) return matched.slice(0, 8);
@@ -98,6 +115,8 @@ export function HeaderSearchBar({ query: controlledQuery, onQueryChange }: Heade
       .slice(0, 8);
   }, [filterText]);
 
+  const totalOptions = results.length + (smartMatch ? 1 : 0);
+
   useEffect(() => {
     setSelectedIndex(0);
   }, [filterText, open]);
@@ -111,14 +130,30 @@ export function HeaderSearchBar({ query: controlledQuery, onQueryChange }: Heade
     navigate(path);
   };
 
+  const openSmartMatch = () => {
+    if (!smartMatch) return;
+    setPendingHandoff({
+      targetToolId: smartMatch.tool.id,
+      text: smartMatch.payload,
+      formatHint: smartMatch.suggestion.formatHint,
+      source: 'search',
+    });
+    navigateTo(smartMatch.tool.path);
+  };
+
   const handleSubmit = () => {
     const direct = resolveDirectRoute(filterText);
     if (direct) {
       navigateTo(direct);
       return;
     }
-    if (results[selectedIndex]) {
-      navigateTo(results[selectedIndex].path);
+    if (smartMatch && selectedIndex === 0) {
+      openSmartMatch();
+      return;
+    }
+    const toolIdx = smartMatch ? selectedIndex - 1 : selectedIndex;
+    if (results[toolIdx]) {
+      navigateTo(results[toolIdx].path);
     }
   };
 
@@ -135,7 +170,7 @@ export function HeaderSearchBar({ query: controlledQuery, onQueryChange }: Heade
           aria-autocomplete="list"
           aria-controls="ogun-address-suggestions"
           aria-activedescendant={
-            open && results[selectedIndex] ? `ogun-search-opt-${selectedIndex}` : undefined
+            open && totalOptions > 0 ? `ogun-search-opt-${selectedIndex}` : undefined
           }
           value={activeQuery}
           onFocus={(e) => {
@@ -157,7 +192,7 @@ export function HeaderSearchBar({ query: controlledQuery, onQueryChange }: Heade
             } else if (e.key === 'ArrowDown') {
               e.preventDefault();
               setOpen(true);
-              setSelectedIndex((i) => Math.min(Math.max(0, results.length - 1), i + 1));
+              setSelectedIndex((i) => Math.min(Math.max(0, totalOptions - 1), i + 1));
             } else if (e.key === 'ArrowUp') {
               e.preventDefault();
               setSelectedIndex((i) => Math.max(0, i - 1));
@@ -199,13 +234,44 @@ export function HeaderSearchBar({ query: controlledQuery, onQueryChange }: Heade
           aria-label="Matching tools"
           className="absolute left-0 right-0 top-full z-50 mt-1.5 overflow-hidden rounded-2xl border border-border-default bg-surface-card shadow-lg"
         >
-          {results.length === 0 ? (
+          {totalOptions === 0 ? (
             <div className="px-4 py-6 text-center text-sm text-text-muted">
               No tools matching "{filterText}".
             </div>
           ) : (
             <ul className="max-h-80 overflow-y-auto p-1.5">
-              {results.map((tool, idx) => {
+              {smartMatch && (
+                <li
+                  id="ogun-search-opt-0"
+                  role="option"
+                  aria-selected={selectedIndex === 0}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={openSmartMatch}
+                  onMouseEnter={() => setSelectedIndex(0)}
+                  className={`mb-1 flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-xl border border-accent/35 px-3 py-2 text-left transition-colors ${
+                    selectedIndex === 0
+                      ? 'bg-accent-soft text-text-primary'
+                      : 'bg-accent-soft/40 text-text-primary hover:bg-accent-soft'
+                  }`}
+                >
+                  <ToolIcon name={smartMatch.tool.icon} category={smartMatch.tool.category} size="sm" badge />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <Sparkles className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
+                      <p className="truncate text-sm font-semibold">
+                        Open {smartMatch.detectedLabel} in {smartMatch.tool.name}
+                      </p>
+                    </div>
+                    <p className="truncate text-xs text-text-muted">{smartMatch.suggestion.reason}</p>
+                  </div>
+                  <span className="hidden sm:inline-flex shrink-0 items-center gap-1 rounded-md border border-accent/40 bg-surface-card px-2 py-0.5 font-mono text-[11px] text-accent">
+                    Smart
+                    {selectedIndex === 0 && <CornerDownLeft className="h-3 w-3" aria-hidden="true" />}
+                  </span>
+                </li>
+              )}
+              {results.map((tool, rawIdx) => {
+                const idx = smartMatch ? rawIdx + 1 : rawIdx;
                 const active = idx === selectedIndex;
                 return (
                   <li

@@ -303,6 +303,9 @@ jobs:
           - platform: windows
             os: windows-latest
             pack_script: pack:win
+          - platform: macos
+            os: macos-latest
+            pack_script: pack:mac
     steps:
       - name: Checkout repository (SHA-256)
         shell: bash
@@ -362,6 +365,13 @@ jobs:
             $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
             "$hash  $($_.Name)" | Out-File -Encoding ascii "$($_.FullName).sha256"
           }
+
+      - name: Collect macOS desktop artifacts
+        if: matrix.platform == 'macos'
+        run: |
+          mkdir -p dist
+          cp apps/web/electron/dist/*.dmg dist/
+          (cd dist && for f in *.dmg; do shasum -a 256 "$f" > "${f}.sha256"; done)
 
       - uses: actions/upload-artifact@v4
         with:

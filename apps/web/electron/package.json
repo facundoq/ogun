@@ -3,20 +3,21 @@
   "productName": "ogun",
   "desktopName": "ogun.desktop",
   "private": true,
-  "version": "0.4.14",
+  "version": "0.4.15",
   "homepage": "https://ogun.download",
   "author": {
     "name": "ogun Contributors",
     "email": "facundoq@gmail.com"
   },
-  "description": "Offline-first desktop app for ogun (Linux & Windows) with bundled FFmpeg and Tesseract.",
+  "description": "Offline-first desktop app for ogun (Linux, Windows & macOS) with native FFmpeg bridge and bundled WASM/Tesseract.",
   "main": "build/main.js",
   "scripts": {
     "build": "tsc",
     "start": "electron .",
     "pack": "npm run build && capacitor-electron vendor && electron-builder --config electron-builder.config.js",
     "pack:linux": "npm run build && capacitor-electron vendor && electron-builder --linux --config electron-builder.config.js",
-    "pack:win": "npm run build && capacitor-electron vendor && electron-builder --win --config electron-builder.config.js"
+    "pack:win": "npm run build && capacitor-electron vendor && electron-builder --win --config electron-builder.config.js",
+    "pack:mac": "npm run build && capacitor-electron vendor && electron-builder --mac --config electron-builder.config.js"
   },
   "devDependencies": {
     "electron": "^43.0.0",

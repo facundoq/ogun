@@ -799,11 +799,11 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     name: 'Image Converter',
     category: 'image',
     icon: 'photo-down',
-    description: 'Convert images locally between WebP, PNG, JPG, GIF, BMP, and ICO with instant preview.',
+    description: 'Convert single or batch images locally across WebP, AVIF, JXL, PNG, JPG, GIF, BMP, ICO, and HEIC inputs.',
     path: '/image',
-    aliases: ['/img', '/photo', '/webp', '/image-convert'],
+    aliases: ['/img', '/photo', '/webp', '/image-convert', '/heic', '/avif'],
     engineDomain: 'img',
-    keywords: ['image', 'convert', 'format', 'webp', 'png', 'jpg', 'jpeg', 'gif', 'bmp', 'ico'],
+    keywords: ['image', 'convert', 'format', 'webp', 'avif', 'jxl', 'heic', 'heif', 'png', 'jpg', 'jpeg', 'gif', 'bmp', 'ico', 'batch'],
     acceptedMimeTypes: ['image/*'],
     cliTemplate: (opts = {}) =>
       `ogun img convert photo.png --format ${opts.format ?? 'webp'} -o out.${opts.format ?? 'webp'}`,
@@ -813,11 +813,11 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     name: 'Image Compressor',
     category: 'image',
     icon: 'minimize',
-    description: 'Shrink image file sizes locally with quality and max-width controls plus instant before/after comparison.',
+    description: 'Compress single or batch images locally with WebP, AVIF, MozJPEG, JXL, and OxiPNG codecs plus HEIC support.',
     path: '/image-compress',
     aliases: ['/compress-image', '/img-compress'],
     engineDomain: 'img',
-    keywords: ['image', 'compress', 'optimize', 'shrink', 'quality', 'jpeg', 'webp', 'size'],
+    keywords: ['image', 'compress', 'optimize', 'shrink', 'quality', 'jpeg', 'mozjpeg', 'webp', 'avif', 'jxl', 'oxipng', 'heic', 'batch', 'size'],
     acceptedMimeTypes: ['image/*'],
     cliTemplate: (opts = {}) => {
       const parts = [
@@ -898,11 +898,11 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     category: 'image',
     icon: 'background',
     description:
-      'Remove solid or green/blue-screen backgrounds locally with alpha edge cleanup and instant transparent checkerboard preview.',
+      'Remove backgrounds locally via instant Chroma Key or on-device AI neural segmentation (ONNX) with transparent PNG export.',
     path: '/bg-remove',
     aliases: ['/remove-bg', '/cutout', '/chroma-key', '/greenscreen'],
     engineDomain: 'img',
-    keywords: ['background', 'remove', 'cutout', 'transparent', 'chroma key', 'green screen', 'alpha'],
+    keywords: ['background', 'remove', 'cutout', 'transparent', 'chroma key', 'green screen', 'alpha', 'ai', 'neural', 'onnx'],
     acceptedMimeTypes: ['image/*'],
     cliTemplate: (opts = {}) =>
       `ogun img chroma-key photo.png --color "${opts.keyColor ?? '#00FF00'}" --tolerance 55 -o cutout.png`,

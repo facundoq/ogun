@@ -12,6 +12,7 @@ import {
   type TimestampInfo,
   type WorldClockEntry,
 } from '../../engines';
+import { useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
 
 const DATE_TOOL = getToolById('calc-date');
@@ -114,6 +115,24 @@ export function CalcDateTool() {
   const [diff, setDiff] = useState<DateDiffResult | null>(null);
   const [error, setError] = useState<unknown>(null);
 
+  useToolHandoff('calc-date', {
+    onText: (incoming) => {
+      const trimmed = incoming.trim();
+      const isoMatch = trimmed.match(/^(\d{4}-\d{2}-\d{2})/);
+      if (isoMatch) {
+        setFromDate(isoMatch[1]);
+        return;
+      }
+      if (/^\d{10}$/.test(trimmed) || /^\d{13}$/.test(trimmed)) {
+        const ms = trimmed.length === 10 ? Number(trimmed) * 1000 : Number(trimmed);
+        const dt = new Date(ms);
+        if (!Number.isNaN(dt.getTime())) {
+          setFromDate(dt.toISOString().slice(0, 10));
+        }
+      }
+    },
+  });
+
   useEffect(() => {
     const timer = setTimeout(async () => {
       try {
@@ -182,6 +201,10 @@ export function CalcTimestampTool() {
   const [tsInput, setTsInput] = useState('now');
   const [tsInfo, setTsInfo] = useState<TimestampInfo | null>(null);
   const [error, setError] = useState<unknown>(null);
+
+  useToolHandoff('calc-timestamp', {
+    onText: (incoming) => setTsInput(incoming.trim()),
+  });
 
   useEffect(() => {
     const timer = setTimeout(async () => {
@@ -260,6 +283,10 @@ export function CalcClockTool() {
   const [selectedZone, setSelectedZone] = useState('');
   const [clocks, setClocks] = useState<WorldClockEntry[]>([]);
   const [error, setError] = useState<unknown>(null);
+
+  useToolHandoff('calc-clock', {
+    onText: (incoming) => setTsInput(incoming.trim()),
+  });
 
   const availableZones = useMemo(() => {
     const activeSet = new Set(zones);

@@ -436,7 +436,7 @@ describe('Tool Registry & Core UI Primitives', () => {
     }
 
     // All tool paths and aliases are short (no /tools/ prefix) and globally unique
-    const seen = new Set<string>(['/', '/offline', '/pre-install', '/settings/offline']);
+    const seen = new Set<string>(['/', '/offline', '/pre-install', '/settings/offline', '/share-target']);
     for (const tool of TOOL_REGISTRY) {
       expect(tool.path).toMatch(/^\/[a-z0-9-]+$/);
       expect(tool.path).not.toMatch(/^\/tools\//);

@@ -11,6 +11,7 @@ import {
   type LoadedFile,
 } from '../../components/ui';
 import { engines, type BinaryResult } from '../../engines';
+import { useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
 
 const TOOL = getToolById('doc-data-converter');
@@ -38,6 +39,42 @@ export default function DocDataConverterTool() {
   const [textOutput, setTextOutput] = useState('');
   const [error, setError] = useState<unknown>(null);
   const runIdRef = useRef(0);
+
+  useToolHandoff('doc-data-converter', {
+    onText: (incoming, hint) => {
+      if (hint && ['csv', 'tsv', 'json', 'yaml', 'toml', 'xml'].includes(hint)) {
+        setFrom(hint as Format);
+        if (hint === 'json') setTo('yaml');
+        else if (hint === 'yaml') setTo('json');
+      }
+      setTextInput(incoming);
+    },
+    onFiles: (files) => {
+      const f = files[0];
+      if (!f) return;
+      const ext = f.name.split('.').pop()?.toLowerCase();
+      if (ext === 'xlsx' || ext === 'xls' || ext === 'ods') {
+        setFrom('xlsx');
+        setTo('csv');
+        setFile(f);
+      } else {
+        const map: Record<string, Format> = {
+          csv: 'csv',
+          tsv: 'tsv',
+          json: 'json',
+          yaml: 'yaml',
+          yml: 'yaml',
+          toml: 'toml',
+          xml: 'xml',
+        };
+        if (ext && map[ext]) {
+          setFrom(map[ext]);
+          if (map[ext] === 'json') setTo('yaml');
+        }
+        setTextInput(new TextDecoder('utf-8', { fatal: false }).decode(f.bytes));
+      }
+    },
+  });
 
   useEffect(() => {
     const id = ++runIdRef.current;

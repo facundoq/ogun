@@ -1,7 +1,7 @@
 import { ArrowRight, Clock, Lock, Star } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AppFooter, GlobalAppBar, OgunHeroLogo, ToolIcon } from '../components/ui';
+import { AppFooter, GlobalAppBar, OgunHeroLogo, SmartDropHub, ToolIcon } from '../components/ui';
 import {
   CATEGORY_COLORS,
   CATEGORY_LABELS,
@@ -86,10 +86,10 @@ export default function HomePage() {
         )}
 
         {/* What is ogun */}
-        <section className="mb-8 rounded-2xl border border-border-default bg-surface-card p-5 sm:p-8">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+        <section className="mb-6 rounded-2xl border border-border-default bg-surface-card p-5 sm:p-7">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0 flex-1">
-              <div className="mb-3 flex flex-wrap items-center gap-2">
+              <div className="mb-2.5 flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-border-default bg-accent-soft px-3 py-1 text-xs font-semibold text-accent">
                   <Lock className="h-3.5 w-3.5" aria-hidden="true" />
                   100% Local & Offline-First
@@ -98,15 +98,18 @@ export default function HomePage() {
               <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-text-primary">
                 ogun: Offline Tool Collection
               </h1>
-              <p className="mt-2 max-w-2xl text-sm sm:text-base text-text-muted">
-                ogun is a fast, open-source, 100% local utility suite for web and mobile. Every
-                hash, password, PDF, image, and GIF runs directly on your device — zero uploads,
-                zero tracking, instant offline boot.
+              <p className="mt-1.5 max-w-2xl text-sm sm:text-base text-text-muted">
+                ogun is a fast, open-source, 100% local utility suite for web, desktop, and mobile.
+                Every hash, password, PDF, image, and GIF runs directly on your device — zero
+                uploads, zero tracking, instant offline boot.
               </p>
             </div>
-            <OgunHeroLogo className="mx-auto w-44 shrink-0 sm:mx-0 sm:w-48 md:w-56" />
+            <OgunHeroLogo className="mx-auto w-36 shrink-0 sm:mx-0 sm:w-44 md:w-48" />
           </div>
         </section>
+
+        {/* Prominent Drop / Paste Anything Smart Hub */}
+        <SmartDropHub />
 
         {/* Categories & Tool Grid */}
         <section className="mb-10">

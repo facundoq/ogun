@@ -17,7 +17,7 @@ import {
   type HashResult,
   type ToolProgress,
 } from '../../engines';
-import { copyText, formatBytes } from '../../platform';
+import { copyText, formatBytes, useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
 
 const TOOL = getToolById('crypto-hash');
@@ -39,6 +39,24 @@ export default function CryptoHashTool() {
   const [error, setError] = useState<unknown>(null);
   const [copiedAlgo, setCopiedAlgo] = useState<HashAlgorithm | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+
+  useToolHandoff('crypto-hash', {
+    onText: (incoming) => {
+      const trimmed = incoming.trim();
+      if (/^[0-9a-fA-F]{32,128}$/.test(trimmed) && [32, 40, 64, 128].includes(trimmed.length)) {
+        setExpectedChecksum(trimmed);
+      } else {
+        setInputMode('text');
+        setText(incoming);
+      }
+    },
+    onFiles: (files) => {
+      if (files[0]) {
+        setInputMode('file');
+        setFile(files[0]);
+      }
+    },
+  });
 
   const runHash = async (bytes: Uint8Array) => {
     abortRef.current?.abort();

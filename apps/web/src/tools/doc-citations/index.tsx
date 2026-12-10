@@ -13,6 +13,7 @@ import {
   isFormattedCitationStyle,
   type FormattedCitationStyle,
 } from '../../engines/citationStyles';
+import { useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
 
 const TOOL = getToolById('doc-citations');
@@ -64,6 +65,25 @@ export default function DocCitationsTool() {
   const [input, setInput] = useState(SAMPLE_BIB);
   const [output, setOutput] = useState('');
   const [error, setError] = useState<unknown>(null);
+
+  useToolHandoff('doc-citations', {
+    onText: (incoming) => {
+      if (/^TY\s+-\s+/m.test(incoming)) setFrom('ris');
+      else if (incoming.trim().startsWith('[') || incoming.trim().startsWith('{')) setFrom('csljson');
+      else setFrom('bibtex');
+      setInput(incoming);
+    },
+    onFiles: (files) => {
+      if (!files[0]) return;
+      const decoded = new TextDecoder('utf-8', { fatal: false }).decode(files[0].bytes);
+      if (files[0].name.toLowerCase().endsWith('.ris') || /^TY\s+-\s+/m.test(decoded)) {
+        setFrom('ris');
+      } else {
+        setFrom('bibtex');
+      }
+      setInput(decoded);
+    },
+  });
 
   useEffect(() => {
     let cancelled = false;

@@ -2,17 +2,22 @@ import { FileText, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
   ActionBar,
+  BatchInputList,
+  BatchOutputList,
+  deduplicateFilename,
   ErrorBanner,
   FileDropzone,
   OptionGroup,
+  ProgressOverlay,
   ResultStatBar,
   SegmentedControl,
   ToggleField,
   ToolShell,
+  type BatchOutputEntry,
   type LoadedFile,
 } from '../../components/ui';
-import { engines, type BinaryResult, type PdfInfo } from '../../engines';
-import { formatBytes } from '../../platform';
+import { engines, type BinaryResult, type PdfInfo, type ToolProgress } from '../../engines';
+import { formatBytes, useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
 
 type PdfOp =
@@ -147,6 +152,8 @@ function UploadedImageThumb({ file }: { file: LoadedFile }) {
 function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
   const tool = getToolById(toolId);
   const isMultiFile = op === 'merge' || op === 'fromImages';
+  const supportsBatchZip = op === 'rotate' || op === 'compress' || op === 'stamp';
+  const allowMultiple = isMultiFile || supportsBatchZip;
 
   const [files, setFiles] = useState<LoadedFile[]>([]);
   const [info, setInfo] = useState<PdfInfo | null>(null);
@@ -159,7 +166,9 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
   const [password, setPassword] = useState('');
 
   const [result, setResult] = useState<BinaryResult | null>(null);
+  const [batchItems, setBatchItems] = useState<BatchOutputEntry[]>([]);
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<ToolProgress | null>(null);
   const [durationMs, setDurationMs] = useState<number | undefined>(undefined);
   const [error, setError] = useState<unknown>(null);
 
@@ -167,35 +176,90 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
     setFiles([]);
     setInfo(null);
     setResult(null);
+    setBatchItems([]);
     setError(null);
   };
 
-  const addFile = async (f: LoadedFile) => {
+  const addFiles = async (incoming: LoadedFile[]) => {
+    if (incoming.length === 0) return;
     setError(null);
     setResult(null);
+    setBatchItems([]);
     if (isMultiFile) {
-      setFiles((prev) => [...prev, f]);
-    } else {
-      setFiles([f]);
+      setFiles((prev) => [...prev, ...incoming]);
+      return;
+    }
+    if (supportsBatchZip && incoming.length > 1) {
+      setFiles(incoming);
       setInfo(null);
-      try {
-        const inspected = await engines.pdf.inspect(f.bytes);
-        setInfo(inspected);
-      } catch (err) {
-        setError(err);
-      }
+      return;
+    }
+    const f = incoming[0];
+    setFiles([f]);
+    setInfo(null);
+    try {
+      const inspected = await engines.pdf.inspect(f.bytes);
+      setInfo(inspected);
+    } catch (err) {
+      setError(err);
     }
   };
 
+  useToolHandoff(toolId, {
+    onFiles: (incoming) => {
+      if (incoming.length > 0) void addFiles(incoming);
+    },
+  });
+
   const activeRanges = ranges.map((r) => r.trim()).filter(Boolean);
+  const isBatchMode = supportsBatchZip && files.length > 1;
 
   const handleRun = async () => {
     if (files.length === 0) return;
     setBusy(true);
     setError(null);
     setResult(null);
+    setBatchItems([]);
     const start = performance.now();
     try {
+      if (isBatchMode) {
+        const usedNames = new Set<string>();
+        const outputs: BatchOutputEntry[] = [];
+        for (let i = 0; i < files.length; i++) {
+          const f = files[i];
+          setProgress({
+            current: i + 1,
+            total: files.length,
+            stage: `Processing ${i + 1}/${files.length}: ${f.name}`,
+          });
+          let itemOut: BinaryResult;
+          if (op === 'rotate') {
+            itemOut = await engines.pdf.rotate(f.bytes, degrees);
+          } else if (op === 'compress') {
+            itemOut = await engines.pdf.compress(f.bytes);
+          } else {
+            itemOut = await engines.pdf.stamp(f.bytes, watermark.trim() || undefined, pageNumbers);
+          }
+          const desired = buildPdfOutputFilename(op, f.name, 1, activeRanges, itemOut.suggestedExt || 'pdf');
+          const filename = deduplicateFilename(desired, usedNames);
+          outputs.push({
+            filename,
+            mimeType: itemOut.mimeType,
+            beforeBytes: f.size,
+            bytes: itemOut.bytes,
+          });
+        }
+        setProgress({ current: files.length, total: files.length, stage: 'Packing ZIP archive...' });
+        const zip = await engines.archive.create(
+          outputs.map((o) => ({ name: o.filename, bytes: o.bytes })),
+          'zip',
+        );
+        setBatchItems(outputs);
+        setResult(zip);
+        setDurationMs(performance.now() - start);
+        return;
+      }
+
       let out: BinaryResult;
       switch (op) {
         case 'merge':
@@ -249,25 +313,33 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
       setError(err);
     } finally {
       setBusy(false);
+      setProgress(null);
     }
   };
 
   const beforeBytes = files.reduce((s, f) => s + f.size, 0);
   const cannotCompress =
-    op === 'compress' && result !== null && isCannotCompressPdf(beforeBytes, result.bytes.byteLength);
+    !isBatchMode &&
+    op === 'compress' &&
+    result !== null &&
+    isCannotCompressPdf(beforeBytes, result.bytes.byteLength);
 
-  const outName = buildPdfOutputFilename(
-    op,
-    files[0]?.name,
-    files.length,
-    activeRanges,
-    result?.suggestedExt ?? (op === 'extract' ? 'zip' : 'pdf'),
-  );
+  const outName = isBatchMode
+    ? `ogun-pdf-${op}-batch.zip`
+    : buildPdfOutputFilename(
+        op,
+        files[0]?.name,
+        files.length,
+        activeRanges,
+        result?.suggestedExt ?? (op === 'extract' ? 'zip' : 'pdf'),
+      );
 
   const actions = (
     <ActionBar
       verticalOnDesktop
-      primaryLabel={PRIMARY_LABELS[op]}
+      primaryLabel={
+        isBatchMode ? `${PRIMARY_LABELS[op]} (${files.length} PDFs → ZIP)` : PRIMARY_LABELS[op]
+      }
       primaryIcon={<FileText className="h-4 w-4" />}
       onPrimary={() => void handleRun()}
       primaryDisabled={files.length === 0 || (op === 'split' && activeRanges.length === 0)}
@@ -280,19 +352,41 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
       <OptionGroup title={op === 'fromImages' ? 'Source Images' : 'Source PDF'}>
         <FileDropzone
           accept={op === 'fromImages' ? 'image/*' : 'application/pdf,.pdf'}
+          multiple={allowMultiple}
           label={
             op === 'merge'
-              ? 'Add PDF files to merge (drop one by one)'
+              ? 'Add PDF files to merge (drop one or multiple)'
               : op === 'fromImages'
                 ? 'Add PNG / JPG images to bundle into PDF'
-                : 'Drop a PDF document or browse'
+                : supportsBatchZip
+                  ? 'Drop one or multiple PDF documents (batch ZIP for 2+)'
+                  : 'Drop a PDF document or browse'
           }
-          file={isMultiFile ? null : (files[0] ?? null)}
-          onFile={(f) => void addFile(f)}
+          file={isMultiFile || isBatchMode ? null : (files[0] ?? null)}
+          onFile={(f) => void addFiles([f])}
+          onFiles={(list) => void addFiles(list)}
           onClear={isMultiFile ? undefined : clearSingleFile}
         />
 
-        {!isMultiFile && info && (
+        {supportsBatchZip && (
+          <BatchInputList
+            files={files}
+            onRemove={(idx) => {
+              const next = files.filter((_, i) => i !== idx);
+              setFiles(next);
+              setResult(null);
+              setBatchItems([]);
+              if (next.length === 1) {
+                void engines.pdf.inspect(next[0].bytes).then(setInfo).catch(() => {});
+              } else {
+                setInfo(null);
+              }
+            }}
+            onClearAll={clearSingleFile}
+          />
+        )}
+
+        {!isMultiFile && !isBatchMode && info && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-default bg-surface-subtle px-3.5 py-2 font-mono text-xs tabular-nums">
             <span className="font-semibold text-accent">
               {info.pageCount} {info.pageCount === 1 ? 'page' : 'pages'}
@@ -439,7 +533,24 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
   const outputPanel = (
     <>
       <ErrorBanner error={error} onDismiss={() => setError(null)} />
-      {result && cannotCompress ? (
+      <ProgressOverlay visible={progress !== null} progress={progress} />
+      {result && isBatchMode && batchItems.length > 0 ? (
+        <OptionGroup title={`Batch PDF Output Ready (${batchItems.length} PDFs)`}>
+          <ResultStatBar
+            beforeBytes={beforeBytes}
+            afterBytes={batchItems.reduce((s, i) => s + i.bytes.byteLength, 0)}
+            durationMs={durationMs}
+            items={[
+              { label: 'Files', value: `${batchItems.length} PDFs`, tone: 'success' },
+              { label: 'Archive', value: outName },
+            ]}
+          />
+          <BatchOutputList items={batchItems} />
+          <ActionBar
+            binary={{ bytes: result.bytes, filename: outName, mimeType: result.mimeType }}
+          />
+        </OptionGroup>
+      ) : result && cannotCompress ? (
         <OptionGroup title="Cannot compress">
           <ResultStatBar
             beforeBytes={beforeBytes}

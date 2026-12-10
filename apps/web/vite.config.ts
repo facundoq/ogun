@@ -130,7 +130,13 @@ export default defineConfig(({ mode }) => {
       selfHostOfflineAssetsPlugin(base, bundleOfflineAssets),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['favicon.svg', 'theme-init.js', 'icons/*', 'fonts/*.woff2'],
+        includeAssets: [
+          'favicon.svg',
+          'theme-init.js',
+          'share-target-sw.js',
+          'icons/*',
+          'fonts/*.woff2',
+        ],
         manifest: {
           name: 'ogun — Local Offline Multitool',
           short_name: 'ogun',
@@ -161,8 +167,42 @@ export default defineConfig(({ mode }) => {
               purpose: 'any',
             },
           ],
+          share_target: {
+            action: `${base}share-target`,
+            method: 'POST',
+            enctype: 'multipart/form-data',
+            params: {
+              title: 'title',
+              text: 'text',
+              url: 'url',
+              files: [
+                {
+                  name: 'files',
+                  accept: [
+                    'image/*',
+                    'application/pdf',
+                    'video/*',
+                    'audio/*',
+                    'text/*',
+                    'application/zip',
+                    'application/json',
+                    '.heic',
+                    '.heif',
+                    '.jxl',
+                    '.docx',
+                    '.xlsx',
+                    '.csv',
+                    '.7z',
+                    '.tar',
+                    '.gz',
+                  ],
+                },
+              ],
+            },
+          },
         },
         workbox: {
+          importScripts: [`${base}share-target-sw.js`],
           globPatterns: ['**/*.{js,css,html,svg,png,jpg,gif,woff2,json}'],
           globIgnores: ['tesseract/**', 'ffmpeg/**'],
           navigateFallback: `${base}index.html`,
@@ -215,7 +255,16 @@ export default defineConfig(({ mode }) => {
       }),
     ],
     optimizeDeps: {
-      exclude: ['@ffmpeg/ffmpeg', '@ffmpeg/util'],
+      exclude: [
+        '@ffmpeg/ffmpeg',
+        '@ffmpeg/util',
+        '@jsquash/avif',
+        '@jsquash/jxl',
+        '@jsquash/jpeg',
+        '@jsquash/oxipng',
+        '@imgly/background-removal',
+        'heic-to',
+      ],
     },
     worker: {
       format: 'es',

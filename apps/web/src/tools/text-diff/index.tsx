@@ -9,6 +9,7 @@ import {
   ToolShell,
 } from '../../components/ui';
 import { engines, type DiffResult } from '../../engines';
+import { useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
 
 const TOOL = getToolById('text-diff');
@@ -19,6 +20,15 @@ export default function TextDiffTool() {
   const [algo, setAlgo] = useState<'myers' | 'patience'>('myers');
   const [diff, setDiff] = useState<DiffResult | null>(null);
   const [error, setError] = useState<unknown>(null);
+
+  useToolHandoff('text-diff', {
+    onText: (incoming) => setLeft(incoming),
+    onFiles: (files) => {
+      const dec = new TextDecoder('utf-8', { fatal: false });
+      if (files[0]) setLeft(dec.decode(files[0].bytes));
+      if (files[1]) setRight(dec.decode(files[1].bytes));
+    },
+  });
 
   useEffect(() => {
     const timer = setTimeout(async () => {

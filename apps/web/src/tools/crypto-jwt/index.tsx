@@ -8,6 +8,7 @@ import {
   ToolShell,
 } from '../../components/ui';
 import { engines, type JwtDecodeResult, type JwtVerifyResult } from '../../engines';
+import { useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
 
 const TOOL = getToolById('crypto-jwt');
@@ -30,6 +31,10 @@ export default function CryptoJwtTool() {
   const [decoded, setDecoded] = useState<JwtDecodeResult | null>(null);
   const [verified, setVerified] = useState<JwtVerifyResult | null>(null);
   const [error, setError] = useState<unknown>(null);
+
+  useToolHandoff('crypto-jwt', {
+    onText: (incoming) => setToken(incoming.trim()),
+  });
 
   useEffect(() => {
     const timer = setTimeout(async () => {

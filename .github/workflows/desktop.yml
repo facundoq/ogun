@@ -1,4 +1,4 @@
-name: Build Desktop Apps (Linux & Windows)
+name: Build Desktop Apps (Linux, Windows & macOS)
 
 on:
   push:
@@ -71,6 +71,9 @@ jobs:
           - platform: windows
             os: windows-latest
             pack_script: pack:win
+          - platform: macos
+            os: macos-latest
+            pack_script: pack:mac
     steps:
       - name: Checkout repository (SHA-256)
         shell: bash
@@ -130,4 +133,14 @@ jobs:
           name: ogun-desktop-windows
           path: |
             apps/web/electron/dist/*.exe
+          if-no-files-found: error
+
+      - name: Upload macOS desktop artifacts
+        if: matrix.platform == 'macos'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ogun-desktop-macos
+          path: |
+            apps/web/electron/dist/*.dmg
+            apps/web/electron/dist/*.zip
           if-no-files-found: error

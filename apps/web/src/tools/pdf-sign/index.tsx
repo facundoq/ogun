@@ -30,7 +30,7 @@ import {
   type LoadedFile,
 } from '../../components/ui';
 import { engines, type PdfInfo } from '../../engines';
-import { saveFile, shareFile } from '../../platform';
+import { saveFile, shareFile, useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
 
 GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
@@ -445,6 +445,12 @@ export default function PdfSignTool() {
     setError(null);
     setPage(1);
   };
+
+  useToolHandoff('pdf-sign', {
+    onFiles: (files) => {
+      if (files[0]) void handlePdfUpload(files[0]);
+    },
+  });
 
   const handleDrawnChange = useCallback(
     (bytes: Uint8Array | null, dims: { width: number; height: number } | null) => {

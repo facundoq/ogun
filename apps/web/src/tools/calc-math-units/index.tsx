@@ -8,6 +8,7 @@ import {
   ToolShell,
 } from '../../components/ui';
 import { engines, type ProgrammerBases, type UnitConversionResult } from '../../engines';
+import { useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
 
 const SCIENTIFIC_TOOL = getToolById('calc-scientific');
@@ -29,6 +30,10 @@ export function CalcScientificTool() {
   const [expr, setExpr] = useState('sqrt(144) + 2^8 - pi * 2');
   const [evalRes, setEvalRes] = useState<number | null>(null);
   const [error, setError] = useState<unknown>(null);
+
+  useToolHandoff('calc-scientific', {
+    onText: (incoming) => setExpr(incoming.trim()),
+  });
 
   useEffect(() => {
     const timer = setTimeout(async () => {
@@ -89,6 +94,10 @@ export function CalcProgrammerTool() {
   const [progB, setProgB] = useState('0x0F');
   const [progRes, setProgRes] = useState<ProgrammerBases | null>(null);
   const [error, setError] = useState<unknown>(null);
+
+  useToolHandoff('calc-programmer', {
+    onText: (incoming) => setProgA(incoming.trim()),
+  });
 
   useEffect(() => {
     const timer = setTimeout(async () => {

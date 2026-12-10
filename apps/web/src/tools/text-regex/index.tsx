@@ -22,8 +22,10 @@ export default function TextRegexTool() {
   const [error, setError] = useState<unknown>(null);
 
   useEffect(() => {
+    let cancelled = false;
     const timer = setTimeout(async () => {
       try {
+        if (cancelled) return;
         setError(null);
         if (engineMode === 'rust') {
           const r = await engines.text.testRegex(
@@ -32,7 +34,7 @@ export default function TextRegexTool() {
             text,
             replacement.length > 0 ? replacement : undefined,
           );
-          setRes(r);
+          if (!cancelled) setRes(r);
         } else {
           const cleanFlags = flags.includes('g') ? flags : `${flags}g`;
           const jsPattern = pattern.replace(/\(\?P</g, '(?<');
@@ -58,18 +60,23 @@ export default function TextRegexTool() {
               captures,
             });
           }
-          setRes({
-            matchCount: matches.length,
-            matches,
-            replaced: replacement.length > 0 ? text.replace(re, replacement) : null,
-            explanation: ['Executed using native browser JavaScript RegExp engine'],
-          });
+          if (!cancelled) {
+            setRes({
+              matchCount: matches.length,
+              matches,
+              replaced: replacement.length > 0 ? text.replace(re, replacement) : null,
+              explanation: ['Executed using native browser JavaScript RegExp engine'],
+            });
+          }
         }
       } catch (err) {
-        setError(err);
+        if (!cancelled) setError(err);
       }
     }, 100);
-    return () => clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [engineMode, pattern, flags, text, replacement]);
 
   const inputPanel = (

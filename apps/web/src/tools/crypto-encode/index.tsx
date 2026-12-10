@@ -10,6 +10,7 @@ import {
   type LoadedFile,
 } from '../../components/ui';
 import { engines, type EncodingFormat } from '../../engines';
+import { useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
 
 const TOOL = getToolById('crypto-encode');
@@ -36,6 +37,24 @@ export default function CryptoEncodeTool() {
   const [output, setOutput] = useState('');
   const [decodedBytes, setDecodedBytes] = useState<Uint8Array | null>(null);
   const [error, setError] = useState<unknown>(null);
+
+  useToolHandoff('crypto-encode', {
+    onText: (incoming, hint) => {
+      setSourceMode('text');
+      if (hint === 'base64' || hint === 'base64url' || hint === 'base58' || hint === 'hex' || hint === 'url') {
+        setFormat(hint);
+        if (hint === 'base64' || hint === 'hex') setDirection('decode');
+      }
+      setInput(incoming);
+    },
+    onFiles: (files) => {
+      if (files[0]) {
+        setDirection('encode');
+        setSourceMode('file');
+        setFile(files[0]);
+      }
+    },
+  });
 
   useEffect(() => {
     const timer = setTimeout(async () => {

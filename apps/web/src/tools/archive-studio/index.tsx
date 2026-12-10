@@ -11,7 +11,7 @@ import {
   type LoadedFile,
 } from '../../components/ui';
 import { engines, type ArchiveReport, type BinaryResult } from '../../engines';
-import { formatBytes, saveFile } from '../../platform';
+import { formatBytes, saveFile, useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
 
 const EXTRACT_TOOL = getToolById('archive-extract');
@@ -32,6 +32,12 @@ export function ArchiveExtractTool() {
       setError(err);
     }
   };
+
+  useToolHandoff('archive-extract', {
+    onFiles: (files) => {
+      if (files[0]) void handleInspect(files[0]);
+    },
+  });
 
   const handleExtractOne = async (entryPath: string) => {
     if (!archiveFile) return;
@@ -117,6 +123,12 @@ export function ArchiveCreateTool() {
   const [packed, setPacked] = useState<BinaryResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+
+  useToolHandoff('archive-create', {
+    onFiles: (files) => {
+      if (files.length > 0) setPackFiles(files);
+    },
+  });
 
   const handleCreate = async () => {
     if (packFiles.length === 0) return;

@@ -8,7 +8,7 @@ import {
   ToolShell,
 } from '../../components/ui';
 import { engines, type TextStats } from '../../engines';
-import { copyText } from '../../platform';
+import { copyText, useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
 
 const COUNTER_TOOL = getToolById('text-counter');
@@ -31,6 +31,13 @@ export function TextCounterTool() {
   const [text, setText] = useState('ogun offline multitool — fast Rust WASM utilities!');
   const [stats, setStats] = useState<TextStats | null>(null);
   const [error, setError] = useState<unknown>(null);
+
+  useToolHandoff('text-counter', {
+    onText: (incoming) => setText(incoming),
+    onFiles: (files) => {
+      if (files[0]) setText(new TextDecoder('utf-8', { fatal: false }).decode(files[0].bytes));
+    },
+  });
 
   useEffect(() => {
     const timer = setTimeout(async () => {
@@ -105,6 +112,13 @@ export function TextCaseTool() {
   const [cases, setCases] = useState<Record<string, string>>({});
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
+
+  useToolHandoff('text-case', {
+    onText: (incoming) => setText(incoming),
+    onFiles: (files) => {
+      if (files[0]) setText(new TextDecoder('utf-8', { fatal: false }).decode(files[0].bytes));
+    },
+  });
 
   useEffect(() => {
     const timer = setTimeout(async () => {

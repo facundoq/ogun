@@ -10,6 +10,7 @@ import {
   ToolShell,
 } from '../../components/ui';
 import { engines } from '../../engines';
+import { useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
 
 const LINES_TOOL = getToolById('text-lines');
@@ -27,6 +28,10 @@ export function TextLinesTool() {
   const [sort, setSort] = useState<'none' | 'asc' | 'desc' | 'numeric' | 'reverse' | 'shuffle'>('asc');
   const [output, setOutput] = useState('');
   const [error, setError] = useState<unknown>(null);
+
+  useToolHandoff('text-lines', {
+    onText: (incoming) => setInput(incoming),
+  });
 
   useEffect(() => {
     const timer = setTimeout(async () => {
@@ -107,6 +112,10 @@ export function TextReplaceTool() {
   const [caseInsensitive, setCaseInsensitive] = useState(false);
   const [output, setOutput] = useState('');
   const [error, setError] = useState<unknown>(null);
+
+  useToolHandoff('text-replace', {
+    onText: (incoming) => setInput(incoming),
+  });
 
   useEffect(() => {
     const timer = setTimeout(async () => {
@@ -191,6 +200,10 @@ export function TextSlugTool() {
   const [safeFilename, setSafeFilename] = useState('');
   const [error, setError] = useState<unknown>(null);
 
+  useToolHandoff('text-slug', {
+    onText: (incoming) => setInput(incoming.trim()),
+  });
+
   useEffect(() => {
     const timer = setTimeout(async () => {
       try {
@@ -258,6 +271,10 @@ export function TextAccentsTool() {
   const [input, setInput] = useState('Café & Crème Brûlée — Niño, Über, Łódź, Façade!');
   const [output, setOutput] = useState('');
   const [error, setError] = useState<unknown>(null);
+
+  useToolHandoff('text-accents', {
+    onText: (incoming) => setInput(incoming),
+  });
 
   useEffect(() => {
     const timer = setTimeout(async () => {
@@ -383,6 +400,10 @@ export function TextMdTableTool() {
   );
   const [output, setOutput] = useState('');
   const [error, setError] = useState<unknown>(null);
+
+  useToolHandoff('text-md-table', {
+    onText: (incoming) => setInput(incoming),
+  });
 
   useEffect(() => {
     const timer = setTimeout(async () => {

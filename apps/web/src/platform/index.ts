@@ -157,3 +157,6 @@ export async function shareFile(
   await saveFile(bytes, filename, mimeType);
   return false;
 }
+
+export * from './handoff';
+export * from './smartDetect';

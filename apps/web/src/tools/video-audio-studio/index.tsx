@@ -16,11 +16,14 @@ import {
 import {
   COMPATIBLE_VIDEO_CODECS,
   mediaEngine,
+  NATIVE_COMPATIBLE_VIDEO_CODECS,
   type AudioOutputFormat,
+  type OgunDesktopCapabilities,
   type VideoCodec,
   type VideoOutputFormat,
 } from '../../engines/media';
 import type { BinaryResult, ToolProgress } from '../../engines/types';
+import { useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
 
 type MediaMode = 'convert' | 'resize' | 'trim' | 'audio';
@@ -29,7 +32,10 @@ type ResolutionPreset = 'original' | '1080' | '720' | '480' | '360' | 'custom';
 const VIDEO_CODEC_LABELS: Record<VideoCodec, string> = {
   auto: 'Auto',
   libx264: 'H.264 (x264)',
+  libx265: 'H.265 (x265)',
   libvpx: 'VP8',
+  'libvpx-vp9': 'VP9',
+  libsvtav1: 'AV1 (SVT)',
   mpeg4: 'MPEG-4',
   copy: 'Copy',
 };
@@ -56,7 +62,21 @@ function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string 
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<ToolProgress | null>(null);
   const [error, setError] = useState<unknown>(null);
+  const [desktopCaps, setDesktopCaps] = useState<OgunDesktopCapabilities | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    void mediaEngine.getDesktopCapabilities().then(setDesktopCaps);
+  }, []);
+
+  useToolHandoff(toolId, {
+    onFiles: (files) => {
+      if (files[0]) {
+        setFile(files[0]);
+        setResult(null);
+      }
+    },
+  });
 
   useEffect(() => {
     if (!result) {
@@ -85,14 +105,17 @@ function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string 
     ((resolutionPreset !== 'original' && resolutionPreset !== 'custom') ||
       Boolean(effectiveCustomW || effectiveCustomH));
 
-  const availableCodecs = COMPATIBLE_VIDEO_CODECS[videoFmt].filter(
+  const codecMatrix = desktopCaps?.nativeFfmpeg
+    ? NATIVE_COMPATIBLE_VIDEO_CODECS
+    : COMPATIBLE_VIDEO_CODECS;
+  const availableCodecs = codecMatrix[videoFmt].filter(
     (c) => !(c === 'copy' && isResizing),
   );
   const effectiveCodec: VideoCodec = availableCodecs.includes(videoCodec) ? videoCodec : 'auto';
 
   const handleVideoFmtChange = (next: VideoOutputFormat) => {
     setVideoFmt(next);
-    if (!COMPATIBLE_VIDEO_CODECS[next].includes(videoCodec)) {
+    if (!codecMatrix[next].includes(videoCodec)) {
       setVideoCodec('auto');
     }
   };
@@ -180,7 +203,11 @@ function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string 
     <>
       <OptionGroup
         title={mode === 'audio' ? 'Source Media' : 'Source Video'}
-        info={`FFmpeg WASM Engine · Runtime: ${mediaEngine.isMultiThreaded() ? 'Multi-Threaded SharedArrayBuffer' : 'Single-Threaded (no COOP/COEP required)'}. ${mediaEngine.isBundledOffline() ? 'Bundled locally inside this app for 100% offline use — no download required.' : 'Core loads on-demand (~31 MB) on first run and runs locally in your browser.'}`}
+        info={
+          desktopCaps?.nativeFfmpeg
+            ? `Native Desktop FFmpeg active (${desktopCaps.ffmpegVersion ?? 'system FFmpeg'}) — multi-threaded hardware speed with H.265, VP9, and AV1 support.`
+            : `FFmpeg WASM Engine · Runtime: ${mediaEngine.isMultiThreaded() ? 'Multi-Threaded SharedArrayBuffer' : 'Single-Threaded (no COOP/COEP required)'}. ${mediaEngine.isBundledOffline() ? 'Bundled locally inside this app for 100% offline use — no download required.' : 'Core loads on-demand (~31 MB) on first run and runs locally in your browser.'}`
+        }
       >
         <FileDropzone
           accept={mode === 'audio' ? 'video/*,audio/*' : 'video/*'}
@@ -201,7 +228,9 @@ function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string 
         title={mode === 'audio' ? 'Audio Output Settings' : 'Transcode Settings'}
         info={
           mode === 'convert' && videoFmt !== 'gif'
-            ? `Only codecs compatible with ${videoFmt.toUpperCase()} in the browser FFmpeg WASM engine are shown (H.264/x264, VP8, MPEG-4, and Stream Copy). H.265, VP9, and AV1 require the native CLI.`
+            ? desktopCaps?.nativeFfmpeg
+              ? `Native desktop FFmpeg unlocked for ${videoFmt.toUpperCase()} — includes H.264, H.265 (x265), VP9, AV1 (SVT), and Stream Copy.`
+              : `Only codecs compatible with ${videoFmt.toUpperCase()} in the browser FFmpeg WASM engine are shown (H.264/x264, VP8, MPEG-4, and Stream Copy). H.265, VP9, and AV1 unlock automatically on Desktop with native FFmpeg or via the native CLI.`
             : undefined
         }
       >

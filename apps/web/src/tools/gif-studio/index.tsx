@@ -16,6 +16,7 @@ import {
   type LoadedFile,
 } from '../../components/ui';
 import { engines, type BinaryResult, type ToolProgress } from '../../engines';
+import { useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
 
 type StudioMode = 'transform' | 'optimize' | 'frames' | 'spritesheet' | 'generator';
@@ -72,6 +73,15 @@ function GifStudioWorkspace({ mode, toolId }: { mode: StudioMode; toolId: string
   const [progress, setProgress] = useState<ToolProgress | null>(null);
   const [durationMs, setDurationMs] = useState<number | undefined>(undefined);
   const [error, setError] = useState<unknown>(null);
+
+  useToolHandoff(toolId, {
+    onFiles: (files) => {
+      if (files[0]) {
+        setFile(files[0]);
+        setResult(null);
+      }
+    },
+  });
 
   useEffect(() => {
     if (!file) return setBeforeUrl(null);

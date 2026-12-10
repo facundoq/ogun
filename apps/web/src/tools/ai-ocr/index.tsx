@@ -2,6 +2,7 @@ import { ScanText } from 'lucide-react';
 import { useState } from 'react';
 import {
   ActionBar,
+  BatchInputList,
   ErrorBanner,
   FileDropzone,
   OptionGroup,
@@ -12,7 +13,9 @@ import {
   ToolShell,
   type LoadedFile,
 } from '../../components/ui';
+import { normalizeImageInput } from '../../engines/imageCodecs';
 import type { ToolProgress } from '../../engines/types';
+import { useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
 
 const HAS_BUNDLED_TESSDATA =
@@ -29,16 +32,28 @@ const LANGUAGES = [
 ] as const;
 
 export default function AiOcrTool() {
-  const [file, setFile] = useState<LoadedFile | null>(null);
+  const [files, setFiles] = useState<LoadedFile[]>([]);
   const [lang, setLang] = useState<'eng' | 'spa' | 'fra' | 'deu' | 'por'>('eng');
   const [text, setText] = useState('');
   const [confidence, setConfidence] = useState<number | null>(null);
+  const [processedCount, setProcessedCount] = useState(0);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<ToolProgress | null>(null);
   const [error, setError] = useState<unknown>(null);
 
+  useToolHandoff('ai-ocr', {
+    onFiles: (incoming) => {
+      if (incoming.length > 0) {
+        setFiles(incoming);
+        setText('');
+        setConfidence(null);
+        setProcessedCount(0);
+      }
+    },
+  });
+
   const handleRun = async () => {
-    if (!file) return;
+    if (files.length === 0) return;
     setBusy(true);
     setError(null);
     setProgress({ current: 5, total: 100, stage: `Loading Tesseract (${lang}) model...` });
@@ -48,6 +63,8 @@ export default function AiOcrTool() {
         `${import.meta.env.BASE_URL}tesseract/`,
         document.baseURI,
       ).href;
+
+      let activeIndex = 0;
       const worker = await createWorker(lang, 1, {
         workerPath: `${tesseractBase}worker.min.js`,
         corePath: tesseractBase,
@@ -55,21 +72,42 @@ export default function AiOcrTool() {
         workerBlobURL: false,
         logger: (m) => {
           if (typeof m.progress === 'number') {
+            const perFile = 100 / Math.max(1, files.length);
+            const overall = Math.round(activeIndex * perFile + m.progress * perFile);
+            const prefix = files.length > 1 ? `[${activeIndex + 1}/${files.length}] ` : '';
             setProgress({
-              current: Math.round(m.progress * 100),
+              current: Math.min(99, overall),
               total: 100,
-              stage: m.status || 'Recognizing text',
+              stage: `${prefix}${m.status || 'Recognizing text'}`,
             });
           }
         },
       });
-      const copy = new Uint8Array(file.bytes.byteLength);
-      copy.set(file.bytes);
-      const blob = new Blob([copy.buffer], { type: file.type });
-      const res = await worker.recognize(blob);
-      setText(res.data.text);
-      setConfidence(Math.round(res.data.confidence));
-      await worker.terminate();
+
+      try {
+        const parts: string[] = [];
+        let confSum = 0;
+        for (let i = 0; i < files.length; i++) {
+          activeIndex = i;
+          const f = files[i];
+          const normalized = await normalizeImageInput(f.bytes, f.name, f.type);
+          const copy = new Uint8Array(normalized.bytes.byteLength);
+          copy.set(normalized.bytes);
+          const blob = new Blob([copy.buffer], { type: normalized.mimeType });
+          const res = await worker.recognize(blob);
+          confSum += res.data.confidence;
+          if (files.length > 1) {
+            parts.push(`=== ${f.name} ===\n${res.data.text.trim()}`);
+          } else {
+            parts.push(res.data.text);
+          }
+        }
+        setText(parts.join('\n\n'));
+        setConfidence(Math.round(confSum / files.length));
+        setProcessedCount(files.length);
+      } finally {
+        await worker.terminate();
+      }
     } catch (err) {
       setError(err);
     } finally {
@@ -81,10 +119,10 @@ export default function AiOcrTool() {
   const actions = (
     <ActionBar
       verticalOnDesktop
-      primaryLabel="Extract Text (OCR)"
+      primaryLabel={files.length > 1 ? `Extract Text (${files.length} Images)` : 'Extract Text (OCR)'}
       primaryIcon={<ScanText className="h-4 w-4" />}
       onPrimary={() => void handleRun()}
-      primaryDisabled={!file}
+      primaryDisabled={files.length === 0}
       primaryBusy={busy}
       copyValue={text || null}
     />
@@ -92,8 +130,8 @@ export default function AiOcrTool() {
 
   const inputPanel = (
     <OptionGroup
-      title="Source Image"
-      description="Extract text locally — images never leave your device."
+      title="Source Images"
+      description="Extract text from one or multiple images locally — images never leave your device."
       info={
         HAS_BUNDLED_TESSDATA
           ? 'Powered by Tesseract.js WASM. All language packs (English, Spanish, French, German, Portuguese) are bundled locally inside this app for 100% offline use.'
@@ -102,14 +140,37 @@ export default function AiOcrTool() {
     >
       <SegmentedControl label="Language Pack" options={LANGUAGES} value={lang} onChange={setLang} />
       <FileDropzone
-        accept="image/*"
-        label="Drop a screenshot, receipt, or scanned page"
-        file={file}
-        onFile={setFile}
-        onClear={() => {
-          setFile(null);
+        accept="image/*,.heic,.heif,.jxl"
+        multiple
+        label="Drop one or more screenshots, receipts, or scanned pages"
+        file={files.length === 1 ? files[0] : null}
+        onFile={(f) => {
+          setFiles([f]);
           setText('');
           setConfidence(null);
+          setProcessedCount(0);
+        }}
+        onFiles={(incoming) => {
+          setFiles((prev) => (prev.length > 0 && incoming.length === 1 ? [...prev, ...incoming] : incoming));
+          setText('');
+          setConfidence(null);
+          setProcessedCount(0);
+        }}
+        onClear={() => {
+          setFiles([]);
+          setText('');
+          setConfidence(null);
+          setProcessedCount(0);
+        }}
+      />
+      <BatchInputList
+        files={files}
+        onRemove={(idx) => setFiles((prev) => prev.filter((_, i) => i !== idx))}
+        onClearAll={() => {
+          setFiles([]);
+          setText('');
+          setConfidence(null);
+          setProcessedCount(0);
         }}
       />
     </OptionGroup>
@@ -123,6 +184,7 @@ export default function AiOcrTool() {
         <ResultStatBar
           items={[
             { label: 'Language', value: lang.toUpperCase() },
+            ...(processedCount > 1 ? [{ label: 'Images', value: String(processedCount) }] : []),
             {
               label: 'Confidence',
               value: `${confidence}%`,
@@ -135,9 +197,9 @@ export default function AiOcrTool() {
         <TextWorkbench
           singlePane
           readOnlyInput
-          inputLabel="Recognized Text"
+          inputLabel={processedCount > 1 ? `Recognized Text (${processedCount} images)` : 'Recognized Text'}
           inputValue={text}
-          downloadFilename="ocr-output.txt"
+          downloadFilename={processedCount > 1 ? 'ocr-batch-output.txt' : 'ocr-output.txt'}
           rows={12}
         />
       )}

@@ -138,12 +138,12 @@ ogun ships **72 local, offline-first utilities** organized into **14 categories*
 | Tool | Route | Description | CLI Example |
 | :--- | :--- | :--- | :--- |
 | **Pixel Image Editor & Drawing** | `/paint` | Full pixel-level drawing and image studio with layers, 16 blend modes, pencil/brush/marker/spray/smudge/blur/eraser tools, kaleidoscope symmetry, marquee/lasso/magic-wand selections, transforms, filters, and PNG/JPEG/WebP + multi-layer project export. | — *(Interactive GUI only)* |
-| **Image Converter** | `/image` | Convert images locally between WebP, PNG, JPG, GIF, BMP, and ICO with instant preview. | `ogun img convert photo.png --format webp -o out.webp` |
-| **Image Compressor** | `/image-compress` | Shrink image file sizes locally with quality and max-width controls plus instant before/after comparison. | `ogun img convert photo.jpg --format webp --quality 75 -o out.webp` |
-| **Image Editor** | `/image-edit` | Resize, rotate, flip, adjust brightness & contrast, apply filters, shape masks, borders, and watermarks locally. | `ogun img convert photo.png -o edited.png` |
-| **EXIF Metadata Inspector & Stripper** | `/exif` | Inspect embedded camera/GPS metadata and strip EXIF tags losslessly before sharing photos. | `ogun img strip-exif photo.jpg -o clean.jpg` |
-| **Local OCR (Image to Text)** | `/ocr` | Extract text from screenshots, receipts, and scanned pages locally and offline (English, Spanish, French, German, Portuguese). | `ogun ocr page.png --lang eng` |
-| **Background & Chroma Key Remover** | `/bg-remove` | Remove solid or green/blue-screen backgrounds locally with alpha edge cleanup and instant transparent checkerboard preview. | `ogun img chroma-key photo.png --color "#00FF00" --tolerance 55 -o cutout.png` |
+| **Image Converter** | `/image` | Convert single or batch images locally across WebP, AVIF, JXL, PNG, JPG, GIF, BMP, ICO, and HEIC inputs with ZIP batch export. | `ogun img convert photo.png --format webp -o out.webp` |
+| **Image Compressor** | `/image-compress` | Compress single or batch images locally with WebP, AVIF, MozJPEG, JXL, and OxiPNG codecs plus HEIC input support. | `ogun img convert photo.jpg --format webp --quality 75 -o out.webp` |
+| **Image Editor** | `/image-edit` | Resize, rotate, flip, adjust brightness & contrast, apply filters, shape masks, borders, and watermarks locally (including HEIC inputs). | `ogun img convert photo.png -o edited.png` |
+| **EXIF Metadata Inspector & Stripper** | `/exif` | Inspect embedded camera/GPS metadata and strip EXIF tags from single or batch photos into a ZIP before sharing. | `ogun img strip-exif photo.jpg -o clean.jpg` |
+| **Local OCR (Image to Text)** | `/ocr` | Extract text from single or multiple screenshots, receipts, and scanned pages locally and offline (English, Spanish, French, German, Portuguese). | `ogun ocr page.png --lang eng` |
+| **Background & Chroma Key Remover** | `/bg-remove` | Remove backgrounds locally via instant Chroma Key or on-device AI neural segmentation (ONNX) with transparent PNG preview and export. | `ogun img chroma-key photo.png --color "#00FF00" --tolerance 55 -o cutout.png` |
 
 ---
 

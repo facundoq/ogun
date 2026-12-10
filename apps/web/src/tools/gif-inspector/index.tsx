@@ -14,7 +14,7 @@ import {
   type LoadedFile,
 } from '../../components/ui';
 import { engines, type DecodedGif, type ToolProgress } from '../../engines';
-import { copyText, formatBytes } from '../../platform';
+import { copyText, formatBytes, useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
 
 const TOOL = getToolById('gif-inspector');
@@ -58,6 +58,12 @@ export default function GifInspectorTool() {
       setProgress(null);
     }
   };
+
+  useToolHandoff('gif-inspector', {
+    onFiles: (files) => {
+      if (files[0]) void inspectFile(files[0]);
+    },
+  });
 
   const handleCopyHex = async (hex: string) => {
     const ok = await copyText(hex);

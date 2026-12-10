@@ -15,6 +15,7 @@ import {
   type LoadedFile,
 } from '../../components/ui';
 import { engines, type BinaryResult, type GifMetadata, type ToolProgress } from '../../engines';
+import { useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
 
 const REVERSE_TOOL = getToolById('gif-reverse');
@@ -43,6 +44,15 @@ function GifTimingWorkspace({ operation }: { operation: 'reverse' | 'speed' }) {
   const [error, setError] = useState<unknown>(null);
   const abortRef = useRef<AbortController | null>(null);
   const runIdRef = useRef(0);
+
+  useToolHandoff(tool.id, {
+    onFiles: (files) => {
+      if (files[0]) {
+        setFile(files[0]);
+        setResult(null);
+      }
+    },
+  });
 
   useEffect(() => {
     if (!result) {

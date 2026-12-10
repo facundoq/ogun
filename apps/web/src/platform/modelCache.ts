@@ -61,12 +61,24 @@ export const AI_MODEL_CATALOG: OnDemandModelSpec[] = [
     approxBytes: 32_100_000,
     url: 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm/ffmpeg-core.wasm',
   },
+  {
+    id: 'ai-bg-isnet-q8',
+    name: 'AI Background Removal — ISNet Quantized',
+    category: 'ai-bg',
+    description: 'On-device ONNX neural segmentation model for removing any photo background locally.',
+    approxBytes: 42_000_000,
+    url: 'https://staticimgly.com/@imgly/background-removal-data/1.7.0/dist/resources.json',
+  },
 ];
 
 const MODEL_CACHE_NAME = 'ogun-ai-models';
 
+export function isModelBundled(spec: OnDemandModelSpec): boolean {
+  return HAS_BUNDLED_OFFLINE_ASSETS && (spec.category === 'ocr' || spec.category === 'media');
+}
+
 export async function isModelCached(spec: OnDemandModelSpec): Promise<boolean> {
-  if (HAS_BUNDLED_OFFLINE_ASSETS) return true;
+  if (isModelBundled(spec)) return true;
   if (typeof caches === 'undefined') return false;
   const cache = await caches.open(MODEL_CACHE_NAME);
   const match = await cache.match(spec.url);

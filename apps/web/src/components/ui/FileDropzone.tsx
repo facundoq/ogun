@@ -15,6 +15,9 @@ interface FileDropzoneProps {
   hint?: string;
   file?: LoadedFile | null;
   onFile: (file: LoadedFile) => void;
+  /** Optional multi-file callback. When provided with `multiple`, all dropped/selected files are passed at once. */
+  onFiles?: (files: LoadedFile[]) => void;
+  multiple?: boolean;
   onClear?: () => void;
   enablePaste?: boolean;
 }
@@ -29,7 +32,12 @@ const IMAGE_EXT_MIME: Record<string, string> = {
   svg: 'image/svg+xml',
   ico: 'image/x-icon',
   avif: 'image/avif',
+  jxl: 'image/jxl',
+  heic: 'image/heic',
+  heif: 'image/heif',
 };
+
+const NON_NATIVE_PREVIEW_MIMES = new Set(['image/heic', 'image/heif', 'image/jxl']);
 
 function inferImageMimeByName(name: string): string | null {
   const ext = name.split('.').pop()?.toLowerCase();
@@ -38,8 +46,10 @@ function inferImageMimeByName(name: string): string | null {
 
 function inferImageMime(file: LoadedFile | null | undefined): string | null {
   if (!file) return null;
-  if (file.type && file.type.startsWith('image/')) return file.type;
-  return inferImageMimeByName(file.name);
+  const mime =
+    file.type && file.type.startsWith('image/') ? file.type.toLowerCase() : inferImageMimeByName(file.name);
+  if (!mime || NON_NATIVE_PREVIEW_MIMES.has(mime)) return null;
+  return mime;
 }
 
 export function FileDropzone({
@@ -48,6 +58,8 @@ export function FileDropzone({
   hint = '100% local — files never leave your device. You can also paste (Ctrl+V).',
   file,
   onFile,
+  onFiles,
+  multiple = false,
   onClear,
   enablePaste = true,
 }: FileDropzoneProps) {
@@ -68,22 +80,35 @@ export function FileDropzone({
     return () => URL.revokeObjectURL(url);
   }, [file]);
 
-  const readFile = useCallback(
-    async (raw: File) => {
-      const buf = await raw.arrayBuffer();
-      const name = raw.name || 'pasted-file';
-      const inferred =
-        raw.type && raw.type !== 'application/octet-stream'
-          ? raw.type
-          : (inferImageMimeByName(name) ?? raw.type) || 'application/octet-stream';
-      onFile({
-        name,
-        size: raw.size,
-        type: inferred,
-        bytes: new Uint8Array(buf),
-      });
+  const readFiles = useCallback(
+    async (rawList: FileList | File[]) => {
+      const arr = Array.from(rawList);
+      if (arr.length === 0) return;
+      const loadedList = await Promise.all(
+        arr.map(async (raw) => {
+          const buf = await raw.arrayBuffer();
+          const name = raw.name || 'pasted-file';
+          const inferred =
+            raw.type && raw.type !== 'application/octet-stream'
+              ? raw.type
+              : (inferImageMimeByName(name) ?? raw.type) || 'application/octet-stream';
+          return {
+            name,
+            size: raw.size,
+            type: inferred,
+            bytes: new Uint8Array(buf),
+          };
+        }),
+      );
+      if (multiple && onFiles) {
+        onFiles(loadedList);
+      } else if (multiple) {
+        for (const item of loadedList) onFile(item);
+      } else {
+        onFile(loadedList[0]);
+      }
     },
-    [onFile],
+    [multiple, onFile, onFiles],
   );
 
   useEffect(() => {
@@ -101,12 +126,12 @@ export function FileDropzone({
       const items = e.clipboardData?.files;
       if (items && items.length > 0) {
         e.preventDefault();
-        void readFile(items[0]);
+        void readFiles(multiple ? items : [items[0]]);
       }
     };
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
-  }, [enablePaste, readFile]);
+  }, [enablePaste, multiple, readFiles]);
 
   return (
     <div className="flex flex-col gap-2.5">
@@ -128,8 +153,9 @@ export function FileDropzone({
         onDrop={(e) => {
           e.preventDefault();
           setDragging(false);
-          const dropped = e.dataTransfer.files?.[0];
-          if (dropped) void readFile(dropped);
+          if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            void readFiles(multiple ? e.dataTransfer.files : [e.dataTransfer.files[0]]);
+          }
         }}
         className={`flex min-h-32 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed p-5 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-canvas ${
           dragging
@@ -141,10 +167,12 @@ export function FileDropzone({
           ref={inputRef}
           type="file"
           accept={accept}
+          multiple={multiple}
           className="hidden"
           onChange={(e) => {
-            const selected = e.target.files?.[0];
-            if (selected) void readFile(selected);
+            if (e.target.files && e.target.files.length > 0) {
+              void readFiles(multiple ? e.target.files : [e.target.files[0]]);
+            }
             e.target.value = '';
           }}
         />

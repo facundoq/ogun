@@ -50,7 +50,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { ErrorBanner, ToolShell } from '../../components/ui';
-import { saveFile, shareFile } from '../../platform';
+import { saveFile, shareFile, useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
 import { CanvasModals, type ActiveModal } from './CanvasModals';
 import { ColorPickerPopover } from './ColorPickerPopover';
@@ -847,6 +847,17 @@ export default function PixelEditorTool() {
     },
     [pushHistory, fitCanvasToViewport, flashStatus],
   );
+
+  useToolHandoff('img-paint', {
+    onFiles: (files) => {
+      const f = files[0];
+      if (!f) return;
+      const copy = new Uint8Array(f.bytes.byteLength);
+      copy.set(f.bytes);
+      const raw = new File([copy.buffer], f.name, { type: f.type || 'image/png' });
+      void handleOpenImage(raw);
+    },
+  });
 
   const handleImportImageAsLayer = useCallback(
     async (file: File) => {

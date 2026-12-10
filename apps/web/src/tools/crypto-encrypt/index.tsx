@@ -18,6 +18,7 @@ import {
   type EncryptionAlgorithm,
   type ToolProgress,
 } from '../../engines';
+import { useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
 
 const TOOL = getToolById('crypto-encrypt');
@@ -81,6 +82,30 @@ export default function CryptoEncryptTool() {
   const [durationMs, setDurationMs] = useState<number | undefined>(undefined);
   const [error, setError] = useState<unknown>(null);
   const runIdRef = useRef(0);
+
+  useToolHandoff('crypto-encrypt', {
+    onText: (incoming) => {
+      setMode('text');
+      setTextInput(incoming);
+      if (
+        incoming.trim().startsWith('-----BEGIN AGE ENCRYPTED FILE-----') ||
+        incoming.trim().startsWith('U2FsdGVkX1')
+      ) {
+        setAction('decrypt');
+      }
+    },
+    onFiles: (files) => {
+      if (files[0]) {
+        setMode('file');
+        setOutputFormat('binary');
+        setFile(files[0]);
+        const ext = files[0].name.split('.').pop()?.toLowerCase() ?? '';
+        if (['age', 'enc', 'xchacha20', 'chacha20', 'openssl'].includes(ext)) {
+          setAction('decrypt');
+        }
+      }
+    },
+  });
 
   const algorithm = resolveAlgorithm(cipher, outputFormat);
   const isLargeFile = mode === 'file' && Boolean(file && file.size > AUTO_RUN_MAX_BYTES);

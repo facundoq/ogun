@@ -4,15 +4,20 @@ import { HexColorPicker } from 'react-colorful';
 import {
   ActionBar,
   AdvancedAccordion,
+  BatchInputList,
+  BatchOutputList,
+  deduplicateFilename,
   ErrorBanner,
   FileDropzone,
   OptionGroup,
   PreviewCanvas,
+  ProgressOverlay,
   ResultStatBar,
   SegmentedControl,
   SliderField,
   ToggleField,
   ToolShell,
+  type BatchOutputEntry,
   type LoadedFile,
 } from '../../components/ui';
 import {
@@ -20,8 +25,13 @@ import {
   type BinaryResult,
   type ColorModels,
   type ImageMetadataReport,
+  type ToolProgress,
 } from '../../engines';
-import { copyText } from '../../platform';
+import {
+  encodeAdvancedImage,
+  normalizeImageInput,
+} from '../../engines/imageCodecs';
+import { copyText, useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
 
 const CONVERT_TOOL = getToolById('img-convert');
@@ -31,6 +41,9 @@ const EXIF_TOOL = getToolById('img-exif');
 const COLOR_TOOL = getToolById('design-color');
 const PALETTE_TOOL = getToolById('design-palette');
 const FAVICON_TOOL = getToolById('design-favicon');
+
+type ConvertFormat = 'webp' | 'avif' | 'jxl' | 'png' | 'jpeg' | 'gif' | 'bmp' | 'ico';
+type CompressFormat = 'webp' | 'avif' | 'mozjpeg' | 'jxl' | 'oxipng';
 
 function inferImageMimeFromFile(file: LoadedFile | null): string | null {
   if (!file) return null;
@@ -46,14 +59,28 @@ function inferImageMimeFromFile(file: LoadedFile | null): string | null {
     svg: 'image/svg+xml',
     ico: 'image/x-icon',
     avif: 'image/avif',
+    jxl: 'image/jxl',
+    heic: 'image/heic',
+    heif: 'image/heif',
   };
   return (ext && map[ext]) || 'image/png';
+}
+
+function getFileStem(name: string | undefined, fallback = 'ogun-image'): string {
+  return name?.replace(/^.*[\\/]/, '').replace(/\.[^./\\]+$/, '') || fallback;
 }
 
 function useBlobUrl(bytes: Uint8Array | null, mimeType: string | null): string | null {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
-    if (!bytes || !mimeType || mimeType === 'application/zip') {
+    if (
+      !bytes ||
+      !mimeType ||
+      mimeType === 'application/zip' ||
+      mimeType === 'image/heic' ||
+      mimeType === 'image/heif' ||
+      mimeType === 'image/jxl'
+    ) {
       setUrl(null);
       return;
     }
@@ -66,111 +93,142 @@ function useBlobUrl(bytes: Uint8Array | null, mimeType: string | null): string |
   return url;
 }
 
-async function compressImageLocally(
-  bytes: Uint8Array,
-  sourceMime: string | null,
-  format: 'webp' | 'jpeg',
-  quality: number,
-  maxWidth: number,
-): Promise<BinaryResult> {
-  const targetMime = format === 'webp' ? 'image/webp' : 'image/jpeg';
-  const targetExt = format === 'webp' ? 'webp' : 'jpg';
-
-  if (typeof document !== 'undefined' && typeof Image !== 'undefined') {
-    const copy = new Uint8Array(bytes.byteLength);
-    copy.set(bytes);
-    const srcUrl = URL.createObjectURL(new Blob([copy.buffer], { type: sourceMime ?? 'image/png' }));
-    try {
-      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-        const el = new Image();
-        el.onload = () => resolve(el);
-        el.onerror = () => reject(new Error('Failed to decode image for compression'));
-        el.src = srcUrl;
-      });
-      const srcW = img.naturalWidth || img.width;
-      const srcH = img.naturalHeight || img.height;
-      const outW = maxWidth > 0 && srcW > maxWidth ? maxWidth : srcW;
-      const outH = Math.max(1, Math.round(srcH * (outW / Math.max(1, srcW))));
-      const canvas = document.createElement('canvas');
-      canvas.width = outW;
-      canvas.height = outH;
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        if (format === 'jpeg') {
-          ctx.fillStyle = '#FFFFFF';
-          ctx.fillRect(0, 0, outW, outH);
-        }
-        ctx.drawImage(img, 0, 0, outW, outH);
-        const blob = await new Promise<Blob | null>((resolve) =>
-          canvas.toBlob(resolve, targetMime, Math.min(1, Math.max(0.1, quality / 100))),
-        );
-        if (blob && blob.type === targetMime) {
-          const outBytes = new Uint8Array(await blob.arrayBuffer());
-          return {
-            bytes: outBytes,
-            mimeType: targetMime,
-            suggestedExt: targetExt,
-            stats: {
-              inputBytes: bytes.byteLength,
-              width: outW,
-              height: outH,
-            },
-          };
-        }
-      }
-    } finally {
-      URL.revokeObjectURL(srcUrl);
-    }
+async function convertSingleImage(file: LoadedFile, format: ConvertFormat): Promise<BinaryResult> {
+  if (format === 'avif' || format === 'jxl') {
+    return encodeAdvancedImage(file.bytes, file.name, inferImageMimeFromFile(file), format, {
+      quality: 84,
+    });
   }
-
-  return engines.img.processImage(bytes, {
+  const normalized = await normalizeImageInput(file.bytes, file.name, file.type);
+  return engines.img.processImage(normalized.bytes, {
     format,
-    quality,
-    width: maxWidth > 0 ? maxWidth : undefined,
+    quality: 92,
   });
 }
 
+async function compressSingleImage(
+  file: LoadedFile,
+  format: CompressFormat,
+  quality: number,
+  maxWidth: number,
+): Promise<BinaryResult> {
+  const sourceMime = inferImageMimeFromFile(file);
+  try {
+    return await encodeAdvancedImage(file.bytes, file.name, sourceMime, format, {
+      quality,
+      maxWidth,
+    });
+  } catch {
+    // Graceful fallback to Rust WASM encoder if a browser lacks Canvas WebP or WASM codec init
+    const normalized = await normalizeImageInput(file.bytes, file.name, file.type);
+    const fallbackFmt = format === 'oxipng' ? 'png' : format === 'mozjpeg' ? 'jpeg' : 'webp';
+    return engines.img.processImage(normalized.bytes, {
+      format: fallbackFmt,
+      quality,
+      width: maxWidth > 0 ? maxWidth : undefined,
+    });
+  }
+}
+
 export function ImgConvertTool() {
-  const [file, setFile] = useState<LoadedFile | null>(null);
-  const [format, setFormat] = useState<'webp' | 'png' | 'jpeg' | 'gif' | 'bmp' | 'ico'>('webp');
+  const [files, setFiles] = useState<LoadedFile[]>([]);
+  const [format, setFormat] = useState<ConvertFormat>('webp');
 
   const [result, setResult] = useState<BinaryResult | null>(null);
+  const [batchItems, setBatchItems] = useState<BatchOutputEntry[]>([]);
+  const [batchZip, setBatchZip] = useState<BinaryResult | null>(null);
+  const [progress, setProgress] = useState<ToolProgress | null>(null);
   const [durationMs, setDurationMs] = useState<number | undefined>(undefined);
   const [error, setError] = useState<unknown>(null);
   const runIdRef = useRef(0);
 
-  const beforeUrl = useBlobUrl(file?.bytes ?? null, inferImageMimeFromFile(file));
+  useToolHandoff('img-convert', {
+    onFiles: (incoming) => {
+      if (incoming.length > 0) {
+        setFiles(incoming);
+        setResult(null);
+        setBatchItems([]);
+        setBatchZip(null);
+      }
+    },
+  });
+
+  const singleFile = files.length === 1 ? files[0] : null;
+  const isBatch = files.length > 1;
+  const beforeUrl = useBlobUrl(singleFile?.bytes ?? null, inferImageMimeFromFile(singleFile));
   const afterUrl = useBlobUrl(result?.bytes ?? null, result?.mimeType ?? null);
 
   useEffect(() => {
     const id = ++runIdRef.current;
-    if (!file) {
+    if (files.length === 0) {
       setResult(null);
+      setBatchItems([]);
+      setBatchZip(null);
+      setProgress(null);
       setError(null);
       return;
     }
+
     const timer = setTimeout(async () => {
       const start = performance.now();
+      setError(null);
       try {
-        setError(null);
-        const out = await engines.img.processImage(file.bytes, {
-          format,
-          quality: 92,
-        });
-        if (runIdRef.current !== id) return;
-        setResult(out);
-        setDurationMs(performance.now() - start);
+        if (files.length === 1) {
+          setBatchItems([]);
+          setBatchZip(null);
+          if (format === 'avif' || format === 'jxl') {
+            setProgress({ current: 1, total: 1, stage: `Encoding ${format.toUpperCase()}...` });
+          }
+          const out = await convertSingleImage(files[0], format);
+          if (runIdRef.current !== id) return;
+          setResult(out);
+          setDurationMs(performance.now() - start);
+        } else {
+          setResult(null);
+          const usedNames = new Set<string>();
+          const outputs: BatchOutputEntry[] = [];
+          for (let i = 0; i < files.length; i++) {
+            if (runIdRef.current !== id) return;
+            const f = files[i];
+            setProgress({
+              current: i + 1,
+              total: files.length,
+              stage: `Converting ${i + 1}/${files.length}: ${f.name}`,
+            });
+            const out = await convertSingleImage(f, format);
+            const ext = out.suggestedExt || (format === 'jpeg' ? 'jpg' : format);
+            const filename = deduplicateFilename(`${getFileStem(f.name)}.${ext}`, usedNames);
+            outputs.push({
+              filename,
+              mimeType: out.mimeType,
+              beforeBytes: f.size,
+              bytes: out.bytes,
+            });
+          }
+          if (runIdRef.current !== id) return;
+          setProgress({ current: files.length, total: files.length, stage: 'Packing ZIP archive...' });
+          const zip = await engines.archive.create(
+            outputs.map((o) => ({ name: o.filename, bytes: o.bytes })),
+            'zip',
+          );
+          if (runIdRef.current !== id) return;
+          setBatchItems(outputs);
+          setBatchZip(zip);
+          setDurationMs(performance.now() - start);
+        }
       } catch (err) {
         if (runIdRef.current !== id) return;
         setError(err);
+      } finally {
+        if (runIdRef.current === id) setProgress(null);
       }
     }, 120);
     return () => clearTimeout(timer);
-  }, [file, format]);
+  }, [files, format]);
 
-  const sourceStem =
-    file?.name.replace(/^.*[\\/]/, '').replace(/\.[^./\\]+$/, '') || 'ogun-image';
-  const outName = `${sourceStem}.${result?.suggestedExt ?? format}`;
+  const outName = `${getFileStem(singleFile?.name)}.${result?.suggestedExt ?? (format === 'jpeg' ? 'jpg' : format)}`;
+  const batchBeforeBytes = files.reduce((s, f) => s + f.size, 0);
+  const batchAfterBytes = batchItems.reduce((s, o) => s + o.bytes.byteLength, 0);
 
   return (
     <ToolShell
@@ -178,20 +236,40 @@ export function ImgConvertTool() {
       cliCommand={CONVERT_TOOL.cliTemplate({ format })}
       inputPanel={
         <>
-          <OptionGroup title="Source Image">
+          <OptionGroup
+            title="Source Images"
+            info="Supports PNG, JPG, WebP, GIF, BMP, ICO, AVIF, JPEG XL (JXL), and iPhone HEIC/HEIF inputs. Drop multiple files for automatic batch conversion into a ZIP."
+          >
             <FileDropzone
-              accept="image/*"
-              label="Drop an image (PNG, JPG, WebP, GIF, BMP)"
-              file={file}
+              accept="image/*,.heic,.heif,.jxl"
+              multiple
+              label="Drop one or more images (PNG, JPG, WebP, HEIC, AVIF, JXL)"
+              file={singleFile}
               onFile={(loaded) => {
-                setFile(loaded);
+                setFiles([loaded]);
                 setResult(null);
+                setBatchItems([]);
+                setBatchZip(null);
+                setError(null);
+              }}
+              onFiles={(loaded) => {
+                setFiles(loaded);
+                setResult(null);
+                setBatchItems([]);
+                setBatchZip(null);
                 setError(null);
               }}
               onClear={() => {
-                setFile(null);
+                setFiles([]);
                 setResult(null);
+                setBatchItems([]);
+                setBatchZip(null);
               }}
+            />
+            <BatchInputList
+              files={files}
+              onRemove={(idx) => setFiles((prev) => prev.filter((_, i) => i !== idx))}
+              onClearAll={() => setFiles([])}
             />
           </OptionGroup>
 
@@ -200,6 +278,8 @@ export function ImgConvertTool() {
               label="Target Format"
               options={[
                 { value: 'webp', label: 'WebP' },
+                { value: 'avif', label: 'AVIF' },
+                { value: 'jxl', label: 'JXL' },
                 { value: 'png', label: 'PNG' },
                 { value: 'jpeg', label: 'JPG' },
                 { value: 'gif', label: 'GIF' },
@@ -215,16 +295,20 @@ export function ImgConvertTool() {
       outputPanel={
         <>
           <ErrorBanner error={error} onDismiss={() => setError(null)} />
-          {result && (
+          <ProgressOverlay visible={progress !== null} progress={progress} />
+
+          {!isBatch && result && (
             <>
-              <PreviewCanvas
-                beforeUrl={beforeUrl}
-                afterUrl={afterUrl}
-                alt={outName}
-                showMatteToggle={false}
-              />
+              {afterUrl && (
+                <PreviewCanvas
+                  beforeUrl={beforeUrl}
+                  afterUrl={afterUrl}
+                  alt={outName}
+                  showMatteToggle={false}
+                />
+              )}
               <ResultStatBar
-                beforeBytes={file?.size}
+                beforeBytes={singleFile?.size}
                 afterBytes={result.bytes.byteLength}
                 durationMs={durationMs}
                 items={[
@@ -239,6 +323,28 @@ export function ImgConvertTool() {
               />
             </>
           )}
+
+          {isBatch && batchZip && (
+            <OptionGroup title={`Batch Converted (${batchItems.length} Images)`}>
+              <ResultStatBar
+                beforeBytes={batchBeforeBytes}
+                afterBytes={batchAfterBytes}
+                durationMs={durationMs}
+                items={[
+                  { label: 'Files', value: String(batchItems.length), tone: 'success' },
+                  { label: 'Format', value: format.toUpperCase() },
+                ]}
+              />
+              <BatchOutputList items={batchItems} />
+              <ActionBar
+                binary={{
+                  bytes: batchZip.bytes,
+                  filename: `ogun-converted-${format}.zip`,
+                  mimeType: batchZip.mimeType,
+                }}
+              />
+            </OptionGroup>
+          )}
         </>
       }
     />
@@ -246,94 +352,181 @@ export function ImgConvertTool() {
 }
 
 export function ImgCompressTool() {
-  const [file, setFile] = useState<LoadedFile | null>(null);
-  const [format, setFormat] = useState<'webp' | 'jpeg'>('webp');
+  const [files, setFiles] = useState<LoadedFile[]>([]);
+  const [format, setFormat] = useState<CompressFormat>('webp');
   const [quality, setQuality] = useState(75);
   const [maxWidth, setMaxWidth] = useState(0);
 
   const [result, setResult] = useState<BinaryResult | null>(null);
+  const [batchItems, setBatchItems] = useState<BatchOutputEntry[]>([]);
+  const [batchZip, setBatchZip] = useState<BinaryResult | null>(null);
+  const [progress, setProgress] = useState<ToolProgress | null>(null);
   const [durationMs, setDurationMs] = useState<number | undefined>(undefined);
   const [error, setError] = useState<unknown>(null);
   const runIdRef = useRef(0);
 
-  const sourceMime = inferImageMimeFromFile(file);
-  const beforeUrl = useBlobUrl(file?.bytes ?? null, sourceMime);
+  useToolHandoff('img-compress', {
+    onFiles: (incoming) => {
+      if (incoming.length > 0) {
+        setFiles(incoming);
+        setResult(null);
+        setBatchItems([]);
+        setBatchZip(null);
+      }
+    },
+  });
+
+  const singleFile = files.length === 1 ? files[0] : null;
+  const isBatch = files.length > 1;
+  const beforeUrl = useBlobUrl(singleFile?.bytes ?? null, inferImageMimeFromFile(singleFile));
   const afterUrl = useBlobUrl(result?.bytes ?? null, result?.mimeType ?? null);
 
   useEffect(() => {
     const id = ++runIdRef.current;
-    if (!file) {
+    if (files.length === 0) {
       setResult(null);
+      setBatchItems([]);
+      setBatchZip(null);
+      setProgress(null);
       setError(null);
       return;
     }
     const timer = setTimeout(async () => {
       const start = performance.now();
+      setError(null);
       try {
-        setError(null);
-        const out = await compressImageLocally(file.bytes, sourceMime, format, quality, maxWidth);
-        if (runIdRef.current !== id) return;
-        setResult(out);
-        setDurationMs(performance.now() - start);
+        if (files.length === 1) {
+          setBatchItems([]);
+          setBatchZip(null);
+          if (format !== 'webp') {
+            setProgress({ current: 1, total: 1, stage: `Compressing with ${format.toUpperCase()}...` });
+          }
+          const out = await compressSingleImage(files[0], format, quality, maxWidth);
+          if (runIdRef.current !== id) return;
+          setResult(out);
+          setDurationMs(performance.now() - start);
+        } else {
+          setResult(null);
+          const usedNames = new Set<string>();
+          const outputs: BatchOutputEntry[] = [];
+          for (let i = 0; i < files.length; i++) {
+            if (runIdRef.current !== id) return;
+            const f = files[i];
+            setProgress({
+              current: i + 1,
+              total: files.length,
+              stage: `Compressing ${i + 1}/${files.length}: ${f.name}`,
+            });
+            const out = await compressSingleImage(f, format, quality, maxWidth);
+            const ext = out.suggestedExt || 'webp';
+            const filename = deduplicateFilename(
+              `${getFileStem(f.name)}_compressed.${ext}`,
+              usedNames,
+            );
+            outputs.push({
+              filename,
+              mimeType: out.mimeType,
+              beforeBytes: f.size,
+              bytes: out.bytes,
+            });
+          }
+          if (runIdRef.current !== id) return;
+          setProgress({ current: files.length, total: files.length, stage: 'Packing ZIP archive...' });
+          const zip = await engines.archive.create(
+            outputs.map((o) => ({ name: o.filename, bytes: o.bytes })),
+            'zip',
+          );
+          if (runIdRef.current !== id) return;
+          setBatchItems(outputs);
+          setBatchZip(zip);
+          setDurationMs(performance.now() - start);
+        }
       } catch (err) {
         if (runIdRef.current !== id) return;
         setError(err);
+      } finally {
+        if (runIdRef.current === id) setProgress(null);
       }
     }, 150);
     return () => clearTimeout(timer);
-  }, [file, sourceMime, format, quality, maxWidth]);
+  }, [files, format, quality, maxWidth]);
 
-  const sourceStem =
-    file?.name.replace(/^.*[\\/]/, '').replace(/\.[^./\\]+$/, '') || 'ogun-image';
-  const outName = `${sourceStem}_compressed.${result?.suggestedExt ?? (format === 'jpeg' ? 'jpg' : format)}`;
+  const outName = `${getFileStem(singleFile?.name)}_compressed.${result?.suggestedExt ?? 'webp'}`;
+  const batchBeforeBytes = files.reduce((s, f) => s + f.size, 0);
+  const batchAfterBytes = batchItems.reduce((s, o) => s + o.bytes.byteLength, 0);
 
   return (
     <ToolShell
       tool={COMPRESS_TOOL}
       cliCommand={COMPRESS_TOOL.cliTemplate({
-        format,
+        format: format === 'mozjpeg' ? 'jpeg' : format === 'oxipng' ? 'png' : format,
         quality,
         width: maxWidth > 0 ? maxWidth : undefined,
       })}
       inputPanel={
         <>
-          <OptionGroup title="Source Image">
+          <OptionGroup
+            title="Source Images"
+            info="Powered by Squoosh WASM codecs (AVIF, JPEG XL, MozJPEG, OxiPNG) + WebP, with transparent HEIC/HEIF input decoding and multi-file batch ZIP export."
+          >
             <FileDropzone
-              accept="image/*"
-              label="Drop an image to compress (PNG, JPG, WebP)"
-              file={file}
+              accept="image/*,.heic,.heif,.jxl"
+              multiple
+              label="Drop one or more images to compress (PNG, JPG, WebP, HEIC, AVIF, JXL)"
+              file={singleFile}
               onFile={(loaded) => {
-                setFile(loaded);
+                setFiles([loaded]);
                 setResult(null);
+                setBatchItems([]);
+                setBatchZip(null);
+                setError(null);
+              }}
+              onFiles={(loaded) => {
+                setFiles(loaded);
+                setResult(null);
+                setBatchItems([]);
+                setBatchZip(null);
                 setError(null);
               }}
               onClear={() => {
-                setFile(null);
+                setFiles([]);
                 setResult(null);
+                setBatchItems([]);
+                setBatchZip(null);
               }}
+            />
+            <BatchInputList
+              files={files}
+              onRemove={(idx) => setFiles((prev) => prev.filter((_, i) => i !== idx))}
+              onClearAll={() => setFiles([])}
             />
           </OptionGroup>
 
           <OptionGroup title="Compression Settings">
             <SegmentedControl
-              label="Output Format"
+              label="Codec / Output Format"
               options={[
                 { value: 'webp', label: 'WebP' },
-                { value: 'jpeg', label: 'JPG' },
+                { value: 'avif', label: 'AVIF' },
+                { value: 'mozjpeg', label: 'MozJPEG' },
+                { value: 'jxl', label: 'JXL' },
+                { value: 'oxipng', label: 'OxiPNG' },
               ]}
               value={format}
               onChange={setFormat}
             />
-            <SliderField
-              label="Quality"
-              value={quality}
-              min={10}
-              max={95}
-              step={1}
-              defaultValue={75}
-              unit="%"
-              onChange={setQuality}
-            />
+            {format !== 'oxipng' && (
+              <SliderField
+                label="Quality"
+                value={quality}
+                min={10}
+                max={95}
+                step={1}
+                defaultValue={75}
+                unit="%"
+                onChange={setQuality}
+              />
+            )}
             <SliderField
               label="Max Width (0 = original)"
               value={maxWidth}
@@ -350,20 +543,25 @@ export function ImgCompressTool() {
       outputPanel={
         <>
           <ErrorBanner error={error} onDismiss={() => setError(null)} />
-          {result && (
+          <ProgressOverlay visible={progress !== null} progress={progress} />
+
+          {!isBatch && result && (
             <>
-              <PreviewCanvas
-                beforeUrl={beforeUrl}
-                afterUrl={afterUrl}
-                alt={outName}
-                showMatteToggle={false}
-              />
+              {afterUrl && (
+                <PreviewCanvas
+                  beforeUrl={beforeUrl}
+                  afterUrl={afterUrl}
+                  alt={outName}
+                  showMatteToggle={false}
+                />
+              )}
               <ResultStatBar
-                beforeBytes={file?.size}
+                beforeBytes={singleFile?.size}
                 afterBytes={result.bytes.byteLength}
                 durationMs={durationMs}
                 items={[
-                  { label: 'Quality', value: `${quality}%` },
+                  { label: 'Codec', value: format.toUpperCase(), tone: 'success' },
+                  ...(format !== 'oxipng' ? [{ label: 'Quality', value: `${quality}%` }] : []),
                   ...(result.stats.width
                     ? [{ label: 'Dimensions', value: `${result.stats.width}×${result.stats.height}` }]
                     : []),
@@ -373,6 +571,28 @@ export function ImgCompressTool() {
                 binary={{ bytes: result.bytes, filename: outName, mimeType: result.mimeType }}
               />
             </>
+          )}
+
+          {isBatch && batchZip && (
+            <OptionGroup title={`Batch Compressed (${batchItems.length} Images)`}>
+              <ResultStatBar
+                beforeBytes={batchBeforeBytes}
+                afterBytes={batchAfterBytes}
+                durationMs={durationMs}
+                items={[
+                  { label: 'Files', value: String(batchItems.length), tone: 'success' },
+                  { label: 'Codec', value: format.toUpperCase() },
+                ]}
+              />
+              <BatchOutputList items={batchItems} />
+              <ActionBar
+                binary={{
+                  bytes: batchZip.bytes,
+                  filename: `ogun-compressed-${format}.zip`,
+                  mimeType: batchZip.mimeType,
+                }}
+              />
+            </OptionGroup>
           )}
         </>
       }
@@ -402,6 +622,15 @@ export function ImgEditTool() {
   const [error, setError] = useState<unknown>(null);
   const runIdRef = useRef(0);
 
+  useToolHandoff('img-edit', {
+    onFiles: (incoming) => {
+      if (incoming[0]) {
+        setFile(incoming[0]);
+        setResult(null);
+      }
+    },
+  });
+
   const beforeUrl = useBlobUrl(file?.bytes ?? null, inferImageMimeFromFile(file));
   const afterUrl = useBlobUrl(result?.bytes ?? null, result?.mimeType ?? null);
 
@@ -416,8 +645,9 @@ export function ImgEditTool() {
       const start = performance.now();
       try {
         setError(null);
+        const normalized = await normalizeImageInput(file.bytes, file.name, file.type);
         const deg = Number(rotateDeg);
-        const out = await engines.img.processImage(file.bytes, {
+        const out = await engines.img.processImage(normalized.bytes, {
           format,
           quality: 92,
           width: targetWidth > 0 ? targetWidth : undefined,
@@ -463,9 +693,7 @@ export function ImgEditTool() {
     watermark,
   ]);
 
-  const sourceStem =
-    file?.name.replace(/^.*[\\/]/, '').replace(/\.[^./\\]+$/, '') || 'ogun-image';
-  const outName = `${sourceStem}_edited.${result?.suggestedExt ?? (format === 'jpeg' ? 'jpg' : format)}`;
+  const outName = `${getFileStem(file?.name)}_edited.${result?.suggestedExt ?? (format === 'jpeg' ? 'jpg' : format)}`;
 
   return (
     <ToolShell
@@ -481,8 +709,8 @@ export function ImgEditTool() {
         <>
           <OptionGroup title="Source Image">
             <FileDropzone
-              accept="image/*"
-              label="Drop an image to edit (PNG, JPG, WebP, GIF, BMP)"
+              accept="image/*,.heic,.heif,.jxl"
+              label="Drop an image to edit (PNG, JPG, WebP, HEIC, GIF, BMP)"
               file={file}
               onFile={(loaded) => {
                 setFile(loaded);
@@ -636,34 +864,101 @@ export function ImgEditTool() {
 }
 
 export function ImgExifTool() {
-  const [file, setFile] = useState<LoadedFile | null>(null);
+  const [files, setFiles] = useState<LoadedFile[]>([]);
   const [metaReport, setMetaReport] = useState<ImageMetadataReport | null>(null);
   const [result, setResult] = useState<BinaryResult | null>(null);
+  const [batchItems, setBatchItems] = useState<BatchOutputEntry[]>([]);
+  const [batchZip, setBatchZip] = useState<BinaryResult | null>(null);
+  const [progress, setProgress] = useState<ToolProgress | null>(null);
   const [durationMs, setDurationMs] = useState<number | undefined>(undefined);
   const [error, setError] = useState<unknown>(null);
+  const runIdRef = useRef(0);
 
-  const handleFile = async (loaded: LoadedFile) => {
-    setFile(loaded);
+  const processFiles = async (loadedList: LoadedFile[]) => {
+    const id = ++runIdRef.current;
+    setFiles(loadedList);
     setMetaReport(null);
     setResult(null);
+    setBatchItems([]);
+    setBatchZip(null);
     setError(null);
+    if (loadedList.length === 0) return;
+
     const start = performance.now();
     try {
-      const [meta, stripped] = await Promise.all([
-        engines.img.inspectMetadata(loaded.bytes),
-        engines.img.stripMetadata(loaded.bytes),
-      ]);
-      setMetaReport(meta);
-      setResult(stripped);
-      setDurationMs(performance.now() - start);
+      if (loadedList.length === 1) {
+        const f = loadedList[0];
+        const normalized = await normalizeImageInput(f.bytes, f.name, f.type);
+        const [meta, stripped] = await Promise.all([
+          engines.img.inspectMetadata(normalized.bytes),
+          engines.img.stripMetadata(normalized.bytes),
+        ]);
+        if (runIdRef.current !== id) return;
+        setMetaReport(meta);
+        setResult(stripped);
+        setDurationMs(performance.now() - start);
+      } else {
+        const usedNames = new Set<string>();
+        const outputs: BatchOutputEntry[] = [];
+        for (let i = 0; i < loadedList.length; i++) {
+          if (runIdRef.current !== id) return;
+          const f = loadedList[i];
+          setProgress({
+            current: i + 1,
+            total: loadedList.length,
+            stage: `Stripping EXIF ${i + 1}/${loadedList.length}: ${f.name}`,
+          });
+          const normalized = await normalizeImageInput(f.bytes, f.name, f.type);
+          const [meta, stripped] = await Promise.all([
+            engines.img.inspectMetadata(normalized.bytes),
+            engines.img.stripMetadata(normalized.bytes),
+          ]);
+          const filename = deduplicateFilename(
+            `${getFileStem(f.name, 'image')}_clean.${stripped.suggestedExt || 'png'}`,
+            usedNames,
+          );
+          outputs.push({
+            filename,
+            mimeType: stripped.mimeType,
+            beforeBytes: f.size,
+            bytes: stripped.bytes,
+            note: `${meta.metadataChunks.length} metadata chunks removed`,
+          });
+        }
+        if (runIdRef.current !== id) return;
+        setProgress({
+          current: loadedList.length,
+          total: loadedList.length,
+          stage: 'Packing cleaned ZIP archive...',
+        });
+        const zip = await engines.archive.create(
+          outputs.map((o) => ({ name: o.filename, bytes: o.bytes })),
+          'zip',
+        );
+        if (runIdRef.current !== id) return;
+        setBatchItems(outputs);
+        setBatchZip(zip);
+        setDurationMs(performance.now() - start);
+      }
     } catch (err) {
+      if (runIdRef.current !== id) return;
       setError(err);
+    } finally {
+      if (runIdRef.current === id) setProgress(null);
     }
   };
 
-  const sourceStem =
-    file?.name.replace(/^.*[\\/]/, '').replace(/\.[^./\\]+$/, '') || 'image';
-  const outName = `${sourceStem}_clean.${result?.suggestedExt ?? 'png'}`;
+  useToolHandoff('img-exif', {
+    onFiles: (incoming) => {
+      if (incoming.length > 0) void processFiles(incoming);
+    },
+  });
+
+  const singleFile = files.length === 1 ? files[0] : null;
+  const isBatch = files.length > 1;
+  const outName = `${getFileStem(singleFile?.name, 'image')}_clean.${result?.suggestedExt ?? 'png'}`;
+  const batchBeforeBytes = files.reduce((s, f) => s + f.size, 0);
+  const batchAfterBytes = batchItems.reduce((s, o) => s + o.bytes.byteLength, 0);
 
   return (
     <ToolShell
@@ -672,26 +967,37 @@ export function ImgExifTool() {
       inputPanel={
         <OptionGroup
           title="Inspect & Clean Image Metadata"
-          description="Automatically inspects EXIF chunks and produces a clean, metadata-free copy as soon as you drop a photo."
+          description="Automatically inspects EXIF chunks and produces clean, metadata-free copies as soon as you drop one or multiple photos."
         >
           <FileDropzone
-            accept="image/*"
-            label="Drop a photo (JPG, PNG, WebP)"
-            file={file}
-            onFile={(f) => void handleFile(f)}
+            accept="image/*,.heic,.heif,.jxl"
+            multiple
+            label="Drop one or more photos (JPG, PNG, WebP, HEIC)"
+            file={singleFile}
+            onFile={(f) => void processFiles([f])}
+            onFiles={(list) => void processFiles(list)}
             onClear={() => {
-              setFile(null);
+              setFiles([]);
               setMetaReport(null);
               setResult(null);
+              setBatchItems([]);
+              setBatchZip(null);
               setError(null);
             }}
+          />
+          <BatchInputList
+            files={files}
+            onRemove={(idx) => void processFiles(files.filter((_, i) => i !== idx))}
+            onClearAll={() => void processFiles([])}
           />
         </OptionGroup>
       }
       outputPanel={
         <>
           <ErrorBanner error={error} onDismiss={() => setError(null)} />
-          {metaReport && (
+          <ProgressOverlay visible={progress !== null} progress={progress} />
+
+          {!isBatch && metaReport && (
             <OptionGroup title="Metadata Report">
               <div className="rounded-xl border border-border-default bg-surface-subtle p-3.5 text-xs font-mono text-text-muted">
                 <p className="font-semibold text-text-primary">
@@ -712,10 +1018,10 @@ export function ImgExifTool() {
               </div>
             </OptionGroup>
           )}
-          {result && (
+          {!isBatch && result && (
             <OptionGroup title="Metadata-Free Output">
               <ResultStatBar
-                beforeBytes={file?.size}
+                beforeBytes={singleFile?.size}
                 afterBytes={result.bytes.byteLength}
                 durationMs={durationMs}
                 items={[
@@ -725,6 +1031,28 @@ export function ImgExifTool() {
               />
               <ActionBar
                 binary={{ bytes: result.bytes, filename: outName, mimeType: result.mimeType }}
+              />
+            </OptionGroup>
+          )}
+
+          {isBatch && batchZip && (
+            <OptionGroup title={`Batch EXIF Cleaned (${batchItems.length} Photos)`}>
+              <ResultStatBar
+                beforeBytes={batchBeforeBytes}
+                afterBytes={batchAfterBytes}
+                durationMs={durationMs}
+                items={[
+                  { label: 'Cleaned', value: `${batchItems.length} photos`, tone: 'success' },
+                  { label: 'Output', value: 'ZIP' },
+                ]}
+              />
+              <BatchOutputList items={batchItems} />
+              <ActionBar
+                binary={{
+                  bytes: batchZip.bytes,
+                  filename: 'ogun-exif-cleaned.zip',
+                  mimeType: batchZip.mimeType,
+                }}
               />
             </OptionGroup>
           )}
@@ -739,6 +1067,15 @@ export function DesignColorTool() {
   const [colorModels, setColorModels] = useState<ColorModels | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
+
+  useToolHandoff('design-color', {
+    onText: (incoming) => {
+      const t = incoming.trim();
+      if (/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(t)) {
+        setHexColor(t.toUpperCase());
+      }
+    },
+  });
 
   useEffect(() => {
     const t = setTimeout(async () => {
@@ -842,6 +1179,12 @@ export function DesignPaletteTool() {
   const [copiedHex, setCopiedHex] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
 
+  useToolHandoff('design-palette', {
+    onFiles: (incoming) => {
+      if (incoming[0]) setFile(incoming[0]);
+    },
+  });
+
   useEffect(() => {
     if (!file) {
       setPalette([]);
@@ -851,7 +1194,8 @@ export function DesignPaletteTool() {
     const t = setTimeout(async () => {
       try {
         setError(null);
-        const extracted = await engines.img.extractPalette(file.bytes, count);
+        const normalized = await normalizeImageInput(file.bytes, file.name, file.type);
+        const extracted = await engines.img.extractPalette(normalized.bytes, count);
         if (!cancelled) setPalette(extracted);
       } catch (err) {
         if (!cancelled) setError(err);
@@ -881,7 +1225,7 @@ export function DesignPaletteTool() {
           description="Drop any image to extract its dominant color swatches locally."
         >
           <FileDropzone
-            accept="image/*"
+            accept="image/*,.heic,.heif,.jxl"
             label="Drop an image to extract a color palette"
             file={file}
             onFile={(f) => {
@@ -967,13 +1311,23 @@ export function DesignFaviconTool() {
   const [durationMs, setDurationMs] = useState<number | undefined>(undefined);
   const [error, setError] = useState<unknown>(null);
 
+  useToolHandoff('design-favicon', {
+    onFiles: (incoming) => {
+      if (incoming[0]) {
+        setFile(incoming[0]);
+        setResult(null);
+      }
+    },
+  });
+
   const handleGenerate = async () => {
     if (!file) return;
     setBusy(true);
     setError(null);
     const start = performance.now();
     try {
-      setResult(await engines.img.generateFaviconPack(file.bytes, appName));
+      const normalized = await normalizeImageInput(file.bytes, file.name, file.type);
+      setResult(await engines.img.generateFaviconPack(normalized.bytes, appName));
       setDurationMs(performance.now() - start);
     } catch (err) {
       setError(err);
@@ -1001,8 +1355,8 @@ export function DesignFaviconTool() {
       inputPanel={
         <OptionGroup title="Source Icon & App Manifest">
           <FileDropzone
-            accept="image/*"
-            label="Drop a square logo or icon (PNG, JPG, WebP)"
+            accept="image/*,.heic,.heif,.jxl"
+            label="Drop a square logo or icon (PNG, JPG, WebP, HEIC)"
             file={file}
             onFile={(loaded) => {
               setFile(loaded);

@@ -11,6 +11,7 @@ import {
   type LoadedFile,
 } from '../../components/ui';
 import { engines, type BinaryResult } from '../../engines';
+import { useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
 
 const TOOL = getToolById('doc-converter');
@@ -41,6 +42,38 @@ export default function DocConverterTool() {
   const [textOutput, setTextOutput] = useState('');
   const [error, setError] = useState<unknown>(null);
   const runIdRef = useRef(0);
+
+  useToolHandoff('doc-converter', {
+    onText: (incoming, hint) => {
+      if (hint === 'markdown' || hint === 'html' || hint === 'txt') {
+        setFrom(hint);
+        if (hint === 'html') setTo('markdown');
+      }
+      setTextInput(incoming);
+    },
+    onFiles: (files) => {
+      const f = files[0];
+      if (!f) return;
+      const ext = f.name.split('.').pop()?.toLowerCase();
+      if (ext === 'docx') {
+        setFrom('docx');
+        setTo('pdf');
+        setFile(f);
+      } else {
+        if (ext === 'html' || ext === 'htm') {
+          setFrom('html');
+          setTo('markdown');
+        } else if (ext === 'txt') {
+          setFrom('txt');
+          setTo('pdf');
+        } else {
+          setFrom('markdown');
+          setTo('html');
+        }
+        setTextInput(new TextDecoder('utf-8', { fatal: false }).decode(f.bytes));
+      }
+    },
+  });
 
   useEffect(() => {
     const id = ++runIdRef.current;

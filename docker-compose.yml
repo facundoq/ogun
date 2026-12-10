@@ -1,0 +1,20 @@
+services:
+  ogun:
+    image: ghcr.io/facundoq/ogun:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # Bundles FFmpeg WASM and all 5 Tesseract OCR language packs for air-gapped / LAN use
+        OGUN_OFFLINE_ASSETS: "true"
+    container_name: ogun
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+      - /tmp
+    security_opt:
+      - no-new-privileges:true

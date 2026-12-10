@@ -1,0 +1,377 @@
+import { ArrowRight, ClipboardPaste, FileUp, Sparkles, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  consumeIncomingShare,
+  detectFilesPayload,
+  detectTextPayload,
+  formatBytes,
+  INCOMING_SHARE_EVENT,
+  readRawFilesToLoaded,
+  setPendingHandoff,
+  type SmartDetectionResult,
+  type ToolHandoff,
+} from '../../platform';
+import { CATEGORY_COLORS, getToolById } from '../../registry/tools';
+import type { LoadedFile } from './FileDropzone';
+import { ToolIcon } from './ToolIcon';
+
+export function SmartDropHub() {
+  const navigate = useNavigate();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [text, setText] = useState('');
+  const [files, setFiles] = useState<LoadedFile[]>([]);
+  const [source, setSource] = useState<'smart-drop' | 'share-target' | 'android-share'>('smart-drop');
+  const [dragging, setDragging] = useState(false);
+  const [pasteFeedback, setPasteFeedback] = useState<string | null>(null);
+
+  const applyIncoming = useCallback((incoming: ToolHandoff) => {
+    if (incoming.files && incoming.files.length > 0) {
+      setFiles(incoming.files);
+      setText('');
+      setSource(incoming.source === 'android-share' ? 'android-share' : 'share-target');
+    } else if (incoming.text && incoming.text.trim().length > 0) {
+      setText(incoming.text);
+      setFiles([]);
+      setSource(incoming.source === 'android-share' ? 'android-share' : 'share-target');
+    }
+  }, []);
+
+  // Consume any share-target or Android share intent queued before mount, and listen live
+  useEffect(() => {
+    const existing = consumeIncomingShare();
+    if (existing) applyIncoming(existing);
+
+    const onShare = (e: Event) => {
+      const detail = (e as CustomEvent<ToolHandoff>).detail;
+      if (detail) {
+        consumeIncomingShare();
+        applyIncoming(detail);
+      }
+    };
+    window.addEventListener(INCOMING_SHARE_EVENT, onShare);
+    return () => window.removeEventListener(INCOMING_SHARE_EVENT, onShare);
+  }, [applyIncoming]);
+
+  const handleLoadedFiles = useCallback(async (raw: FileList | File[]) => {
+    if (!raw || raw.length === 0) return;
+    const loaded = await readRawFilesToLoaded(raw);
+    if (loaded.length === 0) return;
+    setFiles(loaded);
+    setText('');
+    setSource('smart-drop');
+    setPasteFeedback(null);
+  }, []);
+
+  // Global window paste on Home page when focus is outside inputs
+  useEffect(() => {
+    const onWindowPaste = (e: ClipboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      const clipFiles = e.clipboardData?.files;
+      if (clipFiles && clipFiles.length > 0) {
+        e.preventDefault();
+        void handleLoadedFiles(clipFiles);
+        return;
+      }
+      const clipText = e.clipboardData?.getData('text/plain');
+      if (clipText && clipText.trim().length > 0) {
+        e.preventDefault();
+        setText(clipText);
+        setFiles([]);
+        setSource('smart-drop');
+      }
+    };
+    window.addEventListener('paste', onWindowPaste);
+    return () => window.removeEventListener('paste', onWindowPaste);
+  }, [handleLoadedFiles]);
+
+  const handlePasteButton = async () => {
+    setPasteFeedback(null);
+    try {
+      if (navigator.clipboard?.read) {
+        try {
+          const items = await navigator.clipboard.read();
+          const pastedFiles: File[] = [];
+          for (const item of items) {
+            const imgType = item.types.find((t) => t.startsWith('image/'));
+            if (imgType) {
+              const blob = await item.getType(imgType);
+              const ext = imgType.split('/')[1]?.replace('jpeg', 'jpg') || 'png';
+              pastedFiles.push(new File([blob], `clipboard-image.${ext}`, { type: imgType }));
+            }
+          }
+          if (pastedFiles.length > 0) {
+            await handleLoadedFiles(pastedFiles);
+            return;
+          }
+        } catch {
+          // Fall back to readText when image clipboard permission is unavailable
+        }
+      }
+      if (navigator.clipboard?.readText) {
+        const clipText = await navigator.clipboard.readText();
+        if (clipText.trim()) {
+          setText(clipText);
+          setFiles([]);
+          setSource('smart-drop');
+          return;
+        }
+        setPasteFeedback('Clipboard is empty.');
+        return;
+      }
+      setPasteFeedback('Press Ctrl+V / Cmd+V to paste directly.');
+    } catch {
+      setPasteFeedback('Press Ctrl+V / Cmd+V inside the box to paste.');
+    }
+  };
+
+  const detection: SmartDetectionResult | null = useMemo(() => {
+    if (files.length > 0) return detectFilesPayload(files);
+    if (text.trim().length > 0) return detectTextPayload(text);
+    return null;
+  }, [files, text]);
+
+  const handleOpenSuggestion = (toolId: string, formatHint?: string) => {
+    const tool = getToolById(toolId);
+    setPendingHandoff({
+      targetToolId: toolId,
+      text: files.length === 0 && text.trim().length > 0 ? text : undefined,
+      files: files.length > 0 ? files : undefined,
+      formatHint,
+      source,
+    });
+    navigate(tool.path);
+  };
+
+  const handleClear = () => {
+    setText('');
+    setFiles([]);
+    setSource('smart-drop');
+    setPasteFeedback(null);
+  };
+
+  const hasPayload = files.length > 0 || text.trim().length > 0;
+
+  return (
+    <section
+      aria-label="Drop or paste anything"
+      onDragOver={(e) => {
+        e.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          setDragging(false);
+        }
+      }}
+      onDrop={(e) => {
+        e.preventDefault();
+        setDragging(false);
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+          void handleLoadedFiles(e.dataTransfer.files);
+        }
+      }}
+      className={`mb-7 rounded-2xl border-2 transition-colors ${
+        dragging
+          ? 'border-dashed border-accent bg-accent-soft/60'
+          : hasPayload
+            ? 'border-accent/45 bg-surface-card'
+            : 'border-dashed border-border-strong bg-surface-card hover:border-accent/60'
+      } p-4 sm:p-6`}
+    >
+      <input
+        ref={fileInputRef}
+        type="file"
+        multiple
+        aria-label="Choose one or more files for smart detection"
+        className="hidden"
+        onChange={(e) => {
+          if (e.target.files && e.target.files.length > 0) {
+            void handleLoadedFiles(e.target.files);
+          }
+          e.target.value = '';
+        }}
+      />
+
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+            <Sparkles className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-base sm:text-lg font-bold tracking-tight text-text-primary">
+                Drop or Paste Anything
+              </h2>
+              <span className="inline-flex items-center rounded-full border border-accent/35 bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent">
+                Smart Detect
+              </span>
+              {source !== 'smart-drop' && hasPayload && (
+                <span className="inline-flex items-center rounded-full border border-border-default bg-surface-subtle px-2 py-0.5 text-[11px] font-medium text-text-muted">
+                  Shared into ogun
+                </span>
+              )}
+            </div>
+            <p className="text-xs sm:text-sm text-text-muted">
+              Drop one or multiple files (images, HEIC, PDFs, videos, archives) or paste text, JSON,
+              JWT, colors, URLs, or timestamps — ogun picks the right local tools automatically.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-accent px-3.5 text-xs font-semibold text-accent-foreground hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <FileUp className="h-4 w-4" aria-hidden="true" />
+            <span>Drop / Browse Files</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => void handlePasteButton()}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border-default bg-surface-subtle px-3.5 text-xs font-semibold text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <ClipboardPaste className="h-4 w-4 text-accent" aria-hidden="true" />
+            <span>Paste</span>
+          </button>
+          {hasPayload && (
+            <button
+              type="button"
+              onClick={handleClear}
+              aria-label="Clear smart detection input"
+              className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-border-default bg-surface-subtle px-3 text-xs font-medium text-text-muted hover:border-status-danger/50 hover:text-status-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Clear</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Inline text / clipboard paste area (hidden when files are loaded to keep focus on files) */}
+      {files.length === 0 ? (
+        <div className="mt-3.5">
+          <textarea
+            rows={2}
+            aria-label="Paste text, JSON, JWT, color, timestamp, URL, or drop files"
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value);
+              setSource('smart-drop');
+              setPasteFeedback(null);
+            }}
+            onPaste={(e) => {
+              const pastedFiles = e.clipboardData?.files;
+              if (pastedFiles && pastedFiles.length > 0) {
+                e.preventDefault();
+                void handleLoadedFiles(pastedFiles);
+              }
+            }}
+            placeholder="Paste text, JSON, JWT, #hex color, Unix timestamp, CIDR, cron, BibTeX, or drop any file(s) here..."
+            spellCheck={false}
+            className="w-full resize-y rounded-xl border border-border-default bg-surface-subtle/80 px-3.5 py-2.5 font-mono text-xs sm:text-sm text-text-primary placeholder:font-sans placeholder:text-text-muted focus:border-accent focus:bg-surface-card focus:outline-none focus:ring-2 focus:ring-accent/30"
+          />
+          {pasteFeedback && (
+            <p className="mt-1.5 text-xs text-text-muted" role="status">
+              {pasteFeedback}
+            </p>
+          )}
+        </div>
+      ) : (
+        <div className="mt-3.5 flex flex-wrap items-center gap-2 rounded-xl border border-border-default bg-surface-subtle px-3 py-2">
+          {files.slice(0, 6).map((f, idx) => (
+            <span
+              key={`${f.name}-${idx}`}
+              className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-border-default bg-surface-card px-2.5 py-1 font-mono text-xs text-text-primary"
+            >
+              <span className="truncate max-w-44">{f.name}</span>
+              <span className="text-text-muted">({formatBytes(f.size)})</span>
+              {files.length > 1 && (
+                <button
+                  type="button"
+                  aria-label={`Remove ${f.name}`}
+                  onClick={() => setFiles((prev) => prev.filter((_, i) => i !== idx))}
+                  className="text-text-muted hover:text-status-danger"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+            </span>
+          ))}
+          {files.length > 6 && (
+            <span className="font-mono text-xs text-text-muted">+{files.length - 6} more</span>
+          )}
+        </div>
+      )}
+
+      {/* Smart Detection Results */}
+      {detection && (
+        <div className="mt-4 border-t border-border-default pt-4">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent">
+                Detected: {detection.detectedLabel}
+              </span>
+              <span className="font-mono text-xs text-text-muted">{detection.summary}</span>
+            </div>
+            <span className="text-xs text-text-muted">Click a tool to open pre-loaded</span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {detection.suggestions.map((suggestion) => {
+              const tool = getToolById(suggestion.toolId);
+              const colors = CATEGORY_COLORS[tool.category];
+              return (
+                <button
+                  key={suggestion.toolId}
+                  type="button"
+                  onClick={() => handleOpenSuggestion(suggestion.toolId, suggestion.formatHint)}
+                  className="group flex min-h-14 items-center gap-3 rounded-xl border border-border-default bg-surface-subtle/70 p-3 text-left transition-colors hover:border-accent hover:bg-surface-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  <ToolIcon name={tool.icon} category={tool.category} size="sm" badge />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <span className="truncate text-sm font-semibold text-text-primary">
+                        {tool.name}
+                      </span>
+                      {suggestion.badge && (
+                        <span
+                          style={{
+                            color: colors.color,
+                            backgroundColor: colors.soft,
+                            borderColor: colors.border,
+                          }}
+                          className="shrink-0 rounded-md border px-1.5 py-0.5 text-[10px] font-semibold"
+                        >
+                          {suggestion.badge}
+                        </span>
+                      )}
+                    </div>
+                    <p className="truncate text-xs text-text-muted">{suggestion.reason}</p>
+                  </div>
+                  <ArrowRight
+                    style={{ color: colors.color }}
+                    className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                  />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

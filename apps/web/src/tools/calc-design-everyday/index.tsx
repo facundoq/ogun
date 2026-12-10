@@ -14,6 +14,7 @@ import {
   type ContrastResult,
   type SplitBillResult,
 } from '../../engines';
+import { useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
 
 const CONTRAST_TOOL = getToolById('design-contrast');
@@ -27,6 +28,13 @@ export function DesignContrastTool() {
   const [bg, setBg] = useState('#F8FAFC');
   const [contrast, setContrast] = useState<ContrastResult | null>(null);
   const [error, setError] = useState<unknown>(null);
+
+  useToolHandoff('design-contrast', {
+    onText: (incoming) => {
+      const t = incoming.trim();
+      if (/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(t)) setFg(t.toUpperCase());
+    },
+  });
 
   useEffect(() => {
     const timer = setTimeout(async () => {

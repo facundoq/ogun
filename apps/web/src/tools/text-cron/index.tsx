@@ -7,6 +7,7 @@ import {
   ToolShell,
 } from '../../components/ui';
 import { engines, type CronResult } from '../../engines';
+import { useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
 
 const TOOL = getToolById('text-cron');
@@ -24,6 +25,10 @@ export default function TextCronTool() {
   const [count, setCount] = useState(8);
   const [res, setRes] = useState<CronResult | null>(null);
   const [error, setError] = useState<unknown>(null);
+
+  useToolHandoff('text-cron', {
+    onText: (incoming) => setExpr(incoming.trim()),
+  });
 
   useEffect(() => {
     const timer = setTimeout(async () => {

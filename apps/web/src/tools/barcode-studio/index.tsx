@@ -11,6 +11,7 @@ import {
   type LoadedFile,
 } from '../../components/ui';
 import { engines, type BarcodeGenerated, type DecodedBarcode } from '../../engines';
+import { useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
 
 const GENERATE_TOOL = getToolById('barcode-generate');
@@ -22,6 +23,13 @@ export function BarcodeGenerateTool() {
   const [scale, setScale] = useState(6);
   const [generated, setGenerated] = useState<BarcodeGenerated | null>(null);
   const [error, setError] = useState<unknown>(null);
+
+  useToolHandoff('barcode-generate', {
+    onText: (incoming) => {
+      setFormat('qr');
+      setContent(incoming.trim());
+    },
+  });
 
   useEffect(() => {
     const timer = setTimeout(async () => {
@@ -132,6 +140,12 @@ export function BarcodeScanTool() {
       setError(err);
     }
   };
+
+  useToolHandoff('barcode-scan', {
+    onFiles: (files) => {
+      if (files[0]) void handleScanFile(files[0]);
+    },
+  });
 
   return (
     <ToolShell

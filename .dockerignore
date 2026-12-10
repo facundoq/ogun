@@ -1,0 +1,13 @@
+.git
+.github
+target
+node_modules
+apps/web/node_modules
+apps/web/dist
+apps/web/android
+apps/web/ios
+apps/web/electron
+apps/web/playwright-report
+apps/web/test-results
+*.log
+.DS_Store

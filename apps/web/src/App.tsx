@@ -2,9 +2,11 @@ import { Fragment, lazy, Suspense, type ComponentType } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { OgunLoader, ThemeProvider } from './components/ui';
 import HomePage from './pages/HomePage';
+import { NativeShareListener } from './platform/nativeShareBridge';
 import { TOOL_REGISTRY } from './registry/tools';
 
 const OfflinePacksPage = lazy(() => import('./pages/OfflinePacksPage'));
+const ShareTargetPage = lazy(() => import('./pages/ShareTargetPage'));
 
 const TOOL_COMPONENTS: Record<string, ComponentType> = {
   // Crypto & Security (7)
@@ -238,9 +240,11 @@ export default function App() {
   return (
     <ThemeProvider>
       <BrowserRouter basename={import.meta.env.BASE_URL}>
+        <NativeShareListener />
         <Suspense fallback={<LoadingFallback />}>
           <Routes>
             <Route path="/" element={<HomePage />} />
+            <Route path="/share-target" element={<ShareTargetPage />} />
             <Route path="/offline" element={<OfflinePacksPage />} />
             <Route path="/pre-install" element={<OfflinePacksPage />} />
             <Route path="/settings/offline" element={<Navigate to="/offline" replace />} />

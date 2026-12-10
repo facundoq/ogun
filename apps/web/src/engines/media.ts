@@ -4,13 +4,56 @@ import type { BinaryResult, ToolExecutionOptions } from './types';
 
 export type VideoOutputFormat = 'mp4' | 'webm' | 'mov' | 'mkv' | 'avi' | 'wmv' | 'gif';
 export type AudioOutputFormat = 'mp3' | 'wav' | 'ogg' | 'flac' | 'm4a';
-export type VideoCodec = 'auto' | 'libx264' | 'libvpx' | 'mpeg4' | 'copy';
+export type VideoCodec =
+  | 'auto'
+  | 'libx264'
+  | 'libx265'
+  | 'libvpx'
+  | 'libvpx-vp9'
+  | 'libsvtav1'
+  | 'mpeg4'
+  | 'copy';
+
+export interface OgunDesktopCapabilities {
+  platform: string;
+  arch: string;
+  nativeFfmpeg: boolean;
+  ffmpegVersion?: string;
+  nativeCli: boolean;
+  cliVersion?: string;
+}
+
+export interface OgunDesktopBridge {
+  getCapabilities: () => Promise<OgunDesktopCapabilities>;
+  runNativeFfmpeg: (req: {
+    inputBytes: Uint8Array;
+    inputName: string;
+    outputName: string;
+    args: string[];
+  }) => Promise<{ bytes: Uint8Array }>;
+}
+
+declare global {
+  interface Window {
+    ogunDesktop?: OgunDesktopBridge;
+  }
+}
 
 export const COMPATIBLE_VIDEO_CODECS: Record<VideoOutputFormat, readonly VideoCodec[]> = {
   mp4: ['auto', 'libx264', 'mpeg4', 'copy'],
   mkv: ['auto', 'libx264', 'libvpx', 'mpeg4', 'copy'],
   mov: ['auto', 'libx264', 'mpeg4', 'copy'],
   webm: ['auto', 'libvpx', 'copy'],
+  avi: ['auto', 'libx264', 'mpeg4', 'copy'],
+  wmv: ['auto', 'mpeg4', 'copy'],
+  gif: ['auto'],
+};
+
+export const NATIVE_COMPATIBLE_VIDEO_CODECS: Record<VideoOutputFormat, readonly VideoCodec[]> = {
+  mp4: ['auto', 'libx264', 'libx265', 'libsvtav1', 'mpeg4', 'copy'],
+  mkv: ['auto', 'libx264', 'libx265', 'libvpx-vp9', 'libsvtav1', 'libvpx', 'mpeg4', 'copy'],
+  mov: ['auto', 'libx264', 'libx265', 'mpeg4', 'copy'],
+  webm: ['auto', 'libvpx-vp9', 'libsvtav1', 'libvpx', 'copy'],
   avi: ['auto', 'libx264', 'mpeg4', 'copy'],
   wmv: ['auto', 'mpeg4', 'copy'],
   gif: ['auto'],
@@ -112,6 +155,12 @@ export function buildVideoConvertArgs(
     args.push('-c:v', resolvedCodec);
     if (resolvedCodec === 'libx264') {
       args.push('-preset', 'veryfast', '-pix_fmt', 'yuv420p');
+    } else if (resolvedCodec === 'libx265') {
+      args.push('-preset', 'fast', '-pix_fmt', 'yuv420p', '-tag:v', 'hvc1');
+    } else if (resolvedCodec === 'libsvtav1') {
+      args.push('-preset', '8', '-pix_fmt', 'yuv420p');
+    } else if (resolvedCodec === 'libvpx-vp9' && !hasTargetSize) {
+      args.push('-b:v', '0', '-crf', '32');
     } else if (resolvedCodec === 'libvpx' && !hasTargetSize) {
       args.push('-b:v', '1M');
     } else if (resolvedCodec === 'mpeg4' && !hasTargetSize) {
@@ -147,6 +196,7 @@ export function buildVideoConvertArgs(
 export interface VideoAudioEngine {
   isMultiThreaded(): boolean;
   isBundledOffline(): boolean;
+  getDesktopCapabilities(): Promise<OgunDesktopCapabilities | null>;
   convertVideo(
     bytes: Uint8Array,
     inputName: string,
@@ -319,6 +369,25 @@ async function ensureFfmpeg(exec?: ToolExecutionOptions): Promise<FFmpeg> {
   return ffmpegLoadPromise;
 }
 
+let cachedDesktopCaps: OgunDesktopCapabilities | null | undefined = undefined;
+
+export function resetDesktopCapabilitiesCache(): void {
+  cachedDesktopCaps = undefined;
+}
+
+async function resolveDesktopCapabilities(): Promise<OgunDesktopCapabilities | null> {
+  if (typeof window === 'undefined' || !window.ogunDesktop) {
+    return null;
+  }
+  if (cachedDesktopCaps !== undefined) return cachedDesktopCaps;
+  try {
+    cachedDesktopCaps = await window.ogunDesktop.getCapabilities();
+  } catch {
+    cachedDesktopCaps = null;
+  }
+  return cachedDesktopCaps;
+}
+
 export const mediaEngine: VideoAudioEngine = {
   isMultiThreaded(): boolean {
     return !HAS_BUNDLED_FFMPEG && typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated;
@@ -328,7 +397,40 @@ export const mediaEngine: VideoAudioEngine = {
     return HAS_BUNDLED_FFMPEG;
   },
 
+  getDesktopCapabilities(): Promise<OgunDesktopCapabilities | null> {
+    return resolveDesktopCapabilities();
+  },
+
   async convertVideo(bytes, inputName, options, exec) {
+    const desktopCaps = await resolveDesktopCapabilities();
+    if (desktopCaps?.nativeFfmpeg && window.ogunDesktop) {
+      exec?.onProgress?.({
+        current: 20,
+        total: 100,
+        stage: `Transcoding natively with desktop FFmpeg to ${options.outputFormat.toUpperCase()}`,
+      });
+      const inExt = sanitizeExt(inputName);
+      const args = buildVideoConvertArgs('__INPUT__', '__OUTPUT__', options);
+      const res = await window.ogunDesktop.runNativeFfmpeg({
+        inputBytes: new Uint8Array(bytes),
+        inputName: `input.${inExt}`,
+        outputName: `output.${options.outputFormat}`,
+        args,
+      });
+      const outBytes = new Uint8Array(res.bytes.byteLength);
+      outBytes.set(res.bytes);
+      return {
+        bytes: outBytes,
+        mimeType: MIME_MAP[options.outputFormat] ?? 'application/octet-stream',
+        suggestedExt: options.outputFormat,
+        stats: {
+          inputBytes: bytes.byteLength,
+          outputBytes: outBytes.byteLength,
+          engine: 'native-ffmpeg',
+        },
+      };
+    }
+
     const ff = await ensureFfmpeg(exec);
     const runId = `${Date.now()}_${++runCounter}`;
     const inExt = sanitizeExt(inputName);
@@ -396,6 +498,34 @@ export const mediaEngine: VideoAudioEngine = {
   },
 
   async extractAudio(bytes, inputName, format, exec) {
+    const desktopCaps = await resolveDesktopCapabilities();
+    if (desktopCaps?.nativeFfmpeg && window.ogunDesktop) {
+      exec?.onProgress?.({
+        current: 20,
+        total: 100,
+        stage: `Extracting ${format.toUpperCase()} natively with desktop FFmpeg`,
+      });
+      const inExt = sanitizeExt(inputName);
+      const res = await window.ogunDesktop.runNativeFfmpeg({
+        inputBytes: new Uint8Array(bytes),
+        inputName: `input.${inExt}`,
+        outputName: `output.${format}`,
+        args: ['-i', '__INPUT__', '-vn', '__OUTPUT__'],
+      });
+      const outBytes = new Uint8Array(res.bytes.byteLength);
+      outBytes.set(res.bytes);
+      return {
+        bytes: outBytes,
+        mimeType: MIME_MAP[format] ?? 'audio/mpeg',
+        suggestedExt: format,
+        stats: {
+          inputBytes: bytes.byteLength,
+          outputBytes: outBytes.byteLength,
+          engine: 'native-ffmpeg',
+        },
+      };
+    }
+
     const ff = await ensureFfmpeg(exec);
     const runId = `${Date.now()}_${++runCounter}`;
     const inExt = sanitizeExt(inputName);

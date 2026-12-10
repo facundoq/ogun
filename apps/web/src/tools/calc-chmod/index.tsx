@@ -8,6 +8,7 @@ import {
   ToolShell,
 } from '../../components/ui';
 import { engines, type ChmodResult } from '../../engines';
+import { useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
 
 const TOOL = getToolById('calc-chmod');
@@ -16,6 +17,13 @@ export default function CalcChmodTool() {
   const [octalInput, setOctalInput] = useState('755');
   const [res, setRes] = useState<ChmodResult | null>(null);
   const [error, setError] = useState<unknown>(null);
+
+  useToolHandoff('calc-chmod', {
+    onText: (incoming) => {
+      const trimmed = incoming.trim();
+      if (/^[0-7]{3,4}$/.test(trimmed)) setOctalInput(trimmed);
+    },
+  });
 
   useEffect(() => {
     const run = async () => {

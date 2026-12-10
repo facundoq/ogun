@@ -7,6 +7,7 @@ import {
   ToolShell,
 } from '../../components/ui';
 import { engines, type SubnetInfo, type UserAgentInfo } from '../../engines';
+import { useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
 
 const SUBNET_TOOL = getToolById('calc-subnet');
@@ -16,6 +17,10 @@ export function CalcSubnetTool() {
   const [cidr, setCidr] = useState('192.168.1.42/24');
   const [subnet, setSubnet] = useState<SubnetInfo | null>(null);
   const [error, setError] = useState<unknown>(null);
+
+  useToolHandoff('calc-subnet', {
+    onText: (incoming) => setCidr(incoming.trim()),
+  });
 
   useEffect(() => {
     const timer = setTimeout(async () => {

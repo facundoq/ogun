@@ -11,6 +11,7 @@ import {
   ToolShell,
 } from '../../components/ui';
 import { engines } from '../../engines';
+import { useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
 
 const FORMATTER_TOOL = getToolById('text-formatter');
@@ -68,6 +69,37 @@ export function TextFormatterTool() {
   const [stats, setStats] = useState<{ before: number; after: number; ms: number } | null>(null);
   const [error, setError] = useState<unknown>(null);
   const runIdRef = useRef(0);
+
+  useToolHandoff('text-formatter', {
+    onText: (incoming, hint) => {
+      if (
+        hint &&
+        ['json', 'yaml', 'xml', 'sql', 'csv', 'javascript', 'typescript', 'html', 'css'].includes(hint)
+      ) {
+        setLang(hint as Lang);
+      }
+      setInput(incoming);
+    },
+    onFiles: (files) => {
+      const f = files[0];
+      if (!f) return;
+      const ext = f.name.split('.').pop()?.toLowerCase();
+      const map: Record<string, Lang> = {
+        json: 'json',
+        yaml: 'yaml',
+        yml: 'yaml',
+        xml: 'xml',
+        sql: 'sql',
+        csv: 'csv',
+        js: 'javascript',
+        ts: 'typescript',
+        html: 'html',
+        css: 'css',
+      };
+      if (ext && map[ext]) setLang(map[ext]);
+      setInput(new TextDecoder('utf-8', { fatal: false }).decode(f.bytes));
+    },
+  });
 
   useEffect(() => {
     const id = ++runIdRef.current;
@@ -177,6 +209,15 @@ export function DesignSvgoTool() {
   const [output, setOutput] = useState('');
   const [stats, setStats] = useState<{ before: number; after: number; ms: number } | null>(null);
   const [error, setError] = useState<unknown>(null);
+
+  useToolHandoff('design-svgo', {
+    onText: (incoming) => setInput(incoming),
+    onFiles: (files) => {
+      if (files[0]) {
+        setInput(new TextDecoder('utf-8', { fatal: false }).decode(files[0].bytes));
+      }
+    },
+  });
 
   useEffect(() => {
     const timer = setTimeout(async () => {

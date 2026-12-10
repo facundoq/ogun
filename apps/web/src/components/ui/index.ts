@@ -1,4 +1,10 @@
 export { ActionBar, type ActionBarBinary } from './ActionBar';
+export {
+  BatchInputList,
+  BatchOutputList,
+  deduplicateFilename,
+  type BatchOutputEntry,
+} from './BatchFileList';
 export { CommandPalette } from './CommandPalette';
 export { ErrorBanner } from './ErrorBanner';
 export { FileDropzone, type LoadedFile } from './FileDropzone';
@@ -17,6 +23,7 @@ export { ProgressOverlay } from './ProgressOverlay';
 export { ResultStatBar, type StatItem } from './ResultStatBar';
 export { SegmentedControl, type SegmentedOption } from './SegmentedControl';
 export { SliderField } from './SliderField';
+export { SmartDropHub } from './SmartDropHub';
 export { extractErrorLocation, TextWorkbench, type TextErrorLocation } from './TextWorkbench';
 export { ToolIcon, type ToolIconName } from './ToolIcon';
 export {

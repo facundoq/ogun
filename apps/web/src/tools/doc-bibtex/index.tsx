@@ -9,6 +9,7 @@ import {
   ToolShell,
 } from '../../components/ui';
 import { engines, type BibtexCleanResult } from '../../engines';
+import { useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
 
 const TOOL = getToolById('doc-bibtex');
@@ -33,6 +34,13 @@ export default function DocBibtexTool() {
   const [output, setOutput] = useState('');
   const [cleanMeta, setCleanMeta] = useState<BibtexCleanResult | null>(null);
   const [error, setError] = useState<unknown>(null);
+
+  useToolHandoff('doc-bibtex', {
+    onText: (incoming) => setInput(incoming),
+    onFiles: (files) => {
+      if (files[0]) setInput(new TextDecoder('utf-8', { fatal: false }).decode(files[0].bytes));
+    },
+  });
 
   useEffect(() => {
     let cancelled = false;
