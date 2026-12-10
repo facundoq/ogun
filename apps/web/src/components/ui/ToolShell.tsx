@@ -4,6 +4,7 @@ import {
   Copy,
   Github,
   HardDrive,
+  Info,
   Lock,
   Monitor,
   Moon,
@@ -81,7 +82,6 @@ export function AppFooter({
 interface AppBarProps {
   showBack?: boolean;
   showLocalBadge?: boolean;
-  cliCommand?: string;
   searchQuery?: string;
   onSearchChange?: (value: string) => void;
 }
@@ -95,25 +95,13 @@ const THEME_OPTIONS: readonly { value: ThemeMode; label: string; Icon: typeof Su
 export function GlobalAppBar({
   showBack = false,
   showLocalBadge = false,
-  cliCommand,
   searchQuery,
   onSearchChange,
 }: AppBarProps) {
   const [configOpen, setConfigOpen] = useState(false);
-  const [cliOpen, setCliOpen] = useState(false);
-  const [cliCopied, setCliCopied] = useState(false);
   const online = useOnlineStatus();
   const { mode, setMode } = useTheme();
   const showAndroidApk = isAndroidPlatform();
-
-  const handleCopyCli = async () => {
-    if (!cliCommand) return;
-    const ok = await copyText(cliCommand);
-    if (ok) {
-      setCliCopied(true);
-      setTimeout(() => setCliCopied(false), 1800);
-    }
-  };
 
   useEffect(() => {
     if (!configOpen) return;
@@ -287,55 +275,18 @@ export function GlobalAppBar({
                   <span>GitHub</span>
                 </a>
 
-                {cliCommand ? (
-                  <button
-                    type="button"
-                    onClick={() => setCliOpen((v) => !v)}
-                    aria-expanded={cliOpen}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border-default bg-surface-card px-3.5 font-mono text-xs text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                  >
-                    <Terminal className="h-4 w-4 text-accent" aria-hidden="true" />
-                    <span>CLI</span>
-                  </button>
-                ) : (
-                  <a
-                    href={`${GITHUB_REPO_URL}/releases/latest`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title="Download the ogun CLI binary from GitHub Releases"
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border-default bg-surface-card px-3.5 font-mono text-xs font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                  >
-                    <Terminal className="h-4 w-4 text-accent" aria-hidden="true" />
-                    <span>CLI</span>
-                  </a>
-                )}
+                <a
+                  href={`${GITHUB_REPO_URL}/releases/latest`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Download the ogun CLI binary from GitHub Releases"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border-default bg-surface-card px-3.5 font-mono text-xs font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  <Terminal className="h-4 w-4 text-accent" aria-hidden="true" />
+                  <span>CLI</span>
+                </a>
               </div>
             </div>
-
-            {cliCommand && cliOpen && (
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-border-default bg-surface-card px-4 py-3">
-                <code className="overflow-x-auto font-mono text-xs text-text-primary whitespace-nowrap">
-                  $ {cliCommand}
-                </code>
-                <button
-                  type="button"
-                  onClick={() => void handleCopyCli()}
-                  className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border-default bg-surface-subtle px-3 text-xs font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                >
-                  {cliCopied ? (
-                    <>
-                      <Check className="h-3.5 w-3.5 text-status-success" aria-hidden="true" />
-                      <span className="text-status-success">Copied</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                      Copy
-                    </>
-                  )}
-                </button>
-              </div>
-            )}
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-default/60 pt-3 text-xs text-text-muted">
               <div className="flex flex-wrap items-center gap-2">
@@ -347,6 +298,9 @@ export function GlobalAppBar({
                 )}
                 <span>Powered by Rust WebAssembly</span>
               </div>
+              <span className="font-mono text-xs tabular-nums text-text-muted">
+                ogun <strong className="font-semibold text-text-primary">v{APP_VERSION}</strong>
+              </span>
             </div>
           </div>
         </section>
@@ -377,10 +331,13 @@ export function ToolShell({
   layout = 'split',
 }: ToolShellProps) {
   const [favorite, setFavorite] = useState(() => isFavoriteTool(tool.id));
+  const [cliCopied, setCliCopied] = useState(false);
+  const [cliInfoOpen, setCliInfoOpen] = useState(false);
 
   useEffect(() => {
     recordRecentTool(tool.id);
     setFavorite(isFavoriteTool(tool.id));
+    setCliInfoOpen(false);
   }, [tool.id]);
 
   const handleToggleFavorite = () => {
@@ -388,11 +345,20 @@ export function ToolShell({
     setFavorite(next.includes(tool.id));
   };
 
+  const handleCopyCli = async () => {
+    if (!cliCommand) return;
+    const ok = await copyText(cliCommand);
+    if (ok) {
+      setCliCopied(true);
+      setTimeout(() => setCliCopied(false), 1800);
+    }
+  };
+
   const middleActions = actionBar ?? mobileActionBar;
 
   return (
     <div className="min-h-dvh flex flex-col bg-surface-canvas text-text-primary">
-      <GlobalAppBar showBack showLocalBadge cliCommand={cliCommand} />
+      <GlobalAppBar showBack showLocalBadge />
 
       <main
         id="main-content"
@@ -459,6 +425,74 @@ export function ToolShell({
               {outputPanel}
             </div>
           </div>
+        )}
+
+        {cliCommand && (
+          <section
+            aria-label="CLI command"
+            className="mt-6 rounded-2xl border border-border-default bg-surface-card px-4 py-3"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                <span className="inline-flex shrink-0 items-center gap-1.5 font-mono text-xs font-semibold text-text-primary">
+                  <Terminal className="h-4 w-4 text-accent" aria-hidden="true" />
+                  CLI
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setCliInfoOpen((v) => !v)}
+                  aria-expanded={cliInfoOpen}
+                  aria-label="About ogun CLI"
+                  title="About ogun command-line app"
+                  className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                    cliInfoOpen
+                      ? 'border-accent/50 bg-accent-soft text-accent'
+                      : 'border-border-default bg-surface-subtle text-text-muted hover:border-border-strong hover:text-text-primary'
+                  }`}
+                >
+                  <Info className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+                <code className="min-w-0 flex-1 overflow-x-auto rounded-lg border border-border-default/70 bg-surface-subtle px-3 py-2 font-mono text-xs text-text-primary whitespace-nowrap">
+                  $ {cliCommand}
+                </code>
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleCopyCli()}
+                aria-label={cliCopied ? 'CLI command copied' : 'Copy CLI command'}
+                className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border-default bg-surface-subtle px-3 text-xs font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                {cliCopied ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-status-success" aria-hidden="true" />
+                    <span className="text-status-success">Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                    Copy
+                  </>
+                )}
+              </button>
+            </div>
+
+            {cliInfoOpen && (
+              <div className="mt-3 rounded-xl border border-border-default bg-surface-subtle px-3.5 py-2.5 text-xs leading-relaxed text-text-muted">
+                <strong className="font-semibold text-text-primary">ogun</strong> is also available
+                as a standalone command-line app that you can run directly in your terminal for
+                local scripts and batch workflows.{' '}
+                <a
+                  href={`${GITHUB_REPO_URL}/releases/latest`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  Download the CLI binary
+                </a>
+                .
+              </div>
+            )}
+          </section>
         )}
       </main>
 

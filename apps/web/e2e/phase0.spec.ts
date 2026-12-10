@@ -39,10 +39,12 @@ test.describe('Phase 0 Vertical Slice — Desktop, Mobile, Theme & Offline PWA',
       .fill(expectedSha256);
     await expect(page.getByText(/Checksum matches SHA256/i)).toBeVisible();
 
-    // Verify CLI command inside Config panel
-    await page.getByRole('banner').getByRole('button', { name: /Configuration/i }).click();
-    await page.getByRole('region', { name: 'Configuration' }).getByRole('button', { name: /^CLI$/i }).click();
-    await expect(page.getByText(/\$ ogun crypto hash/i)).toBeVisible();
+    // Verify CLI command is visible directly at the end of the tool with an info button
+    const cliRegion = page.getByRole('region', { name: 'CLI command' });
+    await expect(cliRegion.getByText(/\$ ogun crypto hash/i)).toBeVisible();
+    await expect(cliRegion.getByText(/standalone command-line app/i)).toHaveCount(0);
+    await cliRegion.getByRole('button', { name: 'About ogun CLI' }).click();
+    await expect(cliRegion.getByText(/standalone command-line app/i)).toBeVisible();
 
     // Test separated UUID & Password tools
     await page.goto('/uuid');

@@ -120,6 +120,7 @@ describe('Tool Registry & Core UI Primitives', () => {
     expect(githubLink).toHaveAttribute('href', GITHUB_REPO_URL);
     expect(within(configPanel).getByRole('link', { name: 'CLI' })).toBeInTheDocument();
     expect(configPanel).toHaveTextContent(/Powered by Rust WebAssembly/i);
+    expect(configPanel).toHaveTextContent(/ogun v\d+\.\d+\.\d+/);
     expect(within(configPanel).getByRole('button', { name: 'Dark' })).toBeInTheDocument();
     expect(within(configPanel).getByRole('button', { name: 'Light' })).toBeInTheDocument();
     expect(within(configPanel).getByRole('button', { name: 'System' })).toBeInTheDocument();
@@ -162,7 +163,7 @@ describe('Tool Registry & Core UI Primitives', () => {
     expect(loaderImg.getAttribute('src')).toBe(OGUN_LOGO_ANIMATED_SRC);
   });
 
-  it('places Local badge and CLI toggle inside the ToolShell footer and actionBar between input and output', () => {
+  it('shows CLI command at the end of ToolShell with an info disclosure and places actionBar between input and output', () => {
     const hashTool = getToolById('crypto-hash');
     render(
       <ThemeProvider>
@@ -180,24 +181,32 @@ describe('Tool Registry & Core UI Primitives', () => {
 
     const main = screen.getByRole('main');
     const footer = screen.getByRole('contentinfo');
-    expect(within(main).queryByRole('button', { name: 'CLI' })).not.toBeInTheDocument();
     expect(within(footer).queryByText('Local')).not.toBeInTheDocument();
     expect(within(footer).queryByRole('button', { name: 'CLI' })).not.toBeInTheDocument();
 
     const inputEl = within(main).getByText('input-zone');
     const actionBtn = within(main).getByRole('button', { name: 'Run Action' });
     const outputEl = within(main).getByText('output-zone');
+    const cliRegion = within(main).getByRole('region', { name: 'CLI command' });
     expect(Boolean(inputEl.compareDocumentPosition(actionBtn) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
     expect(Boolean(actionBtn.compareDocumentPosition(outputEl) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+    expect(Boolean(outputEl.compareDocumentPosition(cliRegion) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
 
-    // Local badge, CLI toggle, and Powered by Rust WebAssembly live inside the Config panel
+    // CLI command is visible immediately without clicking; info button explains terminal usage
+    expect(within(cliRegion).getByText('$ ogun crypto hash - --all')).toBeInTheDocument();
+    expect(within(cliRegion).queryByText(/command-line app/i)).not.toBeInTheDocument();
+    const infoBtn = within(cliRegion).getByRole('button', { name: 'About ogun CLI' });
+    expect(infoBtn.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(infoBtn);
+    expect(infoBtn.getAttribute('aria-expanded')).toBe('true');
+    expect(within(cliRegion).getByText(/command-line app/i)).toBeInTheDocument();
+
+    // Local badge, Powered by Rust WebAssembly, and version live inside the Config panel
     fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: /Configuration/i }));
     const configPanel = screen.getByRole('region', { name: 'Configuration' });
     expect(within(configPanel).getByText('Local')).toBeInTheDocument();
     expect(configPanel).toHaveTextContent(/Powered by Rust WebAssembly/i);
-    const cliBtn = within(configPanel).getByRole('button', { name: 'CLI' });
-    fireEvent.click(cliBtn);
-    expect(within(configPanel).getByText('$ ogun crypto hash - --all')).toBeInTheDocument();
+    expect(configPanel).toHaveTextContent(/ogun v\d+\.\d+\.\d+/);
   });
 
   it('formats merged PDF filenames as name_date_n.pdf using up to 10 chars of the first file', () => {
