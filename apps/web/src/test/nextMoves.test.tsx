@@ -30,7 +30,8 @@ import {
 } from '../platform';
 import { decodeNativeSharePayload } from '../platform/nativeShareBridge';
 import { preloadAllInBackground, TOOL_PLUGINS } from '../platform/modelCache';
-import { TOOL_CATEGORIES, TOOL_REGISTRY } from '../registry/tools';
+import { applyPageSeo, buildToolSeo } from '../platform/seo';
+import { getToolById, TOOL_CATEGORIES, TOOL_REGISTRY } from '../registry/tools';
 
 const REPO_ROOT = resolve(__dirname, '../../../..');
 
@@ -258,9 +259,24 @@ describe('Highest-Leverage Upgrades: Smart Detection, Batch, Codecs, Share Targe
     );
     expect(electronBuilder).toContain("target: ['dmg', 'zip']");
 
-    // Ensure web index.html CSP permits ONNX AI background removal model downloads
+    // Ensure web index.html CSP permits ONNX AI background removal (staticimgly + unsafe-eval)
     const indexHtml = readFileSync(resolve(REPO_ROOT, 'apps/web/index.html'), 'utf8');
     expect(indexHtml).toContain('https://staticimgly.com');
+    expect(indexHtml).toContain("'unsafe-eval'");
+    expect(indexHtml).toContain('rel="canonical"');
+    expect(indexHtml).toContain('property="og:title"');
+    expect(indexHtml).toContain('application/ld+json');
+
+    // Runtime per-route SEO helper updates title, description, canonical, OG tags, and JSON-LD
+    applyPageSeo(buildToolSeo(getToolById('calc-stats')));
+    expect(document.title).toContain('Statistical Toolbox');
+    expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
+      'https://ogun.download/stats',
+    );
+    expect(document.head.querySelector('meta[property="og:url"]')?.getAttribute('content')).toBe(
+      'https://ogun.download/stats',
+    );
+    expect(document.getElementById('ogun-ld-json')?.textContent).toContain('BreadcrumbList');
   });
 
   it('keeps Smart Detection suggestions 100% consistent with TOOL_REGISTRY and useToolHandoff handlers', () => {

@@ -138,6 +138,7 @@ const TOOL_COMPONENTS: Record<string, ComponentType> = {
   'img-exif': lazy(() =>
     import('./tools/img-studio').then((m) => ({ default: m.ImgExifTool })),
   ),
+  'img-obfuscate': lazy(() => import('./tools/img-obfuscate')),
   'ai-ocr': lazy(() => import('./tools/ai-ocr')),
   'ai-bg-remove': lazy(() => import('./tools/ai-bg-remove')),
 

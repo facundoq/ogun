@@ -281,6 +281,7 @@ test.describe('GIF, Image & Design Tools', () => {
       '/image-compress',
       '/image-edit',
       '/exif',
+      '/obfuscate',
       '/ocr',
       '/bg-remove',
       '/palette',
@@ -303,5 +304,42 @@ test.describe('GIF, Image & Design Tools', () => {
         .poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth))
         .toBeGreaterThan(0);
     }
+  });
+
+  test('img-obfuscate: drags redaction regions, applies custom diagonal security watermark, and exports PNG', async ({
+    page,
+  }) => {
+    await page.goto('/obfuscate');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'ID & Image Obfuscator' }),
+    ).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Interactive ID obfuscation canvas' })).toHaveCount(0);
+
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'passport-scan.png',
+      mimeType: 'image/png',
+      buffer: TINY_GREEN_PNG,
+    });
+
+    const canvas = page.getByRole('img', { name: 'Interactive ID obfuscation canvas' });
+    await expect(canvas).toBeVisible({ timeout: 10_000 });
+    const box = await canvas.boundingBox();
+    expect(box).not.toBeNull();
+
+    // Drag a blur region across the canvas
+    await page.mouse.move(box!.x + box!.width * 0.1, box!.y + box!.height * 0.1);
+    await page.mouse.down();
+    await page.mouse.move(box!.x + box!.width * 0.7, box!.y + box!.height * 0.7);
+    await page.mouse.up();
+
+    await expect(page.getByText('Redacted Areas (1)')).toBeVisible();
+
+    // Apply custom watermark text and export PNG
+    await page.getByRole('textbox', { name: 'Custom watermark text' }).fill('FOR BANK KYC ONLY');
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'Save PNG', exact: true }).click(),
+    ]);
+    expect(download.suggestedFilename()).toBe('passport-scan_obfuscated.png');
   });
 });

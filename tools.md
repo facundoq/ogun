@@ -5,7 +5,7 @@
 
 > Back to [README.md](README.md) · Live Web App: [ogun.download](https://ogun.download)
 
-ogun ships **73 local, offline-first utilities** organized into **14 categories**. Every tool runs 100% on your device (Web PWA, Android, iOS, Linux & Windows Desktop, and the `ogun` CLI) with zero server uploads.
+ogun ships **74 local, offline-first utilities** organized into **14 categories**. Every tool runs 100% on your device (Web PWA, Android, iOS, Linux & Windows Desktop, and the `ogun` CLI) with zero server uploads.
 
 ---
 
@@ -20,7 +20,7 @@ ogun ships **73 local, offline-first utilities** organized into **14 categories*
 7. [Everyday (3)](#everyday-3)
 8. [Design & Color (6)](#design--color-6)
 9. [Docs & Data (4)](#docs--data-4)
-10. [Images (7)](#images-7)
+10. [Images (8)](#images-8)
 11. [GIF (8)](#gif-8)
 12. [PDF (9)](#pdf-9)
 13. [Archives (2)](#archives-2)
@@ -134,7 +134,7 @@ ogun ships **73 local, offline-first utilities** organized into **14 categories*
 
 ---
 
-## Images (7)
+## Images (8)
 
 | Tool | Route | Description | CLI Example |
 | :--- | :--- | :--- | :--- |
@@ -143,6 +143,7 @@ ogun ships **73 local, offline-first utilities** organized into **14 categories*
 | **Image Compressor** | `/image-compress` | Compress single or batch images locally with WebP, AVIF, MozJPEG, JXL, and OxiPNG codecs plus HEIC input support. | `ogun img convert photo.jpg --format webp --quality 75 -o out.webp` |
 | **Image Editor** | `/image-edit` | Resize, rotate, flip, adjust brightness & contrast, apply filters, shape masks, borders, and watermarks locally (including HEIC inputs). | `ogun img convert photo.png -o edited.png` |
 | **EXIF Metadata Inspector & Stripper** | `/exif` | Inspect embedded camera/GPS metadata and strip EXIF tags from single or batch photos into a ZIP before sharing. | `ogun img strip-exif photo.jpg -o clean.jpg` |
+| **ID & Image Obfuscator** | `/obfuscate` | Protect scanned IDs and sensitive documents locally by blurring, pixelating, or blacking out regions and stamping custom diagonal security watermarks. | — *(Interactive GUI only)* |
 | **Local OCR (Image to Text)** | `/ocr` | Extract text from single or multiple screenshots, receipts, and scanned pages locally and offline (English, Spanish, French, German, Portuguese). | `ogun ocr page.png --lang eng` |
 | **Background & Chroma Key Remover** | `/bg-remove` | Remove backgrounds locally via instant Chroma Key or on-device AI neural segmentation (ONNX) with transparent PNG preview and export. | `ogun img chroma-key photo.png --color "#00FF00" --tolerance 55 -o cutout.png` |
 

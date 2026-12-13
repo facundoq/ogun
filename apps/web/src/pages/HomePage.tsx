@@ -2,6 +2,7 @@ import { ArrowRight, Clock, Lock, Star } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AppFooter, GlobalAppBar, OgunHeroLogo, SmartDropHub, ToolIcon } from '../components/ui';
+import { DEFAULT_DESCRIPTION, DEFAULT_TITLE, SITE_ORIGIN, usePageSeo } from '../platform/seo';
 import {
   CATEGORY_COLORS,
   CATEGORY_EMOJIS,
@@ -16,6 +17,22 @@ import {
 } from '../registry/tools';
 
 export default function HomePage() {
+  usePageSeo({
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    path: '/',
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'WebApplication',
+      name: 'ogun',
+      url: `${SITE_ORIGIN}/`,
+      applicationCategory: 'UtilitiesApplication',
+      operatingSystem: 'Web, Linux, Windows, macOS, Android, iOS',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      description: DEFAULT_DESCRIPTION,
+    },
+  });
+
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<'all' | ToolCategory>('all');
   const [favoriteIds, setFavoriteIds] = useState<string[]>(() => getFavoriteToolIds());

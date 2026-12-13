@@ -101,10 +101,7 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew testDebugUnitTest assembleDebug assembleRelease --no-daemon
-          if [ -n "${ANDROID_KEYSTORE_PATH:-}" ]; then
-            ./gradlew bundleRelease --no-daemon
-          fi
+          ./gradlew testDebugUnitTest assembleDebug assembleRelease bundleRelease --no-daemon
 
       - name: Clean up temporary keystore
         if: always()

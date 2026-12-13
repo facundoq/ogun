@@ -47,7 +47,7 @@ describe('Tool Registry & Core UI Primitives', () => {
     expect(TOOL_REGISTRY.length).toBeGreaterThanOrEqual(4);
     for (const tool of TOOL_REGISTRY) {
       const cli = tool.cliTemplate();
-      if (tool.id === 'img-paint' || tool.id === 'calc-stats') {
+      if (tool.id === 'img-paint' || tool.id === 'calc-stats' || tool.id === 'img-obfuscate') {
         expect(cli).toBeUndefined();
       } else {
         expect(cli).toMatch(/^ogun /);
@@ -410,9 +410,9 @@ describe('Tool Registry & Core UI Primitives', () => {
     localStorage.clear();
   });
 
-  it('covers all categories, 73 separated tools, native router threshold, and AI model catalog', () => {
+  it('covers all categories, 74 separated tools, native router threshold, and AI model catalog', () => {
     expect(TOOL_CATEGORIES).toHaveLength(15);
-    expect(TOOL_REGISTRY).toHaveLength(73);
+    expect(TOOL_REGISTRY).toHaveLength(74);
     expect(getToolById('img-paint').name).toBe('Pixel Image Editor & Drawing');
     expect(searchTools('sumopaint', 'image').map((t) => t.id)).toContain('img-paint');
     const categoryColorSet = new Set(

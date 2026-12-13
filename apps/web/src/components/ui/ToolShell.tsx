@@ -21,6 +21,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { copyText, isAndroidPlatform } from '../../platform';
 import { HAS_BUNDLED_OFFLINE_ASSETS } from '../../platform/modelCache';
+import { buildToolSeo, usePageSeo } from '../../platform/seo';
 import {
   isFavoriteTool,
   recordRecentTool,
@@ -434,6 +435,8 @@ export function ToolShell({
   const [favorite, setFavorite] = useState(() => isFavoriteTool(tool.id));
   const [cliCopied, setCliCopied] = useState(false);
   const [cliInfoOpen, setCliInfoOpen] = useState(false);
+
+  usePageSeo(buildToolSeo(tool));
 
   useEffect(() => {
     recordRecentTool(tool.id);

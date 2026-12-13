@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">ogun</string>
     <string name="title_activity_main">ogun</string>
-    <string name="package_name">dev.ogun.app</string>
-    <string name="custom_url_scheme">dev.ogun.app</string>
+    <string name="package_name">com.facundoq.ogun</string>
+    <string name="custom_url_scheme">com.facundoq.ogun</string>
 </resources>

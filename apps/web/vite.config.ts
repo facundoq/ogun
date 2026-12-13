@@ -1,5 +1,5 @@
 import { execSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import type { Plugin } from 'vite';
@@ -112,6 +112,163 @@ function selfHostOfflineAssetsPlugin(basePath: string, bundleOfflineAssets: bool
   };
 }
 
+const SITE_ORIGIN = (process.env.VITE_SITE_ORIGIN || 'https://ogun.download').replace(/\/+$/, '');
+
+interface SeoRouteMeta {
+  path: string;
+  name: string;
+  description: string;
+}
+
+function escapeHtmlAttr(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function extractToolRoutesForSeo(): SeoRouteMeta[] {
+  const registryPath = join(dirname(new URL(import.meta.url).pathname), 'src/registry/tools.ts');
+  const src = readFileSync(registryPath, 'utf8');
+  const marker = 'export const TOOL_REGISTRY';
+  const startIdx = src.indexOf(marker);
+  if (startIdx < 0) return [];
+  const body = src.slice(startIdx);
+
+  const routes: SeoRouteMeta[] = [];
+  const blockRe =
+    /\{\s*id:\s*'[^']+',\s*name:\s*'([^']+)',[\s\S]*?description:\s*(?:\n\s*)?'([^']+)',[\s\S]*?path:\s*'(\/[a-z0-9-]+)'/g;
+  for (const m of body.matchAll(blockRe)) {
+    routes.push({
+      name: m[1],
+      description: m[2],
+      path: m[3],
+    });
+  }
+  return routes;
+}
+
+function seoStaticAssetsPlugin(): Plugin {
+  let outDir = 'dist';
+
+  return {
+    name: 'ogun-seo-static-assets',
+    configResolved(config) {
+      outDir = config.build.outDir || 'dist';
+    },
+    closeBundle() {
+      const indexHtmlPath = join(outDir, 'index.html');
+      if (!existsSync(indexHtmlPath)) return;
+
+      const baseHtml = readFileSync(indexHtmlPath, 'utf8');
+      const tools = extractToolRoutesForSeo();
+      const today = new Date().toISOString().slice(0, 10);
+
+      // 1. robots.txt
+      const robotsTxt = [
+        'User-agent: *',
+        'Allow: /',
+        'Disallow: /share-target',
+        '',
+        `Sitemap: ${SITE_ORIGIN}/sitemap.xml`,
+        '',
+      ].join('\n');
+      writeFileSync(join(outDir, 'robots.txt'), robotsTxt, 'utf8');
+
+      // 2. sitemap.xml
+      const urlEntries: { loc: string; priority: string; changefreq: string }[] = [
+        { loc: `${SITE_ORIGIN}/`, priority: '1.0', changefreq: 'weekly' },
+        { loc: `${SITE_ORIGIN}/offline`, priority: '0.6', changefreq: 'monthly' },
+        ...tools.map((t) => ({
+          loc: `${SITE_ORIGIN}${t.path}`,
+          priority: '0.8',
+          changefreq: 'monthly',
+        })),
+      ];
+      const sitemapXml = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+        ...urlEntries.map(
+          (u) =>
+            `  <url>\n    <loc>${u.loc}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>${u.changefreq}</changefreq>\n    <priority>${u.priority}</priority>\n  </url>`,
+        ),
+        '</urlset>',
+        '',
+      ].join('\n');
+      writeFileSync(join(outDir, 'sitemap.xml'), sitemapXml, 'utf8');
+
+      // 3. Per-route static HTML entrypoints (HTTP 200 with unique SEO tags on GitHub Pages / Nginx)
+      const staticRoutes: SeoRouteMeta[] = [
+        ...tools,
+        {
+          path: '/offline',
+          name: 'Tool Plugins & Offline AI Models',
+          description:
+            'Manage cached per-domain Rust WebAssembly tool plugins, Tesseract OCR language packs, FFmpeg WASM, and local ONNX AI models for 100% offline use.',
+        },
+      ];
+
+      for (const tool of staticRoutes) {
+        const canonical = `${SITE_ORIGIN}${tool.path}`;
+        const title = `${tool.name} — Free Local Offline Tool | ogun`;
+        const desc = `${tool.description} Runs 100% locally in your browser with zero uploads and full offline support.`;
+        const ldJson = JSON.stringify({
+          '@context': 'https://schema.org',
+          '@type': 'WebApplication',
+          name: `${tool.name} — ogun`,
+          url: canonical,
+          applicationCategory: 'UtilitiesApplication',
+          operatingSystem: 'Web, Linux, Windows, macOS, Android, iOS',
+          offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+          description: tool.description,
+        });
+        const noscriptBlock = `<noscript><main style="max-width:720px;margin:2rem auto;padding:0 1rem;font-family:system-ui,sans-serif;"><h1>${escapeHtmlAttr(tool.name)}</h1><p>${escapeHtmlAttr(desc)}</p><p><a href="/">Browse all ogun offline tools</a></p></main></noscript>`;
+
+        const routeHtml = baseHtml
+          .replace(/<title>[^<]*<\/title>/, `<title>${escapeHtmlAttr(title)}</title>`)
+          .replace(
+            /<meta\s+name="description"\s+content="[^"]*"\s*\/>/,
+            `<meta name="description" content="${escapeHtmlAttr(desc)}" />`,
+          )
+          .replace(
+            /<link\s+rel="canonical"\s+href="[^"]*"\s*\/>/,
+            `<link rel="canonical" href="${canonical}" />`,
+          )
+          .replace(
+            /<meta\s+property="og:title"\s+content="[^"]*"\s*\/>/,
+            `<meta property="og:title" content="${escapeHtmlAttr(title)}" />`,
+          )
+          .replace(
+            /<meta\s+property="og:description"\s+content="[^"]*"\s*\/>/,
+            `<meta property="og:description" content="${escapeHtmlAttr(desc)}" />`,
+          )
+          .replace(
+            /<meta\s+property="og:url"\s+content="[^"]*"\s*\/>/,
+            `<meta property="og:url" content="${canonical}" />`,
+          )
+          .replace(
+            /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/>/,
+            `<meta name="twitter:title" content="${escapeHtmlAttr(title)}" />`,
+          )
+          .replace(
+            /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/>/,
+            `<meta name="twitter:description" content="${escapeHtmlAttr(desc)}" />`,
+          )
+          .replace(
+            /<script id="ogun-ld-json" type="application\/ld\+json">[\s\S]*?<\/script>/,
+            `<script id="ogun-ld-json" type="application/ld+json">${ldJson}</script>`,
+          )
+          .replace(/<noscript>[\s\S]*?<\/noscript>/, noscriptBlock);
+
+        const routeDir = join(outDir, tool.path.replace(/^\/+/, ''));
+        mkdirSync(routeDir, { recursive: true });
+        writeFileSync(join(routeDir, 'index.html'), routeHtml, 'utf8');
+      }
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const bundleOfflineAssets =
     mode === 'offline' || process.env.VITE_BUNDLE_OFFLINE_ASSETS === 'true';
@@ -128,6 +285,7 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
       selfHostOfflineAssetsPlugin(base, bundleOfflineAssets),
+      seoStaticAssetsPlugin(),
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: [

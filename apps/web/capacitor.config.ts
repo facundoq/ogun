@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'dev.ogun.app',
+  appId: 'com.facundoq.ogun',
   appName: 'ogun',
   webDir: 'dist',
   server: {

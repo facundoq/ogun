@@ -180,7 +180,7 @@ jobs:
             echo "ANDROID_KEYSTORE_PATH=${KEYSTORE_PATH}" >> "$GITHUB_ENV"
           fi
 
-      - name: Build Android APK
+      - name: Build Android APK & AAB
         working-directory: apps/web/android
         env:
           OGUN_VERSION_CODE: ${{ github.run_number }}
@@ -194,7 +194,7 @@ jobs:
           if [ -n "${ANDROID_KEYSTORE_PATH:-}" ]; then
             ./gradlew assembleRelease bundleRelease --no-daemon
           else
-            ./gradlew assembleDebug --no-daemon
+            ./gradlew assembleDebug bundleRelease --no-daemon
           fi
 
       - name: Clean up temporary keystore
@@ -212,8 +212,13 @@ jobs:
             (cd dist && sha256sum ogun-android-debug.apk > ogun-android-debug.apk.sha256)
           fi
           if [ -f apps/web/android/app/build/outputs/bundle/release/app-release.aab ]; then
-            cp apps/web/android/app/build/outputs/bundle/release/app-release.aab dist/ogun-android.aab
-            (cd dist && sha256sum ogun-android.aab > ogun-android.aab.sha256)
+            if [ -n "${ANDROID_KEYSTORE_PATH:-}" ]; then
+              AAB_NAME="ogun-android.aab"
+            else
+              AAB_NAME="ogun-android-unsigned.aab"
+            fi
+            cp apps/web/android/app/build/outputs/bundle/release/app-release.aab "dist/${AAB_NAME}"
+            (cd dist && sha256sum "${AAB_NAME}" > "${AAB_NAME}.sha256")
           fi
 
       - uses: actions/upload-artifact@v4

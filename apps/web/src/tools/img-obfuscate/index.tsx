@@ -1,0 +1,571 @@
+import { Download, RotateCcw, Share2, ShieldAlert, Trash2, Undo2 } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  ErrorBanner,
+  FileDropzone,
+  OptionGroup,
+  ResultStatBar,
+  SegmentedControl,
+  SliderField,
+  ToggleField,
+  ToolShell,
+  type LoadedFile,
+} from '../../components/ui';
+import { normalizeImageInput } from '../../engines/imageCodecs';
+import { saveFile, shareFile, useToolHandoff } from '../../platform';
+import { getToolById } from '../../registry/tools';
+import {
+  normalizeRect,
+  renderObfuscatedCanvas,
+  type RedactionRegion,
+  type RedactionStyle,
+  type WatermarkSettings,
+} from './obfuscateCanvas';
+
+const TOOL = getToolById('img-obfuscate');
+
+function todayIso(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+const WATERMARK_PRESETS = [
+  { label: 'Bank / KYC', build: () => `FOR BANK VERIFICATION ONLY — ${todayIso()}` },
+  { label: 'Rental', build: () => `FOR APARTMENT RENTAL ONLY — ${todayIso()}` },
+  { label: 'HR / Job', build: () => `FOR HR VERIFICATION ONLY — ${todayIso()}` },
+  { label: 'Copy Only', build: () => `DO NOT COPY OR REDISTRIBUTE — ${todayIso()}` },
+] as const;
+
+export default function ImgObfuscateTool() {
+  const [file, setFile] = useState<LoadedFile | null>(null);
+  const [loadedImg, setLoadedImg] = useState<HTMLImageElement | null>(null);
+  const [regions, setRegions] = useState<RedactionRegion[]>([]);
+  const [activeStyle, setActiveStyle] = useState<RedactionStyle>('blur');
+  const [blurStrength, setBlurStrength] = useState(18);
+  const [pixelSize, setPixelSize] = useState(16);
+  const [exportFormat, setExportFormat] = useState<'png' | 'jpeg'>('png');
+  const [watermark, setWatermark] = useState<WatermarkSettings>(() => ({
+    enabled: true,
+    text: `FOR VERIFICATION ONLY — ${todayIso()}`,
+    mode: 'tiled',
+    opacity: 0.24,
+    fontSize: 30,
+    angleDeg: -30,
+    spacing: 1.6,
+    color: '#DC2626',
+  }));
+  const [draftRect, setDraftRect] = useState<{ x: number; y: number; w: number; h: number } | null>(
+    null,
+  );
+  const [exporting, setExporting] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const dragStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  useToolHandoff('img-obfuscate', {
+    onFiles: (incoming) => {
+      if (incoming[0]) {
+        setFile(incoming[0]);
+        setRegions([]);
+        setError(null);
+      }
+    },
+  });
+
+  // Decode uploaded image (including HEIC/JXL) into HTMLImageElement
+  useEffect(() => {
+    if (!file) {
+      setLoadedImg(null);
+      return;
+    }
+    let cancelled = false;
+    let objectUrl: string | null = null;
+
+    void normalizeImageInput(file.bytes, file.name, file.type)
+      .then((norm) => {
+        if (cancelled) return;
+        const copy = new Uint8Array(norm.bytes.byteLength);
+        copy.set(norm.bytes);
+        objectUrl = URL.createObjectURL(new Blob([copy.buffer], { type: norm.mimeType }));
+        const img = new Image();
+        img.onload = () => {
+          if (!cancelled) {
+            setLoadedImg(img);
+            setError(null);
+          }
+        };
+        img.onerror = () => {
+          if (!cancelled) {
+            setLoadedImg(null);
+            setError(new Error('Could not decode this image in the browser.'));
+          }
+        };
+        img.src = objectUrl;
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setLoadedImg(null);
+          setError(err);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [file]);
+
+  // Redraw preview canvas whenever image, regions, or watermark settings change
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !loadedImg) return;
+    const w = loadedImg.naturalWidth || loadedImg.width;
+    const h = loadedImg.naturalHeight || loadedImg.height;
+    if (w <= 0 || h <= 0) return;
+
+    canvas.width = w;
+    canvas.height = h;
+    let ctx: CanvasRenderingContext2D | null = null;
+    try {
+      ctx = canvas.getContext('2d');
+    } catch {
+      ctx = null;
+    }
+    if (!ctx) return;
+
+    renderObfuscatedCanvas(ctx, loadedImg, w, h, regions, watermark);
+
+    // Draw active drag selection outline on preview only (not baked into export)
+    if (draftRect && draftRect.w > 0.002 && draftRect.h > 0.002) {
+      ctx.save();
+      ctx.strokeStyle = '#EA580C';
+      ctx.fillStyle = 'rgba(234, 88, 12, 0.18)';
+      ctx.lineWidth = Math.max(2, Math.round(Math.max(w, h) / 350));
+      ctx.setLineDash([8, 6]);
+      ctx.fillRect(draftRect.x * w, draftRect.y * h, draftRect.w * w, draftRect.h * h);
+      ctx.strokeRect(draftRect.x * w, draftRect.y * h, draftRect.w * w, draftRect.h * h);
+      ctx.restore();
+    }
+  }, [loadedImg, regions, watermark, draftRect]);
+
+  const getNormalizedPoint = (e: React.PointerEvent<HTMLCanvasElement>): { x: number; y: number } => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return { x: 0, y: 0 };
+    return {
+      x: Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)),
+      y: Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height)),
+    };
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!loadedImg) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const pt = getNormalizedPoint(e);
+    dragStartRef.current = pt;
+    setDraftRect({ x: pt.x, y: pt.y, w: 0, h: 0 });
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const start = dragStartRef.current;
+    if (!start) return;
+    const pt = getNormalizedPoint(e);
+    setDraftRect(normalizeRect(start.x, start.y, pt.x, pt.y));
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const start = dragStartRef.current;
+    if (!start) return;
+    dragStartRef.current = null;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    const pt = getNormalizedPoint(e);
+    const rect = normalizeRect(start.x, start.y, pt.x, pt.y);
+    setDraftRect(null);
+    if (rect.w >= 0.01 && rect.h >= 0.01) {
+      setRegions((prev) => [
+        ...prev,
+        {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          ...rect,
+          style: activeStyle,
+          strength: activeStyle === 'pixelate' ? pixelSize : blurStrength,
+        },
+      ]);
+    }
+  };
+
+  const renderCleanExportBytes = useCallback(async (): Promise<{
+    bytes: Uint8Array;
+    filename: string;
+    mimeType: string;
+  } | null> => {
+    if (!loadedImg) return null;
+    const w = loadedImg.naturalWidth || loadedImg.width;
+    const h = loadedImg.naturalHeight || loadedImg.height;
+    const outCanvas = document.createElement('canvas');
+    outCanvas.width = w;
+    outCanvas.height = h;
+    const ctx = outCanvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas 2D context unavailable');
+    if (exportFormat === 'jpeg') {
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, w, h);
+    }
+    renderObfuscatedCanvas(ctx, loadedImg, w, h, regions, watermark);
+
+    const mimeType = exportFormat === 'jpeg' ? 'image/jpeg' : 'image/png';
+    const blob = await new Promise<Blob | null>((resolve) =>
+      outCanvas.toBlob(resolve, mimeType, exportFormat === 'jpeg' ? 0.92 : undefined),
+    );
+    if (!blob) throw new Error('Failed to encode obfuscated image.');
+    const stem = file?.name.replace(/^.*[\\/]/, '').replace(/\.[^./\\]+$/, '') || 'id-document';
+    const ext = exportFormat === 'jpeg' ? 'jpg' : 'png';
+    return {
+      bytes: new Uint8Array(await blob.arrayBuffer()),
+      filename: `${stem}_obfuscated.${ext}`,
+      mimeType,
+    };
+  }, [loadedImg, regions, watermark, exportFormat, file]);
+
+  const handleExport = async (mode: 'save' | 'share') => {
+    setExporting(true);
+    setError(null);
+    try {
+      const out = await renderCleanExportBytes();
+      if (!out) return;
+      if (mode === 'share') {
+        await shareFile(out.bytes, out.filename, out.mimeType);
+      } else {
+        await saveFile(out.bytes, out.filename, out.mimeType);
+      }
+    } catch (err) {
+      setError(err);
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const imgWidth = loadedImg ? loadedImg.naturalWidth || loadedImg.width : 0;
+  const imgHeight = loadedImg ? loadedImg.naturalHeight || loadedImg.height : 0;
+
+  return (
+    <ToolShell
+      tool={TOOL}
+      cliCommand={TOOL.cliTemplate()}
+      inputPanel={
+        <>
+          <OptionGroup
+            title="Scanned ID or Document Image"
+            info="100% local in your browser. Exported images are flattened and automatically stripped of EXIF/GPS metadata."
+          >
+            <FileDropzone
+              accept="image/*,.heic,.heif,.jxl"
+              label="Drop a scanned ID or sensitive image (PNG, JPG, WebP, HEIC)"
+              file={file}
+              onFile={(loaded) => {
+                setFile(loaded);
+                setRegions([]);
+                setError(null);
+              }}
+              onClear={() => {
+                setFile(null);
+                setLoadedImg(null);
+                setRegions([]);
+                setError(null);
+              }}
+            />
+          </OptionGroup>
+
+          <OptionGroup
+            title="Redaction Brush (Drag on Image)"
+            description="Click and drag over sensitive fields (ID numbers, DOB, address, signature) to blur, pixelate, or blackout."
+          >
+            <SegmentedControl
+              label="Redaction Style"
+              options={[
+                { value: 'blur', label: 'Blur' },
+                { value: 'pixelate', label: 'Pixelate' },
+                { value: 'solid', label: 'Black Bar' },
+              ]}
+              value={activeStyle}
+              onChange={setActiveStyle}
+            />
+
+            {activeStyle === 'blur' && (
+              <SliderField
+                label="Blur Strength"
+                value={blurStrength}
+                min={6}
+                max={42}
+                step={2}
+                defaultValue={18}
+                unit="px"
+                onChange={setBlurStrength}
+              />
+            )}
+
+            {activeStyle === 'pixelate' && (
+              <SliderField
+                label="Mosaic Block Size"
+                value={pixelSize}
+                min={6}
+                max={36}
+                step={2}
+                defaultValue={16}
+                unit="px"
+                onChange={setPixelSize}
+              />
+            )}
+
+            {regions.length > 0 && (
+              <div className="flex flex-col gap-2 pt-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-text-muted">
+                    Redacted Areas ({regions.length})
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setRegions((prev) => prev.slice(0, -1))}
+                      className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-primary hover:border-border-strong"
+                    >
+                      <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      Undo
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setRegions([])}
+                      className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-muted hover:text-status-danger"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                      Clear All
+                    </button>
+                  </div>
+                </div>
+                <ul className="max-h-36 overflow-auto flex flex-col gap-1 font-mono text-[11px]">
+                  {regions.map((r, idx) => (
+                    <li
+                      key={r.id}
+                      className="flex items-center justify-between rounded-lg border border-border-default bg-surface-subtle px-2.5 py-1.5"
+                    >
+                      <span className="text-text-primary">
+                        #{idx + 1} · {r.style} ({Math.round(r.w * 100)}%×{Math.round(r.h * 100)}%)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setRegions((prev) => prev.filter((item) => item.id !== r.id))}
+                        aria-label={`Remove redacted area ${idx + 1}`}
+                        className="text-text-muted hover:text-status-danger"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </OptionGroup>
+
+          <OptionGroup
+            title="Security Watermark"
+            description="Stamp a repeating diagonal purpose label across the background so your ID cannot be reused elsewhere."
+          >
+            <ToggleField
+              label="Enable security watermark"
+              checked={watermark.enabled}
+              onChange={(enabled) => setWatermark((w) => ({ ...w, enabled }))}
+            />
+
+            {watermark.enabled && (
+              <>
+                <div className="flex flex-wrap gap-1.5">
+                  {WATERMARK_PRESETS.map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() =>
+                        setWatermark((w) => ({ ...w, text: preset.build(), enabled: true }))
+                      }
+                      className="min-h-8 rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-primary hover:border-accent"
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+
+                <input
+                  type="text"
+                  aria-label="Custom watermark text"
+                  value={watermark.text}
+                  onChange={(e) => setWatermark((w) => ({ ...w, text: e.target.value }))}
+                  placeholder="e.g. FOR BANK VERIFICATION ONLY — 2026"
+                  className="min-h-11 w-full rounded-xl border border-border-default bg-surface-subtle px-3 text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
+                />
+
+                <SegmentedControl
+                  label="Watermark Pattern"
+                  options={[
+                    { value: 'tiled', label: 'Tiled Diagonal Grid' },
+                    { value: 'center', label: 'Single Diagonal' },
+                  ]}
+                  value={watermark.mode}
+                  onChange={(mode) => setWatermark((w) => ({ ...w, mode }))}
+                />
+
+                <SliderField
+                  label="Opacity"
+                  value={Math.round(watermark.opacity * 100)}
+                  min={5}
+                  max={75}
+                  step={1}
+                  defaultValue={24}
+                  unit="%"
+                  onChange={(pct) => setWatermark((w) => ({ ...w, opacity: pct / 100 }))}
+                />
+
+                <SliderField
+                  label="Text Size"
+                  value={watermark.fontSize}
+                  min={14}
+                  max={72}
+                  step={2}
+                  defaultValue={30}
+                  unit="px"
+                  onChange={(fontSize) => setWatermark((w) => ({ ...w, fontSize }))}
+                />
+
+                <SliderField
+                  label="Angle"
+                  value={watermark.angleDeg}
+                  min={-60}
+                  max={60}
+                  step={5}
+                  defaultValue={-30}
+                  unit="°"
+                  onChange={(angleDeg) => setWatermark((w) => ({ ...w, angleDeg }))}
+                />
+
+                {watermark.mode === 'tiled' && (
+                  <SliderField
+                    label="Tile Spacing"
+                    value={watermark.spacing}
+                    min={1}
+                    max={3.5}
+                    step={0.25}
+                    defaultValue={1.6}
+                    unit="×"
+                    onChange={(spacing) => setWatermark((w) => ({ ...w, spacing }))}
+                  />
+                )}
+
+                <div className="flex items-center gap-3">
+                  <input
+                    type="color"
+                    aria-label="Watermark color"
+                    value={watermark.color}
+                    onChange={(e) =>
+                      setWatermark((w) => ({ ...w, color: e.target.value.toUpperCase() }))
+                    }
+                    className="h-10 w-12 cursor-pointer rounded-xl border border-border-default bg-surface-subtle p-1"
+                  />
+                  <input
+                    type="text"
+                    aria-label="Watermark hex color"
+                    value={watermark.color}
+                    onChange={(e) => setWatermark((w) => ({ ...w, color: e.target.value }))}
+                    className="min-h-10 flex-1 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-xs text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
+                  />
+                </div>
+              </>
+            )}
+          </OptionGroup>
+
+          <OptionGroup title="Export Format">
+            <SegmentedControl
+              label="Output Format"
+              options={[
+                { value: 'png', label: 'PNG (Lossless)' },
+                { value: 'jpeg', label: 'JPG (Compact)' },
+              ]}
+              value={exportFormat}
+              onChange={setExportFormat}
+            />
+          </OptionGroup>
+        </>
+      }
+      outputPanel={
+        <>
+          <ErrorBanner error={error} onDismiss={() => setError(null)} />
+
+          {loadedImg && (
+            <>
+              <OptionGroup
+                title="Interactive Redaction Canvas"
+                description="Drag directly on the image to blur, pixelate, or blackout sensitive areas."
+              >
+                <div className="flex items-center justify-center overflow-hidden rounded-xl border border-border-default bg-surface-subtle/50 p-2">
+                  <canvas
+                    ref={canvasRef}
+                    role="img"
+                    aria-label="Interactive ID obfuscation canvas"
+                    onPointerDown={handlePointerDown}
+                    onPointerMove={handlePointerMove}
+                    onPointerUp={handlePointerUp}
+                    className="max-h-[65vh] max-w-full cursor-crosshair touch-none rounded-lg shadow-xs"
+                  />
+                </div>
+              </OptionGroup>
+
+              <ResultStatBar
+                items={[
+                  { label: 'Dimensions', value: `${imgWidth}×${imgHeight}` },
+                  {
+                    label: 'Redacted Areas',
+                    value: String(regions.length),
+                    tone: regions.length > 0 ? 'success' : 'default',
+                  },
+                  {
+                    label: 'Watermark',
+                    value: watermark.enabled && watermark.text.trim() ? 'Active' : 'Off',
+                  },
+                  { label: 'Metadata', value: 'EXIF Stripped', tone: 'success' },
+                ]}
+              />
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={exporting}
+                  onClick={() => void handleExport('save')}
+                  className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-sm font-semibold text-accent-foreground hover:opacity-90 disabled:opacity-50"
+                >
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  <span>{exporting ? 'Exporting...' : `Save ${exportFormat.toUpperCase()}`}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={exporting}
+                  onClick={() => void handleExport('share')}
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border-default bg-surface-card px-4 text-sm font-semibold text-text-primary hover:border-border-strong disabled:opacity-50"
+                >
+                  <Share2 className="h-4 w-4 text-accent" aria-hidden="true" />
+                  <span>Share</span>
+                </button>
+              </div>
+
+              <div className="flex items-start gap-2 rounded-xl border border-border-default bg-surface-subtle/60 px-3.5 py-2.5 text-xs text-text-muted">
+                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+                <span>
+                  For maximum security on sensitive ID numbers, use <strong>Black Bar</strong> or{' '}
+                  <strong>Pixelate</strong> — heavy blur can sometimes be partially reversed on
+                  high-contrast text.
+                </span>
+              </div>
+            </>
+          )}
+        </>
+      }
+    />
+  );
+}

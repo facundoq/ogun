@@ -1,6 +1,6 @@
 /** @type {import('electron-builder').Configuration} */
 module.exports = {
-  appId: 'dev.ogun.app',
+  appId: 'com.facundoq.ogun',
   productName: 'ogun',
   directories: {
     output: 'dist',

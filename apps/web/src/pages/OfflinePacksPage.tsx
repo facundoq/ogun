@@ -2,6 +2,7 @@ import { CheckCircle2, CloudDownload, Cpu, HardDrive, RefreshCw, Trash2 } from '
 import { useCallback, useEffect, useState } from 'react';
 import { AppFooter, ErrorBanner, GlobalAppBar } from '../components/ui';
 import { formatBytes } from '../platform';
+import { usePageSeo } from '../platform/seo';
 import {
   AI_MODEL_CATALOG,
   clearAllCachedModels,
@@ -26,6 +27,13 @@ interface PackStatus {
 }
 
 export default function OfflinePacksPage() {
+  usePageSeo({
+    title: 'Tool Plugins & Offline AI Models — ogun',
+    description:
+      'Manage cached per-domain Rust WebAssembly tool plugins, Tesseract OCR language packs, FFmpeg WASM, and local ONNX AI models for 100% offline use.',
+    path: '/offline',
+  });
+
   const [statuses, setStatuses] = useState<Record<string, PackStatus>>({});
   const [cachedModels, setCachedModels] = useState<Record<string, boolean>>({});
   const [modelProgress, setModelProgress] = useState<{ id: string; loaded: number; total: number } | null>(null);

@@ -11,11 +11,11 @@
   <strong>Your Open-Source, Offline-First, Cross-Platform Multitool</strong> · <a href="https://ogun.download">ogun.download</a>
 </p>
 
-**ogun** is a fast, open-source, 100% local suite of **73 utilities across 14 categories** for **web**, **mobile**, **desktop**, and the **command line**—built around a shared Rust core so your files never leave your device.
+**ogun** is a fast, open-source, 100% local suite of **74 utilities across 14 categories** for **web**, **mobile**, **desktop**, and the **command line**—built around a shared Rust core so your files never leave your device.
 
 Whether you are signing a PDF, converting academic citations, editing GIFs, encrypting files, transcoding videos, running OCR, or formatting data in a terminal, ogun executes directly on your hardware with **zero server uploads**, **zero tracking**, and **full offline capability**.
 
-**[Browse the complete catalog of all 73 tools in `tools.md`](tools.md)**
+**[Browse the complete catalog of all 74 tools in `tools.md`](tools.md)**
 
 ---
 
@@ -45,9 +45,9 @@ Whether you are signing a PDF, converting academic citations, editing GIFs, encr
 
 ---
 
-## Tool Categories (73 Tools)
+## Tool Categories (74 Tools)
 
-See **[tools.md](tools.md)** for the full Table of Contents, routes, descriptions, and CLI commands for all 73 tools:
+See **[tools.md](tools.md)** for the full Table of Contents, routes, descriptions, and CLI commands for all 74 tools:
 
 - **Crypto & Security (7):** Hash & Checksum, UUID/ULID/NanoID, Password/Passphrase/PIN, JWT Inspector, Base64/Base58/Hex/URL, Local File Encryption (Age / AES-256-GCM / XChaCha20 / ChaCha20 / OpenSSL), SSH Ed25519 Keygen
 - **Text & Code (12):** Code & Data Formatter, Word/Char Counter, Case Converter, Diff Checker, Regex Tester & AST Explainer, Cron Parser, Line Sorter/Deduplicator, Find & Replace, URL Slugger, Accent Stripper, Lorem & Mock JSON, CSV → Markdown Table
@@ -58,7 +58,7 @@ See **[tools.md](tools.md)** for the full Table of Contents, routes, description
 - **Everyday (3):** QR & Barcode Scanner, Bill & Tip Splitter, Pomodoro Focus Timer
 - **Design & Color (6):** WCAG Contrast Checker, Aspect Ratio & DPI/PPI, Color & OKLCH Converter, Image Palette Extractor, Favicon Pack Generator, SVG Optimizer (SVGO)
 - **Docs & Data (4):** CSV/JSON/YAML/TOML/XML/XLSX Converter, BibTeX Cleaner & Validator, Citation Converter (APA/Chicago/IEEE/MLA/RIS/CSL), Document Converter (MD/HTML/DOCX/PDF)
-- **Images (7):** Pixel Image Editor & Drawing, Image Converter, Image Compressor, Image Editor, EXIF Inspector & Stripper, Local OCR, Background & Chroma Key Remover
+- **Images (8):** Pixel Image Editor & Drawing, Image Converter, Image Compressor, Image Editor, EXIF Inspector & Stripper, ID & Image Obfuscator, Local OCR, Background & Chroma Key Remover
 - **GIF (8):** Player & Inspector, Reverser, Speed, Editor/Masks/FX, Palette Optimizer & Quantizer, Frame Splitter & Boomerang, GIF to Sprite Sheet, Utility GIF Creator
 - **PDF (9):** Merge, Split, Rotate, Compress, Watermark & Page Numbers, Image Extractor, Images to PDF, Unlocker, PDF Sign & Image Stamp
 - **Archives (2):** Archive Inspector & Extractor (`.zip`, `.tar`, `.tar.gz`, `.gz`, `.7z`), Archive Creator (`.zip`, `.7z`, `.tar`, `.tar.gz`)

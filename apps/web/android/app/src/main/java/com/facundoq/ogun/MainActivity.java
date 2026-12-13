@@ -1,4 +1,4 @@
-package dev.ogun.app;
+package com.facundoq.ogun;
 
 import android.content.ContentResolver;
 import android.content.Intent;
