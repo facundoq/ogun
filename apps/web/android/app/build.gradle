@@ -11,8 +11,8 @@ android {
         applicationId "com.facundoq.ogun"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode envVersionCode ? envVersionCode.toInteger() : 21
-        versionName envVersionName ?: "0.4.17"
+        versionCode envVersionCode ? envVersionCode.toInteger() : 22
+        versionName envVersionName ?: "0.4.18"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
