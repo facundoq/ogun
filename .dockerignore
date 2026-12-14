@@ -9,5 +9,8 @@ apps/web/ios
 apps/web/electron
 apps/web/playwright-report
 apps/web/test-results
+apps/web/public/wasm
+test_data
+packages
 *.log
 .DS_Store

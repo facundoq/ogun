@@ -1,23 +1,26 @@
 # syntax=docker/dockerfile:1.7
 # Multi-stage self-hosted build for ogun (100% client-side offline PWA + Rust WASM)
 
-FROM rust:1.85-bookworm AS wasm-builder
+ARG BUILDPLATFORM=linux/amd64
+FROM --platform=$BUILDPLATFORM rust:1-bookworm AS wasm-builder
 WORKDIR /src
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      binaryen \
       curl \
       ca-certificates \
     && rm -rf /var/lib/apt/lists/* \
+    && curl -fsSL "https://github.com/WebAssembly/binaryen/releases/download/version_123/binaryen-version_123-$(uname -m)-linux.tar.gz" \
+      | tar -xz -C /usr/local --strip-components=1 \
     && rustup target add wasm32-unknown-unknown \
-    && cargo install --locked wasm-pack just
+    && (curl -fsSL https://rustwasm.github.io/wasm-pack/installer/init.sh | sh || cargo install --locked wasm-pack) \
+    && (curl -fsSL https://just.systems/install.sh | bash -s -- --to /usr/local/bin || cargo install --locked just)
 
 COPY Cargo.toml Cargo.lock justfile ./
 COPY crates ./crates
 
 RUN mkdir -p apps/web/public/wasm && just build-wasm-all
 
-FROM node:22-bookworm-slim AS web-builder
+FROM --platform=$BUILDPLATFORM node:22-bookworm-slim AS web-builder
 WORKDIR /src
 
 ARG OGUN_OFFLINE_ASSETS=true

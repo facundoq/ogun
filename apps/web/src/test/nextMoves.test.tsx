@@ -240,6 +240,12 @@ describe('Highest-Leverage Upgrades: Smart Detection, Batch, Codecs, Share Targe
     expect(existsSync(resolve(REPO_ROOT, '.github/workflows/docker.yml'))).toBe(true);
     expect(existsSync(resolve(REPO_ROOT, 'apps/web/public/share-target-sw.js'))).toBe(true);
 
+    const dockerfile = readFileSync(resolve(REPO_ROOT, 'Dockerfile'), 'utf8');
+    expect(dockerfile).toContain('FROM --platform=$BUILDPLATFORM rust:1-bookworm AS wasm-builder');
+    expect(dockerfile).toContain('FROM --platform=$BUILDPLATFORM node:22-bookworm-slim AS web-builder');
+    expect(dockerfile).toContain('binaryen-version_123');
+    expect(dockerfile).not.toContain('rust:1.85-bookworm');
+
     const nginx = readFileSync(resolve(REPO_ROOT, 'packaging/docker/nginx.conf'), 'utf8');
     expect(nginx).toContain('application/wasm wasm');
     expect(nginx).toContain('try_files $uri $uri/ /index.html');
