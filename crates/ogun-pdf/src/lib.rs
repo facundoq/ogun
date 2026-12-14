@@ -752,8 +752,9 @@ pub fn extract_pdf_images_with_prefix(bytes: &[u8], prefix: Option<&str>) -> Res
     let base = sanitize_image_prefix(prefix);
     let total = image_streams.len();
     if total == 0 {
-        return Ok(BinaryOutput::new(Vec::new(), "application/zip", "zip")
-            .with_stat("extractedImages", 0));
+        return Ok(
+            BinaryOutput::new(Vec::new(), "application/zip", "zip").with_stat("extractedImages", 0)
+        );
     }
     let mut cursor = Cursor::new(Vec::new());
     {
