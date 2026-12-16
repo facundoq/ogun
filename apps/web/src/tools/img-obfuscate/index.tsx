@@ -223,7 +223,7 @@ export default function ImgObfuscateTool() {
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!loadedImg) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
+    e.currentTarget.setPointerCapture?.(e.pointerId);
     const pt = getNormalizedPoint(e);
     const hit = hitTestRegion(pt, regions, selectedRegionId);
 
@@ -306,8 +306,8 @@ export default function ImgObfuscateTool() {
     const interaction = interactionRef.current;
     if (!interaction) return;
     interactionRef.current = null;
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-      e.currentTarget.releasePointerCapture(e.pointerId);
+    if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+      e.currentTarget.releasePointerCapture?.(e.pointerId);
     }
     if (interaction.mode === 'create') {
       const pt = getNormalizedPoint(e);
@@ -587,45 +587,8 @@ export default function ImgObfuscateTool() {
             title="Obfuscation & Redaction Options"
             description="Draw, drag to move, or resize rectangles over sensitive fields (ID numbers, DOB, address, signature) to pixelate, blur, or blackout."
           >
-            <SegmentedControl
-              label="Redaction Style"
-              options={[
-                { value: 'pixelate', label: 'Pixelate' },
-                { value: 'blur', label: 'Blur' },
-                { value: 'solid', label: 'Black Bar' },
-              ]}
-              value={activeStyle}
-              onChange={handleStyleChange}
-            />
-
-            {activeStyle === 'pixelate' && (
-              <SliderField
-                label="Mosaic Block Size"
-                value={pixelSize}
-                min={6}
-                max={36}
-                step={2}
-                defaultValue={16}
-                unit="px"
-                onChange={handlePixelSizeChange}
-              />
-            )}
-
-            {activeStyle === 'blur' && (
-              <SliderField
-                label="Blur Strength"
-                value={blurStrength}
-                min={6}
-                max={42}
-                step={2}
-                defaultValue={18}
-                unit="px"
-                onChange={handleBlurStrengthChange}
-              />
-            )}
-
             {regions.length > 0 && (
-              <div className="flex flex-col gap-2 pt-1">
+              <div className="flex flex-col gap-2 pb-1">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-text-muted">
                     Redacted Areas ({regions.length})
@@ -672,7 +635,12 @@ export default function ImgObfuscateTool() {
                     >
                       <button
                         type="button"
-                        onClick={() => setSelectedRegionId(r.id)}
+                        onClick={() => {
+                          setSelectedRegionId(r.id);
+                          setActiveStyle(r.style);
+                          if (r.style === 'pixelate') setPixelSize(r.strength);
+                          else if (r.style === 'blur') setBlurStrength(r.strength);
+                        }}
                         className="flex-1 text-left text-text-primary"
                       >
                         #{idx + 1} · {r.style} ({Math.round(r.w * 100)}%×{Math.round(r.h * 100)}%)
@@ -692,6 +660,43 @@ export default function ImgObfuscateTool() {
                   ))}
                 </ul>
               </div>
+            )}
+
+            <SegmentedControl
+              label="Redaction Style"
+              options={[
+                { value: 'pixelate', label: 'Pixelate' },
+                { value: 'blur', label: 'Blur' },
+                { value: 'solid', label: 'Black Bar' },
+              ]}
+              value={activeStyle}
+              onChange={handleStyleChange}
+            />
+
+            {activeStyle === 'pixelate' && (
+              <SliderField
+                label="Mosaic Block Size"
+                value={pixelSize}
+                min={6}
+                max={36}
+                step={2}
+                defaultValue={16}
+                unit="px"
+                onChange={handlePixelSizeChange}
+              />
+            )}
+
+            {activeStyle === 'blur' && (
+              <SliderField
+                label="Blur Strength"
+                value={blurStrength}
+                min={6}
+                max={42}
+                step={2}
+                defaultValue={18}
+                unit="px"
+                onChange={handleBlurStrengthChange}
+              />
             )}
           </OptionGroup>
 

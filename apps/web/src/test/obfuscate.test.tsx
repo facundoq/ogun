@@ -172,6 +172,46 @@ describe('ID & Image Obfuscator', () => {
     expect(
       Boolean(canvas.compareDocumentPosition(obfuscationHeading) & Node.DOCUMENT_POSITION_FOLLOWING),
     ).toBe(true);
+
+    // Draw a region on the canvas and verify "Redacted Areas (1)" precedes "Redaction Style"
+    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      width: 400,
+      height: 300,
+      right: 400,
+      bottom: 300,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+    class TestPointerEvent extends MouseEvent {
+      pointerId: number;
+      constructor(type: string, init: PointerEventInit = {}) {
+        super(type, { bubbles: true, cancelable: true, ...init });
+        this.pointerId = init.pointerId ?? 1;
+      }
+    }
+    fireEvent(
+      canvas,
+      new TestPointerEvent('pointerdown', { pointerId: 1, clientX: 40, clientY: 30 }),
+    );
+    fireEvent(
+      canvas,
+      new TestPointerEvent('pointermove', { pointerId: 1, clientX: 200, clientY: 150 }),
+    );
+    fireEvent(
+      canvas,
+      new TestPointerEvent('pointerup', { pointerId: 1, clientX: 200, clientY: 150 }),
+    );
+
+    const redactedAreasHeading = screen.getByText('Redacted Areas (1)');
+    expect(
+      Boolean(
+        redactedAreasHeading.compareDocumentPosition(pixelateRadio) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ),
+    ).toBe(true);
     expect(revokeObjectUrlMock).toBeDefined();
   });
 });

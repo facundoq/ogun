@@ -268,6 +268,16 @@ describe('Highest-Leverage Upgrades: Smart Detection, Batch, Codecs, Share Targe
       'utf8',
     );
     expect(electronBuilder).toContain("target: ['dmg', 'zip']");
+    expect(electronBuilder).not.toContain('${target}');
+    expect(electronBuilder).toContain('ogun-desktop-windows-${arch}-setup.${ext}');
+    expect(electronBuilder).toContain('ogun-desktop-windows-${arch}-portable.${ext}');
+
+    const releaseWorkflow = readFileSync(
+      resolve(REPO_ROOT, '.github/workflows/release.yml'),
+      'utf8',
+    );
+    expect(releaseWorkflow).toContain('bundleRelease');
+    expect(releaseWorkflow).toContain('ogun-android.aab');
 
     // Ensure web index.html CSP permits ONNX AI background removal (staticimgly + unsafe-eval)
     const indexHtml = readFileSync(resolve(REPO_ROOT, 'apps/web/index.html'), 'utf8');

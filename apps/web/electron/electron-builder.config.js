@@ -29,7 +29,6 @@ module.exports = {
   win: {
     icon: 'assets/icon.ico',
     target: ['nsis', 'portable'],
-    artifactName: 'ogun-desktop-windows-${arch}-${target}.${ext}',
   },
   mac: {
     category: 'public.app-category.utilities',
@@ -40,5 +39,9 @@ module.exports = {
   nsis: {
     oneClick: false,
     allowToChangeInstallationDirectory: true,
+    artifactName: 'ogun-desktop-windows-${arch}-setup.${ext}',
+  },
+  portable: {
+    artifactName: 'ogun-desktop-windows-${arch}-portable.${ext}',
   },
 };
