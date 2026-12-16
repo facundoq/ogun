@@ -1,12 +1,16 @@
 export type RedactionStyle = 'blur' | 'pixelate' | 'solid';
 
-export interface RedactionRegion {
-  id: string;
-  /** Normalized coordinates in [0, 1] relative to image width/height */
+export type ResizeHandle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
+
+export interface NormalizedRect {
   x: number;
   y: number;
   w: number;
   h: number;
+}
+
+export interface RedactionRegion extends NormalizedRect {
+  id: string;
   style: RedactionStyle;
   strength: number;
 }
@@ -22,21 +26,128 @@ export interface WatermarkSettings {
   color: string;
 }
 
+function clamp01(value: number): number {
+  return Math.max(0, Math.min(1, value));
+}
+
 export function normalizeRect(
   x1: number,
   y1: number,
   x2: number,
   y2: number,
-): { x: number; y: number; w: number; h: number } {
-  const cx1 = Math.max(0, Math.min(1, x1));
-  const cy1 = Math.max(0, Math.min(1, y1));
-  const cx2 = Math.max(0, Math.min(1, x2));
-  const cy2 = Math.max(0, Math.min(1, y2));
+): NormalizedRect {
+  const cx1 = clamp01(x1);
+  const cy1 = clamp01(y1);
+  const cx2 = clamp01(x2);
+  const cy2 = clamp01(y2);
   return {
     x: Math.min(cx1, cx2),
     y: Math.min(cy1, cy2),
     w: Math.abs(cx2 - cx1),
     h: Math.abs(cy2 - cy1),
+  };
+}
+
+export function getRegionHandles(rect: NormalizedRect): Record<ResizeHandle, { x: number; y: number }> {
+  const midX = rect.x + rect.w / 2;
+  const midY = rect.y + rect.h / 2;
+  const right = rect.x + rect.w;
+  const bottom = rect.y + rect.h;
+  return {
+    nw: { x: rect.x, y: rect.y },
+    n: { x: midX, y: rect.y },
+    ne: { x: right, y: rect.y },
+    e: { x: right, y: midY },
+    se: { x: right, y: bottom },
+    s: { x: midX, y: bottom },
+    sw: { x: rect.x, y: bottom },
+    w: { x: rect.x, y: midY },
+  };
+}
+
+export type RegionHit =
+  | { mode: 'resize'; regionId: string; handle: ResizeHandle }
+  | { mode: 'move'; regionId: string }
+  | { mode: 'create' };
+
+const HANDLE_ORDER: readonly ResizeHandle[] = ['nw', 'ne', 'se', 'sw', 'n', 'e', 's', 'w'];
+
+export function hitTestRegion(
+  pt: { x: number; y: number },
+  regions: RedactionRegion[],
+  selectedId: string | null,
+  handleRadius = 0.025,
+): RegionHit {
+  // Check handles first: selected region gets priority, then topmost-to-bottommost
+  const orderedForHandles = [...regions].reverse();
+  if (selectedId) {
+    const selIdx = orderedForHandles.findIndex((r) => r.id === selectedId);
+    if (selIdx > 0) {
+      const [sel] = orderedForHandles.splice(selIdx, 1);
+      orderedForHandles.unshift(sel);
+    }
+  }
+
+  for (const r of orderedForHandles) {
+    const handles = getRegionHandles(r);
+    for (const handle of HANDLE_ORDER) {
+      const h = handles[handle];
+      if (Math.hypot(pt.x - h.x, pt.y - h.y) <= handleRadius) {
+        return { mode: 'resize', regionId: r.id, handle };
+      }
+    }
+  }
+
+  // Then check bounding boxes from topmost to bottommost
+  for (let i = regions.length - 1; i >= 0; i--) {
+    const r = regions[i];
+    if (pt.x >= r.x && pt.x <= r.x + r.w && pt.y >= r.y && pt.y <= r.y + r.h) {
+      return { mode: 'move', regionId: r.id };
+    }
+  }
+
+  return { mode: 'create' };
+}
+
+export function moveRect(rect: NormalizedRect, dx: number, dy: number): NormalizedRect {
+  return {
+    x: Math.max(0, Math.min(Math.max(0, 1 - rect.w), rect.x + dx)),
+    y: Math.max(0, Math.min(Math.max(0, 1 - rect.h), rect.y + dy)),
+    w: rect.w,
+    h: rect.h,
+  };
+}
+
+export function resizeRect(
+  rect: NormalizedRect,
+  handle: ResizeHandle,
+  dx: number,
+  dy: number,
+  minSize = 0.01,
+): NormalizedRect {
+  let left = rect.x;
+  let top = rect.y;
+  let right = rect.x + rect.w;
+  let bottom = rect.y + rect.h;
+
+  if (handle.includes('w')) {
+    left = Math.min(clamp01(rect.x + dx), right - minSize);
+  }
+  if (handle.includes('e')) {
+    right = Math.max(clamp01(rect.x + rect.w + dx), left + minSize);
+  }
+  if (handle.includes('n')) {
+    top = Math.min(clamp01(rect.y + dy), bottom - minSize);
+  }
+  if (handle.includes('s')) {
+    bottom = Math.max(clamp01(rect.y + rect.h + dy), top + minSize);
+  }
+
+  return {
+    x: left,
+    y: top,
+    w: right - left,
+    h: bottom - top,
   };
 }
 

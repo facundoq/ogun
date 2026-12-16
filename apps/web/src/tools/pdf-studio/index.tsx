@@ -1,4 +1,4 @@
-import { FileText, Plus, Trash2 } from 'lucide-react';
+import { Download, FileText, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
   ActionBar,
@@ -17,7 +17,7 @@ import {
   type LoadedFile,
 } from '../../components/ui';
 import { engines, type BinaryResult, type PdfInfo, type ToolProgress } from '../../engines';
-import { formatBytes, useToolHandoff } from '../../platform';
+import { formatBytes, inferMimeFromFilename, saveFile, useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
 
 type PdfOp =
@@ -128,24 +128,86 @@ function suggestNextRange(ranges: string[], totalPages?: number): string {
   return totalPages ? `1-${totalPages}` : '';
 }
 
-function UploadedImageThumb({ file }: { file: LoadedFile }) {
+export interface ExtractedPdfImage {
+  filename: string;
+  mimeType: string;
+  bytes: Uint8Array;
+}
+
+function UploadedImageThumb({ file, alt }: { file: LoadedFile; alt?: string }) {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
+    if (typeof URL.createObjectURL !== 'function') {
+      setUrl(null);
+      return;
+    }
     const copy = new Uint8Array(file.bytes.byteLength);
     copy.set(file.bytes);
     const next = URL.createObjectURL(
       new Blob([copy.buffer], { type: file.type.startsWith('image/') ? file.type : 'image/png' }),
     );
     setUrl(next);
-    return () => URL.revokeObjectURL(next);
+    return () => {
+      if (typeof URL.revokeObjectURL === 'function') {
+        URL.revokeObjectURL(next);
+      }
+    };
   }, [file]);
   if (!url) return null;
   return (
     <img
       src={url}
-      alt={`Uploaded image preview: ${file.name}`}
+      alt={alt ?? `Uploaded image preview: ${file.name}`}
       className="h-10 w-10 shrink-0 rounded-lg border border-border-default bg-surface-card object-contain"
     />
+  );
+}
+
+export function ExtractedImagesList({ items }: { items: ExtractedPdfImage[] }) {
+  if (items.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-2 text-xs">
+        <span className="font-semibold text-text-muted">
+          Individual Images ({items.length})
+        </span>
+      </div>
+      <ul className="max-h-72 overflow-auto flex flex-col gap-1.5 font-mono text-xs tabular-nums">
+        {items.map((item, idx) => (
+          <li
+            key={`${item.filename}-${idx}`}
+            className="flex items-center justify-between gap-2 rounded-xl border border-border-default bg-surface-subtle px-3 py-2"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <UploadedImageThumb
+                file={{
+                  name: item.filename,
+                  size: item.bytes.byteLength,
+                  type: item.mimeType,
+                  bytes: item.bytes,
+                }}
+                alt={`Extracted image preview: ${item.filename}`}
+              />
+              <div className="min-w-0">
+                <p className="truncate font-medium text-text-primary">{item.filename}</p>
+                <p className="text-[11px] text-text-muted">
+                  {formatBytes(item.bytes.byteLength)}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => void saveFile(item.bytes, item.filename, item.mimeType)}
+              aria-label={`Download ${item.filename}`}
+              className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-border-default bg-surface-card px-2.5 text-xs font-medium text-text-primary hover:border-accent"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              Download
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -167,6 +229,7 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
 
   const [result, setResult] = useState<BinaryResult | null>(null);
   const [batchItems, setBatchItems] = useState<BatchOutputEntry[]>([]);
+  const [extractedImages, setExtractedImages] = useState<ExtractedPdfImage[]>([]);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<ToolProgress | null>(null);
   const [durationMs, setDurationMs] = useState<number | undefined>(undefined);
@@ -177,6 +240,7 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
     setInfo(null);
     setResult(null);
     setBatchItems([]);
+    setExtractedImages([]);
     setError(null);
   };
 
@@ -185,6 +249,7 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
     setError(null);
     setResult(null);
     setBatchItems([]);
+    setExtractedImages([]);
     if (isMultiFile) {
       setFiles((prev) => [...prev, ...incoming]);
       return;
@@ -220,6 +285,7 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
     setError(null);
     setResult(null);
     setBatchItems([]);
+    setExtractedImages([]);
     const start = performance.now();
     try {
       if (isBatchMode) {
@@ -294,9 +360,26 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
             pageNumbers,
           );
           break;
-        case 'extract':
+        case 'extract': {
           out = await engines.pdf.extractImages(files[0].bytes, files[0].name);
+          const count = Number(out.stats.extractedImages ?? 0);
+          if (count > 0 && out.bytes.byteLength > 0) {
+            const report = await engines.archive.inspect(out.bytes, 'images.zip');
+            const extractedList: ExtractedPdfImage[] = [];
+            for (const entry of report.entries) {
+              if (entry.isDir) continue;
+              const entryResult = await engines.archive.extract(out.bytes, entry.path, 'images.zip');
+              const filename = entry.path.split('/').pop() || entry.path;
+              extractedList.push({
+                filename,
+                mimeType: inferMimeFromFilename(filename, entryResult.mimeType || 'image/jpeg'),
+                bytes: entryResult.bytes,
+              });
+            }
+            setExtractedImages(extractedList);
+          }
           break;
+        }
         case 'fromImages':
           out = await engines.pdf.imagesToPdf(
             files.map((f) => f.bytes),
@@ -601,6 +684,9 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
           <ActionBar
             binary={{ bytes: result.bytes, filename: outName, mimeType: result.mimeType }}
           />
+          {op === 'extract' && extractedImages.length > 0 && (
+            <ExtractedImagesList items={extractedImages} />
+          )}
         </OptionGroup>
       ) : null}
     </>

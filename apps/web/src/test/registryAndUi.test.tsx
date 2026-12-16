@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   ANDROID_APK_URL,
   ErrorBanner,
@@ -23,6 +23,7 @@ import {
 import { buildVideoConvertArgs } from '../engines/media';
 import { MOBILE_NATIVE_THRESHOLD_BYTES, shouldUseNativeStreaming } from '../engines/nativeRouter';
 import HomePage from '../pages/HomePage';
+import * as platform from '../platform';
 import { AI_MODEL_CATALOG, formatModelSize } from '../platform/modelCache';
 import {
   CATEGORY_COLORS,
@@ -39,6 +40,7 @@ import {
 import {
   buildMergedPdfFilename,
   buildPdfOutputFilename,
+  ExtractedImagesList,
   isCannotCompressPdf,
 } from '../tools/pdf-studio';
 
@@ -716,6 +718,36 @@ describe('Tool Registry & Core UI Primitives', () => {
       if (uaDesc) {
         Object.defineProperty(window.navigator, 'userAgent', uaDesc);
       }
+    }
+  });
+
+  it('renders ExtractedImagesList with individual image sizes and download triggers', () => {
+    const saveSpy = vi.spyOn(platform, 'saveFile').mockResolvedValue(undefined);
+    try {
+      const img1 = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
+      const img2 = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
+      render(
+        <ThemeProvider>
+          <ExtractedImagesList
+            items={[
+              { filename: 'brochure_1.jpg', mimeType: 'image/jpeg', bytes: img1 },
+              { filename: 'brochure_2.jpg', mimeType: 'image/jpeg', bytes: img2 },
+            ]}
+          />
+        </ThemeProvider>,
+      );
+
+      expect(screen.getByText('Individual Images (2)')).toBeInTheDocument();
+      expect(screen.getByText('brochure_1.jpg')).toBeInTheDocument();
+      expect(screen.getByText('6 B')).toBeInTheDocument();
+      expect(screen.getByText('brochure_2.jpg')).toBeInTheDocument();
+      expect(screen.getByText('4 B')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Download brochure_2.jpg' }));
+      expect(saveSpy).toHaveBeenCalledTimes(1);
+      expect(saveSpy).toHaveBeenCalledWith(img2, 'brochure_2.jpg', 'image/jpeg');
+    } finally {
+      saveSpy.mockRestore();
     }
   });
 });

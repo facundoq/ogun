@@ -170,6 +170,16 @@ test.describe('PDF, Archive, Video/Audio & Image AI Tools', () => {
     const imgZipRaw = readFileSync(imgZipPath!).toString('latin1');
     expect(imgZipRaw).toContain('brochure.jpg');
 
+    const individualDownloadBtn = page.locator('main').getByRole('button', {
+      name: 'Download brochure.jpg',
+    });
+    await expect(individualDownloadBtn).toBeVisible();
+    const [singleImgDownload] = await Promise.all([
+      page.waitForEvent('download'),
+      individualDownloadBtn.click(),
+    ]);
+    expect(singleImgDownload.suggestedFilename()).toBe('brochure.jpg');
+
     // 8. PDF Unlocker renders without an empty output box
     await page.goto('/pdf-unlock');
     await expect(page.getByRole('heading', { level: 1, name: 'PDF Unlocker' })).toBeVisible();

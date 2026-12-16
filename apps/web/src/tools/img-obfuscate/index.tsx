@@ -15,10 +15,16 @@ import { normalizeImageInput } from '../../engines/imageCodecs';
 import { saveFile, shareFile, useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
 import {
+  getRegionHandles,
+  hitTestRegion,
+  moveRect,
   normalizeRect,
   renderObfuscatedCanvas,
+  resizeRect,
+  type NormalizedRect,
   type RedactionRegion,
   type RedactionStyle,
+  type ResizeHandle,
   type WatermarkSettings,
 } from './obfuscateCanvas';
 
@@ -35,11 +41,31 @@ const WATERMARK_PRESETS = [
   { label: 'Copy Only', build: () => `DO NOT COPY OR REDISTRIBUTE — ${todayIso()}` },
 ] as const;
 
+type PointerInteraction =
+  | { mode: 'create'; startPt: { x: number; y: number } }
+  | { mode: 'move'; regionId: string; startPt: { x: number; y: number }; initialRect: NormalizedRect }
+  | {
+      mode: 'resize';
+      regionId: string;
+      handle: ResizeHandle;
+      startPt: { x: number; y: number };
+      initialRect: NormalizedRect;
+    };
+
+function cursorForHandle(handle: ResizeHandle): string {
+  if (handle === 'nw' || handle === 'se') return 'nwse-resize';
+  if (handle === 'ne' || handle === 'sw') return 'nesw-resize';
+  if (handle === 'n' || handle === 's') return 'ns-resize';
+  return 'ew-resize';
+}
+
 export default function ImgObfuscateTool() {
   const [file, setFile] = useState<LoadedFile | null>(null);
   const [loadedImg, setLoadedImg] = useState<HTMLImageElement | null>(null);
   const [regions, setRegions] = useState<RedactionRegion[]>([]);
-  const [activeStyle, setActiveStyle] = useState<RedactionStyle>('blur');
+  const [selectedRegionId, setSelectedRegionId] = useState<string | null>(null);
+  const [hoverCursor, setHoverCursor] = useState<string>('crosshair');
+  const [activeStyle, setActiveStyle] = useState<RedactionStyle>('pixelate');
   const [blurStrength, setBlurStrength] = useState(18);
   const [pixelSize, setPixelSize] = useState(16);
   const [exportFormat, setExportFormat] = useState<'png' | 'jpeg'>('png');
@@ -53,20 +79,19 @@ export default function ImgObfuscateTool() {
     spacing: 1.6,
     color: '#DC2626',
   }));
-  const [draftRect, setDraftRect] = useState<{ x: number; y: number; w: number; h: number } | null>(
-    null,
-  );
+  const [draftRect, setDraftRect] = useState<NormalizedRect | null>(null);
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const dragStartRef = useRef<{ x: number; y: number } | null>(null);
+  const interactionRef = useRef<PointerInteraction | null>(null);
 
   useToolHandoff('img-obfuscate', {
     onFiles: (incoming) => {
       if (incoming[0]) {
         setFile(incoming[0]);
         setRegions([]);
+        setSelectedRegionId(null);
         setError(null);
       }
     },
@@ -135,18 +160,57 @@ export default function ImgObfuscateTool() {
 
     renderObfuscatedCanvas(ctx, loadedImg, w, h, regions, watermark);
 
+    // Draw interactive region outlines and resize handles on preview only (not baked into export)
+    const strokePx = Math.max(2, Math.round(Math.max(w, h) / 350));
+    const handleSize = Math.max(8, Math.round(Math.max(w, h) / 90));
+
+    for (const r of regions) {
+      const isSelected = r.id === selectedRegionId;
+      ctx.save();
+      ctx.strokeStyle = '#EA580C';
+      ctx.lineWidth = isSelected ? strokePx + 1 : strokePx;
+      if (!isSelected) {
+        ctx.setLineDash([6, 4]);
+      }
+      ctx.strokeRect(r.x * w, r.y * h, r.w * w, r.h * h);
+      ctx.restore();
+
+      if (isSelected) {
+        const handles = getRegionHandles(r);
+        ctx.save();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = '#EA580C';
+        ctx.lineWidth = strokePx;
+        for (const pt of Object.values(handles)) {
+          ctx.fillRect(
+            pt.x * w - handleSize / 2,
+            pt.y * h - handleSize / 2,
+            handleSize,
+            handleSize,
+          );
+          ctx.strokeRect(
+            pt.x * w - handleSize / 2,
+            pt.y * h - handleSize / 2,
+            handleSize,
+            handleSize,
+          );
+        }
+        ctx.restore();
+      }
+    }
+
     // Draw active drag selection outline on preview only (not baked into export)
     if (draftRect && draftRect.w > 0.002 && draftRect.h > 0.002) {
       ctx.save();
       ctx.strokeStyle = '#EA580C';
       ctx.fillStyle = 'rgba(234, 88, 12, 0.18)';
-      ctx.lineWidth = Math.max(2, Math.round(Math.max(w, h) / 350));
+      ctx.lineWidth = strokePx;
       ctx.setLineDash([8, 6]);
       ctx.fillRect(draftRect.x * w, draftRect.y * h, draftRect.w * w, draftRect.h * h);
       ctx.strokeRect(draftRect.x * w, draftRect.y * h, draftRect.w * w, draftRect.h * h);
       ctx.restore();
     }
-  }, [loadedImg, regions, watermark, draftRect]);
+  }, [loadedImg, regions, selectedRegionId, watermark, draftRect]);
 
   const getNormalizedPoint = (e: React.PointerEvent<HTMLCanvasElement>): { x: number; y: number } => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -161,37 +225,141 @@ export default function ImgObfuscateTool() {
     if (!loadedImg) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     const pt = getNormalizedPoint(e);
-    dragStartRef.current = pt;
+    const hit = hitTestRegion(pt, regions, selectedRegionId);
+
+    if (hit.mode === 'resize') {
+      const target = regions.find((r) => r.id === hit.regionId);
+      if (target) {
+        setSelectedRegionId(target.id);
+        setHoverCursor(cursorForHandle(hit.handle));
+        interactionRef.current = {
+          mode: 'resize',
+          regionId: target.id,
+          handle: hit.handle,
+          startPt: pt,
+          initialRect: { x: target.x, y: target.y, w: target.w, h: target.h },
+        };
+        return;
+      }
+    }
+
+    if (hit.mode === 'move') {
+      const target = regions.find((r) => r.id === hit.regionId);
+      if (target) {
+        setSelectedRegionId(target.id);
+        setHoverCursor('move');
+        interactionRef.current = {
+          mode: 'move',
+          regionId: target.id,
+          startPt: pt,
+          initialRect: { x: target.x, y: target.y, w: target.w, h: target.h },
+        };
+        return;
+      }
+    }
+
+    setSelectedRegionId(null);
+    setHoverCursor('crosshair');
+    interactionRef.current = { mode: 'create', startPt: pt };
     setDraftRect({ x: pt.x, y: pt.y, w: 0, h: 0 });
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const start = dragStartRef.current;
-    if (!start) return;
+    const interaction = interactionRef.current;
     const pt = getNormalizedPoint(e);
-    setDraftRect(normalizeRect(start.x, start.y, pt.x, pt.y));
+
+    if (!interaction) {
+      const hit = hitTestRegion(pt, regions, selectedRegionId);
+      if (hit.mode === 'resize') {
+        setHoverCursor(cursorForHandle(hit.handle));
+      } else if (hit.mode === 'move') {
+        setHoverCursor('move');
+      } else {
+        setHoverCursor('crosshair');
+      }
+      return;
+    }
+
+    const dx = pt.x - interaction.startPt.x;
+    const dy = pt.y - interaction.startPt.y;
+
+    if (interaction.mode === 'move') {
+      const nextRect = moveRect(interaction.initialRect, dx, dy);
+      setRegions((prev) =>
+        prev.map((r) => (r.id === interaction.regionId ? { ...r, ...nextRect } : r)),
+      );
+      return;
+    }
+
+    if (interaction.mode === 'resize') {
+      const nextRect = resizeRect(interaction.initialRect, interaction.handle, dx, dy);
+      setRegions((prev) =>
+        prev.map((r) => (r.id === interaction.regionId ? { ...r, ...nextRect } : r)),
+      );
+      return;
+    }
+
+    setDraftRect(normalizeRect(interaction.startPt.x, interaction.startPt.y, pt.x, pt.y));
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const start = dragStartRef.current;
-    if (!start) return;
-    dragStartRef.current = null;
+    const interaction = interactionRef.current;
+    if (!interaction) return;
+    interactionRef.current = null;
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
-    const pt = getNormalizedPoint(e);
-    const rect = normalizeRect(start.x, start.y, pt.x, pt.y);
-    setDraftRect(null);
-    if (rect.w >= 0.01 && rect.h >= 0.01) {
-      setRegions((prev) => [
-        ...prev,
-        {
-          id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-          ...rect,
-          style: activeStyle,
-          strength: activeStyle === 'pixelate' ? pixelSize : blurStrength,
-        },
-      ]);
+    if (interaction.mode === 'create') {
+      const pt = getNormalizedPoint(e);
+      const rect = normalizeRect(interaction.startPt.x, interaction.startPt.y, pt.x, pt.y);
+      setDraftRect(null);
+      if (rect.w >= 0.01 && rect.h >= 0.01) {
+        const newId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        setRegions((prev) => [
+          ...prev,
+          {
+            id: newId,
+            ...rect,
+            style: activeStyle,
+            strength: activeStyle === 'pixelate' ? pixelSize : blurStrength,
+          },
+        ]);
+        setSelectedRegionId(newId);
+      } else {
+        setSelectedRegionId(null);
+      }
+    }
+  };
+
+  const handleStyleChange = (style: RedactionStyle) => {
+    setActiveStyle(style);
+    if (selectedRegionId) {
+      const strength = style === 'pixelate' ? pixelSize : blurStrength;
+      setRegions((prev) =>
+        prev.map((r) => (r.id === selectedRegionId ? { ...r, style, strength } : r)),
+      );
+    }
+  };
+
+  const handlePixelSizeChange = (val: number) => {
+    setPixelSize(val);
+    if (selectedRegionId) {
+      setRegions((prev) =>
+        prev.map((r) =>
+          r.id === selectedRegionId && r.style === 'pixelate' ? { ...r, strength: val } : r,
+        ),
+      );
+    }
+  };
+
+  const handleBlurStrengthChange = (val: number) => {
+    setBlurStrength(val);
+    if (selectedRegionId) {
+      setRegions((prev) =>
+        prev.map((r) =>
+          r.id === selectedRegionId && r.style === 'blur' ? { ...r, strength: val } : r,
+        ),
+      );
     }
   };
 
@@ -252,6 +420,7 @@ export default function ImgObfuscateTool() {
   return (
     <ToolShell
       tool={TOOL}
+      layout="stacked"
       cliCommand={TOOL.cliTemplate()}
       inputPanel={
         <>
@@ -266,105 +435,17 @@ export default function ImgObfuscateTool() {
               onFile={(loaded) => {
                 setFile(loaded);
                 setRegions([]);
+                setSelectedRegionId(null);
                 setError(null);
               }}
               onClear={() => {
                 setFile(null);
                 setLoadedImg(null);
                 setRegions([]);
+                setSelectedRegionId(null);
                 setError(null);
               }}
             />
-          </OptionGroup>
-
-          <OptionGroup
-            title="Redaction Brush (Drag on Image)"
-            description="Click and drag over sensitive fields (ID numbers, DOB, address, signature) to blur, pixelate, or blackout."
-          >
-            <SegmentedControl
-              label="Redaction Style"
-              options={[
-                { value: 'blur', label: 'Blur' },
-                { value: 'pixelate', label: 'Pixelate' },
-                { value: 'solid', label: 'Black Bar' },
-              ]}
-              value={activeStyle}
-              onChange={setActiveStyle}
-            />
-
-            {activeStyle === 'blur' && (
-              <SliderField
-                label="Blur Strength"
-                value={blurStrength}
-                min={6}
-                max={42}
-                step={2}
-                defaultValue={18}
-                unit="px"
-                onChange={setBlurStrength}
-              />
-            )}
-
-            {activeStyle === 'pixelate' && (
-              <SliderField
-                label="Mosaic Block Size"
-                value={pixelSize}
-                min={6}
-                max={36}
-                step={2}
-                defaultValue={16}
-                unit="px"
-                onChange={setPixelSize}
-              />
-            )}
-
-            {regions.length > 0 && (
-              <div className="flex flex-col gap-2 pt-1">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-text-muted">
-                    Redacted Areas ({regions.length})
-                  </span>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setRegions((prev) => prev.slice(0, -1))}
-                      className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-primary hover:border-border-strong"
-                    >
-                      <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      Undo
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setRegions([])}
-                      className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-muted hover:text-status-danger"
-                    >
-                      <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                      Clear All
-                    </button>
-                  </div>
-                </div>
-                <ul className="max-h-36 overflow-auto flex flex-col gap-1 font-mono text-[11px]">
-                  {regions.map((r, idx) => (
-                    <li
-                      key={r.id}
-                      className="flex items-center justify-between rounded-lg border border-border-default bg-surface-subtle px-2.5 py-1.5"
-                    >
-                      <span className="text-text-primary">
-                        #{idx + 1} · {r.style} ({Math.round(r.w * 100)}%×{Math.round(r.h * 100)}%)
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setRegions((prev) => prev.filter((item) => item.id !== r.id))}
-                        aria-label={`Remove redacted area ${idx + 1}`}
-                        className="text-text-muted hover:text-status-danger"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
           </OptionGroup>
 
           <OptionGroup
@@ -481,6 +562,139 @@ export default function ImgObfuscateTool() {
             )}
           </OptionGroup>
 
+          {loadedImg && (
+            <OptionGroup
+              title="Interactive Preview & Redaction Canvas"
+              description="Drag on empty space to draw a new redaction rectangle, or drag an existing rectangle or its handles to move and resize it."
+            >
+              <div className="flex items-center justify-center overflow-hidden rounded-xl border border-border-default bg-surface-subtle/50 p-2">
+                <canvas
+                  ref={canvasRef}
+                  role="img"
+                  aria-label="Interactive ID obfuscation canvas"
+                  onPointerDown={handlePointerDown}
+                  onPointerMove={handlePointerMove}
+                  onPointerUp={handlePointerUp}
+                  onPointerCancel={handlePointerUp}
+                  style={{ cursor: hoverCursor }}
+                  className="max-h-[65vh] max-w-full touch-none rounded-lg shadow-xs"
+                />
+              </div>
+            </OptionGroup>
+          )}
+
+          <OptionGroup
+            title="Obfuscation & Redaction Options"
+            description="Draw, drag to move, or resize rectangles over sensitive fields (ID numbers, DOB, address, signature) to pixelate, blur, or blackout."
+          >
+            <SegmentedControl
+              label="Redaction Style"
+              options={[
+                { value: 'pixelate', label: 'Pixelate' },
+                { value: 'blur', label: 'Blur' },
+                { value: 'solid', label: 'Black Bar' },
+              ]}
+              value={activeStyle}
+              onChange={handleStyleChange}
+            />
+
+            {activeStyle === 'pixelate' && (
+              <SliderField
+                label="Mosaic Block Size"
+                value={pixelSize}
+                min={6}
+                max={36}
+                step={2}
+                defaultValue={16}
+                unit="px"
+                onChange={handlePixelSizeChange}
+              />
+            )}
+
+            {activeStyle === 'blur' && (
+              <SliderField
+                label="Blur Strength"
+                value={blurStrength}
+                min={6}
+                max={42}
+                step={2}
+                defaultValue={18}
+                unit="px"
+                onChange={handleBlurStrengthChange}
+              />
+            )}
+
+            {regions.length > 0 && (
+              <div className="flex flex-col gap-2 pt-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-text-muted">
+                    Redacted Areas ({regions.length})
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRegions((prev) => {
+                          const removed = prev[prev.length - 1];
+                          if (removed && removed.id === selectedRegionId) {
+                            setSelectedRegionId(null);
+                          }
+                          return prev.slice(0, -1);
+                        });
+                      }}
+                      className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-primary hover:border-border-strong"
+                    >
+                      <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      Undo
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRegions([]);
+                        setSelectedRegionId(null);
+                      }}
+                      className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-muted hover:text-status-danger"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                      Clear All
+                    </button>
+                  </div>
+                </div>
+                <ul className="max-h-36 overflow-auto flex flex-col gap-1 font-mono text-[11px]">
+                  {regions.map((r, idx) => (
+                    <li
+                      key={r.id}
+                      className={`flex items-center justify-between rounded-lg border px-2.5 py-1.5 ${
+                        r.id === selectedRegionId
+                          ? 'border-accent bg-accent-soft/40'
+                          : 'border-border-default bg-surface-subtle'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setSelectedRegionId(r.id)}
+                        className="flex-1 text-left text-text-primary"
+                      >
+                        #{idx + 1} · {r.style} ({Math.round(r.w * 100)}%×{Math.round(r.h * 100)}%)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (r.id === selectedRegionId) setSelectedRegionId(null);
+                          setRegions((prev) => prev.filter((item) => item.id !== r.id));
+                        }}
+                        aria-label={`Remove redacted area ${idx + 1}`}
+                        className="text-text-muted hover:text-status-danger"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </OptionGroup>
+
           <OptionGroup title="Export Format">
             <SegmentedControl
               label="Output Format"
@@ -500,23 +714,6 @@ export default function ImgObfuscateTool() {
 
           {loadedImg && (
             <>
-              <OptionGroup
-                title="Interactive Redaction Canvas"
-                description="Drag directly on the image to blur, pixelate, or blackout sensitive areas."
-              >
-                <div className="flex items-center justify-center overflow-hidden rounded-xl border border-border-default bg-surface-subtle/50 p-2">
-                  <canvas
-                    ref={canvasRef}
-                    role="img"
-                    aria-label="Interactive ID obfuscation canvas"
-                    onPointerDown={handlePointerDown}
-                    onPointerMove={handlePointerMove}
-                    onPointerUp={handlePointerUp}
-                    className="max-h-[65vh] max-w-full cursor-crosshair touch-none rounded-lg shadow-xs"
-                  />
-                </div>
-              </OptionGroup>
-
               <ResultStatBar
                 items={[
                   { label: 'Dimensions', value: `${imgWidth}×${imgHeight}` },
@@ -557,8 +754,8 @@ export default function ImgObfuscateTool() {
               <div className="flex items-start gap-2 rounded-xl border border-border-default bg-surface-subtle/60 px-3.5 py-2.5 text-xs text-text-muted">
                 <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
                 <span>
-                  For maximum security on sensitive ID numbers, use <strong>Black Bar</strong> or{' '}
-                  <strong>Pixelate</strong> — heavy blur can sometimes be partially reversed on
+                  For maximum security on sensitive ID numbers, use <strong>Pixelate</strong> or{' '}
+                  <strong>Black Bar</strong> — heavy blur can sometimes be partially reversed on
                   high-contrast text.
                 </span>
               </div>
