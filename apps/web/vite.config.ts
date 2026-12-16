@@ -129,8 +129,7 @@ function escapeHtmlAttr(str: string): string {
 }
 
 function extractToolRoutesForSeo(): SeoRouteMeta[] {
-  const registryPath = join(dirname(new URL(import.meta.url).pathname), 'src/registry/tools.ts');
-  const src = readFileSync(registryPath, 'utf8');
+  const src = readFileSync(new URL('./src/registry/tools.ts', import.meta.url), 'utf8');
   const marker = 'export const TOOL_REGISTRY';
   const startIdx = src.indexOf(marker);
   if (startIdx < 0) return [];
@@ -138,7 +137,7 @@ function extractToolRoutesForSeo(): SeoRouteMeta[] {
 
   const routes: SeoRouteMeta[] = [];
   const blockRe =
-    /\{\s*id:\s*'[^']+',\s*name:\s*'([^']+)',[\s\S]*?description:\s*(?:\n\s*)?'([^']+)',[\s\S]*?path:\s*'(\/[a-z0-9-]+)'/g;
+    /\{\s*id:\s*'[^']+',\s*name:\s*'([^']+)',[\s\S]*?description:\s*'([^']+)',[\s\S]*?path:\s*'(\/[a-z0-9-]+)'/g;
   for (const m of body.matchAll(blockRe)) {
     routes.push({
       name: m[1],
