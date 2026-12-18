@@ -1375,6 +1375,9 @@ export function resolveDirectRoute(rawInput: string): string | null {
   const trimmed = rawInput.trim().toLowerCase();
   if (!trimmed) return null;
   const normalized = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  if (normalized === '/workflows' || normalized === '/workflow') {
+    return '/workflows';
+  }
   if (normalized === '/' || normalized === '/offline' || normalized === '/pre-install') {
     return normalized;
   }

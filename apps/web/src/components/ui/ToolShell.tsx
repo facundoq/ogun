@@ -16,10 +16,110 @@ import {
   Sun,
   Terminal,
   WifiOff,
+  Workflow,
   X,
 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useInRouterContext, useNavigate } from 'react-router-dom';
+import { getToolById } from '../../registry/tools';
+import {
+  advanceActiveWorkflow,
+  cancelWorkflowRun,
+  completeInteractionStep,
+  getRegisteredStepOutput,
+  useActiveWorkflowRun,
+} from '../../workflows';
+
+function WorkflowInteractionBanner({ toolId }: { toolId: string }) {
+  const inRouter = useInRouterContext();
+  if (!inRouter) return null;
+  return <WorkflowInteractionBannerInner toolId={toolId} />;
+}
+
+function WorkflowInteractionBannerInner({ toolId }: { toolId: string }) {
+  const activeRun = useActiveWorkflowRun();
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  if (
+    !activeRun ||
+    activeRun.status !== 'waiting-interaction' ||
+    activeRun.steps[activeRun.currentStepIndex]?.toolId !== toolId
+  ) {
+    return null;
+  }
+
+  const nextStep = activeRun.steps[activeRun.currentStepIndex + 1];
+  const nextToolName = nextStep ? getToolById(nextStep.toolId).name : null;
+
+  const handleContinue = async () => {
+    setErrorMsg(null);
+    setBusy(true);
+    try {
+      const artifact = await getRegisteredStepOutput(toolId);
+      if (!artifact || artifact.kind === 'none') {
+        setErrorMsg(
+          'Finish creating or editing an output in this tool first so the workflow can continue.',
+        );
+        return;
+      }
+      completeInteractionStep(artifact);
+      const progressed = await advanceActiveWorkflow((nextPath) => navigate(nextPath));
+      if (!progressed || progressed.status !== 'waiting-interaction') {
+        navigate('/workflows');
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div
+      role="region"
+      aria-label="Active workflow step"
+      className="mb-5 flex flex-col gap-3 rounded-2xl border border-accent/50 bg-accent-soft/45 p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between"
+    >
+      <div className="min-w-0 space-y-1">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-accent">
+          <span className="inline-flex items-center gap-1 rounded-full bg-surface-card px-2.5 py-0.5 text-[11px] font-semibold text-accent shadow-xs">
+            <Workflow className="h-3.5 w-3.5" aria-hidden="true" />
+            Workflow Step {activeRun.currentStepIndex + 1}/{activeRun.steps.length}
+          </span>
+          <span className="truncate text-text-primary">{activeRun.workflowName}</span>
+          {nextToolName && (
+            <span className="font-normal text-text-muted">Next: {nextToolName}</span>
+          )}
+        </div>
+        <p className="text-sm text-text-primary">{activeRun.interactionPrompt}</p>
+        {errorMsg && <p className="text-xs font-medium text-danger">{errorMsg}</p>}
+      </div>
+
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => void handleContinue()}
+          disabled={busy}
+          className="inline-flex min-h-10 items-center justify-center rounded-xl bg-accent px-4 text-xs font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          {busy ? 'Capturing Output…' : 'Continue Workflow →'}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            cancelWorkflowRun();
+            navigate('/workflows');
+          }}
+          className="inline-flex min-h-10 items-center justify-center rounded-xl border border-border-default bg-surface-card px-3.5 text-xs font-semibold text-text-muted hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          Cancel Workflow
+        </button>
+      </div>
+    </div>
+  );
+}
 import { copyText, isAndroidPlatform } from '../../platform';
 import { HAS_BUNDLED_OFFLINE_ASSETS } from '../../platform/modelCache';
 import { buildToolSeo, usePageSeo } from '../../platform/seo';
@@ -171,6 +271,16 @@ export function GlobalAppBar({
           </div>
 
           <HeaderSearchBar query={searchQuery} onQueryChange={onSearchChange} />
+
+          <Link
+            to="/workflows"
+            aria-label="Open Workflows"
+            title="Chain multiple tools into local workflows"
+            className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-border-default bg-surface-card px-3 text-xs font-semibold text-text-primary transition-colors hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <Workflow className="h-4 w-4 text-accent" aria-hidden="true" />
+            <span className="hidden sm:inline">Workflows</span>
+          </Link>
 
           <button
             type="button"
@@ -354,6 +464,15 @@ export function GlobalAppBar({
                 </a>
 
                 <Link
+                  to="/workflows"
+                  onClick={() => setConfigOpen(false)}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-default bg-surface-card px-3.5 text-xs font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  <Workflow className="h-4 w-4 text-accent" aria-hidden="true" />
+                  <span>Workflows</span>
+                </Link>
+
+                <Link
                   to="/privacy"
                   onClick={() => setConfigOpen(false)}
                   className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-default bg-surface-card px-3.5 text-xs font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
@@ -514,6 +633,8 @@ export function ToolShell({
           </div>
           <p className="mt-1 text-sm text-text-muted">{tool.description}</p>
         </div>
+
+        <WorkflowInteractionBanner toolId={tool.id} />
 
         {/* Workbench Grid — Action bar sits directly between Input and Output */}
         {layout === 'studio' ? (

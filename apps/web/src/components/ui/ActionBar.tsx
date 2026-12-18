@@ -1,7 +1,15 @@
 import { Check, Copy, Download, Share2 } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useInRouterContext, useLocation } from 'react-router-dom';
 import { copyText, saveFile, shareFile } from '../../platform';
+import {
+  getToolIdByPath,
+  inferDataTypeFromMime,
+  type ToolDataType,
+} from '../../registry/toolSpecs';
+import { registerWorkflowStepOutput } from '../../workflows/session';
 import { OgunLoader } from './OgunLogo';
+import { OpenWithToolMenu } from './OpenWithToolMenu';
 
 export interface ActionBarBinary {
   bytes: Uint8Array;
@@ -17,8 +25,65 @@ interface ActionBarProps {
   primaryBusy?: boolean;
   binary?: ActionBarBinary | null;
   copyValue?: string | null;
+  sourceToolId?: string;
+  outputDataType?: ToolDataType;
   extra?: ReactNode;
   verticalOnDesktop?: boolean;
+}
+
+function ActionBarWorkflowSync({
+  sourceToolId,
+  binary,
+  copyValue,
+  outputDataType,
+}: {
+  sourceToolId?: string;
+  binary?: ActionBarBinary | null;
+  copyValue?: string | null;
+  outputDataType?: ToolDataType;
+}) {
+  const location = useLocation();
+  const resolvedToolId = sourceToolId ?? getToolIdByPath(location.pathname);
+  const latestRef = useRef({ binary, copyValue, outputDataType });
+  latestRef.current = { binary, copyValue, outputDataType };
+  const hasBinary = Boolean(binary);
+  const hasCopy = Boolean(copyValue);
+
+  useEffect(() => {
+    if (!resolvedToolId || (!hasBinary && !hasCopy)) return;
+    registerWorkflowStepOutput(resolvedToolId, () => {
+      const cur = latestRef.current;
+      if (cur.binary) {
+        return {
+          kind: 'file',
+          dataType:
+            cur.outputDataType && cur.outputDataType !== 'none'
+              ? cur.outputDataType
+              : inferDataTypeFromMime(cur.binary.mimeType, cur.binary.filename),
+          file: {
+            name: cur.binary.filename,
+            size: cur.binary.bytes.byteLength,
+            type: cur.binary.mimeType,
+            bytes: cur.binary.bytes,
+          },
+        };
+      }
+      if (cur.copyValue) {
+        return {
+          kind: 'text',
+          dataType:
+            cur.outputDataType && cur.outputDataType !== 'none' ? cur.outputDataType : 'text',
+          text: cur.copyValue,
+        };
+      }
+      return null;
+    });
+    return () => {
+      registerWorkflowStepOutput(resolvedToolId, null);
+    };
+  }, [resolvedToolId, hasBinary, hasCopy]);
+
+  return null;
 }
 
 export function ActionBar({
@@ -29,10 +94,13 @@ export function ActionBar({
   primaryBusy,
   binary,
   copyValue,
+  sourceToolId,
+  outputDataType,
   extra,
   verticalOnDesktop = false,
 }: ActionBarProps) {
   const [copied, setCopied] = useState(false);
+  const inRouter = useInRouterContext();
 
   const handleCopy = async () => {
     if (!copyValue) return;
@@ -49,6 +117,14 @@ export function ActionBar({
         verticalOnDesktop ? 'lg:flex-col lg:items-stretch lg:w-44' : ''
       }`}
     >
+      {inRouter && (binary || copyValue) ? (
+        <ActionBarWorkflowSync
+          sourceToolId={sourceToolId}
+          binary={binary}
+          copyValue={copyValue}
+          outputDataType={outputDataType}
+        />
+      ) : null}
       {primaryLabel && onPrimary && (
         <button
           type="button"
@@ -109,6 +185,20 @@ export function ActionBar({
           )}
         </button>
       )}
+
+      {binary ? (
+        <OpenWithToolMenu
+          sourceToolId={sourceToolId}
+          binary={binary}
+          dataType={outputDataType}
+        />
+      ) : copyValue ? (
+        <OpenWithToolMenu
+          sourceToolId={sourceToolId}
+          text={copyValue}
+          dataType={outputDataType ?? 'text'}
+        />
+      ) : null}
 
       {extra}
     </div>

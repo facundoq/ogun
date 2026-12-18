@@ -6,7 +6,7 @@ export interface ToolHandoff {
   text?: string;
   files?: LoadedFile[];
   formatHint?: string;
-  source?: 'smart-drop' | 'share-target' | 'android-share' | 'search';
+  source?: 'smart-drop' | 'share-target' | 'android-share' | 'search' | 'tool-chain' | 'workflow';
   createdAt: number;
 }
 

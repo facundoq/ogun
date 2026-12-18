@@ -82,26 +82,76 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Decode optional Android signing keystore
+      - name: Decode and validate Android signing keystore
         env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 || secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.KEY_ALIAS || secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ]; then
-            KEYSTORE_PATH="${RUNNER_TEMP}/ogun-release.keystore"
-            echo "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
-            echo "KEYSTORE_PATH=${KEYSTORE_PATH}" >> "$GITHUB_ENV"
+          set -euo pipefail
+          for var in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!var:-}" ]; then
+              echo "::error::Missing required Android signing secret (${var}). Configure KEYSTORE_BASE64 / KEYSTORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD (or ANDROID_* equivalents)."
+              exit 1
+            fi
+          done
+          KEYSTORE_PATH="${RUNNER_TEMP}/ogun-release.keystore"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$KEYSTORE_PATH"
+          if [ ! -s "$KEYSTORE_PATH" ]; then
+            echo "::error::Decoded Android keystore at ${KEYSTORE_PATH} is empty."
+            exit 1
           fi
+          keytool -list \
+            -keystore "$KEYSTORE_PATH" \
+            -storepass "$ANDROID_KEYSTORE_PASSWORD" \
+            -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          echo "ANDROID_KEYSTORE_PATH=${KEYSTORE_PATH}" >> "$GITHUB_ENV"
+          echo "ANDROID_REQUIRE_SIGNING=true" >> "$GITHUB_ENV"
 
-      - name: Run Android unit tests and build APKs
+      - name: Run Android unit tests and build APKs & AAB
         working-directory: apps/web/android
         env:
           OGUN_VERSION_CODE: ${{ github.run_number }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.KEY_ALIAS || secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
           ./gradlew testDebugUnitTest assembleDebug assembleRelease bundleRelease --no-daemon
+
+      - name: Verify signed Android AAB
+        run: |
+          set -euo pipefail
+          AAB_PATH="apps/web/android/app/build/outputs/bundle/release/app-release.aab"
+          APK_PATH="apps/web/android/app/build/outputs/apk/release/app-release.apk"
+          if [ ! -s "$AAB_PATH" ]; then
+            echo "::error::Expected AAB not found or empty at ${AAB_PATH}."
+            exit 1
+          fi
+          if [ ! -s "$APK_PATH" ]; then
+            echo "::error::Expected signed release APK not found at ${APK_PATH}."
+            exit 1
+          fi
+          VERIFY_OUT="$(jarsigner -verify -verbose:summary "$AAB_PATH" 2>&1)"
+          echo "$VERIFY_OUT"
+          if echo "$VERIFY_OUT" | grep -qi "jar is unsigned"; then
+            echo "::error::AAB is unsigned: ${AAB_PATH}"
+            exit 1
+          fi
+          if ! echo "$VERIFY_OUT" | grep -q "jar verified."; then
+            echo "::error::AAB signature verification failed: ${AAB_PATH}"
+            exit 1
+          fi
+          LIST_OUT="$(unzip -l "$AAB_PATH")"
+          if ! echo "$LIST_OUT" | grep -Eq '[[:space:]]META-INF/[^/]+\.SF$'; then
+            echo "::error::AAB missing META-INF/*.SF signature file: ${AAB_PATH}"
+            exit 1
+          fi
+          if ! echo "$LIST_OUT" | grep -Eq '[[:space:]]META-INF/[^/]+\.(RSA|DSA|EC)$'; then
+            echo "::error::AAB missing META-INF/*.{RSA,DSA,EC} certificate block: ${AAB_PATH}"
+            exit 1
+          fi
 
       - name: Clean up temporary keystore
         if: always()

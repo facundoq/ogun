@@ -23,6 +23,7 @@ import {
   ErrorBanner,
   FileDropzone,
   OgunLoader,
+  OpenWithToolMenu,
   OptionGroup,
   SegmentedControl,
   SliderField,
@@ -32,6 +33,7 @@ import {
 import { engines, type PdfInfo } from '../../engines';
 import { saveFile, shareFile, useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
+import { useWorkflowStepOutput } from '../../workflows';
 
 GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
@@ -528,21 +530,47 @@ export default function PdfSignTool() {
 
   const outFilename = `${sanitizeStem(pdfFile?.name)}_signed.pdf`;
 
+  const renderSignedPdfBytes = useCallback(async () => {
+    if (!pdfFile || !activeImageBytes) return null;
+    const out = await engines.pdf.stampImage(pdfFile.bytes, activeImageBytes, {
+      page,
+      xRatio: clampedX,
+      yRatio: clampedY,
+      widthRatio,
+    });
+    return {
+      bytes: out.bytes,
+      filename: outFilename,
+      mimeType: out.mimeType,
+    };
+  }, [pdfFile, activeImageBytes, page, clampedX, clampedY, widthRatio, outFilename]);
+
+  useWorkflowStepOutput('pdf-sign', async () => {
+    const out = await renderSignedPdfBytes();
+    if (!out) return null;
+    return {
+      kind: 'file',
+      dataType: 'pdf',
+      file: {
+        name: out.filename,
+        size: out.bytes.byteLength,
+        type: out.mimeType,
+        bytes: out.bytes,
+      },
+    };
+  });
+
   const handleExportSigned = async (action: 'save' | 'share') => {
     if (!pdfFile || !activeImageBytes || busyAction) return;
     setBusyAction(action);
     setError(null);
     try {
-      const out = await engines.pdf.stampImage(pdfFile.bytes, activeImageBytes, {
-        page,
-        xRatio: clampedX,
-        yRatio: clampedY,
-        widthRatio,
-      });
+      const out = await renderSignedPdfBytes();
+      if (!out) return;
       if (action === 'save') {
-        await saveFile(out.bytes, outFilename, out.mimeType);
+        await saveFile(out.bytes, out.filename, out.mimeType);
       } else {
-        await shareFile(out.bytes, outFilename, out.mimeType);
+        await shareFile(out.bytes, out.filename, out.mimeType);
       }
     } catch (err) {
       setError(err);
@@ -782,6 +810,12 @@ export default function PdfSignTool() {
                 )}
                 <span>{busyAction === 'share' ? 'Sharing...' : 'Share'}</span>
               </button>
+              <OpenWithToolMenu
+                sourceToolId="pdf-sign"
+                dataType="pdf"
+                getBinary={renderSignedPdfBytes}
+                disabled={!activeImageBytes || busyAction !== null}
+              />
             </div>
           ) : (
             <div className="flex items-center gap-2 rounded-xl border border-border-default bg-surface-subtle px-3 py-2 text-xs text-text-muted">

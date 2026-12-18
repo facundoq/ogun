@@ -18,6 +18,11 @@ export {
   OgunLogoMark,
 } from './OgunLogo';
 export { AdvancedAccordion, OptionGroup, ToggleField } from './OptionGroup';
+export {
+  OpenWithToolMenu,
+  type OpenWithBinaryPayload,
+  type OpenWithToolMenuProps,
+} from './OpenWithToolMenu';
 export { PreviewCanvas } from './PreviewCanvas';
 export { ProgressOverlay } from './ProgressOverlay';
 export { ResultStatBar, type StatItem } from './ResultStatBar';

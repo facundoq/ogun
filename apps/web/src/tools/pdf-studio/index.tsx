@@ -7,6 +7,7 @@ import {
   deduplicateFilename,
   ErrorBanner,
   FileDropzone,
+  OpenWithToolMenu,
   OptionGroup,
   ProgressOverlay,
   ResultStatBar,
@@ -195,15 +196,23 @@ export function ExtractedImagesList({ items }: { items: ExtractedPdfImage[] }) {
                 </p>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => void saveFile(item.bytes, item.filename, item.mimeType)}
-              aria-label={`Download ${item.filename}`}
-              className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-border-default bg-surface-card px-2.5 text-xs font-medium text-text-primary hover:border-accent"
-            >
-              <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              Download
-            </button>
+            <div className="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                onClick={() => void saveFile(item.bytes, item.filename, item.mimeType)}
+                aria-label={`Download ${item.filename}`}
+                className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-border-default bg-surface-card px-2.5 text-xs font-medium text-text-primary hover:border-accent"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                Download
+              </button>
+              <OpenWithToolMenu
+                binary={item}
+                sourceToolId="pdf-images"
+                dataType="image"
+                compact
+              />
+            </div>
           </li>
         ))}
       </ul>

@@ -1,4 +1,4 @@
-import { ArrowRight, Clock, Lock, Star } from 'lucide-react';
+import { ArrowRight, Clock, Lock, Star, Workflow } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AppFooter, GlobalAppBar, OgunHeroLogo, SmartDropHub, ToolIcon } from '../components/ui';
@@ -112,6 +112,14 @@ export default function HomePage() {
                   <Lock className="h-3.5 w-3.5" aria-hidden="true" />
                   100% Local & Offline-First
                 </span>
+                <Link
+                  to="/workflows"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border-default bg-surface-card px-3 py-1 text-xs font-semibold text-text-primary transition-colors hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  <Workflow className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+                  Workflows
+                  <ArrowRight className="h-3 w-3 text-text-muted" aria-hidden="true" />
+                </Link>
               </div>
               <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-text-primary">
                 ogun: Offline Tool Collection

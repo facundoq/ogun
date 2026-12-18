@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ErrorBanner,
   FileDropzone,
+  OpenWithToolMenu,
   OptionGroup,
   ResultStatBar,
   SegmentedControl,
@@ -14,6 +15,7 @@ import {
 import { normalizeImageInput } from '../../engines/imageCodecs';
 import { saveFile, shareFile, useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
+import { useWorkflowStepOutput } from '../../workflows';
 import {
   getRegionHandles,
   hitTestRegion,
@@ -396,6 +398,21 @@ export default function ImgObfuscateTool() {
     };
   }, [loadedImg, regions, watermark, exportFormat, file]);
 
+  useWorkflowStepOutput('img-obfuscate', async () => {
+    const out = await renderCleanExportBytes();
+    if (!out) return null;
+    return {
+      kind: 'file',
+      dataType: 'image',
+      file: {
+        name: out.filename,
+        size: out.bytes.byteLength,
+        type: out.mimeType,
+        bytes: out.bytes,
+      },
+    };
+  });
+
   const handleExport = async (mode: 'save' | 'share') => {
     setExporting(true);
     setError(null);
@@ -754,6 +771,12 @@ export default function ImgObfuscateTool() {
                   <Share2 className="h-4 w-4 text-accent" aria-hidden="true" />
                   <span>Share</span>
                 </button>
+                <OpenWithToolMenu
+                  sourceToolId="img-obfuscate"
+                  dataType="image"
+                  getBinary={renderCleanExportBytes}
+                  disabled={exporting}
+                />
               </div>
 
               <div className="flex items-start gap-2 rounded-xl border border-border-default bg-surface-subtle/60 px-3.5 py-2.5 text-xs text-text-muted">

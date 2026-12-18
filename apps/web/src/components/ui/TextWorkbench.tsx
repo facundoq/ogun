@@ -1,6 +1,7 @@
 import { Check, ClipboardPaste, Copy, Download, Trash2 } from 'lucide-react';
 import { Fragment, useId, useRef, useState } from 'react';
 import { copyText, saveFile } from '../../platform';
+import { OpenWithToolMenu } from './OpenWithToolMenu';
 
 export interface TextErrorLocation {
   /** 1-based line number */
@@ -287,6 +288,9 @@ export function TextWorkbench({
                 <Download className="h-3.5 w-3.5" />
                 Save
               </button>
+              {outputValue ? (
+                <OpenWithToolMenu text={outputValue} dataType="text" compact />
+              ) : null}
             </div>
           </div>
           <textarea

@@ -4,6 +4,7 @@ import {
   ActionBar,
   ErrorBanner,
   FileDropzone,
+  OpenWithToolMenu,
   OptionGroup,
   ResultStatBar,
   SegmentedControl,
@@ -12,7 +13,9 @@ import {
 } from '../../components/ui';
 import { engines, type ArchiveReport, type BinaryResult } from '../../engines';
 import { formatBytes, saveFile, useToolHandoff } from '../../platform';
+import { inferDataTypeFromMime } from '../../registry/toolSpecs';
 import { getToolById } from '../../registry/tools';
+import { useWorkflowStepOutput } from '../../workflows';
 
 const EXTRACT_TOOL = getToolById('archive-extract');
 const CREATE_TOOL = getToolById('archive-create');
@@ -20,10 +23,16 @@ const CREATE_TOOL = getToolById('archive-create');
 export function ArchiveExtractTool() {
   const [archiveFile, setArchiveFile] = useState<LoadedFile | null>(null);
   const [report, setReport] = useState<ArchiveReport | null>(null);
+  const [lastExtracted, setLastExtracted] = useState<{
+    bytes: Uint8Array;
+    filename: string;
+    mimeType: string;
+  } | null>(null);
   const [error, setError] = useState<unknown>(null);
 
   const handleInspect = async (f: LoadedFile) => {
     setArchiveFile(f);
+    setLastExtracted(null);
     setError(null);
     try {
       setReport(await engines.archive.inspect(f.bytes, f.name));
@@ -39,16 +48,39 @@ export function ArchiveExtractTool() {
     },
   });
 
-  const handleExtractOne = async (entryPath: string) => {
-    if (!archiveFile) return;
+  useWorkflowStepOutput('archive-extract', () => {
+    if (!lastExtracted) return null;
+    return {
+      kind: 'file',
+      dataType: inferDataTypeFromMime(lastExtracted.mimeType, lastExtracted.filename),
+      file: {
+        name: lastExtracted.filename,
+        size: lastExtracted.bytes.byteLength,
+        type: lastExtracted.mimeType,
+        bytes: lastExtracted.bytes,
+      },
+    };
+  });
+
+  const extractEntryBinary = async (entryPath: string) => {
+    if (!archiveFile) return null;
     setError(null);
     try {
       const out = await engines.archive.extract(archiveFile.bytes, entryPath, archiveFile.name);
       const basename = entryPath.split('/').pop() || 'extracted.bin';
-      await saveFile(out.bytes, basename, out.mimeType);
+      const payload = { bytes: out.bytes, filename: basename, mimeType: out.mimeType };
+      setLastExtracted(payload);
+      return payload;
     } catch (err) {
       setError(err);
+      return null;
     }
+  };
+
+  const handleExtractOne = async (entryPath: string) => {
+    const payload = await extractEntryBinary(entryPath);
+    if (!payload) return;
+    await saveFile(payload.bytes, payload.filename, payload.mimeType);
   };
 
   return (
@@ -96,14 +128,21 @@ export function ArchiveExtractTool() {
                         </p>
                       </div>
                       {!entry.isDir && (
-                        <button
-                          type="button"
-                          onClick={() => void handleExtractOne(entry.path)}
-                          className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-border-default bg-surface-card px-2.5 text-xs font-medium text-text-primary hover:border-accent"
-                        >
-                          <Download className="h-3.5 w-3.5" />
-                          Extract
-                        </button>
+                        <div className="flex shrink-0 items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => void handleExtractOne(entry.path)}
+                            className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-border-default bg-surface-card px-2.5 text-xs font-medium text-text-primary hover:border-accent"
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                            Extract
+                          </button>
+                          <OpenWithToolMenu
+                            sourceToolId="archive-extract"
+                            compact
+                            getBinary={() => extractEntryBinary(entry.path)}
+                          />
+                        </div>
                       )}
                     </div>
                   ))}

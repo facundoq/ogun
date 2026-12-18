@@ -459,6 +459,8 @@ describe('Tool Registry & Core UI Primitives', () => {
       '/share-target',
       '/privacy',
       '/privacy-policy',
+      '/workflows',
+      '/workflow',
     ]);
     for (const tool of TOOL_REGISTRY) {
       expect(tool.path).toMatch(/^\/[a-z0-9-]+$/);

@@ -10,6 +10,7 @@ import { TOOL_REGISTRY } from './registry/tools';
 const OfflinePacksPage = lazy(() => import('./pages/OfflinePacksPage'));
 const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
 const ShareTargetPage = lazy(() => import('./pages/ShareTargetPage'));
+const WorkflowsPage = lazy(() => import('./pages/WorkflowsPage'));
 
 const TOOL_COMPONENTS: Record<string, ComponentType> = {
   // Crypto & Security (7)
@@ -291,6 +292,8 @@ export default function App() {
             <Route path="/settings/offline" element={<Navigate to="/offline" replace />} />
             <Route path="/privacy" element={<PrivacyPolicyPage />} />
             <Route path="/privacy-policy" element={<Navigate to="/privacy" replace />} />
+            <Route path="/workflows" element={<WorkflowsPage />} />
+            <Route path="/workflow" element={<Navigate to="/workflows" replace />} />
 
             {TOOL_REGISTRY.map((tool) => {
               const Component = TOOL_COMPONENTS[tool.id];

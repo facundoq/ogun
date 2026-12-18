@@ -179,6 +179,7 @@ function seoStaticAssetsPlugin(): Plugin {
       const urlEntries: { loc: string; priority: string; changefreq: string }[] = [
         { loc: `${SITE_ORIGIN}/`, priority: '1.0', changefreq: 'weekly' },
         { loc: `${SITE_ORIGIN}/offline`, priority: '0.6', changefreq: 'monthly' },
+        { loc: `${SITE_ORIGIN}/workflows`, priority: '0.8', changefreq: 'monthly' },
         { loc: `${SITE_ORIGIN}/privacy`, priority: '0.5', changefreq: 'yearly' },
         ...tools.map((t) => ({
           loc: `${SITE_ORIGIN}${t.path}`,
@@ -206,6 +207,12 @@ function seoStaticAssetsPlugin(): Plugin {
           name: 'Tool Plugins & Offline AI Models',
           description:
             'Manage cached per-domain Rust WebAssembly tool plugins, Tesseract OCR language packs, FFmpeg WASM, and local ONNX AI models for 100% offline use.',
+        },
+        {
+          path: '/workflows',
+          name: 'Workflows',
+          description:
+            'Build, save, export, and run local multi-tool workflows in ogun with automatic execution and interactive step pauses.',
         },
         {
           path: '/privacy',

@@ -49,9 +49,10 @@ import {
   type ComponentType,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
-import { ErrorBanner, ToolShell } from '../../components/ui';
+import { ErrorBanner, OpenWithToolMenu, ToolShell } from '../../components/ui';
 import { saveFile, shareFile, useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
+import { useWorkflowStepOutput } from '../../workflows';
 import { CanvasModals, type ActiveModal } from './CanvasModals';
 import { ColorPickerPopover } from './ColorPickerPopover';
 import { FiltersDialog } from './FiltersDialog';
@@ -1172,31 +1173,59 @@ export default function PixelEditorTool() {
   );
 
   // ── Export & Project Save/Load ──
+  const renderExportBytes = useCallback(
+    async (format: 'png' | 'jpeg' | 'webp' = 'png', quality = 0.92) => {
+      const mime =
+        format === 'jpeg' ? 'image/jpeg' : format === 'webp' ? 'image/webp' : 'image/png';
+      const flat = flattenLayersToCanvas(
+        layers,
+        docSize.width,
+        docSize.height,
+        format === 'jpeg' ? '#FFFFFF' : undefined,
+      );
+      const bytes = await canvasToBlobBytes(flat, mime, quality);
+      const filename = `ogun-drawing.${format === 'jpeg' ? 'jpg' : format}`;
+      return { bytes, filename, mimeType: mime };
+    },
+    [layers, docSize],
+  );
+
+  const renderExportPngBytes = useCallback(
+    () => renderExportBytes('png', 0.92),
+    [renderExportBytes],
+  );
+
+  useWorkflowStepOutput('img-paint', async () => {
+    const out = await renderExportPngBytes();
+    if (!out) return null;
+    return {
+      kind: 'file',
+      dataType: 'image',
+      file: {
+        name: out.filename,
+        size: out.bytes.byteLength,
+        type: out.mimeType,
+        bytes: out.bytes,
+      },
+    };
+  });
+
   const handleExportImage = useCallback(
     async (format: 'png' | 'jpeg' | 'webp', quality: number, share: boolean) => {
       setError(null);
       try {
-        const mime =
-          format === 'jpeg' ? 'image/jpeg' : format === 'webp' ? 'image/webp' : 'image/png';
-        const flat = flattenLayersToCanvas(
-          layers,
-          docSize.width,
-          docSize.height,
-          format === 'jpeg' ? '#FFFFFF' : undefined,
-        );
-        const bytes = await canvasToBlobBytes(flat, mime, quality);
-        const filename = `ogun-drawing.${format === 'jpeg' ? 'jpg' : format}`;
+        const { bytes, filename, mimeType } = await renderExportBytes(format, quality);
         if (share) {
-          await shareFile(bytes, filename, mime, 'ogun pixel drawing');
+          await shareFile(bytes, filename, mimeType, 'ogun pixel drawing');
         } else {
-          await saveFile(bytes, filename, mime);
+          await saveFile(bytes, filename, mimeType);
         }
         flashStatus(`Exported ${filename}`);
       } catch (err) {
         setError(err);
       }
     },
-    [layers, docSize, flashStatus],
+    [renderExportBytes, flashStatus],
   );
 
   const handleSaveProject = useCallback(() => {
@@ -2100,6 +2129,13 @@ export default function PixelEditorTool() {
             <Download className="h-3.5 w-3.5" />
             <span>Export</span>
           </button>
+
+          <OpenWithToolMenu
+            sourceToolId="img-paint"
+            dataType="image"
+            getBinary={renderExportPngBytes}
+            compact
+          />
         </div>
       </div>
 
