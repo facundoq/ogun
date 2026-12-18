@@ -7,7 +7,7 @@
   "homepage": "https://ogun.download",
   "author": {
     "name": "ogun Contributors",
-    "email": "facundoq@gmail.com"
+    "email": "contact@ogun.download"
   },
   "description": "Offline-first desktop app for ogun (Linux, Windows & macOS) with native FFmpeg bridge and bundled WASM/Tesseract.",
   "main": "build/main.js",

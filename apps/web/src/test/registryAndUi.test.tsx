@@ -772,9 +772,9 @@ describe('Tool Registry & Core UI Primitives', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Privacy Policy' })).toBeInTheDocument();
     expect(screen.getByText('com.facundoq.ogun')).toBeInTheDocument();
     expect(screen.getByText(/zero data collection/i)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'facundoq@gmail.com' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'contact@ogun.download' })).toHaveAttribute(
       'href',
-      'mailto:facundoq@gmail.com',
+      'mailto:contact@ogun.download',
     );
     unmount();
 

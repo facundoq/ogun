@@ -21,7 +21,7 @@ module.exports = {
   linux: {
     category: 'Utility',
     icon: 'assets/icon.png',
-    maintainer: 'ogun Contributors <facundoq@gmail.com>',
+    maintainer: 'ogun Contributors <contact@ogun.download>',
     syncDesktopName: true,
     target: ['AppImage', 'deb'],
     artifactName: 'ogun-desktop-linux-${arch}.${ext}',

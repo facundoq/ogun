@@ -4,7 +4,7 @@ import { GITHUB_REPO_URL } from '../components/ui/ToolShell';
 import { usePageSeo } from '../platform/seo';
 
 export const PRIVACY_POLICY_UPDATED = 'December 17, 2026';
-export const PRIVACY_CONTACT_EMAIL = 'facundoq@gmail.com';
+export const PRIVACY_CONTACT_EMAIL = 'contact@ogun.download';
 export const ANDROID_PACKAGE_ID = 'com.facundoq.ogun';
 
 export default function PrivacyPolicyPage() {
