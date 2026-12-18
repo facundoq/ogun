@@ -9,6 +9,7 @@ import {
   Lock,
   Monitor,
   Moon,
+  RefreshCw,
   Settings,
   ShieldCheck,
   Smartphone,
@@ -21,6 +22,11 @@ import {
 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useInRouterContext, useNavigate } from 'react-router-dom';
+import {
+  applyPendingUpdate,
+  checkForAppUpdate,
+  useAppUpdateState,
+} from '../../platform/pwaUpdate';
 import { getToolById } from '../../registry/tools';
 import {
   advanceActiveWorkflow,
@@ -220,6 +226,7 @@ export function GlobalAppBar({
     setBackgroundPreload,
   } = useTheme();
   const showAndroidApk = isAndroidPlatform();
+  const updateState = useAppUpdateState();
 
   useEffect(() => {
     if (!configOpen) return;
@@ -521,9 +528,55 @@ export function GlobalAppBar({
                     </button>
                   </span>
                 </div>
-                <span className="font-mono text-xs tabular-nums text-text-muted">
-                  ogun <strong className="font-semibold text-text-primary">v{APP_VERSION}</strong>
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-xs tabular-nums text-text-muted">
+                    ogun <strong className="font-semibold text-text-primary">v{APP_VERSION}</strong>
+                  </span>
+                  {updateState.supported && (
+                    <button
+                      type="button"
+                      disabled={
+                        updateState.phase === 'checking' ||
+                        updateState.phase === 'updating' ||
+                        updateState.phase === 'applying'
+                      }
+                      onClick={() => {
+                        if (updateState.phase === 'ready') {
+                          applyPendingUpdate();
+                        } else {
+                          void checkForAppUpdate({ manual: true });
+                        }
+                      }}
+                      className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60 ${
+                        updateState.phase === 'ready'
+                          ? 'border-accent/50 bg-accent-soft text-accent hover:bg-accent hover:text-accent-foreground'
+                          : 'border-border-default bg-surface-card text-text-primary hover:border-border-strong'
+                      }`}
+                    >
+                      <RefreshCw
+                        className={`h-3 w-3 ${
+                          updateState.phase === 'checking' || updateState.phase === 'updating'
+                            ? 'animate-spin'
+                            : ''
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <span>
+                        {updateState.phase === 'ready'
+                          ? 'Reload to update'
+                          : updateState.phase === 'checking'
+                            ? 'Checking…'
+                            : updateState.phase === 'updating' || updateState.phase === 'applying'
+                              ? 'Updating…'
+                              : updateState.phase === 'up-to-date'
+                                ? 'Up to date'
+                                : updateState.phase === 'offline'
+                                  ? 'Offline'
+                                  : 'Check for updates'}
+                      </span>
+                    </button>
+                  )}
+                </div>
               </div>
 
               {wasmInfoOpen && (

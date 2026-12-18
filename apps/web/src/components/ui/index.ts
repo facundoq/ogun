@@ -1,4 +1,5 @@
 export { ActionBar, type ActionBarBinary } from './ActionBar';
+export { AppUpdateOverlay } from './AppUpdateOverlay';
 export {
   BatchInputList,
   BatchOutputList,

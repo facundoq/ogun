@@ -19,8 +19,12 @@ export interface OnDemandModelSpec {
 
 const BASE = import.meta.env.BASE_URL;
 
-export const TOOL_PLUGIN_CACHE = 'ogun-wasm-packs';
-export const TOOL_PLUGIN_GLUE_CACHE = 'ogun-wasm-glue';
+export const WASM_CACHE_VERSION =
+  typeof __OGUN_WASM_CACHE_VERSION__ !== 'undefined' ? __OGUN_WASM_CACHE_VERSION__ : 'dev';
+export const TOOL_PLUGIN_CACHE_PREFIX = 'ogun-wasm-packs';
+export const TOOL_PLUGIN_GLUE_CACHE_PREFIX = 'ogun-wasm-glue';
+export const TOOL_PLUGIN_CACHE = `${TOOL_PLUGIN_CACHE_PREFIX}-${WASM_CACHE_VERSION}`;
+export const TOOL_PLUGIN_GLUE_CACHE = `${TOOL_PLUGIN_GLUE_CACHE_PREFIX}-${WASM_CACHE_VERSION}`;
 export const MODEL_CACHE_NAME = 'ogun-ai-models';
 export const PRELOAD_UPDATED_EVENT = 'ogun:preload-updated';
 
@@ -157,13 +161,31 @@ export function isModelBundled(spec: OnDemandModelSpec): boolean {
 
 export async function isToolPluginCached(plugin: ToolPluginSpec): Promise<boolean> {
   if (typeof caches === 'undefined') return false;
-  const cacheNames = await caches.keys();
-  for (const name of cacheNames) {
-    const cache = await caches.open(name);
-    const match = await cache.match(plugin.wasmUrl);
-    if (match) return true;
+  const cache = await caches.open(TOOL_PLUGIN_CACHE);
+  const match = await cache.match(plugin.wasmUrl);
+  return Boolean(match);
+}
+
+/**
+ * Removes cached WASM plugin/glue buckets from older releases so browsers never keep serving
+ * stale unhashed binaries after an app update.
+ */
+export async function pruneStaleWasmCaches(): Promise<number> {
+  if (
+    typeof caches === 'undefined' ||
+    typeof caches.keys !== 'function' ||
+    typeof caches.delete !== 'function'
+  ) {
+    return 0;
   }
-  return false;
+  const keys = await caches.keys();
+  const stale = keys.filter(
+    (name) =>
+      (name.startsWith(TOOL_PLUGIN_CACHE_PREFIX) && name !== TOOL_PLUGIN_CACHE) ||
+      (name.startsWith(TOOL_PLUGIN_GLUE_CACHE_PREFIX) && name !== TOOL_PLUGIN_GLUE_CACHE),
+  );
+  await Promise.all(stale.map((name) => caches.delete(name)));
+  return stale.length;
 }
 
 export async function downloadToolPlugin(

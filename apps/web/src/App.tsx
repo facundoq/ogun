@@ -1,6 +1,6 @@
 import { Fragment, lazy, Suspense, useEffect, type ComponentType } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { OgunLoader, ThemeProvider, useOnlineStatus, useTheme } from './components/ui';
+import { AppUpdateOverlay, OgunLoader, ThemeProvider, useOnlineStatus, useTheme } from './components/ui';
 import HomePage from './pages/HomePage';
 import { isNativePlatform } from './platform';
 import { HAS_BUNDLED_OFFLINE_ASSETS, preloadAllInBackground } from './platform/modelCache';
@@ -281,6 +281,7 @@ export default function App() {
   return (
     <ThemeProvider>
       <BackgroundPreloader />
+      <AppUpdateOverlay />
       <BrowserRouter basename={import.meta.env.BASE_URL}>
         <NativeShareListener />
         <Suspense fallback={<LoadingFallback />}>

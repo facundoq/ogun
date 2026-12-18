@@ -15,7 +15,8 @@ import {
   listCachedModelIds,
   PRELOAD_UPDATED_EVENT,
   TOOL_PLUGIN_CACHE,
-  TOOL_PLUGIN_GLUE_CACHE,
+  TOOL_PLUGIN_CACHE_PREFIX,
+  TOOL_PLUGIN_GLUE_CACHE_PREFIX,
   TOOL_PLUGINS,
   type OnDemandModelSpec,
   type ToolPluginSpec,
@@ -50,17 +51,9 @@ export default function OfflinePacksPage() {
       return;
     }
 
-    const cacheNames = await caches.keys();
+    const cache = await caches.open(TOOL_PLUGIN_CACHE);
     for (const pack of TOOL_PLUGINS) {
-      let found: Response | undefined;
-      for (const name of cacheNames) {
-        const cache = await caches.open(name);
-        const match = await cache.match(pack.wasmUrl);
-        if (match) {
-          found = match;
-          break;
-        }
-      }
+      const found = await cache.match(pack.wasmUrl);
       if (found) {
         const lenHeader = found.headers.get('content-length');
         let bytes = lenHeader ? Number(lenHeader) : null;
@@ -125,8 +118,16 @@ export default function OfflinePacksPage() {
     setError(null);
     try {
       if (typeof caches !== 'undefined') {
-        await caches.delete(TOOL_PLUGIN_CACHE);
-        await caches.delete(TOOL_PLUGIN_GLUE_CACHE);
+        const keys = await caches.keys();
+        await Promise.all(
+          keys
+            .filter(
+              (k) =>
+                k.startsWith(TOOL_PLUGIN_CACHE_PREFIX) ||
+                k.startsWith(TOOL_PLUGIN_GLUE_CACHE_PREFIX),
+            )
+            .map((k) => caches.delete(k)),
+        );
       }
       await inspectCaches();
     } catch (err) {

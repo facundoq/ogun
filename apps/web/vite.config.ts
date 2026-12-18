@@ -26,6 +26,7 @@ function resolveGitCommit(): string {
 
 const buildTime = new Date().toISOString();
 const gitCommit = resolveGitCommit();
+const wasmCacheVersion = `${pkg.version}-${gitCommit}`;
 
 const rawBase = process.env.VITE_BASE_PATH || '/';
 const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
@@ -296,6 +297,7 @@ export default defineConfig(({ mode }) => {
       __APP_BUILD_TIME__: JSON.stringify(buildTime),
       __APP_GIT_COMMIT__: JSON.stringify(gitCommit),
       __OGUN_BUNDLED_OFFLINE_ASSETS__: JSON.stringify(bundleOfflineAssets),
+      __OGUN_WASM_CACHE_VERSION__: JSON.stringify(wasmCacheVersion),
     },
     plugins: [
       react(),
@@ -308,7 +310,7 @@ export default defineConfig(({ mode }) => {
           'favicon.svg',
           'theme-init.js',
           'share-target-sw.js',
-          'icons/*',
+          'icons/icon-*.png',
           'fonts/*.woff2',
         ],
         manifest: {
@@ -377,11 +379,48 @@ export default defineConfig(({ mode }) => {
         },
         workbox: {
           importScripts: [`${base}share-target-sw.js`],
-          globPatterns: ['**/*.{js,css,html,svg,png,jpg,gif,woff2,json}'],
-          globIgnores: ['tesseract/**', 'ffmpeg/**'],
+          globPatterns: [
+            'index.html',
+            'manifest.webmanifest',
+            'favicon.svg',
+            'theme-init.js',
+            'share-target-sw.js',
+            'icons/icon-*.png',
+            'fonts/*.woff2',
+            'assets/index-*.{js,css}',
+          ],
+          globIgnores: ['tesseract/**', 'ffmpeg/**', 'wasm/**'],
           navigateFallback: `${base}index.html`,
           maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
           runtimeCaching: [
+            {
+              urlPattern: /\/assets\/.*\.(?:js|mjs|css|wasm)$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'ogun-assets-runtime',
+                expiration: {
+                  maxEntries: 250,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
+              urlPattern: /\/icons\/.*$/i,
+              handler: 'StaleWhileRevalidate',
+              options: {
+                cacheName: 'ogun-icons',
+                expiration: {
+                  maxEntries: 16,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
             {
               urlPattern: /\/tesseract\/.*\.js$/i,
               handler: 'CacheFirst',
@@ -400,7 +439,7 @@ export default defineConfig(({ mode }) => {
               urlPattern: /\/wasm\/.*\.wasm$/i,
               handler: 'CacheFirst',
               options: {
-                cacheName: 'ogun-wasm-packs',
+                cacheName: `ogun-wasm-packs-${wasmCacheVersion}`,
                 expiration: {
                   maxEntries: 32,
                   maxAgeSeconds: 60 * 60 * 24 * 365,
@@ -414,7 +453,7 @@ export default defineConfig(({ mode }) => {
               urlPattern: /\/wasm\/.*\.js$/i,
               handler: 'CacheFirst',
               options: {
-                cacheName: 'ogun-wasm-glue',
+                cacheName: `ogun-wasm-glue-${wasmCacheVersion}`,
                 expiration: {
                   maxEntries: 32,
                   maxAgeSeconds: 60 * 60 * 24 * 365,
