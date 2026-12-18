@@ -23,6 +23,7 @@ import {
 import { buildVideoConvertArgs } from '../engines/media';
 import { MOBILE_NATIVE_THRESHOLD_BYTES, shouldUseNativeStreaming } from '../engines/nativeRouter';
 import HomePage from '../pages/HomePage';
+import PrivacyPolicyPage from '../pages/PrivacyPolicyPage';
 import * as platform from '../platform';
 import { AI_MODEL_CATALOG, formatModelSize } from '../platform/modelCache';
 import {
@@ -450,7 +451,15 @@ describe('Tool Registry & Core UI Primitives', () => {
     }
 
     // All tool paths and aliases are short (no /tools/ prefix) and globally unique
-    const seen = new Set<string>(['/', '/offline', '/pre-install', '/settings/offline', '/share-target']);
+    const seen = new Set<string>([
+      '/',
+      '/offline',
+      '/pre-install',
+      '/settings/offline',
+      '/share-target',
+      '/privacy',
+      '/privacy-policy',
+    ]);
     for (const tool of TOOL_REGISTRY) {
       expect(tool.path).toMatch(/^\/[a-z0-9-]+$/);
       expect(tool.path).not.toMatch(/^\/tools\//);
@@ -749,5 +758,47 @@ describe('Tool Registry & Core UI Primitives', () => {
     } finally {
       saveSpy.mockRestore();
     }
+  });
+
+  it('renders PrivacyPolicyPage for com.facundoq.ogun and links to /privacy in footer and config', () => {
+    const { unmount } = render(
+      <ThemeProvider>
+        <MemoryRouter initialEntries={['/privacy']}>
+          <PrivacyPolicyPage />
+        </MemoryRouter>
+      </ThemeProvider>,
+    );
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Privacy Policy' })).toBeInTheDocument();
+    expect(screen.getByText('com.facundoq.ogun')).toBeInTheDocument();
+    expect(screen.getByText(/zero data collection/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'facundoq@gmail.com' })).toHaveAttribute(
+      'href',
+      'mailto:facundoq@gmail.com',
+    );
+    unmount();
+
+    render(
+      <ThemeProvider>
+        <MemoryRouter>
+          <HomePage />
+        </MemoryRouter>
+      </ThemeProvider>,
+    );
+
+    const footer = screen.getByRole('contentinfo');
+    expect(within(footer).getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute(
+      'href',
+      '/privacy',
+    );
+
+    fireEvent.click(
+      within(screen.getByRole('banner')).getByRole('button', { name: /Configuration/i }),
+    );
+    const configPanel = screen.getByRole('region', { name: 'Configuration' });
+    expect(within(configPanel).getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute(
+      'href',
+      '/privacy',
+    );
   });
 });

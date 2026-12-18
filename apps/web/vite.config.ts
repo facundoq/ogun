@@ -179,6 +179,7 @@ function seoStaticAssetsPlugin(): Plugin {
       const urlEntries: { loc: string; priority: string; changefreq: string }[] = [
         { loc: `${SITE_ORIGIN}/`, priority: '1.0', changefreq: 'weekly' },
         { loc: `${SITE_ORIGIN}/offline`, priority: '0.6', changefreq: 'monthly' },
+        { loc: `${SITE_ORIGIN}/privacy`, priority: '0.5', changefreq: 'yearly' },
         ...tools.map((t) => ({
           loc: `${SITE_ORIGIN}${t.path}`,
           priority: '0.8',
@@ -206,6 +207,12 @@ function seoStaticAssetsPlugin(): Plugin {
           description:
             'Manage cached per-domain Rust WebAssembly tool plugins, Tesseract OCR language packs, FFmpeg WASM, and local ONNX AI models for 100% offline use.',
         },
+        {
+          path: '/privacy',
+          name: 'Privacy Policy',
+          description:
+            'Privacy Policy for ogun (com.facundoq.ogun). All file processing runs 100% locally on your device with zero uploads, zero tracking, and zero third-party data sharing.',
+        },
       ];
 
       for (const tool of staticRoutes) {
@@ -222,7 +229,10 @@ function seoStaticAssetsPlugin(): Plugin {
           offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
           description: tool.description,
         });
-        const noscriptBlock = `<noscript><main style="max-width:720px;margin:2rem auto;padding:0 1rem;font-family:system-ui,sans-serif;"><h1>${escapeHtmlAttr(tool.name)}</h1><p>${escapeHtmlAttr(desc)}</p><p><a href="/">Browse all ogun offline tools</a></p></main></noscript>`;
+        const noscriptBlock =
+          tool.path === '/privacy'
+            ? `<noscript><main style="max-width:720px;margin:2rem auto;padding:0 1rem;font-family:system-ui,sans-serif;line-height:1.6;"><h1>Privacy Policy — ogun (com.facundoq.ogun)</h1><p>Last updated: December 17, 2026. Applies to ogun (ogun.download, Android app com.facundoq.ogun, iOS, desktop, and CLI).</p><h2>Data Collection, Use, and Sharing</h2><p>ogun is an open-source, 100% local, offline-first utility suite. We do not collect, transmit, store on remote servers, sell, or share any personal or sensitive user data with any third parties. All file conversions, PDF/image/video/audio processing, OCR, encryption, and calculations run locally on your device. No accounts, analytics, or ad SDKs are used.</p><h2>Permissions &amp; Local Storage</h2><p>Files selected or shared into ogun are processed locally in memory. Camera access is used only when you open the QR &amp; Barcode Scanner and is never recorded or transmitted. App preferences and offline tool plugins are stored locally on your device and can be cleared at any time.</p><h2>Contact</h2><p>Questions? Contact facundoq@gmail.com or https://github.com/facundoq/ogun/issues.</p><p><a href="/">Back to ogun</a></p></main></noscript>`
+            : `<noscript><main style="max-width:720px;margin:2rem auto;padding:0 1rem;font-family:system-ui,sans-serif;"><h1>${escapeHtmlAttr(tool.name)}</h1><p>${escapeHtmlAttr(desc)}</p><p><a href="/">Browse all ogun offline tools</a></p></main></noscript>`;
 
         const routeHtml = baseHtml
           .replace(/<title>[^<]*<\/title>/, `<title>${escapeHtmlAttr(title)}</title>`)

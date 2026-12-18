@@ -8,6 +8,7 @@ import { NativeShareListener } from './platform/nativeShareBridge';
 import { TOOL_REGISTRY } from './registry/tools';
 
 const OfflinePacksPage = lazy(() => import('./pages/OfflinePacksPage'));
+const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
 const ShareTargetPage = lazy(() => import('./pages/ShareTargetPage'));
 
 const TOOL_COMPONENTS: Record<string, ComponentType> = {
@@ -288,6 +289,8 @@ export default function App() {
             <Route path="/offline" element={<OfflinePacksPage />} />
             <Route path="/pre-install" element={<OfflinePacksPage />} />
             <Route path="/settings/offline" element={<Navigate to="/offline" replace />} />
+            <Route path="/privacy" element={<PrivacyPolicyPage />} />
+            <Route path="/privacy-policy" element={<Navigate to="/privacy" replace />} />
 
             {TOOL_REGISTRY.map((tool) => {
               const Component = TOOL_COMPONENTS[tool.id];

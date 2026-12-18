@@ -10,6 +10,7 @@ import {
   Monitor,
   Moon,
   Settings,
+  ShieldCheck,
   Smartphone,
   Star,
   Sun,
@@ -60,6 +61,12 @@ export function AppFooter({
           Build <strong className="font-semibold text-text-primary">v{APP_VERSION}</strong>
         </span>
         <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+          <Link
+            to="/privacy"
+            className="inline-flex min-h-7 items-center rounded px-1 text-text-muted hover:text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            Privacy Policy
+          </Link>
           <span>Built: {formattedBuildTime}</span>
           <span>
             Commit:{' '}
@@ -345,6 +352,15 @@ export function GlobalAppBar({
                   <Github className="h-4 w-4 text-accent" aria-hidden="true" />
                   <span>GitHub</span>
                 </a>
+
+                <Link
+                  to="/privacy"
+                  onClick={() => setConfigOpen(false)}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-default bg-surface-card px-3.5 text-xs font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  <ShieldCheck className="h-4 w-4 text-accent" aria-hidden="true" />
+                  <span>Privacy Policy</span>
+                </Link>
 
                 <a
                   href={`${GITHUB_REPO_URL}/releases/latest`}
