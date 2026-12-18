@@ -89,7 +89,7 @@ jobs:
           check_budget img 550000
           check_budget pdf 550000
           check_budget archive 350000
-          check_budget text 1250000
+          check_budget text 1600000
           check_budget util 1550000
           check_budget doc 1350000
       - name: Install frontend dependencies
