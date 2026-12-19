@@ -225,20 +225,20 @@ jobs:
           fi
           VERIFY_OUT="$(jarsigner -verify -verbose:summary "$AAB_PATH" 2>&1)"
           echo "$VERIFY_OUT"
-          if echo "$VERIFY_OUT" | grep -qi "jar is unsigned"; then
+          if grep -qi "jar is unsigned" <<< "$VERIFY_OUT"; then
             echo "::error::AAB is unsigned: ${AAB_PATH}"
             exit 1
           fi
-          if ! echo "$VERIFY_OUT" | grep -q "jar verified."; then
+          if ! grep -q "jar verified." <<< "$VERIFY_OUT"; then
             echo "::error::AAB signature verification failed: ${AAB_PATH}"
             exit 1
           fi
           LIST_OUT="$(unzip -l "$AAB_PATH")"
-          if ! echo "$LIST_OUT" | grep -Eq '[[:space:]]META-INF/[^/]+\.SF$'; then
+          if ! grep -Eq '[[:space:]]META-INF/[^/]+\.SF$' <<< "$LIST_OUT"; then
             echo "::error::AAB missing META-INF/*.SF signature file: ${AAB_PATH}"
             exit 1
           fi
-          if ! echo "$LIST_OUT" | grep -Eq '[[:space:]]META-INF/[^/]+\.(RSA|DSA|EC)$'; then
+          if ! grep -Eq '[[:space:]]META-INF/[^/]+\.(RSA|DSA|EC)$' <<< "$LIST_OUT"; then
             echo "::error::AAB missing META-INF/*.{RSA,DSA,EC} certificate block: ${AAB_PATH}"
             exit 1
           fi
