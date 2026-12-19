@@ -1,0 +1,31 @@
+/* tslint:disable */
+/* eslint-disable */
+export const memory: WebAssembly.Memory;
+export const add_days_to_date: (a: number, b: number, c: bigint) => [number, number, number, number];
+export const calculate_subnet: (a: number, b: number) => [number, number, number];
+export const check_wcag_contrast: (a: number, b: number, c: number, d: number) => [number, number, number];
+export const compute_aspect_ratio: (a: number, b: number, c: number, d: number) => [number, number, number];
+export const compute_percentage_change: (a: number, b: number) => [number, number, number];
+export const compute_split_bill: (a: any) => [number, number, number];
+export const convert_unit: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number];
+export const date_diff: (a: number, b: number, c: number, d: number) => [number, number, number];
+export const decode_barcode_image: (a: number, b: number) => [number, number, number];
+export const eval_expression: (a: number, b: number) => [number, number, number];
+export const format_wifi_qr: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number];
+export const generate_barcode: (a: number, b: number, c: any) => [number, number, number];
+export const init_wasm: () => void;
+export const inspect_timestamp: (a: number, b: number) => [number, number, number];
+export const parse_chmod_octal: (a: number, b: number) => [number, number, number];
+export const parse_chmod_symbolic: (a: number, b: number) => [number, number, number];
+export const parse_user_agent: (a: number, b: number) => [number, number, number];
+export const programmer_bitwise: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number];
+export const programmer_convert: (a: number, b: number) => [number, number, number];
+export const world_clock: (a: number, b: number, c: any) => [number, number, number];
+export const __wbindgen_malloc: (a: number, b: number) => number;
+export const __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
+export const __wbindgen_free: (a: number, b: number, c: number) => void;
+export const __wbindgen_exn_store: (a: number) => void;
+export const __externref_table_alloc: () => number;
+export const __wbindgen_externrefs: WebAssembly.Table;
+export const __externref_table_dealloc: (a: number) => void;
+export const __wbindgen_start: () => void;
