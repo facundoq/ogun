@@ -8,9 +8,7 @@ import {
   ErrorBanner,
   extractErrorLocation,
   GITHUB_REPO_URL,
-  OGUN_LOGO_ANIMATED_SRC,
   OGUN_LOGO_MARK_SRC,
-  OGUN_LOGO_STATIC_SRC,
   OgunLoader,
   OptionGroup,
   PreviewCanvas,
@@ -73,10 +71,13 @@ describe('Tool Registry & Core UI Primitives', () => {
     expect(screen.getByText('Hash & Checksum Generator')).toBeInTheDocument();
     expect(screen.getByText('GIF Player & Inspector')).toBeInTheDocument();
 
-    const heroLogo = screen.getByAltText('ogun logo') as HTMLImageElement;
-    expect(heroLogo.getAttribute('src')).toBe(OGUN_LOGO_ANIMATED_SRC);
-    fireEvent.click(heroLogo.closest('button')!);
-    expect(heroLogo.getAttribute('src')).toBe(OGUN_LOGO_STATIC_SRC);
+    const mainEl = screen.getByRole('main');
+    const heroLogo = within(mainEl).getByAltText('ogun logo') as HTMLImageElement;
+    expect(heroLogo.getAttribute('src')).toBe(OGUN_LOGO_MARK_SRC);
+    expect(heroLogo.closest('button')).toBeNull();
+    expect(heroLogo.parentElement).toContainElement(
+      screen.getByRole('heading', { name: 'ogun: Offline Tool Collection' }),
+    );
 
     // Header has Config button to the right of the search bar; expandable section opens between header and main
     const header = screen.getByRole('banner');
@@ -188,7 +189,7 @@ describe('Tool Registry & Core UI Primitives', () => {
     expect(screen.getByText('Hashing...')).toBeInTheDocument();
     expect(screen.getByText('Loading tool...')).toBeInTheDocument();
     const loaderImg = screen.getByAltText('Loading') as HTMLImageElement;
-    expect(loaderImg.getAttribute('src')).toBe(OGUN_LOGO_ANIMATED_SRC);
+    expect(loaderImg.getAttribute('src')).toBe(OGUN_LOGO_MARK_SRC);
   });
 
   it('shows CLI command at the end of ToolShell with an info disclosure and places actionBar between input and output', () => {

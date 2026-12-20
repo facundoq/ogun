@@ -11,10 +11,7 @@ export { ErrorBanner } from './ErrorBanner';
 export { FileDropzone, type LoadedFile } from './FileDropzone';
 export { HeaderSearchBar } from './HeaderSearchBar';
 export {
-  OGUN_LOGO_ANIMATED_SRC,
   OGUN_LOGO_MARK_SRC,
-  OGUN_LOGO_STATIC_SRC,
-  OgunHeroLogo,
   OgunLoader,
   OgunLogoMark,
 } from './OgunLogo';

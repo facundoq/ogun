@@ -1,61 +1,26 @@
-import { useState } from 'react';
+import { Loader2 } from 'lucide-react';
 import { usePrefersReducedMotion } from './ThemeContext';
 
 const BASE = import.meta.env.BASE_URL || '/';
 
-export const OGUN_LOGO_STATIC_SRC = `${BASE}icons/1796463274903.jpg`;
-export const OGUN_LOGO_ANIMATED_SRC = `${BASE}icons/1796463258355.gif`;
 export const OGUN_LOGO_MARK_SRC = `${BASE}favicon.svg`;
 
 interface OgunLogoMarkProps {
   className?: string;
+  alt?: string;
 }
 
-export function OgunLogoMark({ className = 'h-8 w-8' }: OgunLogoMarkProps) {
+export function OgunLogoMark({ className = 'h-8 w-8', alt = '' }: OgunLogoMarkProps) {
   return (
     <img
       src={OGUN_LOGO_MARK_SRC}
-      alt=""
-      aria-hidden="true"
+      alt={alt}
+      aria-hidden={alt ? undefined : true}
       width={32}
       height={32}
       decoding="async"
       className={`${className} shrink-0 rounded-lg border border-border-default bg-[#171B1F] object-cover`}
     />
-  );
-}
-
-interface OgunHeroLogoProps {
-  className?: string;
-}
-
-export function OgunHeroLogo({ className = '' }: OgunHeroLogoProps) {
-  const prefersReducedMotion = usePrefersReducedMotion();
-  const [overrideAnimated, setOverrideAnimated] = useState<boolean | null>(null);
-
-  const animated = overrideAnimated ?? !prefersReducedMotion;
-  const src = animated ? OGUN_LOGO_ANIMATED_SRC : OGUN_LOGO_STATIC_SRC;
-
-  return (
-    <button
-      type="button"
-      onClick={() => setOverrideAnimated(!animated)}
-      aria-pressed={animated}
-      aria-label={
-        animated
-          ? 'ogun logo (animated) — click to switch to static logo'
-          : 'ogun logo (static) — click to animate logo'
-      }
-      title={animated ? 'Click to show static logo' : 'Click to animate logo'}
-      className={`group relative block aspect-[4/3] overflow-hidden rounded-xl border border-border-default bg-[#1F2224] shadow-sm transition-colors hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${className}`}
-    >
-      <img
-        src={src}
-        alt="ogun logo"
-        decoding="async"
-        className="h-full w-full object-cover object-center"
-      />
-    </button>
   );
 }
 
@@ -65,27 +30,49 @@ interface OgunLoaderProps {
   className?: string;
 }
 
-const LOADER_SIZES: Record<NonNullable<OgunLoaderProps['size']>, string> = {
-  xs: 'h-5 w-6 rounded-md',
-  sm: 'h-12 w-16 rounded-lg',
-  md: 'h-20 w-28 rounded-xl',
-  lg: 'h-32 w-44 rounded-2xl',
+const LOADER_RING_SIZES: Record<Exclude<NonNullable<OgunLoaderProps['size']>, 'xs'>, string> = {
+  sm: 'h-11 w-11 p-1.5',
+  md: 'h-16 w-16 p-2',
+  lg: 'h-20 w-20 p-2.5',
+};
+
+const LOADER_ICON_SIZES: Record<Exclude<NonNullable<OgunLoaderProps['size']>, 'xs'>, string> = {
+  sm: 'h-6 w-6 rounded-md',
+  md: 'h-9 w-9 rounded-lg',
+  lg: 'h-11 w-11 rounded-xl',
 };
 
 export function OgunLoader({ size = 'md', label, className = '' }: OgunLoaderProps) {
   const prefersReducedMotion = usePrefersReducedMotion();
-  const src = prefersReducedMotion ? OGUN_LOGO_STATIC_SRC : OGUN_LOGO_ANIMATED_SRC;
 
-  if (!label) {
+  if (size === 'xs' && !label) {
     return (
-      <img
-        src={src}
-        alt=""
+      <Loader2
         aria-hidden="true"
-        decoding="async"
-        className={`${LOADER_SIZES[size]} shrink-0 border border-border-default bg-[#1F2224] object-cover object-center ${className}`}
+        className={`h-4 w-4 shrink-0 ${prefersReducedMotion ? '' : 'animate-spin'} ${className}`}
       />
     );
+  }
+
+  const nonXsSize = size === 'xs' ? 'sm' : size;
+  const loaderVisual = (
+    <div className={`relative inline-flex shrink-0 items-center justify-center ${LOADER_RING_SIZES[nonXsSize]} ${label ? '' : className}`}>
+      <span
+        aria-hidden="true"
+        className={`absolute inset-0 rounded-full border-2 border-accent/25 border-t-accent ${prefersReducedMotion ? '' : 'animate-spin'}`}
+      />
+      <img
+        src={OGUN_LOGO_MARK_SRC}
+        alt={label ? 'Loading' : ''}
+        aria-hidden={label ? undefined : true}
+        decoding="async"
+        className={`${LOADER_ICON_SIZES[nonXsSize]} bg-[#171B1F] object-cover shadow-xs`}
+      />
+    </div>
+  );
+
+  if (!label) {
+    return loaderVisual;
   }
 
   return (
@@ -94,12 +81,7 @@ export function OgunLoader({ size = 'md', label, className = '' }: OgunLoaderPro
       aria-live="polite"
       className={`flex flex-col items-center justify-center gap-3 ${className}`}
     >
-      <img
-        src={src}
-        alt="Loading"
-        decoding="async"
-        className={`${LOADER_SIZES[size]} border border-border-default bg-[#1F2224] object-cover object-center shadow-sm`}
-      />
+      {loaderVisual}
       <span className="text-sm font-medium text-text-muted">{label}</span>
     </div>
   );

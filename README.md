@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="apps/web/public/icons/1796463258355.gif" alt="ogun logo" width="220" />
-</p>
-
 <h1 align="center">
   <img src="apps/web/public/favicon.svg" alt="ogun icon" width="32" height="32" align="absmiddle" />
   ogun
