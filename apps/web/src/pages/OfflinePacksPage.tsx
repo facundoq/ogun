@@ -29,7 +29,7 @@ interface PackStatus {
 
 export default function OfflinePacksPage() {
   usePageSeo({
-    title: 'Tool Plugins & Offline AI Models — ogun',
+    title: 'Tool Plugins & Offline AI Models — Ogun Tools',
     description:
       'Manage cached per-domain Rust WebAssembly tool plugins, Tesseract OCR language packs, FFmpeg WASM, and local ONNX AI models for 100% offline use.',
     path: '/offline',
@@ -288,7 +288,7 @@ export default function OfflinePacksPage() {
               <p className="mt-1 text-sm text-text-muted">
                 {HAS_BUNDLED_OFFLINE_ASSETS
                   ? 'All Tesseract OCR language packs, the FFmpeg WASM core, and the AI Background Removal ONNX model are bundled inside this app for 100% offline use with zero third-party CDNs.'
-                  : 'All OCR language packs, the FFmpeg WASM core, and the AI Background Removal ONNX model are self-hosted by ogun (zero third-party CDNs) and stay cached locally for offline use.'}
+                  : 'All OCR language packs, the FFmpeg WASM core, and the AI Background Removal ONNX model are self-hosted by Ogun Tools (zero third-party CDNs) and stay cached locally for offline use.'}
               </p>
             </div>
             <button

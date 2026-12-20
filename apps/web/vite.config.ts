@@ -234,24 +234,24 @@ function seoStaticAssetsPlugin(): Plugin {
           path: '/workflows',
           name: 'Workflows',
           description:
-            'Build, save, export, and run local multi-tool workflows in ogun with automatic execution and interactive step pauses.',
+            'Build, save, export, and run local multi-tool workflows in Ogun Tools with automatic execution and interactive step pauses.',
         },
         {
           path: '/privacy',
           name: 'Privacy Policy',
           description:
-            'Privacy Policy for the ogun Android (com.facundoq.ogun) and iOS apps. No trackers, no ads, saves user data only locally in the app sandbox, and contacts no servers.',
+            'Privacy Policy for the Ogun Tools Android (com.facundoq.ogun) and iOS apps. No trackers, no ads, saves user data only locally in the app sandbox, and contacts no servers.',
         },
       ];
 
       for (const tool of staticRoutes) {
         const canonical = `${SITE_ORIGIN}${tool.path}`;
-        const title = `${tool.name} — Free Local Offline Tool | ogun`;
+        const title = `${tool.name} — Free Local Offline Tool | Ogun Tools`;
         const desc = `${tool.description} Runs 100% locally in your browser with zero uploads and full offline support.`;
         const ldJson = JSON.stringify({
           '@context': 'https://schema.org',
           '@type': 'WebApplication',
-          name: `${tool.name} — ogun`,
+          name: `${tool.name} — Ogun Tools`,
           url: canonical,
           applicationCategory: 'UtilitiesApplication',
           operatingSystem: 'Web, Linux, Windows, macOS, Android, iOS',
@@ -260,8 +260,8 @@ function seoStaticAssetsPlugin(): Plugin {
         });
         const noscriptBlock =
           tool.path === '/privacy'
-            ? `<noscript><main style="max-width:720px;margin:2rem auto;padding:0 1rem;font-family:system-ui,sans-serif;line-height:1.6;"><h1>Privacy Policy — ogun (Android &amp; iOS)</h1><p>Last updated: December 20, 2026. Applies to the ogun Android app (com.facundoq.ogun), iOS app, web app at ogun.download, desktop app, and CLI.</p><h2>Summary — Zero Data Collection</h2><ul><li><strong>No trackers:</strong> No analytics, telemetry, crash-reporting SDKs, or device fingerprinting.</li><li><strong>No ads:</strong> No advertising networks, ad SDKs, IDFA, or Android Advertising ID.</li><li><strong>Local app sandbox only:</strong> User data, preferences, and saved workflows are saved only locally in the app sandbox on your device.</li><li><strong>Contacts no servers:</strong> The Android and iOS apps run completely offline and contact no servers, cloud APIs, or remote backends.</li></ul><h2>Data Collection, Use, and Sharing</h2><p>ogun is an open-source, 100% local, offline-first utility suite. We do not collect, transmit, store on remote servers, sell, or share any personal or sensitive user data with any third parties. All file conversions, PDF/image/video/audio processing, OCR, encryption, and calculations run locally on your device.</p><h2>Permissions &amp; Local App Sandbox Storage</h2><p>Files selected or shared into ogun are processed locally in memory and exported outside the app sandbox only when you explicitly choose to save or share them. Camera access is used only when you open the QR &amp; Barcode Scanner and is never recorded or transmitted. All preferences, workflows, and cached processing assets stay strictly inside the local app sandbox on your device and can be cleared anytime from device settings or by uninstalling the app.</p><h2>Contact</h2><p>Questions? Contact contact@ogun.download or https://github.com/facundoq/ogun/issues.</p><p><a href="/">Back to ogun</a></p></main></noscript>`
-            : `<noscript><main style="max-width:720px;margin:2rem auto;padding:0 1rem;font-family:system-ui,sans-serif;"><h1>${escapeHtmlAttr(tool.name)}</h1><p>${escapeHtmlAttr(desc)}</p><p><a href="/">Browse all ogun offline tools</a></p></main></noscript>`;
+            ? `<noscript><main style="max-width:720px;margin:2rem auto;padding:0 1rem;font-family:system-ui,sans-serif;line-height:1.6;"><h1>Privacy Policy — Ogun Tools (Android &amp; iOS)</h1><p>Last updated: December 20, 2026. Applies to the Ogun Tools Android app (com.facundoq.ogun), iOS app, web app at ogun.download, desktop app, and CLI.</p><h2>Summary — Zero Data Collection</h2><ul><li><strong>No trackers:</strong> No analytics, telemetry, crash-reporting SDKs, or device fingerprinting.</li><li><strong>No ads:</strong> No advertising networks, ad SDKs, IDFA, or Android Advertising ID.</li><li><strong>Local app sandbox only:</strong> User data, preferences, and saved workflows are saved only locally in the app sandbox on your device.</li><li><strong>Contacts no servers:</strong> The Android and iOS apps run completely offline and contact no servers, cloud APIs, or remote backends.</li></ul><h2>Data Collection, Use, and Sharing</h2><p>Ogun Tools is an open-source, 100% local, offline-first utility suite. We do not collect, transmit, store on remote servers, sell, or share any personal or sensitive user data with any third parties. All file conversions, PDF/image/video/audio processing, OCR, encryption, and calculations run locally on your device.</p><h2>Permissions &amp; Local App Sandbox Storage</h2><p>Files selected or shared into Ogun Tools are processed locally in memory and exported outside the app sandbox only when you explicitly choose to save or share them. Camera access is used only when you open the QR &amp; Barcode Scanner and is never recorded or transmitted. All preferences, workflows, and cached processing assets stay strictly inside the local app sandbox on your device and can be cleared anytime from device settings or by uninstalling the app.</p><h2>Contact</h2><p>Questions? Contact contact@ogun.download or https://github.com/facundoq/ogun/issues.</p><p><a href="/">Back to Ogun Tools</a></p></main></noscript>`
+            : `<noscript><main style="max-width:720px;margin:2rem auto;padding:0 1rem;font-family:system-ui,sans-serif;"><h1>${escapeHtmlAttr(tool.name)}</h1><p>${escapeHtmlAttr(desc)}</p><p><a href="/">Browse all Ogun Tools offline tools</a></p></main></noscript>`;
 
         const routeHtml = baseHtml
           .replace(/<title>[^<]*<\/title>/, `<title>${escapeHtmlAttr(title)}</title>`)
@@ -337,8 +337,8 @@ export default defineConfig(({ mode }) => {
           'fonts/*.woff2',
         ],
         manifest: {
-          name: 'ogun — Local Offline Multitool',
-          short_name: 'ogun',
+          name: 'Ogun Tools',
+          short_name: 'Ogun Tools',
           description:
             'Open-source, 100% local, offline-first utility suite for crypto, GIF studio, images, PDFs, documents, and developer workflows.',
           theme_color: '#09090B',

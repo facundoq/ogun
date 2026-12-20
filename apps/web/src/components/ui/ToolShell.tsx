@@ -269,11 +269,11 @@ export function GlobalAppBar({
             )}
             <Link
               to="/"
-              aria-label="ogun home"
+              aria-label="Ogun Tools home"
               className="inline-flex min-h-11 items-center gap-2 rounded-xl px-1.5 sm:px-2 font-semibold tracking-tight text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <OgunLogoMark />
-              <span className="hidden sm:inline text-base">ogun</span>
+              <span className="hidden sm:inline text-base">Ogun Tools</span>
             </Link>
           </div>
 
@@ -463,7 +463,7 @@ export function GlobalAppBar({
                   href={GITHUB_REPO_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  title="View ogun source code on GitHub"
+                  title="View Ogun Tools source code on GitHub"
                   className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-default bg-surface-card px-3.5 text-xs font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   <Github className="h-4 w-4 text-accent" aria-hidden="true" />
@@ -530,7 +530,7 @@ export function GlobalAppBar({
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-mono text-xs tabular-nums text-text-muted">
-                    ogun <strong className="font-semibold text-text-primary">v{APP_VERSION}</strong>
+                    Ogun Tools <strong className="font-semibold text-text-primary">v{APP_VERSION}</strong>
                   </span>
                   {updateState.supported && (
                     <button
@@ -585,7 +585,7 @@ export function GlobalAppBar({
                   className="rounded-xl border border-border-default bg-surface-card px-3.5 py-2.5 text-xs leading-relaxed text-text-muted"
                 >
                   <strong className="font-semibold text-text-primary">Rust WebAssembly (WASM)</strong>{' '}
-                  compiles ogun&apos;s Rust processing engines into fast, sandboxed bytecode that
+                  compiles Ogun Tools&apos;s Rust processing engines into fast, sandboxed bytecode that
                   runs directly inside your browser. Your files and data stay 100% private on your
                   device with near-native speed, zero server uploads, and full offline support.
                 </div>
@@ -790,8 +790,8 @@ export function ToolShell({
 
             {cliInfoOpen && (
               <div className="mt-3 rounded-xl border border-border-default bg-surface-subtle px-3.5 py-2.5 text-xs leading-relaxed text-text-muted">
-                <strong className="font-semibold text-text-primary">ogun</strong> is also available
-                as a standalone command-line app that you can run directly in your terminal for
+                <strong className="font-semibold text-text-primary">Ogun Tools</strong> is also available
+                as a standalone command-line app (<code className="font-mono text-[11px]">ogun</code>) that you can run directly in your terminal for
                 local scripts and batch workflows.{' '}
                 <a
                   href={`${GITHUB_REPO_URL}/releases/latest`}

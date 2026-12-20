@@ -1,11 +1,11 @@
 <h1>
-  <img src="apps/web/public/favicon.svg" alt="ogun icon" width="28" height="28" align="absmiddle" />
-  ogun — Complete Tool Catalog
+  <img src="apps/web/public/favicon.svg" alt="Ogun Tools icon" width="28" height="28" align="absmiddle" />
+  Ogun Tools — Complete Tool Catalog
 </h1>
 
 > Back to [README.md](README.md) · Live Web App: [ogun.download](https://ogun.download)
 
-ogun ships **74 local, offline-first utilities** organized into **14 categories**. Every tool runs 100% on your device (Web PWA, Android, iOS, Linux & Windows Desktop, and the `ogun` CLI) with zero server uploads.
+Ogun Tools ships **74 local, offline-first utilities** organized into **14 categories**. Every tool runs 100% on your device (Web PWA, Android, iOS, Linux & Windows Desktop, and the `ogun` CLI) with zero server uploads.
 
 ---
 

@@ -308,6 +308,25 @@ describe('Highest-Leverage Upgrades: Smart Detection, Batch, Codecs, Share Targe
     expect(indexHtml).toContain('rel="canonical"');
     expect(indexHtml).toContain('property="og:title"');
     expect(indexHtml).toContain('application/ld+json');
+    expect(indexHtml).toContain('<title>Ogun Tools — Offline Tool Collection');
+    expect(viteConfig).toContain("name: 'Ogun Tools'");
+    expect(viteConfig).toContain("short_name: 'Ogun Tools'");
+    expect(readFileSync(resolve(REPO_ROOT, 'apps/web/capacitor.config.ts'), 'utf8')).toContain(
+      "appName: 'Ogun Tools'",
+    );
+    expect(
+      readFileSync(resolve(REPO_ROOT, 'apps/web/android/app/src/main/res/values/strings.xml'), 'utf8'),
+    ).toContain('<string name="app_name">Ogun Tools</string>');
+    expect(
+      readFileSync(resolve(REPO_ROOT, 'apps/web/ios/App/App/Info.plist'), 'utf8'),
+    ).toContain('<string>Ogun Tools</string>');
+    expect(
+      readFileSync(resolve(REPO_ROOT, 'apps/web/electron/package.json'), 'utf8'),
+    ).toContain('"productName": "Ogun Tools"');
+    expect(
+      readFileSync(resolve(REPO_ROOT, 'apps/web/electron/electron-builder.config.js'), 'utf8'),
+    ).toContain("productName: 'Ogun Tools'");
+    expect(readFileSync(resolve(REPO_ROOT, 'README.md'), 'utf8')).toContain('Ogun Tools');
 
     const electronCfg = readFileSync(
       resolve(REPO_ROOT, 'apps/web/electron/capacitor.electron.config.ts'),

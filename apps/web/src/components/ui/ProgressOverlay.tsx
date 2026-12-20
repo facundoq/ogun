@@ -1,4 +1,5 @@
 import { XCircle } from 'lucide-react';
+import { formatEtaDuration } from '../../engines/eta';
 import type { ToolProgress } from '../../engines/types';
 import { OgunLoader } from './OgunLogo';
 
@@ -16,6 +17,15 @@ export function ProgressOverlay({ visible, progress, onCancel }: ProgressOverlay
       ? Math.min(100, Math.round((progress.current / progress.total) * 100))
       : null;
 
+  const etaSuffix =
+    progress?.etaSeconds === undefined
+      ? ''
+      : progress.etaSeconds === null
+        ? ' · Estimating ETA…'
+        : progress.etaSeconds <= 0
+          ? ' · Finishing…'
+          : ` · ETA ${formatEtaDuration(progress.etaSeconds)}`;
+
   return (
     <div
       role="status"
@@ -31,6 +41,7 @@ export function ProgressOverlay({ visible, progress, onCancel }: ProgressOverlay
             </p>
             <p className="mt-0.5 font-mono text-xs tabular-nums text-text-muted">
               {pct !== null ? `${pct}%` : 'Working...'}
+              {etaSuffix}
             </p>
           </div>
         </div>

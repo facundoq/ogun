@@ -246,11 +246,11 @@ function StepParamControl({
 
 export default function WorkflowsPage() {
   usePageSeo({
-    title: 'Workflows — ogun',
+    title: 'Workflows — Ogun Tools',
     description:
-      'Chain ogun tools into repeatable local workflows, pause on interactive tools like drawing or ID redaction, and save or export .ogun-workflow.json files.',
+      'Chain Ogun Tools utilities into repeatable local workflows, pause on interactive tools like drawing or ID redaction, and save or export .ogun-workflow.json files.',
     path: '/workflows',
-    keywords: ['ogun', 'workflows', 'automation', 'chaining', 'offline', 'local-first'],
+    keywords: ['ogun tools', 'ogun', 'workflows', 'automation', 'chaining', 'offline', 'local-first'],
   });
 
   const location = useLocation();
@@ -589,7 +589,7 @@ export default function WorkflowsPage() {
                 Workflows
               </h1>
               <p className="mt-0.5 text-sm text-text-muted">
-                Chain ogun tools locally, pause for interactive edits, and save or export pipelines.
+                Chain Ogun Tools utilities locally, pause for interactive edits, and save or export pipelines.
               </p>
             </div>
           </div>

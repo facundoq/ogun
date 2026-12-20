@@ -1,7 +1,7 @@
 /** @type {import('electron-builder').Configuration} */
 module.exports = {
   appId: 'com.facundoq.ogun',
-  productName: 'ogun',
+  productName: 'Ogun Tools',
   directories: {
     output: 'dist',
     buildResources: 'assets',
@@ -21,7 +21,7 @@ module.exports = {
   linux: {
     category: 'Utility',
     icon: 'assets/icon.png',
-    maintainer: 'ogun Contributors <contact@ogun.download>',
+    maintainer: 'Ogun Tools Contributors <contact@ogun.download>',
     syncDesktopName: true,
     target: ['AppImage', 'deb'],
     artifactName: 'ogun-desktop-linux-${arch}.${ext}',

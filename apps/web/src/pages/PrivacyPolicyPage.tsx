@@ -9,11 +9,12 @@ export const ANDROID_PACKAGE_ID = 'com.facundoq.ogun';
 
 export default function PrivacyPolicyPage() {
   usePageSeo({
-    title: 'Privacy Policy — ogun',
+    title: 'Privacy Policy — Ogun Tools',
     description:
-      'Privacy Policy for the ogun Android (com.facundoq.ogun) and iOS apps. No trackers, no ads, user data is saved only locally in the app sandbox, and the apps contact no servers.',
+      'Privacy Policy for the Ogun Tools Android (com.facundoq.ogun) and iOS apps. No trackers, no ads, user data is saved only locally in the app sandbox, and the apps contact no servers.',
     path: '/privacy',
     keywords: [
+      'ogun tools',
       'ogun',
       'privacy policy',
       'android',
@@ -45,7 +46,7 @@ export default function PrivacyPolicyPage() {
               Privacy Policy
             </h1>
             <p className="mt-1 text-sm text-text-muted">
-              Applies to the <strong className="font-semibold text-text-primary">ogun</strong>{' '}
+              Applies to the <strong className="font-semibold text-text-primary">Ogun Tools</strong>{' '}
               Android (<code className="font-mono text-xs">{ANDROID_PACKAGE_ID}</code>) and iOS apps,
               as well as the web app at{' '}
               <a
@@ -118,8 +119,8 @@ export default function PrivacyPolicyPage() {
         <div className="flex flex-col gap-4 text-sm leading-relaxed text-text-muted">
           <OptionGroup title="1. Summary — Zero Data Collection">
             <p>
-              <strong className="font-semibold text-text-primary">ogun</strong> is an open-source,
-              100% local, offline-first utility suite. On Android and iOS, ogun has{' '}
+              <strong className="font-semibold text-text-primary">Ogun Tools</strong> is an open-source,
+              100% local, offline-first utility suite. On Android and iOS, Ogun Tools has{' '}
               <strong className="font-semibold text-text-primary">no trackers</strong>,{' '}
               <strong className="font-semibold text-text-primary">no ads</strong>, saves user data{' '}
               <strong className="font-semibold text-text-primary">
@@ -140,7 +141,7 @@ export default function PrivacyPolicyPage() {
                 your device.
               </li>
               <li>
-                ogun has no user accounts, no login, no trackers, no analytics, no crash-reporting
+                Ogun Tools has no user accounts, no login, no trackers, no analytics, no crash-reporting
                 SDKs, and no ads.
               </li>
             </ul>
@@ -149,12 +150,12 @@ export default function PrivacyPolicyPage() {
           <OptionGroup title="2. Data Collection, Use, and Sharing">
             <p>
               <strong className="font-semibold text-text-primary">Personal &amp; Sensitive Data:</strong>{' '}
-              ogun does not collect, access, or process personal information (such as your name,
+              Ogun Tools does not collect, access, or process personal information (such as your name,
               email address, phone number, precise location, contacts, or device identifiers).
             </p>
             <p>
               <strong className="font-semibold text-text-primary">Third-Party Sharing:</strong>{' '}
-              Because ogun collects no user data, we do not share, sell, rent, or disclose user data
+              Because Ogun Tools collects no user data, we do not share, sell, rent, or disclose user data
               to any third parties, advertisers, data brokers, or analytics providers.
             </p>
           </OptionGroup>
@@ -167,7 +168,7 @@ export default function PrivacyPolicyPage() {
             <ul className="list-disc pl-5 space-y-1.5">
               <li>
                 <strong className="font-semibold text-text-primary">Files &amp; Share Intents:</strong>{' '}
-                When you pick, drop, paste, or share files into ogun, they are read into local
+                When you pick, drop, paste, or share files into Ogun Tools, they are read into local
                 memory for processing and exported outside the app sandbox only when and where you
                 explicitly choose to save or share them.
               </li>
@@ -190,7 +191,7 @@ export default function PrivacyPolicyPage() {
 
           <OptionGroup title="4. Contacts No Servers — 100% Offline Operation">
             <p>
-              The ogun Android and iOS apps{' '}
+              The Ogun Tools Android and iOS apps{' '}
               <strong className="font-semibold text-text-primary">contact no servers</strong>.
               There is no developer backend, no cloud processing API, no analytics endpoint, no ad
               server, and no background network communication. All tool engines, WebAssembly
@@ -206,14 +207,14 @@ export default function PrivacyPolicyPage() {
 
           <OptionGroup title="5. Children&apos;s Privacy">
             <p>
-              ogun does not knowingly collect personal information from anyone, including children
+              Ogun Tools does not knowingly collect personal information from anyone, including children
               under the age of 13 (or the applicable age of digital consent in your jurisdiction).
             </p>
           </OptionGroup>
 
           <OptionGroup title="6. Open-Source Transparency &amp; Changes">
             <p>
-              ogun is open source. You can inspect the complete source code at{' '}
+              Ogun Tools is open source. You can inspect the complete source code at{' '}
               <a
                 href={GITHUB_REPO_URL}
                 target="_blank"
@@ -236,7 +237,7 @@ export default function PrivacyPolicyPage() {
 
           <OptionGroup title="7. Contact">
             <p>
-              If you have any questions about this Privacy Policy or ogun&apos;s privacy practices,
+              If you have any questions about this Privacy Policy or Ogun Tools&apos;s privacy practices,
               please contact the developer at{' '}
               <a
                 href={`mailto:${PRIVACY_CONTACT_EMAIL}`}

@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">ogun</string>
-    <string name="title_activity_main">ogun</string>
+    <string name="app_name">Ogun Tools</string>
+    <string name="title_activity_main">Ogun Tools</string>
     <string name="package_name">com.facundoq.ogun</string>
     <string name="custom_url_scheme">com.facundoq.ogun</string>
 </resources>

@@ -1,4 +1,9 @@
 import { FFmpeg } from '@ffmpeg/ffmpeg';
+import {
+  parseFfmpegDurationSeconds,
+  parseFfmpegTimeSeconds,
+  ProgressEtaEstimator,
+} from './eta';
 import type { BinaryResult, ToolExecutionOptions } from './types';
 
 export type VideoOutputFormat = 'mp4' | 'webm' | 'mov' | 'mkv' | 'avi' | 'wmv' | 'gif';
@@ -22,14 +27,22 @@ export interface OgunDesktopCapabilities {
   cliVersion?: string;
 }
 
+export interface OgunDesktopFfmpegProgress {
+  jobId: string;
+  durationSeconds?: number;
+  timeSeconds?: number;
+}
+
 export interface OgunDesktopBridge {
   getCapabilities: () => Promise<OgunDesktopCapabilities>;
   runNativeFfmpeg: (req: {
+    jobId?: string;
     inputBytes: Uint8Array;
     inputName: string;
     outputName: string;
     args: string[];
   }) => Promise<{ bytes: Uint8Array }>;
+  onFfmpegProgress?: (listener: (ev: OgunDesktopFfmpegProgress) => void) => () => void;
 }
 
 declare global {
@@ -435,14 +448,24 @@ async function transcodeWithWebCodecs(
       );
     }
 
+    const eta = new ProgressEtaEstimator();
+    exec?.onProgress?.({
+      current: 10,
+      total: 100,
+      stage: `Transcoding with WebCodecs to ${options.outputFormat.toUpperCase()}`,
+      etaSeconds: null,
+      elapsedSeconds: 0,
+    });
     conversion.onProgress = (progress) => {
-      const pct = Number.isFinite(progress)
-        ? Math.max(10, Math.min(99, Math.round(10 + progress * 89)))
-        : 10;
+      const frac = Number.isFinite(progress) ? Math.max(0, Math.min(0.99, progress)) : 0;
+      const pct = Math.max(10, Math.min(99, Math.round(10 + frac * 89)));
+      const { etaSeconds, elapsedSeconds } = eta.update(frac);
       exec?.onProgress?.({
         current: pct,
         total: 100,
         stage: `Transcoding with WebCodecs to ${options.outputFormat.toUpperCase()}`,
+        etaSeconds,
+        elapsedSeconds,
       });
     };
 
@@ -578,6 +601,26 @@ async function resolveDesktopCapabilities(): Promise<OgunDesktopCapabilities | n
   return cachedDesktopCaps;
 }
 
+function computeTargetDurationSeconds(
+  sourceDurationSec: number | null,
+  startSeconds?: number,
+  durationSeconds?: number,
+): number | null {
+  if (durationSeconds && durationSeconds > 0) {
+    if (sourceDurationSec && sourceDurationSec > 0 && startSeconds && startSeconds > 0) {
+      const remaining = sourceDurationSec - startSeconds;
+      if (remaining > 0) return Math.min(durationSeconds, remaining);
+    }
+    return durationSeconds;
+  }
+  if (sourceDurationSec && sourceDurationSec > 0) {
+    const start = startSeconds && startSeconds > 0 ? startSeconds : 0;
+    const remaining = sourceDurationSec - start;
+    return remaining > 0 ? remaining : sourceDurationSec;
+  }
+  return null;
+}
+
 export const mediaEngine: VideoAudioEngine = {
   isMultiThreaded(): boolean {
     return false;
@@ -594,31 +637,69 @@ export const mediaEngine: VideoAudioEngine = {
   async convertVideo(bytes, inputName, options, exec) {
     const desktopCaps = await resolveDesktopCapabilities();
     if (desktopCaps?.nativeFfmpeg && window.ogunDesktop) {
+      const stage = `Transcoding natively with desktop FFmpeg to ${options.outputFormat.toUpperCase()}`;
+      const jobId = `video_${Date.now()}_${++runCounter}`;
+      const eta = new ProgressEtaEstimator();
+      let sourceDurationSec: number | null = null;
+      let maxFraction = 0;
+
       exec?.onProgress?.({
-        current: 20,
+        current: 0,
         total: 100,
-        stage: `Transcoding natively with desktop FFmpeg to ${options.outputFormat.toUpperCase()}`,
+        stage,
+        etaSeconds: null,
+        elapsedSeconds: 0,
       });
-      const inExt = sanitizeExt(inputName);
-      const args = buildVideoConvertArgs('__INPUT__', '__OUTPUT__', options);
-      const res = await window.ogunDesktop.runNativeFfmpeg({
-        inputBytes: new Uint8Array(bytes),
-        inputName: `input.${inExt}`,
-        outputName: `output.${options.outputFormat}`,
-        args,
+
+      const unsubscribe = window.ogunDesktop.onFfmpegProgress?.((ev) => {
+        if (ev.jobId !== jobId) return;
+        if (ev.durationSeconds && ev.durationSeconds > 0 && sourceDurationSec === null) {
+          sourceDurationSec = ev.durationSeconds;
+        }
+        const targetDur = computeTargetDurationSeconds(
+          sourceDurationSec,
+          options.startSeconds,
+          options.durationSeconds,
+        );
+        if (targetDur && ev.timeSeconds !== undefined && ev.timeSeconds >= 0) {
+          const frac = Math.max(0, Math.min(0.99, ev.timeSeconds / targetDur));
+          if (frac > maxFraction) maxFraction = frac;
+          const { etaSeconds, elapsedSeconds } = eta.update(maxFraction);
+          exec?.onProgress?.({
+            current: Math.round(maxFraction * 100),
+            total: 100,
+            stage,
+            etaSeconds,
+            elapsedSeconds,
+          });
+        }
       });
-      const outBytes = new Uint8Array(res.bytes.byteLength);
-      outBytes.set(res.bytes);
-      return {
-        bytes: outBytes,
-        mimeType: MIME_MAP[options.outputFormat] ?? 'application/octet-stream',
-        suggestedExt: options.outputFormat,
-        stats: {
-          inputBytes: bytes.byteLength,
-          outputBytes: outBytes.byteLength,
-          engine: 'native-ffmpeg',
-        },
-      };
+
+      try {
+        const inExt = sanitizeExt(inputName);
+        const args = buildVideoConvertArgs('__INPUT__', '__OUTPUT__', options);
+        const res = await window.ogunDesktop.runNativeFfmpeg({
+          jobId,
+          inputBytes: new Uint8Array(bytes),
+          inputName: `input.${inExt}`,
+          outputName: `output.${options.outputFormat}`,
+          args,
+        });
+        const outBytes = new Uint8Array(res.bytes.byteLength);
+        outBytes.set(res.bytes);
+        return {
+          bytes: outBytes,
+          mimeType: MIME_MAP[options.outputFormat] ?? 'application/octet-stream',
+          suggestedExt: options.outputFormat,
+          stats: {
+            inputBytes: bytes.byteLength,
+            outputBytes: outBytes.byteLength,
+            engine: 'native-ffmpeg',
+          },
+        };
+      } finally {
+        unsubscribe?.();
+      }
     }
 
     // Proactively use browser WebCodecs (mediabunny) for AV1 inputs when transcoding,
@@ -636,21 +717,55 @@ export const mediaEngine: VideoAudioEngine = {
     const inExt = sanitizeExt(inputName);
     const inFile = `in_${runId}.${inExt}`;
     const outFile = `out_${runId}.${options.outputFormat}`;
+    const stage = `Transcoding to ${options.outputFormat.toUpperCase()}`;
 
     const logs: string[] = [];
+    const eta = new ProgressEtaEstimator();
+    let sourceDurationSec: number | null = null;
+    let maxFraction = 0;
+
+    const emitFraction = (rawFraction: number) => {
+      const clamped = Number.isFinite(rawFraction) ? Math.max(0, Math.min(0.99, rawFraction)) : 0;
+      if (clamped > maxFraction) maxFraction = clamped;
+      const { etaSeconds, elapsedSeconds } = eta.update(maxFraction);
+      exec?.onProgress?.({
+        current: Math.round(maxFraction * 100),
+        total: 100,
+        stage,
+        etaSeconds,
+        elapsedSeconds,
+      });
+    };
+
     const onLog = ({ message }: { message: string }) => {
-      if (message) {
-        logs.push(message);
-        if (logs.length > 50) logs.shift();
+      if (!message) return;
+      logs.push(message);
+      if (logs.length > 50) logs.shift();
+      if (sourceDurationSec === null) {
+        const dur = parseFfmpegDurationSeconds(message);
+        if (dur !== null) sourceDurationSec = dur;
+      }
+      const targetDur = computeTargetDurationSeconds(
+        sourceDurationSec,
+        options.startSeconds,
+        options.durationSeconds,
+      );
+      if (targetDur) {
+        const tSec = parseFfmpegTimeSeconds(message);
+        if (tSec !== null) emitFraction(tSec / targetDur);
       }
     };
-    const onProg = ({ progress }: { progress: number }) => {
-      const pct = Number.isFinite(progress) ? Math.max(0, Math.min(100, Math.round(progress * 100))) : 0;
-      exec?.onProgress?.({
-        current: pct,
-        total: 100,
-        stage: `Transcoding to ${options.outputFormat.toUpperCase()}`,
-      });
+    const onProg = ({ progress, time }: { progress: number; time?: number }) => {
+      const targetDur = computeTargetDurationSeconds(
+        sourceDurationSec,
+        options.startSeconds,
+        options.durationSeconds,
+      );
+      if (targetDur && typeof time === 'number' && Number.isFinite(time) && time >= 0) {
+        emitFraction(time / 1_000_000 / targetDur);
+        return;
+      }
+      emitFraction(progress);
     };
     ff.on('log', onLog);
     ff.on('progress', onProg);
@@ -665,6 +780,15 @@ export const mediaEngine: VideoAudioEngine = {
     try {
       await ff.writeFile(inFile, new Uint8Array(bytes));
       const args = buildVideoConvertArgs(inFile, outFile, options);
+
+      eta.reset();
+      exec?.onProgress?.({
+        current: 0,
+        total: 100,
+        stage,
+        etaSeconds: null,
+        elapsedSeconds: 0,
+      });
 
       const exitCode = await ff.exec(args);
       if (exitCode !== 0) {
@@ -708,30 +832,63 @@ export const mediaEngine: VideoAudioEngine = {
   async extractAudio(bytes, inputName, format, exec) {
     const desktopCaps = await resolveDesktopCapabilities();
     if (desktopCaps?.nativeFfmpeg && window.ogunDesktop) {
+      const stage = `Extracting ${format.toUpperCase()} natively with desktop FFmpeg`;
+      const jobId = `audio_${Date.now()}_${++runCounter}`;
+      const eta = new ProgressEtaEstimator();
+      let sourceDurationSec: number | null = null;
+      let maxFraction = 0;
+
       exec?.onProgress?.({
-        current: 20,
+        current: 0,
         total: 100,
-        stage: `Extracting ${format.toUpperCase()} natively with desktop FFmpeg`,
+        stage,
+        etaSeconds: null,
+        elapsedSeconds: 0,
       });
-      const inExt = sanitizeExt(inputName);
-      const res = await window.ogunDesktop.runNativeFfmpeg({
-        inputBytes: new Uint8Array(bytes),
-        inputName: `input.${inExt}`,
-        outputName: `output.${format}`,
-        args: ['-i', '__INPUT__', '-vn', '__OUTPUT__'],
+
+      const unsubscribe = window.ogunDesktop.onFfmpegProgress?.((ev) => {
+        if (ev.jobId !== jobId) return;
+        if (ev.durationSeconds && ev.durationSeconds > 0 && sourceDurationSec === null) {
+          sourceDurationSec = ev.durationSeconds;
+        }
+        if (sourceDurationSec && ev.timeSeconds !== undefined && ev.timeSeconds >= 0) {
+          const frac = Math.max(0, Math.min(0.99, ev.timeSeconds / sourceDurationSec));
+          if (frac > maxFraction) maxFraction = frac;
+          const { etaSeconds, elapsedSeconds } = eta.update(maxFraction);
+          exec?.onProgress?.({
+            current: Math.round(maxFraction * 100),
+            total: 100,
+            stage,
+            etaSeconds,
+            elapsedSeconds,
+          });
+        }
       });
-      const outBytes = new Uint8Array(res.bytes.byteLength);
-      outBytes.set(res.bytes);
-      return {
-        bytes: outBytes,
-        mimeType: MIME_MAP[format] ?? 'audio/mpeg',
-        suggestedExt: format,
-        stats: {
-          inputBytes: bytes.byteLength,
-          outputBytes: outBytes.byteLength,
-          engine: 'native-ffmpeg',
-        },
-      };
+
+      try {
+        const inExt = sanitizeExt(inputName);
+        const res = await window.ogunDesktop.runNativeFfmpeg({
+          jobId,
+          inputBytes: new Uint8Array(bytes),
+          inputName: `input.${inExt}`,
+          outputName: `output.${format}`,
+          args: ['-i', '__INPUT__', '-vn', '__OUTPUT__'],
+        });
+        const outBytes = new Uint8Array(res.bytes.byteLength);
+        outBytes.set(res.bytes);
+        return {
+          bytes: outBytes,
+          mimeType: MIME_MAP[format] ?? 'audio/mpeg',
+          suggestedExt: format,
+          stats: {
+            inputBytes: bytes.byteLength,
+            outputBytes: outBytes.byteLength,
+            engine: 'native-ffmpeg',
+          },
+        };
+      } finally {
+        unsubscribe?.();
+      }
     }
 
     const ff = await ensureFfmpeg(exec);
@@ -739,21 +896,45 @@ export const mediaEngine: VideoAudioEngine = {
     const inExt = sanitizeExt(inputName);
     const inFile = `audio_in_${runId}.${inExt}`;
     const outFile = `audio_out_${runId}.${format}`;
+    const stage = `Extracting ${format.toUpperCase()} audio`;
 
     const logs: string[] = [];
+    const eta = new ProgressEtaEstimator();
+    let sourceDurationSec: number | null = null;
+    let maxFraction = 0;
+
+    const emitFraction = (rawFraction: number) => {
+      const clamped = Number.isFinite(rawFraction) ? Math.max(0, Math.min(0.99, rawFraction)) : 0;
+      if (clamped > maxFraction) maxFraction = clamped;
+      const { etaSeconds, elapsedSeconds } = eta.update(maxFraction);
+      exec?.onProgress?.({
+        current: Math.round(maxFraction * 100),
+        total: 100,
+        stage,
+        etaSeconds,
+        elapsedSeconds,
+      });
+    };
+
     const onLog = ({ message }: { message: string }) => {
-      if (message) {
-        logs.push(message);
-        if (logs.length > 50) logs.shift();
+      if (!message) return;
+      logs.push(message);
+      if (logs.length > 50) logs.shift();
+      if (sourceDurationSec === null) {
+        const dur = parseFfmpegDurationSeconds(message);
+        if (dur !== null) sourceDurationSec = dur;
+      }
+      if (sourceDurationSec) {
+        const tSec = parseFfmpegTimeSeconds(message);
+        if (tSec !== null) emitFraction(tSec / sourceDurationSec);
       }
     };
-    const onProg = ({ progress }: { progress: number }) => {
-      const pct = Number.isFinite(progress) ? Math.max(0, Math.min(100, Math.round(progress * 100))) : 0;
-      exec?.onProgress?.({
-        current: pct,
-        total: 100,
-        stage: `Extracting ${format.toUpperCase()} audio`,
-      });
+    const onProg = ({ progress, time }: { progress: number; time?: number }) => {
+      if (sourceDurationSec && typeof time === 'number' && Number.isFinite(time) && time >= 0) {
+        emitFraction(time / 1_000_000 / sourceDurationSec);
+        return;
+      }
+      emitFraction(progress);
     };
     ff.on('log', onLog);
     ff.on('progress', onProg);
@@ -767,6 +948,14 @@ export const mediaEngine: VideoAudioEngine = {
 
     try {
       await ff.writeFile(inFile, new Uint8Array(bytes));
+      eta.reset();
+      exec?.onProgress?.({
+        current: 0,
+        total: 100,
+        stage,
+        etaSeconds: null,
+        elapsedSeconds: 0,
+      });
       const exitCode = await ff.exec(['-i', inFile, '-vn', outFile]);
       if (exitCode !== 0) {
         throw new Error(summarizeFfmpegError(logs, exitCode));

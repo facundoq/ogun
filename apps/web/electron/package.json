@@ -1,15 +1,15 @@
 {
   "name": "ogun-electron",
-  "productName": "ogun",
+  "productName": "Ogun Tools",
   "desktopName": "ogun.desktop",
   "private": true,
   "version": "0.4.30",
   "homepage": "https://ogun.download",
   "author": {
-    "name": "ogun Contributors",
+    "name": "Ogun Tools Contributors",
     "email": "contact@ogun.download"
   },
-  "description": "Offline-first desktop app for ogun (Linux, Windows & macOS) with native FFmpeg bridge and bundled WASM/Tesseract.",
+  "description": "Offline-first desktop app for Ogun Tools (Linux, Windows & macOS) with native FFmpeg bridge and bundled WASM/Tesseract.",
   "main": "build/main.js",
   "scripts": {
     "build": "tsc",

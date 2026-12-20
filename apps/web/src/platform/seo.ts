@@ -2,9 +2,9 @@ import { useEffect } from 'react';
 import { CATEGORY_LABELS, type ToolDescriptor } from '../registry/tools';
 
 export const SITE_ORIGIN = 'https://ogun.download';
-export const DEFAULT_TITLE = 'ogun — Offline Tool Collection (74+ Free Local Utilities)';
+export const DEFAULT_TITLE = 'Ogun Tools — Offline Tool Collection (74+ Free Local Utilities)';
 export const DEFAULT_DESCRIPTION =
-  'ogun is a fast, open-source, 100% local suite of 74+ offline-first tools for PDFs, images, HEIC/AVIF/JXL, AI background removal, OCR, video/audio, GIFs, encryption, statistics, and developer workflows. Zero uploads, zero tracking.';
+  'Ogun Tools is a fast, open-source, 100% local suite of 74+ offline-first tools for PDFs, images, HEIC/AVIF/JXL, AI background removal, OCR, video/audio, GIFs, encryption, statistics, and developer workflows. Zero uploads, zero tracking.';
 
 export interface PageSeoConfig {
   title: string;
@@ -52,27 +52,27 @@ export function buildToolSeo(tool: ToolDescriptor): PageSeoConfig {
   const canonicalUrl = `${SITE_ORIGIN}${tool.path}`;
   const categoryLabel = CATEGORY_LABELS[tool.category];
   return {
-    title: `${tool.name} — Free Local Offline Tool | ogun`,
+    title: `${tool.name} — Free Local Offline Tool | Ogun Tools`,
     description: `${tool.description} Runs 100% locally in your browser with zero uploads and full offline support.`,
     path: tool.path,
-    keywords: [...tool.keywords, categoryLabel.toLowerCase(), 'offline', 'local', 'ogun'],
+    keywords: [...tool.keywords, categoryLabel.toLowerCase(), 'offline', 'local', 'ogun tools', 'ogun'],
     jsonLd: {
       '@context': 'https://schema.org',
       '@graph': [
         {
           '@type': 'WebApplication',
-          name: `${tool.name} — ogun`,
+          name: `${tool.name} — Ogun Tools`,
           url: canonicalUrl,
           applicationCategory: 'UtilitiesApplication',
           operatingSystem: 'Web, Linux, Windows, macOS, Android, iOS',
           offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
           description: tool.description,
-          isPartOf: { '@type': 'WebSite', name: 'ogun', url: `${SITE_ORIGIN}/` },
+          isPartOf: { '@type': 'WebSite', name: 'Ogun Tools', url: `${SITE_ORIGIN}/` },
         },
         {
           '@type': 'BreadcrumbList',
           itemListElement: [
-            { '@type': 'ListItem', position: 1, name: 'ogun', item: `${SITE_ORIGIN}/` },
+            { '@type': 'ListItem', position: 1, name: 'Ogun Tools', item: `${SITE_ORIGIN}/` },
             { '@type': 'ListItem', position: 2, name: categoryLabel, item: `${SITE_ORIGIN}/` },
             { '@type': 'ListItem', position: 3, name: tool.name, item: canonicalUrl },
           ],

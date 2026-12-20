@@ -193,8 +193,8 @@ describe('PWA Updater, Startup Overlay & Versioned WASM Cache', () => {
       env.triggerUpdateFound();
     });
 
-    const overlay = screen.getByRole('status', { name: /Updating ogun/i });
-    expect(overlay).toHaveTextContent('Updating ogun…');
+    const overlay = screen.getByRole('status', { name: /Updating Ogun Tools/i });
+    expect(overlay).toHaveTextContent('Updating Ogun Tools…');
     expect(screen.queryByRole('button', { name: /Continue without waiting/i })).toBeNull();
 
     // After skipDelayMs, skip button appears
@@ -213,8 +213,8 @@ describe('PWA Updater, Startup Overlay & Versioned WASM Cache', () => {
 
     expect(reload).toHaveBeenCalledTimes(1);
     expect(getAppUpdateState().phase).toBe('applying');
-    expect(screen.getByRole('status', { name: /Restarting ogun/i })).toHaveTextContent(
-      'Restarting ogun…',
+    expect(screen.getByRole('status', { name: /Restarting Ogun Tools/i })).toHaveTextContent(
+      'Restarting Ogun Tools…',
     );
   });
 
@@ -284,7 +284,7 @@ describe('PWA Updater, Startup Overlay & Versioned WASM Cache', () => {
 
     expect(getAppUpdateState().phase).toBe('updating');
     expect(getAppUpdateState().blocking).toBe(false);
-    expect(screen.getByRole('status')).toHaveTextContent('Updating ogun…');
+    expect(screen.getByRole('status')).toHaveTextContent('Updating Ogun Tools…');
     expect(screen.queryByRole('button', { name: /Continue without waiting/i })).toBeNull();
 
     act(() => {

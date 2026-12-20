@@ -16,7 +16,7 @@ export function AppUpdateOverlay() {
       <div
         role="status"
         aria-live="polite"
-        aria-label={isApplying ? 'Restarting ogun' : 'Updating ogun'}
+        aria-label={isApplying ? 'Restarting Ogun Tools' : 'Updating Ogun Tools'}
         className="fixed inset-0 z-50 flex items-center justify-center bg-surface-canvas/90 p-4 backdrop-blur-md"
       >
         <div className="flex w-full max-w-sm flex-col items-center gap-4 rounded-3xl border border-border-default bg-surface-card p-6 text-center shadow-xl">
@@ -24,7 +24,7 @@ export function AppUpdateOverlay() {
 
           <div className="w-full space-y-2">
             <p className="text-base font-semibold tracking-tight text-text-primary">
-              {isApplying ? 'Restarting ogun…' : 'Updating ogun…'}
+              {isApplying ? 'Restarting Ogun Tools…' : 'Updating Ogun Tools…'}
             </p>
             <p className="text-xs leading-relaxed text-text-muted">
               {isApplying
@@ -61,7 +61,7 @@ export function AppUpdateOverlay() {
         className="fixed bottom-4 right-4 z-50 flex items-center gap-2.5 rounded-2xl border border-border-default bg-surface-card px-3.5 py-2.5 text-xs font-medium text-text-primary shadow-lg"
       >
         <OgunLoader size="xs" />
-        <span>Updating ogun…</span>
+        <span>Updating Ogun Tools…</span>
       </div>
     );
   }

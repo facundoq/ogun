@@ -25,6 +25,7 @@ import {
 import type { BinaryResult, ToolProgress } from '../../engines/types';
 import { useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
+import { VideoConvertPreview, VideoCropPreview } from './VideoCropPreview';
 
 type MediaMode = 'convert' | 'resize' | 'trim' | 'audio';
 type ResolutionPreset = 'original' | '1080' | '720' | '480' | '360' | 'custom';
@@ -437,6 +438,23 @@ function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string 
           <ActionBar binary={{ bytes: result.bytes, filename: outName, mimeType: result.mimeType }} />
         </OptionGroup>
       ) : null}
+      {mode === 'resize' && file && (
+        <VideoCropPreview file={file} aspectPreset={aspectPreset} scaleWidth={scaleWidth} />
+      )}
+      {mode === 'convert' && file && (
+        <VideoConvertPreview
+          file={file}
+          outputFormat={videoFmt}
+          customWidth={effectiveCustomW}
+          customHeight={effectiveCustomH}
+          maxHeight={
+            resolutionPreset !== 'original' && resolutionPreset !== 'custom'
+              ? Number(resolutionPreset)
+              : undefined
+          }
+          removeAudio={removeAudio}
+        />
+      )}
     </>
   );
 

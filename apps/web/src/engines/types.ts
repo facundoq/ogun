@@ -37,6 +37,10 @@ export interface ToolProgress {
   current: number;
   total?: number;
   stage: string;
+  /** Estimated seconds remaining (`null` while warming up, `0` when finishing) */
+  etaSeconds?: number | null;
+  /** Elapsed seconds since processing started */
+  elapsedSeconds?: number | null;
 }
 
 export interface ToolExecutionOptions {

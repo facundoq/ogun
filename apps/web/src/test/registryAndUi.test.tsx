@@ -72,16 +72,16 @@ describe('Tool Registry & Core UI Primitives', () => {
         </MemoryRouter>
       </ThemeProvider>,
     );
-    expect(screen.getByText('ogun: Offline Tool Collection')).toBeInTheDocument();
+    expect(screen.getByText('Ogun Tools: Offline Tool Collection')).toBeInTheDocument();
     expect(screen.getByText('Hash & Checksum Generator')).toBeInTheDocument();
     expect(screen.getByText('GIF Player & Inspector')).toBeInTheDocument();
 
     const mainEl = screen.getByRole('main');
-    const heroLogo = within(mainEl).getByAltText('ogun logo') as HTMLImageElement;
+    const heroLogo = within(mainEl).getByAltText('Ogun Tools logo') as HTMLImageElement;
     expect(heroLogo.getAttribute('src')).toBe(OGUN_LOGO_MARK_SRC);
     expect(heroLogo.closest('button')).toBeNull();
     expect(heroLogo.parentElement).toContainElement(
-      screen.getByRole('heading', { name: 'ogun: Offline Tool Collection' }),
+      screen.getByRole('heading', { name: 'Ogun Tools: Offline Tool Collection' }),
     );
 
     // Header has Config button to the right of the search bar; expandable section opens between header and main
@@ -134,7 +134,7 @@ describe('Tool Registry & Core UI Primitives', () => {
     expect(githubLink).toHaveAttribute('href', GITHUB_REPO_URL);
     expect(within(configPanel).getByRole('link', { name: 'CLI' })).toBeInTheDocument();
     expect(configPanel).toHaveTextContent(/Powered by Rust WebAssembly/i);
-    expect(configPanel).toHaveTextContent(/ogun v\d+\.\d+\.\d+/);
+    expect(configPanel).toHaveTextContent(/Ogun Tools v\d+\.\d+\.\d+/);
     const wasmInfoBtn = within(configPanel).getByRole('button', {
       name: /What does Powered by Rust WebAssembly mean/i,
     });
@@ -161,7 +161,7 @@ describe('Tool Registry & Core UI Primitives', () => {
     const categoriesHeading = screen.getByRole('heading', {
       name: /Category \(\d+ tools? available\)/i,
     });
-    const aboutHeading = screen.getByRole('heading', { name: 'ogun: Offline Tool Collection' });
+    const aboutHeading = screen.getByRole('heading', { name: 'Ogun Tools: Offline Tool Collection' });
     expect(
       Boolean(searchInput.compareDocumentPosition(aboutHeading) & Node.DOCUMENT_POSITION_FOLLOWING),
     ).toBe(true);
@@ -240,7 +240,7 @@ describe('Tool Registry & Core UI Primitives', () => {
     const configPanel = screen.getByRole('region', { name: 'Configuration' });
     expect(within(configPanel).getByText('Local')).toBeInTheDocument();
     expect(configPanel).toHaveTextContent(/Powered by Rust WebAssembly/i);
-    expect(configPanel).toHaveTextContent(/ogun v\d+\.\d+\.\d+/);
+    expect(configPanel).toHaveTextContent(/Ogun Tools v\d+\.\d+\.\d+/);
 
     // Toggling Show CLI command off hides the CLI command section; toggling back on restores it
     const cliToggle = within(configPanel).getByRole('switch', { name: /Show CLI command/i });

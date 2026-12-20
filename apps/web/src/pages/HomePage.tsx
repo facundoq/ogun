@@ -23,7 +23,7 @@ export default function HomePage() {
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'WebApplication',
-      name: 'ogun',
+      name: 'Ogun Tools',
       url: `${SITE_ORIGIN}/`,
       applicationCategory: 'UtilitiesApplication',
       operatingSystem: 'Web, Linux, Windows, macOS, Android, iOS',
@@ -92,13 +92,13 @@ export default function HomePage() {
             </span>
           </div>
           <div className="flex items-center gap-3">
-            <OgunLogoMark alt="ogun logo" className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl shadow-xs" />
+            <OgunLogoMark alt="Ogun Tools logo" className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl shadow-xs" />
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-text-primary">
-              ogun: Offline Tool Collection
+              Ogun Tools: Offline Tool Collection
             </h1>
           </div>
           <p className="mt-2 max-w-2xl text-sm sm:text-base text-text-muted">
-            ogun is a fast, open-source, 100% local utility suite for web, desktop, and mobile.
+            Ogun Tools is a fast, open-source, 100% local utility suite for web, desktop, and mobile.
             Every hash, password, PDF, image, and GIF runs directly on your device — zero
             uploads, zero tracking, instant offline boot.
           </p>
