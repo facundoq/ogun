@@ -1,9 +1,9 @@
-import { ShieldCheck } from 'lucide-react';
+import { Ban, EyeOff, HardDrive, ShieldCheck, WifiOff } from 'lucide-react';
 import { AppFooter, GlobalAppBar, OptionGroup } from '../components/ui';
 import { GITHUB_REPO_URL } from '../components/ui/ToolShell';
 import { usePageSeo } from '../platform/seo';
 
-export const PRIVACY_POLICY_UPDATED = 'December 17, 2026';
+export const PRIVACY_POLICY_UPDATED = 'December 20, 2026';
 export const PRIVACY_CONTACT_EMAIL = 'contact@ogun.download';
 export const ANDROID_PACKAGE_ID = 'com.facundoq.ogun';
 
@@ -11,9 +11,20 @@ export default function PrivacyPolicyPage() {
   usePageSeo({
     title: 'Privacy Policy — ogun',
     description:
-      'Privacy Policy for ogun (com.facundoq.ogun). All file processing runs 100% locally on your device with zero uploads, zero tracking, and zero third-party data sharing.',
+      'Privacy Policy for the ogun Android (com.facundoq.ogun) and iOS apps. No trackers, no ads, user data is saved only locally in the app sandbox, and the apps contact no servers.',
     path: '/privacy',
-    keywords: ['ogun', 'privacy policy', 'offline', 'local-first', 'no tracking', ANDROID_PACKAGE_ID],
+    keywords: [
+      'ogun',
+      'privacy policy',
+      'android',
+      'ios',
+      'no trackers',
+      'no ads',
+      'app sandbox',
+      'offline',
+      'local-first',
+      ANDROID_PACKAGE_ID,
+    ],
   });
 
   return (
@@ -34,40 +45,103 @@ export default function PrivacyPolicyPage() {
               Privacy Policy
             </h1>
             <p className="mt-1 text-sm text-text-muted">
-              Applies to <strong className="font-semibold text-text-primary">ogun</strong> (web app
-              at{' '}
+              Applies to the <strong className="font-semibold text-text-primary">ogun</strong>{' '}
+              Android (<code className="font-mono text-xs">{ANDROID_PACKAGE_ID}</code>) and iOS apps,
+              as well as the web app at{' '}
               <a
                 href="https://ogun.download"
                 className="font-medium text-accent hover:underline"
               >
                 ogun.download
               </a>
-              , Android app <code className="font-mono text-xs">{ANDROID_PACKAGE_ID}</code>, iOS,
-              desktop, and CLI). Last updated: {PRIVACY_POLICY_UPDATED}.
+              , desktop app, and CLI. Last updated: {PRIVACY_POLICY_UPDATED}.
             </p>
           </div>
         </div>
+
+        <section
+          aria-label="Privacy guarantees at a glance"
+          className="mb-5 grid gap-3 sm:grid-cols-2"
+        >
+          <div className="flex items-start gap-3 rounded-2xl border border-border-default bg-surface-card p-4">
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+              <EyeOff className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className="text-sm font-semibold text-text-primary">No Trackers</h2>
+              <p className="mt-0.5 text-xs leading-relaxed text-text-muted">
+                No analytics, telemetry, crash-reporting SDKs, behavioral tracking, or device
+                fingerprinting.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-3 rounded-2xl border border-border-default bg-surface-card p-4">
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+              <Ban className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className="text-sm font-semibold text-text-primary">No Ads</h2>
+              <p className="mt-0.5 text-xs leading-relaxed text-text-muted">
+                No advertising networks, ad SDKs, personalized ads, IDFA, or Android Advertising ID.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-3 rounded-2xl border border-border-default bg-surface-card p-4">
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+              <HardDrive className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className="text-sm font-semibold text-text-primary">Local App Sandbox Only</h2>
+              <p className="mt-0.5 text-xs leading-relaxed text-text-muted">
+                User data, preferences, and saved workflows are stored only locally in the app
+                sandbox on your device.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-3 rounded-2xl border border-border-default bg-surface-card p-4">
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+              <WifiOff className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className="text-sm font-semibold text-text-primary">Contacts No Servers</h2>
+              <p className="mt-0.5 text-xs leading-relaxed text-text-muted">
+                The Android and iOS apps run completely offline and contact no servers, cloud APIs,
+                or remote backends.
+              </p>
+            </div>
+          </div>
+        </section>
 
         <div className="flex flex-col gap-4 text-sm leading-relaxed text-text-muted">
           <OptionGroup title="1. Summary — Zero Data Collection">
             <p>
               <strong className="font-semibold text-text-primary">ogun</strong> is an open-source,
-              100% local, offline-first utility suite. We do{' '}
-              <strong className="font-semibold text-text-primary">not</strong> collect, transmit,
+              100% local, offline-first utility suite. On Android and iOS, ogun has{' '}
+              <strong className="font-semibold text-text-primary">no trackers</strong>,{' '}
+              <strong className="font-semibold text-text-primary">no ads</strong>, saves user data{' '}
+              <strong className="font-semibold text-text-primary">
+                only locally in the app sandbox
+              </strong>
+              , and{' '}
+              <strong className="font-semibold text-text-primary">contacts no servers</strong>. We
+              do <strong className="font-semibold text-text-primary">not</strong> collect, transmit,
               store on remote servers, sell, or share any personal or sensitive user data.
             </p>
             <ul className="list-disc pl-5 space-y-1.5">
               <li>
-                All file conversions, PDF operations, image/GIF/video/audio edits, OCR, AI
-                background removal, encryption, hashing, and calculations execute locally on your
-                device.
+                All file conversions, PDF operations, image/GIF/video/audio edits, OCR, background
+                removal, encryption, hashing, and calculations execute locally on your device.
               </li>
               <li>
-                Your files, text inputs, images, and encryption passphrases never leave your device.
+                Your files, text inputs, images, workflows, and encryption passphrases never leave
+                your device.
               </li>
               <li>
-                ogun has no user accounts, no login, no analytics, no crash-reporting trackers, and
-                no advertising SDKs.
+                ogun has no user accounts, no login, no trackers, no analytics, no crash-reporting
+                SDKs, and no ads.
               </li>
             </ul>
           </OptionGroup>
@@ -85,7 +159,7 @@ export default function PrivacyPolicyPage() {
             </p>
           </OptionGroup>
 
-          <OptionGroup title="3. Device Permissions & Local Storage">
+          <OptionGroup title="3. Device Permissions & Local App Sandbox Storage">
             <p>
               Certain optional tools request standard device capabilities solely to perform the
               action you initiate, entirely on-device:
@@ -94,7 +168,8 @@ export default function PrivacyPolicyPage() {
               <li>
                 <strong className="font-semibold text-text-primary">Files &amp; Share Intents:</strong>{' '}
                 When you pick, drop, paste, or share files into ogun, they are read into local
-                memory for processing and saved only when and where you choose.
+                memory for processing and exported outside the app sandbox only when and where you
+                explicitly choose to save or share them.
               </li>
               <li>
                 <strong className="font-semibold text-text-primary">Camera (QR &amp; Barcode Scanner):</strong>{' '}
@@ -103,25 +178,29 @@ export default function PrivacyPolicyPage() {
                 transmitted.
               </li>
               <li>
-                <strong className="font-semibold text-text-primary">Local Preferences &amp; Offline Cache:</strong>{' '}
-                App settings (theme, favorite tools, recently used tools, and UI preferences) are
-                stored locally on your device using browser storage (<code className="font-mono text-xs">localStorage</code>).
-                WebAssembly tool plugins and offline AI/media assets may be cached locally via
-                Cache Storage / IndexedDB so tools work offline. You can clear all local data at any
-                time from your device/browser settings or the Tool Plugins page.
+                <strong className="font-semibold text-text-primary">Local App Sandbox Only:</strong>{' '}
+                All app settings (theme, favorite tools, recently used tools, UI preferences), saved
+                workflows, and cached processing assets are saved strictly locally in the app
+                sandbox on your device (using local storage, Cache Storage, and IndexedDB inside the
+                sandbox). This data is never synchronized to any cloud or server. You can clear all
+                local data at any time from your device settings or by uninstalling the app.
               </li>
             </ul>
           </OptionGroup>
 
-          <OptionGroup title="4. Optional Network Requests">
+          <OptionGroup title="4. Contacts No Servers — 100% Offline Operation">
             <p>
-              The installed Android, iOS, and desktop apps bundle core tool engines for offline use.
-              On the web version (or when downloading optional on-demand AI/media assets such as
-              extra OCR language packs or background-removal models), your device may fetch static
-              public asset files over HTTPS (for example from{' '}
-              <code className="font-mono text-xs">ogun.download</code> or public model CDNs such as{' '}
-              <code className="font-mono text-xs">staticimgly.com</code>). No user files, inputs, or
-              personal data are included in these requests.
+              The ogun Android and iOS apps{' '}
+              <strong className="font-semibold text-text-primary">contact no servers</strong>.
+              There is no developer backend, no cloud processing API, no analytics endpoint, no ad
+              server, and no background network communication. All tool engines, WebAssembly
+              modules, and core assets are bundled locally inside the installed apps so every tool
+              operates completely offline.
+            </p>
+            <p>
+              When you explicitly choose to share or export a file using your operating
+              system&apos;s share sheet or save picker, that action is handled directly by Android
+              or iOS according to the destination you select.
             </p>
           </OptionGroup>
 

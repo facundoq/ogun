@@ -2,7 +2,9 @@ import {
   ArrowLeftRight,
   Blend,
   Brush,
+  ChevronDown,
   Circle,
+  ClipboardPaste,
   Copy,
   Crop,
   Download,
@@ -18,6 +20,7 @@ import {
   Highlighter,
   Lasso,
   Layers as LayersIcon,
+  LayoutGrid,
   Maximize2,
   Minus,
   Move,
@@ -26,7 +29,9 @@ import {
   Pipette,
   Redo2,
   RotateCw,
+  Save,
   Scissors,
+  Settings2,
   SlidersHorizontal,
   Sparkles,
   SprayCan,
@@ -38,7 +43,6 @@ import {
   Wand2,
   ZoomIn,
   ZoomOut,
-  ClipboardPaste,
 } from 'lucide-react';
 import {
   useCallback,
@@ -57,6 +61,12 @@ import { CanvasModals, type ActiveModal } from './CanvasModals';
 import { ColorPickerPopover } from './ColorPickerPopover';
 import { FiltersDialog } from './FiltersDialog';
 import { LayersPanel } from './LayersPanel';
+import {
+  LRU_VISIBLE_COUNT,
+  loadLruTools,
+  saveLruTools,
+  touchLruTool,
+} from './lruTools';
 import {
   canvasToBlobBytes,
   captureSnapshot,
@@ -153,6 +163,22 @@ const TOOL_ROW_2: readonly ToolMeta[] = [
 ];
 
 const TOOLS: readonly ToolMeta[] = [...TOOL_ROW_1, ...TOOL_ROW_2];
+const ALL_TOOL_IDS: readonly PixelToolId[] = TOOLS.map((t) => t.id);
+const TOOLS_BY_ID: Readonly<Record<PixelToolId, ToolMeta>> = TOOLS.reduce(
+  (acc, item) => {
+    acc[item.id] = item;
+    return acc;
+  },
+  {} as Record<PixelToolId, ToolMeta>,
+);
+
+const TOOL_GROUPS: readonly { group: ToolMeta['group']; label: string }[] = [
+  { group: 'draw', label: 'Draw' },
+  { group: 'fill', label: 'Fill' },
+  { group: 'shape', label: 'Shapes' },
+  { group: 'select', label: 'Select' },
+  { group: 'nav', label: 'Canvas' },
+];
 
 const QUICK_COLORS: readonly string[] = [
   '#000000',
@@ -259,6 +285,10 @@ export default function PixelEditorTool() {
   const [activeLayerId, setActiveLayerId] = useState<string>(() => '');
   const [selection, setSelection] = useState<SelectionMask | null>(null);
   const [activeTool, setActiveTool] = useState<PixelToolId>('brush');
+  const [lruTools, setLruTools] = useState<PixelToolId[]>(() => loadLruTools(ALL_TOOL_IDS));
+  const [allToolsOpen, setAllToolsOpen] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const [imageMenuOpen, setImageMenuOpen] = useState(false);
   const [settings, setSettings] = useState<ToolSettings>(DEFAULT_TOOL_SETTINGS);
   const [fgColor, setFgColor] = useState('#2563EB');
   const [bgColor, setBgColor] = useState('#FFFFFF');
@@ -292,6 +322,45 @@ export default function PixelEditorTool() {
   const displayCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const overlayCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const openImageInputRef = useRef<HTMLInputElement | null>(null);
+  const topPanelRef = useRef<HTMLDivElement | null>(null);
+  const imageMenuRef = useRef<HTMLDivElement | null>(null);
+
+  const selectTool = useCallback((id: PixelToolId) => {
+    setActiveTool(id);
+    setLruTools((prev) => {
+      const next = touchLruTool(prev, id);
+      saveLruTools(next);
+      return next;
+    });
+    setAllToolsOpen(false);
+  }, []);
+
+  useEffect(() => {
+    if (!allToolsOpen && !imageMenuOpen && !colorPickerOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if ((allToolsOpen || colorPickerOpen) && topPanelRef.current && !topPanelRef.current.contains(target)) {
+        setAllToolsOpen(false);
+        setColorPickerOpen(false);
+      }
+      if (imageMenuOpen && imageMenuRef.current && !imageMenuRef.current.contains(target)) {
+        setImageMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setAllToolsOpen(false);
+        setImageMenuOpen(false);
+        setColorPickerOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [allToolsOpen, imageMenuOpen, colorPickerOpen]);
 
   // Live pointer interaction refs (no React re-render per pointermove!)
   const interactionRef = useRef<{
@@ -342,7 +411,7 @@ export default function PixelEditorTool() {
       const vp = viewportRef.current;
       if (!vp) return;
       const rect = vp.getBoundingClientRect();
-      const pad = 48;
+      const pad = 16;
       const availW = Math.max(120, rect.width - pad);
       const availH = Math.max(120, rect.height - pad);
       const scale = Math.min(availW / targetW, availH / targetH, 1.5);
@@ -1347,7 +1416,7 @@ export default function PixelEditorTool() {
       };
       if (shortcutMap[key]) {
         e.preventDefault();
-        setActiveTool(shortcutMap[key]);
+        selectTool(shortcutMap[key]);
       } else if (key === '[') {
         setSettings((s) => ({ ...s, size: Math.max(1, s.size - (s.size > 20 ? 4 : 1)) }));
       } else if (key === ']') {
@@ -1392,6 +1461,7 @@ export default function PixelEditorTool() {
     fgColor,
     bgColor,
     fitCanvasToViewport,
+    selectTool,
   ]);
 
   // ── Pointer Coordinate Helper ──
@@ -1942,228 +2012,79 @@ export default function PixelEditorTool() {
           ? 'cursor-text'
           : 'cursor-crosshair';
 
+  const showContextOptions =
+    optionsOpen ||
+    activeTool === 'text' ||
+    activeTool === 'crop' ||
+    activeTool === 'bucket' ||
+    activeTool === 'gradient' ||
+    isShapeTool(activeTool) ||
+    selection !== null;
+
+  const visibleLruTools = useMemo(
+    () => lruTools.slice(0, LRU_VISIBLE_COUNT),
+    [lruTools],
+  );
+
   const studioContent = (
-    <div className="flex flex-col gap-2.5">
+    <div data-testid="pixel-studio-root" className="flex flex-col gap-0">
       <ErrorBanner error={error} onDismiss={() => setError(null)} />
 
-      {/* Top Studio Command Bar (inspired by Sumo Paint) */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border-default bg-surface-card px-2.5 py-2">
-        {/* File & Transform actions */}
-        <div className="flex flex-wrap items-center gap-1">
-          <button
-            type="button"
-            onClick={() => setActiveModal('new')}
-            title="New canvas"
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-primary hover:border-border-strong"
-          >
-            <FilePlus2 className="h-3.5 w-3.5 text-accent" />
-            <span className="hidden sm:inline">New</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => openImageInputRef.current?.click()}
-            title="Open image file"
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-primary hover:border-border-strong"
-          >
-            <FolderOpen className="h-3.5 w-3.5 text-accent" />
-            <span className="hidden sm:inline">Open</span>
-          </button>
-          <input
-            ref={openImageInputRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            aria-label="Open image into pixel editor"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) void handleOpenImage(f);
-              e.target.value = '';
-            }}
-          />
-
-          <span className="mx-0.5 hidden h-5 w-px bg-border-default sm:inline-block" />
-
-          <button
-            type="button"
-            onClick={() => setActiveModal('resize-image')}
-            title="Resize image pixels"
-            className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-primary hover:border-border-strong"
-          >
-            Resize
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveModal('resize-canvas')}
-            title="Resize canvas bounds"
-            className="hidden min-h-9 items-center gap-1 rounded-xl border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-primary hover:border-border-strong md:inline-flex"
-          >
-            Canvas
-          </button>
-          <button
-            type="button"
-            onClick={() => handleRotateCanvas(90)}
-            title="Rotate canvas 90° clockwise"
-            aria-label="Rotate canvas 90 degrees"
-            className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-xl border border-border-default bg-surface-subtle text-text-primary hover:border-border-strong"
-          >
-            <RotateCw className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => handleFlipCanvas('horizontal')}
-            title="Flip canvas horizontally"
-            aria-label="Flip canvas horizontally"
-            className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-xl border border-border-default bg-surface-subtle text-text-primary hover:border-border-strong"
-          >
-            <FlipHorizontal className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => handleFlipCanvas('vertical')}
-            title="Flip canvas vertically"
-            aria-label="Flip canvas vertically"
-            className="hidden min-h-9 min-w-9 items-center justify-center rounded-xl border border-border-default bg-surface-subtle text-text-primary hover:border-border-strong sm:inline-flex"
-          >
-            <FlipVertical className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setFiltersOpen(true)}
-            disabled={!activeLayer || activeLayer.locked}
-            title="Pixel filters & color adjustments"
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-primary hover:border-accent hover:text-accent disabled:opacity-40"
-          >
-            <SlidersHorizontal className="h-3.5 w-3.5" />
-            <span>Filters</span>
-          </button>
-        </div>
-
-        {/* History, Zoom, Layers, Export */}
-        <div className="flex flex-wrap items-center gap-1">
-          <button
-            type="button"
-            onClick={handleUndo}
-            disabled={!historyState.canUndo}
-            title="Undo (Ctrl+Z)"
-            aria-label="Undo"
-            className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-xl border border-border-default bg-surface-subtle text-text-primary hover:border-border-strong disabled:opacity-35"
-          >
-            <Undo2 className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={handleRedo}
-            disabled={!historyState.canRedo}
-            title="Redo (Ctrl+Shift+Z)"
-            aria-label="Redo"
-            className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-xl border border-border-default bg-surface-subtle text-text-primary hover:border-border-strong disabled:opacity-35"
-          >
-            <Redo2 className="h-4 w-4" />
-          </button>
-
-          <span className="mx-0.5 hidden h-5 w-px bg-border-default sm:inline-block" />
-
-          <button
-            type="button"
-            onClick={() => setZoom((z) => Math.max(0.25, +(z / 1.25).toFixed(2)))}
-            title="Zoom out (-)"
-            aria-label="Zoom out"
-            className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-xl border border-border-default bg-surface-subtle text-text-primary hover:border-border-strong"
-          >
-            <ZoomOut className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => fitCanvasToViewport()}
-            title="Fit canvas to viewport (0)"
-            className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-border-default bg-surface-subtle px-2 font-mono text-xs tabular-nums text-text-primary hover:border-border-strong"
-          >
-            <Maximize2 className="h-3 w-3 text-text-muted" />
-            {Math.round(zoom * 100)}%
-          </button>
-          <button
-            type="button"
-            onClick={() => setZoom((z) => Math.min(32, +(z * 1.25).toFixed(2)))}
-            title="Zoom in (+)"
-            aria-label="Zoom in"
-            className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-xl border border-border-default bg-surface-subtle text-text-primary hover:border-border-strong"
-          >
-            <ZoomIn className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowPixelGrid((v) => !v)}
-            aria-pressed={showPixelGrid}
-            title="Toggle pixel grid (visible at ≥400% zoom)"
-            aria-label="Toggle pixel grid"
-            className={`inline-flex min-h-9 min-w-9 items-center justify-center rounded-xl border ${
-              showPixelGrid
-                ? 'border-accent bg-accent-soft text-accent'
-                : 'border-border-default bg-surface-subtle text-text-primary hover:border-border-strong'
-            }`}
-          >
-            <Grid3x3 className="h-3.5 w-3.5" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setLayersOpen((v) => !v)}
-            aria-pressed={layersOpen}
-            title="Toggle Layers panel"
-            className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-medium ${
-              layersOpen
-                ? 'border-accent bg-accent-soft text-accent'
-                : 'border-border-default bg-surface-subtle text-text-primary hover:border-border-strong'
-            }`}
-          >
-            <LayersIcon className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Layers</span>
-            <span className="font-mono text-[11px]">({layers.length})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveModal('export')}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-accent px-3 text-xs font-semibold text-accent-foreground hover:opacity-90"
-          >
-            <Download className="h-3.5 w-3.5" />
-            <span>Export</span>
-          </button>
-
-          <OpenWithToolMenu
-            sourceToolId="img-paint"
-            dataType="image"
-            getBinary={renderExportPngBytes}
-            compact
-          />
-        </div>
-      </div>
-
-      {/* Two-Row Drawing & Editing Command Palette (above canvas, Color Chooser pinned first & always visible) */}
+      {/* Single Unified Borderless Top Panel: Undo/Redo + Color Choice + LRU Tools (+ collapsible Tool Options) */}
       <div
+        ref={topPanelRef}
+        data-testid="pixel-top-panel"
         role="toolbar"
-        aria-label="Drawing and editing tools"
-        className="relative flex items-center gap-2.5 rounded-2xl border border-border-default bg-surface-card p-2"
+        aria-label="Drawing toolbar"
+        className="relative flex flex-col bg-surface-card"
       >
-        {/* Always-Visible Color Chooser (pinned first on the left) */}
-        <div className="flex shrink-0 items-center gap-2 pr-2.5 border-r border-border-default">
-          <div className="flex flex-col items-center gap-1">
+        <div className="flex items-center gap-1.5 px-2 py-1.5">
+          {/* Undo / Redo */}
+          <div className="flex shrink-0 items-center gap-0.5">
             <button
               type="button"
-              onClick={() => setColorPickerOpen((o) => !o)}
+              onClick={handleUndo}
+              disabled={!historyState.canUndo}
+              title="Undo (Ctrl+Z)"
+              aria-label="Undo"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-text-primary transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-35"
+            >
+              <Undo2 className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={handleRedo}
+              disabled={!historyState.canRedo}
+              title="Redo (Ctrl+Shift+Z)"
+              aria-label="Redo"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-text-primary transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-35"
+            >
+              <Redo2 className="h-4 w-4" />
+            </button>
+          </div>
+
+          {/* Color Choice */}
+          <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                setAllToolsOpen(false);
+                setImageMenuOpen(false);
+                setColorPickerOpen((o) => !o);
+              }}
               aria-expanded={colorPickerOpen}
               aria-label={`Color picker (Primary ${fgColor}, Secondary ${bgColor})`}
               title="Click to open full color picker (X to swap, D to reset)"
-              className={`relative h-11 w-11 shrink-0 rounded-xl border bg-surface-subtle p-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                colorPickerOpen ? 'border-accent ring-2 ring-accent/30' : 'border-border-default hover:border-accent'
+              className={`relative h-9 w-9 shrink-0 rounded-lg bg-surface-subtle/70 p-0.5 transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                colorPickerOpen ? 'ring-2 ring-accent' : ''
               }`}
             >
               <span
-                className="absolute bottom-1 right-1 h-5 w-5 rounded-md border border-border-strong shadow-xs"
+                className="absolute bottom-1 right-1 h-4 w-4 rounded-sm shadow-xs"
                 style={{ backgroundColor: bgColor }}
               />
               <span
-                className="absolute left-1 top-1 h-6 w-6 rounded-md border-2 border-surface-card shadow-sm"
+                className="absolute left-1 top-1 h-5 w-5 rounded-sm shadow-sm ring-2 ring-surface-card"
                 style={{ backgroundColor: fgColor }}
               />
             </button>
@@ -2175,42 +2096,114 @@ export default function PixelEditorTool() {
               }}
               title="Swap primary & secondary colors (X)"
               aria-label="Swap colors"
-              className="inline-flex h-6 w-11 items-center justify-center rounded-md border border-border-default bg-surface-subtle text-text-muted hover:border-border-strong hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="inline-flex h-8 w-7 shrink-0 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-subtle hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              <ArrowLeftRight className="h-3 w-3" />
+              <ArrowLeftRight className="h-3.5 w-3.5" />
             </button>
+            <div
+              aria-label="Quick color swatches"
+              className="hidden items-center gap-1 xl:flex"
+            >
+              {QUICK_COLORS.slice(0, 8).map((hex) => {
+                const activeHex = (colorSlot === 'fg' ? fgColor : bgColor).toUpperCase();
+                const isSelected = activeHex === hex;
+                return (
+                  <button
+                    key={hex}
+                    type="button"
+                    onClick={() => {
+                      if (colorSlot === 'fg') setFgColor(hex);
+                      else setBgColor(hex);
+                    }}
+                    aria-label={`Quick color ${hex}`}
+                    title={`Set ${colorSlot === 'fg' ? 'primary' : 'secondary'} color to ${hex}`}
+                    className={`h-5 w-5 rounded-full transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                      isSelected ? 'ring-2 ring-accent ring-offset-1 ring-offset-surface-card' : ''
+                    }`}
+                    style={{ backgroundColor: hex }}
+                  />
+                );
+              })}
+            </div>
           </div>
 
+          {/* LRU Tools Strip */}
           <div
-            aria-label="Quick color swatches"
-            className="hidden sm:grid grid-cols-6 gap-1"
+            data-testid="pixel-lru-tools"
+            className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto"
           >
-            {QUICK_COLORS.map((hex) => {
-              const activeHex = (colorSlot === 'fg' ? fgColor : bgColor).toUpperCase();
-              const isSelected = activeHex === hex;
+            {visibleLruTools.map((id) => {
+              const meta = TOOLS_BY_ID[id];
+              if (!meta) return null;
+              const { label, shortcut, Icon } = meta;
+              const active = activeTool === id;
               return (
                 <button
-                  key={hex}
+                  key={id}
                   type="button"
-                  onClick={() => {
-                    if (colorSlot === 'fg') setFgColor(hex);
-                    else setBgColor(hex);
-                  }}
-                  aria-label={`Quick color ${hex}`}
-                  title={`Set ${colorSlot === 'fg' ? 'primary' : 'secondary'} color to ${hex}`}
-                  className={`h-6 w-6 rounded-md border transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                    isSelected ? 'border-accent ring-2 ring-accent/50' : 'border-border-default'
+                  data-tool-id={id}
+                  onClick={() => selectTool(id)}
+                  aria-pressed={active}
+                  aria-label={label}
+                  title={shortcut ? `${label} (${shortcut})` : label}
+                  className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                    active
+                      ? 'bg-accent text-accent-foreground shadow-xs'
+                      : 'text-text-primary hover:bg-surface-subtle'
                   }`}
-                  style={{ backgroundColor: hex }}
-                />
+                >
+                  <Icon className="h-4 w-4" />
+                </button>
               );
             })}
+          </div>
+
+          {/* All Tools & Tool Options toggles */}
+          <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                setColorPickerOpen(false);
+                setImageMenuOpen(false);
+                setAllToolsOpen((o) => !o);
+              }}
+              aria-expanded={allToolsOpen}
+              aria-label="All tools"
+              title="Browse all drawing and editing tools"
+              className={`inline-flex h-9 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                allToolsOpen
+                  ? 'bg-accent-soft text-accent'
+                  : 'bg-surface-subtle/70 text-text-primary hover:bg-surface-subtle'
+              }`}
+            >
+              <LayoutGrid className="h-4 w-4" />
+              <span className="hidden sm:inline">Tools</span>
+              <ChevronDown className={`h-3 w-3 transition-transform ${allToolsOpen ? 'rotate-180' : ''}`} />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setOptionsOpen((o) => !o)}
+              aria-expanded={showContextOptions}
+              aria-label="Tool options"
+              title="Toggle tool options"
+              className={`inline-flex h-9 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                showContextOptions
+                  ? 'bg-accent-soft text-accent'
+                  : 'bg-surface-subtle/70 text-text-primary hover:bg-surface-subtle'
+              }`}
+            >
+              <Settings2 className="h-4 w-4" />
+              {isDrawingTool(activeTool) && (
+                <span className="hidden font-mono text-[11px] sm:inline">{settings.size}px</span>
+              )}
+            </button>
           </div>
         </div>
 
         {/* Floating Full Color Picker Popover */}
         {colorPickerOpen && (
-          <div className="absolute left-0 top-full z-40 mt-2">
+          <div className="absolute left-2 top-full z-40 mt-1">
             <ColorPickerPopover
               fgColor={fgColor}
               bgColor={bgColor}
@@ -2231,474 +2224,497 @@ export default function PixelEditorTool() {
           </div>
         )}
 
-        {/* Two-Row Grouped Drawing & Editing Tools */}
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5 overflow-x-auto py-0.5">
-          {[TOOL_ROW_1, TOOL_ROW_2].map((row, rowIdx) => (
-            <div key={rowIdx} className="flex items-center gap-1">
-              {row.map(({ id, label, shortcut, group, Icon }, idx) => {
-                const active = activeTool === id;
-                const prevGroup = idx > 0 ? row[idx - 1].group : group;
-                const showDivider = idx > 0 && prevGroup !== group;
+        {/* Floating All Tools Popover */}
+        {allToolsOpen && (
+          <div
+            role="dialog"
+            aria-label="All drawing and editing tools"
+            className="absolute right-2 top-full z-40 mt-1 w-80 max-w-[calc(100vw-1rem)] rounded-2xl bg-surface-card p-3 shadow-2xl ring-1 ring-border-default/60"
+          >
+            <div className="flex flex-col gap-2.5">
+              {TOOL_GROUPS.map(({ group, label: groupLabel }) => {
+                const items = TOOLS.filter((t) => t.group === group);
                 return (
-                  <div key={id} className="flex shrink-0 items-center gap-1">
-                    {showDivider && (
-                      <span
-                        aria-hidden="true"
-                        className="mx-0.5 h-6 w-px shrink-0 bg-border-default"
-                      />
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => setActiveTool(id)}
-                      aria-pressed={active}
-                      aria-label={label}
-                      title={shortcut ? `${label} (${shortcut})` : label}
-                      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                        active
-                          ? 'border-accent bg-accent text-accent-foreground shadow-xs'
-                          : 'border-transparent bg-surface-subtle/60 text-text-primary hover:border-border-strong hover:bg-surface-subtle'
-                      }`}
-                    >
-                      <Icon className="h-4 w-4" />
-                    </button>
+                  <div key={group} className="flex flex-col gap-1">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-text-muted">
+                      {groupLabel}
+                    </span>
+                    <div className="grid grid-cols-2 gap-1">
+                      {items.map(({ id, label, shortcut, Icon }) => {
+                        const active = activeTool === id;
+                        return (
+                          <button
+                            key={id}
+                            type="button"
+                            onClick={() => selectTool(id)}
+                            aria-pressed={active}
+                            className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                              active
+                                ? 'bg-accent text-accent-foreground'
+                                : 'bg-surface-subtle/50 text-text-primary hover:bg-surface-subtle'
+                            }`}
+                          >
+                            <Icon className="h-3.5 w-3.5 shrink-0" />
+                            <span className="min-w-0 flex-1 truncate">{label}</span>
+                            {shortcut && (
+                              <span
+                                className={`font-mono text-[10px] ${
+                                  active ? 'text-accent-foreground/80' : 'text-text-muted'
+                                }`}
+                              >
+                                {shortcut}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 );
               })}
             </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Context-Sensitive Tool Options Bar */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-border-default bg-surface-card/90 px-3 py-2 text-xs">
-        <span className="font-semibold text-accent">
-          {TOOLS.find((t) => t.id === activeTool)?.label}
-        </span>
-
-        {/* Drawing / Painting options */}
-        {isDrawingTool(activeTool) && (
-          <>
-            <label className="inline-flex items-center gap-2 text-text-muted">
-              Size
-              <input
-                type="range"
-                aria-label="Brush size"
-                min={1}
-                max={160}
-                value={settings.size}
-                onChange={(e) => setSettings((s) => ({ ...s, size: Number(e.target.value) }))}
-                className="w-24 accent-accent"
-              />
-              <span className="w-9 font-mono text-text-primary">{settings.size}px</span>
-            </label>
-            <label className="inline-flex items-center gap-2 text-text-muted">
-              Opacity
-              <input
-                type="range"
-                aria-label="Tool opacity"
-                min={1}
-                max={100}
-                value={settings.opacity}
-                onChange={(e) => setSettings((s) => ({ ...s, opacity: Number(e.target.value) }))}
-                className="w-20 accent-accent"
-              />
-              <span className="w-9 font-mono text-text-primary">{settings.opacity}%</span>
-            </label>
-            {(activeTool === 'brush' || activeTool === 'eraser') && (
-              <label className="inline-flex items-center gap-2 text-text-muted">
-                Hardness
-                <input
-                  type="range"
-                  aria-label="Brush hardness"
-                  min={0}
-                  max={100}
-                  value={settings.hardness}
-                  onChange={(e) => setSettings((s) => ({ ...s, hardness: Number(e.target.value) }))}
-                  className="w-20 accent-accent"
-                />
-                <span className="w-9 font-mono text-text-primary">{settings.hardness}%</span>
-              </label>
-            )}
-            {activeTool === 'marker' && (
-              <label className="inline-flex items-center gap-2 text-text-muted">
-                Angle
-                <input
-                  type="range"
-                  min={0}
-                  max={180}
-                  value={settings.markerAngle}
-                  onChange={(e) =>
-                    setSettings((s) => ({ ...s, markerAngle: Number(e.target.value) }))
-                  }
-                  className="w-20 accent-accent"
-                />
-                <span className="w-8 font-mono text-text-primary">{settings.markerAngle}°</span>
-              </label>
-            )}
-            {activeTool === 'spray' && (
-              <label className="inline-flex items-center gap-2 text-text-muted">
-                Density
-                <input
-                  type="range"
-                  min={10}
-                  max={100}
-                  value={settings.sprayDensity}
-                  onChange={(e) =>
-                    setSettings((s) => ({ ...s, sprayDensity: Number(e.target.value) }))
-                  }
-                  className="w-20 accent-accent"
-                />
-                <span className="w-9 font-mono text-text-primary">{settings.sprayDensity}%</span>
-              </label>
-            )}
-            {activeTool === 'smudge' && (
-              <label className="inline-flex items-center gap-2 text-text-muted">
-                Strength
-                <input
-                  type="range"
-                  min={10}
-                  max={95}
-                  value={settings.smudgeStrength}
-                  onChange={(e) =>
-                    setSettings((s) => ({ ...s, smudgeStrength: Number(e.target.value) }))
-                  }
-                  className="w-20 accent-accent"
-                />
-                <span className="w-9 font-mono text-text-primary">{settings.smudgeStrength}%</span>
-              </label>
-            )}
-            <label className="inline-flex items-center gap-1.5 text-text-muted">
-              Symmetry
-              <select
-                aria-label="Symmetry mode"
-                value={settings.symmetry}
-                onChange={(e) =>
-                  setSettings((s) => ({ ...s, symmetry: e.target.value as SymmetryMode }))
-                }
-                className="min-h-7 rounded-lg border border-border-default bg-surface-subtle px-2 text-xs text-text-primary"
-              >
-                {SYMMETRY_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </>
+          </div>
         )}
 
-        {/* Bucket & Magic Wand options */}
-        {(activeTool === 'bucket' || activeTool === 'select-wand') && (
-          <>
-            <label className="inline-flex items-center gap-2 text-text-muted">
-              Tolerance
-              <input
-                type="range"
-                aria-label="Color tolerance"
-                min={0}
-                max={200}
-                value={settings.tolerance}
-                onChange={(e) => setSettings((s) => ({ ...s, tolerance: Number(e.target.value) }))}
-                className="w-24 accent-accent"
-              />
-              <span className="w-7 font-mono text-text-primary">{settings.tolerance}</span>
-            </label>
-            <label className="inline-flex items-center gap-1.5 text-text-primary">
-              <input
-                type="checkbox"
-                checked={settings.contiguous}
-                onChange={(e) => setSettings((s) => ({ ...s, contiguous: e.target.checked }))}
-                className="accent-accent"
-              />
-              Contiguous
-            </label>
-          </>
-        )}
+        {/* Integrated Borderless Context-Sensitive Tool Options Strip */}
+        {showContextOptions && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 bg-surface-subtle/50 px-2.5 py-1.5 text-xs">
+            <span className="font-semibold text-accent">
+              {TOOLS_BY_ID[activeTool]?.label}
+            </span>
 
-        {/* Selection options & actions */}
-        {(isSelectionTool(activeTool) || selection) && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            {isSelectionTool(activeTool) && (
-              <div className="inline-flex rounded-lg border border-border-default bg-surface-subtle p-0.5">
-                {(['replace', 'add', 'subtract'] as const).map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => setSettings((s) => ({ ...s, selectionMode: m }))}
-                    className={`rounded-md px-2 py-0.5 capitalize ${
-                      settings.selectionMode === m
-                        ? 'bg-accent text-accent-foreground'
-                        : 'text-text-muted hover:text-text-primary'
-                    }`}
-                  >
-                    {m}
-                  </button>
-                ))}
-              </div>
-            )}
-            <button
-              type="button"
-              onClick={handleSelectAll}
-              className="rounded-lg border border-border-default bg-surface-subtle px-2 py-1 text-text-primary hover:border-border-strong"
-            >
-              All
-            </button>
-            {selection && (
+            {/* Drawing / Painting options */}
+            {isDrawingTool(activeTool) && (
               <>
-                <button
-                  type="button"
-                  onClick={handleDeselect}
-                  className="rounded-lg border border-border-default bg-surface-subtle px-2 py-1 text-text-primary hover:border-border-strong"
-                >
-                  Deselect
-                </button>
-                <button
-                  type="button"
-                  onClick={handleInvertSelection}
-                  className="rounded-lg border border-border-default bg-surface-subtle px-2 py-1 text-text-primary hover:border-border-strong"
-                >
-                  Invert
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleCopySelection(false)}
-                  title="Copy selection (Ctrl+C)"
-                  className="inline-flex items-center gap-1 rounded-lg border border-border-default bg-surface-subtle px-2 py-1 text-text-primary hover:border-border-strong"
-                >
-                  <Copy className="h-3 w-3" />
-                  Copy
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleCopySelection(true)}
-                  title="Cut selection (Ctrl+X)"
-                  className="inline-flex items-center gap-1 rounded-lg border border-border-default bg-surface-subtle px-2 py-1 text-text-primary hover:border-border-strong"
-                >
-                  <Scissors className="h-3 w-3" />
-                  Cut
-                </button>
-                <button
-                  type="button"
-                  onClick={handleClearSelection}
-                  title="Clear selected pixels (Delete)"
-                  className="inline-flex items-center gap-1 rounded-lg border border-border-default bg-surface-subtle px-2 py-1 text-status-danger hover:border-status-danger"
-                >
-                  <Trash2 className="h-3 w-3" />
-                  Clear
-                </button>
-                <button
-                  type="button"
-                  onClick={handleCropToSelection}
-                  className="inline-flex items-center gap-1 rounded-lg border border-accent bg-accent-soft px-2 py-1 font-medium text-accent"
-                >
-                  <Crop className="h-3 w-3" />
-                  Crop
-                </button>
+                <label className="inline-flex items-center gap-2 text-text-muted">
+                  Size
+                  <input
+                    type="range"
+                    aria-label="Brush size"
+                    min={1}
+                    max={160}
+                    value={settings.size}
+                    onChange={(e) => setSettings((s) => ({ ...s, size: Number(e.target.value) }))}
+                    className="w-24 accent-accent"
+                  />
+                  <span className="w-9 font-mono text-text-primary">{settings.size}px</span>
+                </label>
+                <label className="inline-flex items-center gap-2 text-text-muted">
+                  Opacity
+                  <input
+                    type="range"
+                    aria-label="Tool opacity"
+                    min={1}
+                    max={100}
+                    value={settings.opacity}
+                    onChange={(e) => setSettings((s) => ({ ...s, opacity: Number(e.target.value) }))}
+                    className="w-20 accent-accent"
+                  />
+                  <span className="w-9 font-mono text-text-primary">{settings.opacity}%</span>
+                </label>
+                {(activeTool === 'brush' || activeTool === 'eraser') && (
+                  <label className="inline-flex items-center gap-2 text-text-muted">
+                    Hardness
+                    <input
+                      type="range"
+                      aria-label="Brush hardness"
+                      min={0}
+                      max={100}
+                      value={settings.hardness}
+                      onChange={(e) => setSettings((s) => ({ ...s, hardness: Number(e.target.value) }))}
+                      className="w-20 accent-accent"
+                    />
+                    <span className="w-9 font-mono text-text-primary">{settings.hardness}%</span>
+                  </label>
+                )}
+                {activeTool === 'marker' && (
+                  <label className="inline-flex items-center gap-2 text-text-muted">
+                    Angle
+                    <input
+                      type="range"
+                      min={0}
+                      max={180}
+                      value={settings.markerAngle}
+                      onChange={(e) =>
+                        setSettings((s) => ({ ...s, markerAngle: Number(e.target.value) }))
+                      }
+                      className="w-20 accent-accent"
+                    />
+                    <span className="w-8 font-mono text-text-primary">{settings.markerAngle}°</span>
+                  </label>
+                )}
+                {activeTool === 'spray' && (
+                  <label className="inline-flex items-center gap-2 text-text-muted">
+                    Density
+                    <input
+                      type="range"
+                      min={10}
+                      max={100}
+                      value={settings.sprayDensity}
+                      onChange={(e) =>
+                        setSettings((s) => ({ ...s, sprayDensity: Number(e.target.value) }))
+                      }
+                      className="w-20 accent-accent"
+                    />
+                    <span className="w-9 font-mono text-text-primary">{settings.sprayDensity}%</span>
+                  </label>
+                )}
+                {activeTool === 'smudge' && (
+                  <label className="inline-flex items-center gap-2 text-text-muted">
+                    Strength
+                    <input
+                      type="range"
+                      min={10}
+                      max={95}
+                      value={settings.smudgeStrength}
+                      onChange={(e) =>
+                        setSettings((s) => ({ ...s, smudgeStrength: Number(e.target.value) }))
+                      }
+                      className="w-20 accent-accent"
+                    />
+                    <span className="w-9 font-mono text-text-primary">{settings.smudgeStrength}%</span>
+                  </label>
+                )}
+                <label className="inline-flex items-center gap-1.5 text-text-muted">
+                  Symmetry
+                  <select
+                    aria-label="Symmetry mode"
+                    value={settings.symmetry}
+                    onChange={(e) =>
+                      setSettings((s) => ({ ...s, symmetry: e.target.value as SymmetryMode }))
+                    }
+                    className="min-h-7 rounded-md bg-surface-card px-2 text-xs text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    {SYMMETRY_OPTIONS.map((o) => (
+                      <option key={o.value} value={o.value}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
               </>
             )}
-            <button
-              type="button"
-              onClick={handlePasteAsLayer}
-              title="Paste clipboard as new layer (Ctrl+V)"
-              className="inline-flex items-center gap-1 rounded-lg border border-border-default bg-surface-subtle px-2 py-1 text-text-primary hover:border-border-strong"
-            >
-              <ClipboardPaste className="h-3 w-3" />
-              Paste
-            </button>
-          </div>
-        )}
 
-        {/* Gradient options */}
-        {activeTool === 'gradient' && (
-          <div className="flex items-center gap-2">
-            {(['linear', 'radial'] as const).map((k) => (
-              <button
-                key={k}
-                type="button"
-                onClick={() => setSettings((s) => ({ ...s, gradientKind: k }))}
-                className={`rounded-lg border px-2.5 py-1 capitalize ${
-                  settings.gradientKind === k
-                    ? 'border-accent bg-accent-soft text-accent'
-                    : 'border-border-default bg-surface-subtle text-text-primary'
-                }`}
-              >
-                {k}
-              </button>
-            ))}
-            <span className="text-text-muted">Drag on canvas (Primary → Secondary color)</span>
-          </div>
-        )}
-
-        {/* Shape options */}
-        {isShapeTool(activeTool) && (
-          <>
-            {activeTool !== 'line' && (
-              <div className="inline-flex rounded-lg border border-border-default bg-surface-subtle p-0.5">
-                {(['fill', 'stroke', 'both'] as const).map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => setSettings((s) => ({ ...s, shapeMode: m }))}
-                    className={`rounded-md px-2 py-0.5 capitalize ${
-                      settings.shapeMode === m
-                        ? 'bg-accent text-accent-foreground'
-                        : 'text-text-muted hover:text-text-primary'
-                    }`}
-                  >
-                    {m}
-                  </button>
-                ))}
-              </div>
-            )}
-            <label className="inline-flex items-center gap-1.5 text-text-muted">
-              Stroke
-              <input
-                type="range"
-                min={1}
-                max={48}
-                value={settings.strokeWidth}
-                onChange={(e) => setSettings((s) => ({ ...s, strokeWidth: Number(e.target.value) }))}
-                className="w-20 accent-accent"
-              />
-              <span className="w-8 font-mono text-text-primary">{settings.strokeWidth}px</span>
-            </label>
-            {activeTool === 'rect' && (
-              <label className="inline-flex items-center gap-1.5 text-text-muted">
-                Radius
-                <input
-                  type="range"
-                  min={0}
-                  max={64}
-                  value={settings.cornerRadius}
-                  onChange={(e) =>
-                    setSettings((s) => ({ ...s, cornerRadius: Number(e.target.value) }))
-                  }
-                  className="w-16 accent-accent"
-                />
-                <span className="w-7 font-mono text-text-primary">{settings.cornerRadius}</span>
-              </label>
-            )}
-            {activeTool === 'polygon' && (
+            {/* Bucket & Magic Wand options */}
+            {(activeTool === 'bucket' || activeTool === 'select-wand') && (
               <>
-                <label className="inline-flex items-center gap-1.5 text-text-muted">
-                  Sides
+                <label className="inline-flex items-center gap-2 text-text-muted">
+                  Tolerance
                   <input
-                    type="number"
-                    min={3}
-                    max={12}
-                    value={settings.polygonSides}
-                    onChange={(e) =>
-                      setSettings((s) => ({
-                        ...s,
-                        polygonSides: Math.max(3, Math.min(12, Number(e.target.value) || 5)),
-                      }))
-                    }
-                    className="w-14 rounded-lg border border-border-default bg-surface-subtle px-2 py-0.5 font-mono text-text-primary"
+                    type="range"
+                    aria-label="Color tolerance"
+                    min={0}
+                    max={200}
+                    value={settings.tolerance}
+                    onChange={(e) => setSettings((s) => ({ ...s, tolerance: Number(e.target.value) }))}
+                    className="w-24 accent-accent"
                   />
+                  <span className="w-7 font-mono text-text-primary">{settings.tolerance}</span>
                 </label>
                 <label className="inline-flex items-center gap-1.5 text-text-primary">
                   <input
                     type="checkbox"
-                    checked={settings.polygonStar}
-                    onChange={(e) => setSettings((s) => ({ ...s, polygonStar: e.target.checked }))}
+                    checked={settings.contiguous}
+                    onChange={(e) => setSettings((s) => ({ ...s, contiguous: e.target.checked }))}
                     className="accent-accent"
                   />
-                  Star
+                  Contiguous
                 </label>
               </>
             )}
-          </>
-        )}
 
-        {/* Text options */}
-        {activeTool === 'text' && (
-          <>
-            <input
-              type="text"
-              aria-label="Text to stamp"
-              value={settings.textValue}
-              onChange={(e) => setSettings((s) => ({ ...s, textValue: e.target.value }))}
-              placeholder="Text to stamp..."
-              className="min-h-7 w-40 rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs text-text-primary focus:border-accent focus:outline-none"
-            />
-            <label className="inline-flex items-center gap-1.5 text-text-muted">
-              Size
-              <input
-                type="number"
-                min={8}
-                max={200}
-                value={settings.fontSize}
-                onChange={(e) =>
-                  setSettings((s) => ({
-                    ...s,
-                    fontSize: Math.max(8, Math.min(200, Number(e.target.value) || 24)),
-                  }))
-                }
-                className="w-16 rounded-lg border border-border-default bg-surface-subtle px-2 py-0.5 font-mono text-text-primary"
-              />
-            </label>
-            <button
-              type="button"
-              aria-pressed={settings.fontBold}
-              onClick={() => setSettings((s) => ({ ...s, fontBold: !s.fontBold }))}
-              className={`rounded-lg border px-2 py-0.5 font-bold ${
-                settings.fontBold
-                  ? 'border-accent bg-accent-soft text-accent'
-                  : 'border-border-default bg-surface-subtle text-text-primary'
-              }`}
-            >
-              B
-            </button>
-            <button
-              type="button"
-              aria-pressed={settings.fontItalic}
-              onClick={() => setSettings((s) => ({ ...s, fontItalic: !s.fontItalic }))}
-              className={`rounded-lg border px-2 py-0.5 italic ${
-                settings.fontItalic
-                  ? 'border-accent bg-accent-soft text-accent'
-                  : 'border-border-default bg-surface-subtle text-text-primary'
-              }`}
-            >
-              I
-            </button>
-            <span className="text-text-muted">Click canvas to place text</span>
-          </>
-        )}
+            {/* Selection options & actions */}
+            {(isSelectionTool(activeTool) || selection) && (
+              <div className="flex flex-wrap items-center gap-1">
+                {isSelectionTool(activeTool) && (
+                  <div className="inline-flex rounded-md bg-surface-card p-0.5">
+                    {(['replace', 'add', 'subtract'] as const).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setSettings((s) => ({ ...s, selectionMode: m }))}
+                        className={`rounded-sm px-2 py-0.5 capitalize ${
+                          settings.selectionMode === m
+                            ? 'bg-accent text-accent-foreground'
+                            : 'text-text-muted hover:text-text-primary'
+                        }`}
+                      >
+                        {m}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={handleSelectAll}
+                  className="rounded-md bg-surface-card px-2 py-1 text-text-primary hover:bg-surface-subtle"
+                >
+                  All
+                </button>
+                {selection && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleDeselect}
+                      className="rounded-md bg-surface-card px-2 py-1 text-text-primary hover:bg-surface-subtle"
+                    >
+                      Deselect
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleInvertSelection}
+                      className="rounded-md bg-surface-card px-2 py-1 text-text-primary hover:bg-surface-subtle"
+                    >
+                      Invert
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleCopySelection(false)}
+                      title="Copy selection (Ctrl+C)"
+                      className="inline-flex items-center gap-1 rounded-md bg-surface-card px-2 py-1 text-text-primary hover:bg-surface-subtle"
+                    >
+                      <Copy className="h-3 w-3" />
+                      Copy
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleCopySelection(true)}
+                      title="Cut selection (Ctrl+X)"
+                      className="inline-flex items-center gap-1 rounded-md bg-surface-card px-2 py-1 text-text-primary hover:bg-surface-subtle"
+                    >
+                      <Scissors className="h-3 w-3" />
+                      Cut
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleClearSelection}
+                      title="Clear selected pixels (Delete)"
+                      className="inline-flex items-center gap-1 rounded-md bg-surface-card px-2 py-1 text-status-danger hover:bg-surface-subtle"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                      Clear
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleCropToSelection}
+                      className="inline-flex items-center gap-1 rounded-md bg-accent-soft px-2 py-1 font-medium text-accent hover:opacity-90"
+                    >
+                      <Crop className="h-3 w-3" />
+                      Crop
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={handlePasteAsLayer}
+                  title="Paste clipboard as new layer (Ctrl+V)"
+                  className="inline-flex items-center gap-1 rounded-md bg-surface-card px-2 py-1 text-text-primary hover:bg-surface-subtle"
+                >
+                  <ClipboardPaste className="h-3 w-3" />
+                  Paste
+                </button>
+              </div>
+            )}
 
-        {/* Crop confirmation */}
-        {activeTool === 'crop' && (
-          <div className="flex items-center gap-2">
-            {cropRect ? (
+            {/* Gradient options */}
+            {activeTool === 'gradient' && (
+              <div className="flex items-center gap-2">
+                {(['linear', 'radial'] as const).map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => setSettings((s) => ({ ...s, gradientKind: k }))}
+                    className={`rounded-md px-2.5 py-1 capitalize ${
+                      settings.gradientKind === k
+                        ? 'bg-accent-soft text-accent'
+                        : 'bg-surface-card text-text-primary hover:bg-surface-subtle'
+                    }`}
+                  >
+                    {k}
+                  </button>
+                ))}
+                <span className="text-text-muted">Drag on canvas (Primary → Secondary color)</span>
+              </div>
+            )}
+
+            {/* Shape options */}
+            {isShapeTool(activeTool) && (
               <>
-                <span className="font-mono text-text-primary">
-                  {cropRect.width} × {cropRect.height}px
-                </span>
-                <button
-                  type="button"
-                  onClick={() => applyCropRect(cropRect)}
-                  className="rounded-lg bg-accent px-2.5 py-1 font-semibold text-accent-foreground"
-                >
-                  Apply Crop
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCropRect(null)}
-                  className="rounded-lg border border-border-default bg-surface-subtle px-2.5 py-1 text-text-primary"
-                >
-                  Cancel
-                </button>
+                {activeTool !== 'line' && (
+                  <div className="inline-flex rounded-md bg-surface-card p-0.5">
+                    {(['fill', 'stroke', 'both'] as const).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setSettings((s) => ({ ...s, shapeMode: m }))}
+                        className={`rounded-sm px-2 py-0.5 capitalize ${
+                          settings.shapeMode === m
+                            ? 'bg-accent text-accent-foreground'
+                            : 'text-text-muted hover:text-text-primary'
+                        }`}
+                      >
+                        {m}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <label className="inline-flex items-center gap-1.5 text-text-muted">
+                  Stroke
+                  <input
+                    type="range"
+                    min={1}
+                    max={48}
+                    value={settings.strokeWidth}
+                    onChange={(e) => setSettings((s) => ({ ...s, strokeWidth: Number(e.target.value) }))}
+                    className="w-20 accent-accent"
+                  />
+                  <span className="w-8 font-mono text-text-primary">{settings.strokeWidth}px</span>
+                </label>
+                {activeTool === 'rect' && (
+                  <label className="inline-flex items-center gap-1.5 text-text-muted">
+                    Radius
+                    <input
+                      type="range"
+                      min={0}
+                      max={64}
+                      value={settings.cornerRadius}
+                      onChange={(e) =>
+                        setSettings((s) => ({ ...s, cornerRadius: Number(e.target.value) }))
+                      }
+                      className="w-16 accent-accent"
+                    />
+                    <span className="w-7 font-mono text-text-primary">{settings.cornerRadius}</span>
+                  </label>
+                )}
+                {activeTool === 'polygon' && (
+                  <>
+                    <label className="inline-flex items-center gap-1.5 text-text-muted">
+                      Sides
+                      <input
+                        type="number"
+                        min={3}
+                        max={12}
+                        value={settings.polygonSides}
+                        onChange={(e) =>
+                          setSettings((s) => ({
+                            ...s,
+                            polygonSides: Math.max(3, Math.min(12, Number(e.target.value) || 5)),
+                          }))
+                        }
+                        className="w-14 rounded-md bg-surface-card px-2 py-0.5 font-mono text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                      />
+                    </label>
+                    <label className="inline-flex items-center gap-1.5 text-text-primary">
+                      <input
+                        type="checkbox"
+                        checked={settings.polygonStar}
+                        onChange={(e) => setSettings((s) => ({ ...s, polygonStar: e.target.checked }))}
+                        className="accent-accent"
+                      />
+                      Star
+                    </label>
+                  </>
+                )}
               </>
-            ) : (
-              <span className="text-text-muted">Drag on canvas to define crop bounds</span>
+            )}
+
+            {/* Text options */}
+            {activeTool === 'text' && (
+              <>
+                <input
+                  type="text"
+                  aria-label="Text to stamp"
+                  value={settings.textValue}
+                  onChange={(e) => setSettings((s) => ({ ...s, textValue: e.target.value }))}
+                  placeholder="Text to stamp..."
+                  className="min-h-7 w-40 rounded-md bg-surface-card px-2.5 text-xs text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                />
+                <label className="inline-flex items-center gap-1.5 text-text-muted">
+                  Size
+                  <input
+                    type="number"
+                    min={8}
+                    max={200}
+                    value={settings.fontSize}
+                    onChange={(e) =>
+                      setSettings((s) => ({
+                        ...s,
+                        fontSize: Math.max(8, Math.min(200, Number(e.target.value) || 24)),
+                      }))
+                    }
+                    className="w-16 rounded-md bg-surface-card px-2 py-0.5 font-mono text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  />
+                </label>
+                <button
+                  type="button"
+                  aria-pressed={settings.fontBold}
+                  onClick={() => setSettings((s) => ({ ...s, fontBold: !s.fontBold }))}
+                  className={`rounded-md px-2 py-0.5 font-bold ${
+                    settings.fontBold
+                      ? 'bg-accent-soft text-accent'
+                      : 'bg-surface-card text-text-primary hover:bg-surface-subtle'
+                  }`}
+                >
+                  B
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={settings.fontItalic}
+                  onClick={() => setSettings((s) => ({ ...s, fontItalic: !s.fontItalic }))}
+                  className={`rounded-md px-2 py-0.5 italic ${
+                    settings.fontItalic
+                      ? 'bg-accent-soft text-accent'
+                      : 'bg-surface-card text-text-primary hover:bg-surface-subtle'
+                  }`}
+                >
+                  I
+                </button>
+                <span className="text-text-muted">Click canvas to place text</span>
+              </>
+            )}
+
+            {/* Crop confirmation */}
+            {activeTool === 'crop' && (
+              <div className="flex items-center gap-2">
+                {cropRect ? (
+                  <>
+                    <span className="font-mono text-text-primary">
+                      {cropRect.width} × {cropRect.height}px
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => applyCropRect(cropRect)}
+                      className="rounded-md bg-accent px-2.5 py-1 font-semibold text-accent-foreground"
+                    >
+                      Apply Crop
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCropRect(null)}
+                      className="rounded-md bg-surface-card px-2.5 py-1 text-text-primary hover:bg-surface-subtle"
+                    >
+                      Cancel
+                    </button>
+                  </>
+                ) : (
+                  <span className="text-text-muted">Drag on canvas to define crop bounds</span>
+                )}
+              </div>
             )}
           </div>
         )}
       </div>
 
-      {/* Main Studio Body: Canvas Stage + Right Layers Panel */}
-      <div className="relative flex flex-col gap-2.5 lg:flex-row">
+      {/* Borderless Drawing Pane: Canvas Stage + Docked Layers Panel */}
+      <div
+        data-testid="pixel-drawing-pane"
+        className="relative flex flex-col gap-0 lg:flex-row"
+      >
         {/* Interactive Pixel Canvas Viewport */}
-        <div className="relative flex min-h-[440px] flex-1 flex-col overflow-hidden rounded-2xl border border-border-default bg-zinc-900/95 lg:min-h-[600px]">
+        <div
+          data-testid="pixel-canvas-stage"
+          className="relative flex min-h-[55vh] flex-1 flex-col overflow-hidden bg-zinc-900/95 lg:min-h-[66vh]"
+        >
           <div
             ref={viewportRef}
             onWheel={(e) => {
@@ -2708,13 +2724,13 @@ export default function PixelEditorTool() {
                 setZoom((z) => Math.max(0.25, Math.min(32, +(z * factor).toFixed(2))));
               }
             }}
-            className="relative flex flex-1 items-center justify-center overflow-hidden p-6 select-none"
+            className="relative flex flex-1 items-center justify-center overflow-hidden p-1 select-none sm:p-2"
           >
             {/* Floating Sumo-Paint-style Right Quick Controls (Size, Symmetry, Opacity) */}
             {isDrawingTool(activeTool) && (
               <div
                 aria-label="Quick brush controls"
-                className="absolute right-2.5 top-1/2 z-20 hidden -translate-y-1/2 flex-col items-center gap-2 rounded-2xl border border-zinc-700/80 bg-zinc-950/85 px-1.5 py-3 text-[10px] text-zinc-200 shadow-lg backdrop-blur-xs sm:flex"
+                className="absolute right-1.5 top-1/2 z-20 flex -translate-y-1/2 flex-col items-center gap-2 rounded-xl bg-zinc-950/80 px-1 py-2.5 text-[10px] text-zinc-200 shadow-lg backdrop-blur-xs"
               >
                 <span className="font-mono">{settings.size}</span>
                 <input
@@ -2731,10 +2747,10 @@ export default function PixelEditorTool() {
                   onClick={cycleSymmetry}
                   title={`Symmetry: ${settings.symmetry} (click to cycle)`}
                   aria-label="Cycle symmetry mode"
-                  className={`inline-flex h-7 w-7 items-center justify-center rounded-lg border ${
+                  className={`inline-flex h-7 w-7 items-center justify-center rounded-lg ${
                     settings.symmetry !== 'none'
-                      ? 'border-accent bg-accent/20 text-accent'
-                      : 'border-zinc-700 text-zinc-300 hover:border-zinc-500'
+                      ? 'bg-accent/25 text-accent'
+                      : 'text-zinc-300 hover:bg-zinc-800/80'
                   }`}
                 >
                   <Sparkles className="h-3.5 w-3.5" />
@@ -2759,7 +2775,7 @@ export default function PixelEditorTool() {
                 width: Math.max(1, Math.round(docSize.width * zoom)),
                 height: Math.max(1, Math.round(docSize.height * zoom)),
               }}
-              className="relative shrink-0 shadow-2xl ring-1 ring-white/15 bg-[repeating-conic-gradient(#d4d4d8_0%_25%,#ffffff_0%_50%)] bg-[length:16px_16px] dark:bg-[repeating-conic-gradient(#3f3f46_0%_25%,#27272a_0%_50%)]"
+              className="relative shrink-0 shadow-2xl bg-[repeating-conic-gradient(#d4d4d8_0%_25%,#ffffff_0%_50%)] bg-[length:16px_16px] dark:bg-[repeating-conic-gradient(#3f3f46_0%_25%,#27272a_0%_50%)]"
             >
               <canvas
                 ref={displayCanvasRef}
@@ -2786,8 +2802,8 @@ export default function PixelEditorTool() {
             </div>
           </div>
 
-          {/* Bottom Canvas Status Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-800 bg-zinc-950/90 px-3 py-1.5 font-mono text-[11px] text-zinc-300">
+          {/* Integrated Borderless Canvas Status & View Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-zinc-950/90 px-2.5 py-1 font-mono text-[11px] text-zinc-300">
             <div className="flex flex-wrap items-center gap-3">
               <span>
                 {docSize.width} × {docSize.height} px
@@ -2796,7 +2812,7 @@ export default function PixelEditorTool() {
                 {cursorPos ? `X:${cursorPos.x} Y:${cursorPos.y}` : 'X:— Y:—'}
               </span>
               {activeLayer && (
-                <span className="text-zinc-400">
+                <span className="hidden text-zinc-400 sm:inline">
                   Layer: <strong className="text-zinc-100">{activeLayer.name}</strong>
                 </span>
               )}
@@ -2805,14 +2821,69 @@ export default function PixelEditorTool() {
                   Sel: {selectionBounds.width}×{selectionBounds.height}
                 </span>
               )}
+              {statusMessage && <span className="text-accent">{statusMessage}</span>}
             </div>
-            {statusMessage && <span className="text-accent">{statusMessage}</span>}
+
+            <div className="flex items-center gap-0.5">
+              <button
+                type="button"
+                onClick={() => setZoom((z) => Math.max(0.25, +(z / 1.25).toFixed(2)))}
+                title="Zoom out (-)"
+                aria-label="Zoom out"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100"
+              >
+                <ZoomOut className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => fitCanvasToViewport()}
+                title="Fit canvas to viewport (0)"
+                className="inline-flex h-7 items-center gap-1 rounded-md px-1.5 tabular-nums text-zinc-200 hover:bg-zinc-800"
+              >
+                <Maximize2 className="h-3 w-3 text-zinc-400" />
+                {Math.round(zoom * 100)}%
+              </button>
+              <button
+                type="button"
+                onClick={() => setZoom((z) => Math.min(32, +(z * 1.25).toFixed(2)))}
+                title="Zoom in (+)"
+                aria-label="Zoom in"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100"
+              >
+                <ZoomIn className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowPixelGrid((v) => !v)}
+                aria-pressed={showPixelGrid}
+                title="Toggle pixel grid (visible at ≥400% zoom)"
+                aria-label="Toggle pixel grid"
+                className={`inline-flex h-7 w-7 items-center justify-center rounded-md ${
+                  showPixelGrid ? 'bg-accent/25 text-accent' : 'text-zinc-300 hover:bg-zinc-800'
+                }`}
+              >
+                <Grid3x3 className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setLayersOpen((v) => !v)}
+                aria-pressed={layersOpen}
+                title="Toggle Layers panel"
+                className={`inline-flex h-7 items-center gap-1 rounded-md px-2 font-sans text-xs font-medium ${
+                  layersOpen ? 'bg-accent/25 text-accent' : 'text-zinc-300 hover:bg-zinc-800'
+                }`}
+              >
+                <LayersIcon className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Layers</span>
+                <span className="font-mono text-[10px]">({layers.length})</span>
+              </button>
+            </div>
           </div>
         </div>
 
         {/* Right Layers Panel */}
         {layersOpen && (
-          <div className="h-[340px] w-full lg:h-[600px] lg:w-72 lg:shrink-0">
+          <div className="h-[320px] w-full lg:h-auto lg:w-72 lg:shrink-0">
             <LayersPanel
               layers={layers}
               activeLayerId={resolvedActiveLayerId}
@@ -2837,6 +2908,186 @@ export default function PixelEditorTool() {
             />
           </div>
         )}
+      </div>
+
+      {/* Bottom Action Panel below the image: Save, Export, Open with Tool + File/Image Actions */}
+      <div
+        data-testid="pixel-bottom-panel"
+        className="relative flex flex-wrap items-center justify-between gap-2 bg-surface-card px-2.5 py-2"
+      >
+        {/* Primary Output Actions */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => void handleExportImage('png', 0.92, false)}
+            title="Save drawing as PNG"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-accent-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <Save className="h-3.5 w-3.5" />
+            <span>Save</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveModal('export')}
+            title="Export with format, quality, share, or project options"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-surface-subtle px-3 text-xs font-semibold text-text-primary transition-colors hover:bg-surface-subtle/80 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>Export</span>
+          </button>
+          <OpenWithToolMenu
+            sourceToolId="img-paint"
+            dataType="image"
+            getBinary={renderExportPngBytes}
+            placement="top"
+            borderless
+            label="Open with Tool"
+          />
+        </div>
+
+        {/* File & Image Transform Actions */}
+        <div className="flex flex-wrap items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setActiveModal('new')}
+            title="New canvas"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-surface-subtle/70 px-2.5 text-xs font-medium text-text-primary hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <FilePlus2 className="h-3.5 w-3.5 text-accent" />
+            <span className="hidden sm:inline">New</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => openImageInputRef.current?.click()}
+            title="Open image file"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-surface-subtle/70 px-2.5 text-xs font-medium text-text-primary hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <FolderOpen className="h-3.5 w-3.5 text-accent" />
+            <span className="hidden sm:inline">Open</span>
+          </button>
+          <input
+            ref={openImageInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            aria-label="Open image into pixel editor"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void handleOpenImage(f);
+              e.target.value = '';
+            }}
+          />
+          <button
+            type="button"
+            onClick={() => setFiltersOpen(true)}
+            disabled={!activeLayer || activeLayer.locked}
+            title="Pixel filters & color adjustments"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-surface-subtle/70 px-2.5 text-xs font-medium text-text-primary hover:bg-surface-subtle hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Filters</span>
+          </button>
+
+          <div ref={imageMenuRef} className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                setColorPickerOpen(false);
+                setAllToolsOpen(false);
+                setImageMenuOpen((o) => !o);
+              }}
+              aria-expanded={imageMenuOpen}
+              aria-label="Image actions"
+              className={`inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                imageMenuOpen
+                  ? 'bg-accent-soft text-accent'
+                  : 'bg-surface-subtle/70 text-text-primary hover:bg-surface-subtle'
+              }`}
+            >
+              <span>Image</span>
+              <ChevronDown className={`h-3 w-3 transition-transform ${imageMenuOpen ? 'rotate-180' : ''}`} />
+            </button>
+
+            {imageMenuOpen && (
+              <div
+                role="menu"
+                aria-label="Image actions menu"
+                className="absolute bottom-full right-0 z-50 mb-1.5 flex w-56 flex-col gap-0.5 rounded-2xl bg-surface-card p-1.5 shadow-2xl ring-1 ring-border-default/60"
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setImageMenuOpen(false);
+                    setActiveModal('resize-image');
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-text-primary hover:bg-surface-subtle"
+                >
+                  Resize Image
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setImageMenuOpen(false);
+                    setActiveModal('resize-canvas');
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-text-primary hover:bg-surface-subtle"
+                >
+                  Resize Canvas
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setImageMenuOpen(false);
+                    handleRotateCanvas(90);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-text-primary hover:bg-surface-subtle"
+                >
+                  <RotateCw className="h-3.5 w-3.5 text-text-muted" />
+                  <span>Rotate 90°</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setImageMenuOpen(false);
+                    handleFlipCanvas('horizontal');
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-text-primary hover:bg-surface-subtle"
+                >
+                  <FlipHorizontal className="h-3.5 w-3.5 text-text-muted" />
+                  <span>Flip Horizontal</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setImageMenuOpen(false);
+                    handleFlipCanvas('vertical');
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-text-primary hover:bg-surface-subtle"
+                >
+                  <FlipVertical className="h-3.5 w-3.5 text-text-muted" />
+                  <span>Flip Vertical</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setImageMenuOpen(false);
+                    handleSaveProject();
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-text-primary hover:bg-surface-subtle"
+                >
+                  <Save className="h-3.5 w-3.5 text-text-muted" />
+                  <span>Save Project (.ogunpaint.json)</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* Filters & Adjustments Modal */}

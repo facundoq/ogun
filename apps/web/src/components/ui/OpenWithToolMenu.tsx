@@ -30,6 +30,8 @@ export interface OpenWithToolMenuProps {
   compact?: boolean;
   disabled?: boolean;
   label?: string;
+  placement?: 'bottom' | 'top';
+  borderless?: boolean;
 }
 
 export function OpenWithToolMenu(props: OpenWithToolMenuProps) {
@@ -48,6 +50,8 @@ function OpenWithToolMenuInner({
   compact = false,
   disabled = false,
   label,
+  placement = 'bottom',
+  borderless = false,
 }: OpenWithToolMenuProps) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -212,17 +216,19 @@ function OpenWithToolMenuInner({
         className={
           compact
             ? 'inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-text-muted transition-colors hover:bg-surface-subtle hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:pointer-events-none disabled:opacity-45'
-            : 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border-default bg-surface-card px-3.5 text-sm font-semibold text-text-primary transition-colors hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:pointer-events-none disabled:opacity-45'
+            : borderless
+              ? 'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-surface-subtle px-3 text-xs font-semibold text-text-primary transition-colors hover:bg-surface-subtle/80 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:pointer-events-none disabled:opacity-45'
+              : 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border-default bg-surface-card px-3.5 text-sm font-semibold text-text-primary transition-colors hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:pointer-events-none disabled:opacity-45'
         }
       >
         {busy ? (
           <OgunLoader size="xs" />
         ) : (
-          <ArrowRightLeft className={compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} aria-hidden="true" />
+          <ArrowRightLeft className={compact || borderless ? 'h-3.5 w-3.5' : 'h-4 w-4'} aria-hidden="true" />
         )}
         <span>{buttonText}</span>
         <ChevronDown
-          className={`${compact ? 'h-3 w-3' : 'h-3.5 w-3.5'} transition-transform ${open ? 'rotate-180' : ''}`}
+          className={`${compact || borderless ? 'h-3 w-3' : 'h-3.5 w-3.5'} transition-transform ${open ? 'rotate-180' : ''}`}
           aria-hidden="true"
         />
       </button>
@@ -231,7 +237,9 @@ function OpenWithToolMenuInner({
         <div
           role="menu"
           aria-label="Compatible target tools"
-          className={`absolute top-full z-50 mt-1.5 w-72 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-border-default bg-surface-card shadow-lg ${
+          className={`absolute ${
+            placement === 'top' ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
+          } z-50 w-72 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-border-default bg-surface-card shadow-lg ${
             compact ? 'right-0' : 'left-0 sm:left-auto sm:right-0'
           }`}
         >

@@ -64,7 +64,7 @@ function LayerThumbnail({ layer, version }: { layer: Layer; version: number }) {
       ref={ref}
       width={40}
       height={32}
-      className="h-8 w-10 shrink-0 rounded-md border border-border-default bg-[repeating-conic-gradient(#d4d4d8_0%_25%,#ffffff_0%_50%)] bg-[length:8px_8px] dark:bg-[repeating-conic-gradient(#3f3f46_0%_25%,#27272a_0%_50%)]"
+      className="h-8 w-10 shrink-0 rounded-md bg-[repeating-conic-gradient(#d4d4d8_0%_25%,#ffffff_0%_50%)] bg-[length:8px_8px] dark:bg-[repeating-conic-gradient(#3f3f46_0%_25%,#27272a_0%_50%)]"
     />
   );
 }
@@ -104,9 +104,9 @@ export function LayersPanel({
   return (
     <aside
       aria-label="Layers panel"
-      className="flex h-full w-full flex-col rounded-2xl border border-border-default bg-surface-card"
+      className="flex h-full w-full flex-col bg-surface-card"
     >
-      <div className="flex items-center justify-between gap-2 border-b border-border-default px-3 py-2.5">
+      <div className="flex items-center justify-between gap-2 bg-surface-card px-3 py-2.5">
         <div className="flex items-center gap-2">
           <Layers className="h-4 w-4 text-accent" aria-hidden="true" />
           <h2 className="text-xs font-semibold uppercase tracking-wider text-text-primary">
@@ -119,7 +119,7 @@ export function LayersPanel({
             onClick={onAddLayer}
             title="New layer"
             aria-label="Add new layer"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border-default bg-surface-subtle text-text-primary hover:border-accent hover:text-accent"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-surface-subtle/70 text-text-primary hover:bg-surface-subtle hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <Plus className="h-4 w-4" />
           </button>
@@ -128,7 +128,7 @@ export function LayersPanel({
             onClick={() => importRef.current?.click()}
             title="Import image as new layer"
             aria-label="Import image as new layer"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border-default bg-surface-subtle text-text-primary hover:border-accent hover:text-accent"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-surface-subtle/70 text-text-primary hover:bg-surface-subtle hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <ImagePlus className="h-4 w-4" />
           </button>
@@ -148,7 +148,7 @@ export function LayersPanel({
               type="button"
               onClick={onClose}
               aria-label="Close layers panel"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-text-muted hover:bg-surface-subtle hover:text-text-primary"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-text-muted hover:bg-surface-subtle hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <X className="h-4 w-4" />
             </button>
@@ -158,7 +158,7 @@ export function LayersPanel({
 
       {/* Active layer blend mode & opacity */}
       {activeLayer && (
-        <div className="flex flex-col gap-2.5 border-b border-border-default bg-surface-subtle/50 p-3">
+        <div className="flex flex-col gap-2.5 bg-surface-subtle/50 p-3">
           <div className="flex items-center gap-2">
             <label htmlFor="pixel-blend-mode" className="text-[11px] font-medium text-text-muted">
               Blend
@@ -167,7 +167,7 @@ export function LayersPanel({
               id="pixel-blend-mode"
               value={activeLayer.blendMode}
               onChange={(e) => onChangeBlendMode(activeLayer.id, e.target.value as BlendMode)}
-              className="min-h-8 flex-1 rounded-lg border border-border-default bg-surface-card px-2 text-xs text-text-primary focus:border-accent focus:outline-none"
+              className="min-h-8 flex-1 rounded-lg bg-surface-card px-2 text-xs text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               {BLEND_MODES.map((m) => (
                 <option key={m.value} value={m.value}>
@@ -202,7 +202,7 @@ export function LayersPanel({
               disabled={activeLayer.locked}
               title="Flip active layer horizontally"
               aria-label="Flip active layer horizontally"
-              className="inline-flex h-7 items-center gap-1 rounded-md border border-border-default bg-surface-card px-2 text-[11px] text-text-primary hover:border-border-strong disabled:opacity-40"
+              className="inline-flex h-7 items-center gap-1 rounded-md bg-surface-card px-2 text-[11px] text-text-primary hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40"
             >
               <FlipHorizontal className="h-3 w-3" />
               Flip H
@@ -213,7 +213,7 @@ export function LayersPanel({
               disabled={activeLayer.locked}
               title="Flip active layer vertically"
               aria-label="Flip active layer vertically"
-              className="inline-flex h-7 items-center gap-1 rounded-md border border-border-default bg-surface-card px-2 text-[11px] text-text-primary hover:border-border-strong disabled:opacity-40"
+              className="inline-flex h-7 items-center gap-1 rounded-md bg-surface-card px-2 text-[11px] text-text-primary hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40"
             >
               <FlipVertical className="h-3 w-3" />
               Flip V
@@ -224,7 +224,7 @@ export function LayersPanel({
               disabled={activeLayer.locked}
               title="Rotate active layer 90° clockwise"
               aria-label="Rotate active layer 90 degrees"
-              className="inline-flex h-7 items-center gap-1 rounded-md border border-border-default bg-surface-card px-2 text-[11px] text-text-primary hover:border-border-strong disabled:opacity-40"
+              className="inline-flex h-7 items-center gap-1 rounded-md bg-surface-card px-2 text-[11px] text-text-primary hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40"
             >
               <RotateCw className="h-3 w-3" />
               90°
@@ -235,7 +235,7 @@ export function LayersPanel({
               disabled={activeLayer.locked}
               title="Clear active layer pixels"
               aria-label="Clear active layer"
-              className="inline-flex h-7 items-center gap-1 rounded-md border border-border-default bg-surface-card px-2 text-[11px] text-text-muted hover:text-status-danger disabled:opacity-40"
+              className="inline-flex h-7 items-center gap-1 rounded-md bg-surface-card px-2 text-[11px] text-text-muted hover:bg-surface-subtle hover:text-status-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40"
             >
               <Eraser className="h-3 w-3" />
               Clear
@@ -256,10 +256,10 @@ export function LayersPanel({
             return (
               <li
                 key={layer.id}
-                className={`flex items-center gap-2 rounded-xl border px-2 py-1.5 transition-colors ${
+                className={`flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors ${
                   selected
-                    ? 'border-accent bg-accent-soft/60'
-                    : 'border-border-default bg-surface-subtle/30 hover:border-border-strong'
+                    ? 'bg-accent-soft/70'
+                    : 'bg-surface-subtle/30 hover:bg-surface-subtle/70'
                 }`}
               >
                 <button
@@ -300,7 +300,7 @@ export function LayersPanel({
                             setEditingId(null);
                           }
                         }}
-                        className="w-full rounded border border-accent bg-surface-card px-1.5 py-0.5 text-xs text-text-primary focus:outline-none"
+                        className="w-full rounded bg-surface-card px-1.5 py-0.5 text-xs text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                       />
                     ) : (
                       <p
@@ -363,14 +363,14 @@ export function LayersPanel({
 
       {/* Bottom Layer Actions */}
       {activeLayer && (
-        <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-border-default p-2">
+        <div className="flex flex-wrap items-center justify-between gap-1.5 bg-surface-subtle/50 p-2">
           <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={() => onDuplicateLayer(activeLayer.id)}
               title="Duplicate layer"
               aria-label="Duplicate layer"
-              className="inline-flex h-8 items-center gap-1 rounded-lg border border-border-default bg-surface-subtle px-2 text-xs text-text-primary hover:border-border-strong"
+              className="inline-flex h-8 items-center gap-1 rounded-lg bg-surface-card px-2 text-xs text-text-primary hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <Copy className="h-3.5 w-3.5" />
             </button>
@@ -380,7 +380,7 @@ export function LayersPanel({
               disabled={activeIdx <= 0}
               title="Merge down"
               aria-label="Merge layer down"
-              className="inline-flex h-8 items-center gap-1 rounded-lg border border-border-default bg-surface-subtle px-2 text-xs text-text-primary hover:border-border-strong disabled:opacity-40"
+              className="inline-flex h-8 items-center gap-1 rounded-lg bg-surface-card px-2 text-xs text-text-primary hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40"
             >
               <Merge className="h-3.5 w-3.5" />
               <span>Merge</span>
@@ -390,7 +390,7 @@ export function LayersPanel({
               onClick={onFlattenAll}
               disabled={layers.length <= 1}
               title="Flatten all visible layers into one"
-              className="inline-flex h-8 items-center gap-1 rounded-lg border border-border-default bg-surface-subtle px-2 text-xs text-text-primary hover:border-border-strong disabled:opacity-40"
+              className="inline-flex h-8 items-center gap-1 rounded-lg bg-surface-card px-2 text-xs text-text-primary hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40"
             >
               Flatten
             </button>
@@ -401,7 +401,7 @@ export function LayersPanel({
             disabled={layers.length <= 1}
             title="Delete layer"
             aria-label="Delete active layer"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border-default bg-surface-subtle text-text-muted hover:text-status-danger disabled:opacity-40"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-surface-card text-text-muted hover:bg-surface-subtle hover:text-status-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>

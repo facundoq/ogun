@@ -774,6 +774,11 @@ describe('Tool Registry & Core UI Primitives', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Privacy Policy' })).toBeInTheDocument();
     expect(screen.getByText('com.facundoq.ogun')).toBeInTheDocument();
     expect(screen.getByText(/zero data collection/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/iOS/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/no trackers/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/no ads/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/app sandbox/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/contacts no servers/i).length).toBeGreaterThan(0);
     expect(screen.getByRole('link', { name: 'contact@ogun.download' })).toHaveAttribute(
       'href',
       'mailto:contact@ogun.download',

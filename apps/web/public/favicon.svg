@@ -1,84 +1,56 @@
-
-
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="ogun hammer favicon">
-  <!-- Remove this rect for a transparent background -->
-  <rect width="512" height="512" fill="#1C2023"/>
-
-  <!-- Full-Diagonal Sci-Fi Gunmetal Hammer -->
-  <g id="ogun-hammer" transform="translate(313, 199) rotate(-45) scale(1.26)">
-    <!-- Bold Outer Silhouette Outline -->
-    <g stroke="#10151A" stroke-width="16" stroke-linejoin="round" fill="#10151A">
-      <rect x="-292" y="-38" width="50" height="76" rx="20"/>
-      <rect x="-244" y="-26" width="142" height="52" rx="4"/>
-      <rect x="-106" y="-36" width="30" height="72" rx="6"/>
-      <rect x="72" y="-36" width="30" height="72" rx="10"/>
-      <polygon points="-44,-142 44,-142 78,-108 78,108 44,142 -44,142 -78,108 -78,-108"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="ogun app icon">
+  <rect width="512" height="512" fill="#171B1F"/>
+  <g id="ogun-toolbox">
+    <!-- Handle -->
+    <g id="handle">
+      <!-- Outer outline for handle -->
+      <path d="M180,148 L180,126 L204,104 L308,104 L332,126 L332,148" fill="none" stroke="#10151A" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Gold handle brackets -->
+      <path d="M180,148 L180,126 L204,104 L308,104 L332,126 L332,148" fill="none" stroke="#D99B26" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Highlight on gold handle brackets -->
+      <path d="M180,136 L180,126 L204,104 L216,104 M296,104 L308,104 L332,126 L332,136" fill="none" stroke="#F0BE4F" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- White top grip -->
+      <rect x="206" y="92" width="100" height="24" rx="10" fill="#F4F7FA" stroke="#10151A" stroke-width="6"/>
+      <rect x="212" y="106" width="88" height="7" rx="3.5" fill="#CBD5E1"/>
+      <!-- Handle mounts on lid -->
+      <polygon points="158,158 168,136 196,136 202,158" fill="#D99B26" stroke="#10151A" stroke-width="6" stroke-linejoin="round"/>
+      <polygon points="310,158 316,136 344,136 354,158" fill="#D99B26" stroke="#10151A" stroke-width="6" stroke-linejoin="round"/>
     </g>
 
-    <!-- Handle Shaft -->
-    <rect x="-244" y="-26" width="138" height="52" fill="#465361"/>
-    <rect x="-244" y="-26" width="138" height="20" fill="#6B7E91"/>
-    <rect x="-244" y="12" width="138" height="14" fill="#2E3740"/>
-    <!-- Grip Segment Dividers -->
-    <line x1="-198" y1="-26" x2="-198" y2="26" stroke="#10151A" stroke-width="7"/>
-    <line x1="-152" y1="-26" x2="-152" y2="26" stroke="#10151A" stroke-width="7"/>
+    <!-- Top Chamfered Lid -->
+    <polygon points="116,154 396,154 432,190 432,250 80,250 80,190" fill="#F4F7FA" stroke="#10151A" stroke-width="10" stroke-linejoin="round"/>
+    <!-- Lid top bevel shading -->
+    <polygon points="122,160 390,160 416,184 96,184" fill="#FFFFFF"/>
+    <rect x="86" y="232" width="340" height="14" fill="#D4DEE8"/>
 
-    <!-- Handle End Cap -->
-    <rect x="-292" y="-38" width="50" height="76" rx="20" fill="#6C7F92"/>
-    <path d="M-292,-18 C-292,-29 -283,-38 -272,-38 L-262,-38 C-251,-38 -242,-29 -242,-18 L-242,-2 L-292,-2 Z" fill="#9EB1C2"/>
-    <line x1="-242" y1="-34" x2="-242" y2="34" stroke="#10151A" stroke-width="6"/>
+    <!-- Main Lower Body -->
+    <polygon points="80,264 432,264 432,374 396,410 116,410 80,374" fill="#F4F7FA" stroke="#10151A" stroke-width="10" stroke-linejoin="round"/>
+    <!-- Bottom inner shadow -->
+    <polygon points="94,376 418,376 392,404 120,404" fill="#D4DEE8"/>
 
-    <!-- Handle Collar -->
-    <rect x="-106" y="-36" width="30" height="72" rx="6" fill="#7D90A3"/>
-    <rect x="-106" y="8" width="30" height="28" rx="4" fill="#4E5D6C"/>
-    <line x1="-106" y1="-34" x2="-106" y2="34" stroke="#10151A" stroke-width="6"/>
+    <!-- Dark Recessed Seam & Bright Cyan Stripe -->
+    <rect x="78" y="244" width="356" height="28" fill="#1E2730" stroke="#10151A" stroke-width="6"/>
+    <rect x="84" y="251" width="344" height="10" rx="3" fill="#22D3EE"/>
+    <rect x="84" y="253" width="344" height="3.5" rx="1.5" fill="#A5F3FC"/>
 
-    <!-- Top-Back Lug -->
-    <rect x="74" y="-36" width="28" height="72" rx="10" fill="#5D6F80"/>
-    <rect x="74" y="-36" width="28" height="26" rx="8" fill="#8EA1B3"/>
+    <!-- Cyan Accent Bar on Lid -->
+    <rect x="192" y="196" width="128" height="7" rx="3.5" fill="#22D3EE"/>
+    <rect x="220" y="140" width="72" height="5" rx="2.5" fill="#22D3EE"/>
 
-    <!-- Hammer Head Base -->
-    <polygon points="-44,-142 44,-142 78,-108 78,108 44,142 -44,142 -78,108 -78,-108" fill="#2E3740"/>
+    <!-- Top Gold Corner Guards -->
+    <polygon points="80,190 116,154 148,154 148,178 126,204 80,204" fill="#D99B26" stroke="#10151A" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="432,190 396,154 364,154 364,178 386,204 432,204" fill="#D99B26" stroke="#10151A" stroke-width="8" stroke-linejoin="round"/>
+    <!-- Mid-Lid Gold Side Bumpers -->
+    <polygon points="74,196 112,196 128,214 128,244 74,244" fill="#D99B26" stroke="#10151A" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="438,196 400,196 384,214 384,244 438,244" fill="#D99B26" stroke="#10151A" stroke-width="8" stroke-linejoin="round"/>
 
-    <!-- Light-Steel Top/Right Bevel -->
-    <polygon points="40,-136 72,-104 72,104 40,136 26,118 52,92 52,-92 26,-118" fill="#8B9EB0"/>
-    <polygon points="-40,-136 40,-136 26,-118 -28,-118" fill="#6A7C8E"/>
-    <polygon points="-72,-104 -40,-136 -28,-118 -54,-92" fill="#4E5D6C"/>
+    <!-- Bottom Gold Corner Guards -->
+    <polygon points="74,350 118,350 142,374 142,414 108,414 74,380" fill="#D99B26" stroke="#10151A" stroke-width="8" stroke-linejoin="round"/>
+    <polygon points="438,350 394,350 370,374 370,414 404,414 438,380" fill="#D99B26" stroke="#10151A" stroke-width="8" stroke-linejoin="round"/>
 
-    <!-- Bevel Seam Lines -->
-    <polyline points="-44,-142 -28,-118 26,-118 44,-142" fill="none" stroke="#10151A" stroke-width="5"/>
-    <polyline points="78,-108 52,-92 52,92 78,108" fill="none" stroke="#10151A" stroke-width="5"/>
-    <polyline points="-44,142 -28,118 26,118 44,142" fill="none" stroke="#10151A" stroke-width="5"/>
-
-    <!-- Armored Side Plate -->
-    <polygon points="-44,-114 34,-114 50,-96 50,96 34,114 -44,114 -58,96 -58,-96" fill="#465361" stroke="#10151A" stroke-width="5"/>
-
-    <!-- Recessed Center Tech Channel -->
-    <polygon points="-24,-88 14,-88 26,-72 26,72 14,88 -24,88 -36,72 -36,-72" fill="#323C47" stroke="#10151A" stroke-width="4.5"/>
-    <!-- Inner Highlight Line -->
-    <polyline points="12,-82 20,-70 20,-28 8,-16" fill="none" stroke="#9EB1C2" stroke-width="4" stroke-linecap="round"/>
-    <polyline points="12,82 20,70 20,28 8,16" fill="none" stroke="#9EB1C2" stroke-width="4" stroke-linecap="round"/>
-
-    <!-- Rivet Dots -->
-    <circle cx="14" cy="-98" r="3.5" fill="#10151A"/>
-    <circle cx="-24" cy="-98" r="3.5" fill="#10151A"/>
-    <circle cx="14" cy="98" r="3.5" fill="#10151A"/>
-    <circle cx="-24" cy="98" r="3.5" fill="#10151A"/>
-
-    <!-- Cyan & Orange Tech Accents -->
-    <rect x="-15" y="-102" width="24" height="6" rx="3" fill="#26C2D6"/>
-    <rect x="-15" y="96" width="24" height="6" rx="3" fill="#26C2D6"/>
-    <rect x="-5" y="-26" width="7" height="52" rx="3.5" fill="#F59E2D"/>
-    <rect x="-48" y="-22" width="6" height="44" rx="3" fill="#F56A18"/>
-    <rect x="-52" y="-82" width="6" height="14" rx="3" fill="#F56A18"/>
-    <rect x="-42" y="-82" width="6" height="14" rx="3" fill="#26C2D6"/>
-    <rect x="-48" y="68" width="6" height="14" rx="3" fill="#F56A18"/>
-    <rect x="60" y="-76" width="6" height="14" rx="3" fill="#F59E2D"/>
-    <circle cx="63" cy="-54" r="3.5" fill="#F59E2D"/>
-    <rect x="60" y="56" width="6" height="18" rx="3" fill="#323C47"/>
-
-    <!-- Glowing Orange Striking Face -->
-    <polygon points="-38,116 38,116 28,137 -28,137" fill="#F56A18"/>
-    <polygon points="-24,120 24,120 17,133 -17,133" fill="#FFBE42"/>
+    <!-- Centered Orange Latch -->
+    <rect x="218" y="226" width="76" height="82" rx="10" fill="#F96B0B" stroke="#10151A" stroke-width="8"/>
+    <rect x="228" y="234" width="56" height="10" rx="4" fill="#FFA447"/>
+    <rect x="228" y="294" width="56" height="6" rx="3" fill="#C94A00"/>
   </g>
 </svg>

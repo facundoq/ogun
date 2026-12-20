@@ -655,16 +655,20 @@ export function ToolShell({
       <main
         id="main-content"
         tabIndex={-1}
-        className={`mx-auto w-full flex-1 px-4 py-4 sm:px-6 sm:py-6 pb-8 focus:outline-none ${
-          layout === 'studio' ? 'max-w-[1600px]' : 'max-w-6xl'
+        className={`mx-auto w-full flex-1 focus:outline-none ${
+          layout === 'studio' ? 'max-w-none px-0 py-0 pb-2' : 'max-w-6xl px-4 py-4 sm:px-6 sm:py-6 pb-8'
         }`}
       >
         {/* Tool Header */}
-        <div className="mb-5">
+        <div className={layout === 'studio' ? 'px-3 py-2' : 'mb-5'}>
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <ToolIcon name={tool.icon} category={tool.category} size="lg" badge />
-              <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-text-primary">
+              <h1
+                className={`font-semibold tracking-tight text-text-primary ${
+                  layout === 'studio' ? 'text-lg sm:text-xl' : 'text-xl sm:text-2xl'
+                }`}
+              >
                 {tool.name}
               </h1>
             </div>
@@ -684,14 +688,28 @@ export function ToolShell({
               <span className="hidden sm:inline">{favorite ? 'Favorited' : 'Favorite'}</span>
             </button>
           </div>
-          <p className="mt-1 text-sm text-text-muted">{tool.description}</p>
+          <p
+            className={
+              layout === 'studio'
+                ? 'hidden sm:block mt-0.5 text-xs text-text-muted'
+                : 'mt-1 text-sm text-text-muted'
+            }
+          >
+            {tool.description}
+          </p>
         </div>
 
-        <WorkflowInteractionBanner toolId={tool.id} />
+        {layout === 'studio' ? (
+          <div className="px-3">
+            <WorkflowInteractionBanner toolId={tool.id} />
+          </div>
+        ) : (
+          <WorkflowInteractionBanner toolId={tool.id} />
+        )}
 
         {/* Workbench Grid — Action bar sits directly between Input and Output */}
         {layout === 'studio' ? (
-          <div className="flex flex-col gap-4">{inputPanel}</div>
+          <div className="flex flex-col gap-0">{inputPanel}</div>
         ) : layout === 'split' ? (
           middleActions ? (
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,5fr)_auto_minmax(0,7fr)] items-start">

@@ -219,7 +219,7 @@ function seoStaticAssetsPlugin(): Plugin {
           path: '/privacy',
           name: 'Privacy Policy',
           description:
-            'Privacy Policy for ogun (com.facundoq.ogun). All file processing runs 100% locally on your device with zero uploads, zero tracking, and zero third-party data sharing.',
+            'Privacy Policy for the ogun Android (com.facundoq.ogun) and iOS apps. No trackers, no ads, saves user data only locally in the app sandbox, and contacts no servers.',
         },
       ];
 
@@ -239,7 +239,7 @@ function seoStaticAssetsPlugin(): Plugin {
         });
         const noscriptBlock =
           tool.path === '/privacy'
-            ? `<noscript><main style="max-width:720px;margin:2rem auto;padding:0 1rem;font-family:system-ui,sans-serif;line-height:1.6;"><h1>Privacy Policy — ogun (com.facundoq.ogun)</h1><p>Last updated: December 17, 2026. Applies to ogun (ogun.download, Android app com.facundoq.ogun, iOS, desktop, and CLI).</p><h2>Data Collection, Use, and Sharing</h2><p>ogun is an open-source, 100% local, offline-first utility suite. We do not collect, transmit, store on remote servers, sell, or share any personal or sensitive user data with any third parties. All file conversions, PDF/image/video/audio processing, OCR, encryption, and calculations run locally on your device. No accounts, analytics, or ad SDKs are used.</p><h2>Permissions &amp; Local Storage</h2><p>Files selected or shared into ogun are processed locally in memory. Camera access is used only when you open the QR &amp; Barcode Scanner and is never recorded or transmitted. App preferences and offline tool plugins are stored locally on your device and can be cleared at any time.</p><h2>Contact</h2><p>Questions? Contact contact@ogun.download or https://github.com/facundoq/ogun/issues.</p><p><a href="/">Back to ogun</a></p></main></noscript>`
+            ? `<noscript><main style="max-width:720px;margin:2rem auto;padding:0 1rem;font-family:system-ui,sans-serif;line-height:1.6;"><h1>Privacy Policy — ogun (Android &amp; iOS)</h1><p>Last updated: December 20, 2026. Applies to the ogun Android app (com.facundoq.ogun), iOS app, web app at ogun.download, desktop app, and CLI.</p><h2>Summary — Zero Data Collection</h2><ul><li><strong>No trackers:</strong> No analytics, telemetry, crash-reporting SDKs, or device fingerprinting.</li><li><strong>No ads:</strong> No advertising networks, ad SDKs, IDFA, or Android Advertising ID.</li><li><strong>Local app sandbox only:</strong> User data, preferences, and saved workflows are saved only locally in the app sandbox on your device.</li><li><strong>Contacts no servers:</strong> The Android and iOS apps run completely offline and contact no servers, cloud APIs, or remote backends.</li></ul><h2>Data Collection, Use, and Sharing</h2><p>ogun is an open-source, 100% local, offline-first utility suite. We do not collect, transmit, store on remote servers, sell, or share any personal or sensitive user data with any third parties. All file conversions, PDF/image/video/audio processing, OCR, encryption, and calculations run locally on your device.</p><h2>Permissions &amp; Local App Sandbox Storage</h2><p>Files selected or shared into ogun are processed locally in memory and exported outside the app sandbox only when you explicitly choose to save or share them. Camera access is used only when you open the QR &amp; Barcode Scanner and is never recorded or transmitted. All preferences, workflows, and cached processing assets stay strictly inside the local app sandbox on your device and can be cleared anytime from device settings or by uninstalling the app.</p><h2>Contact</h2><p>Questions? Contact contact@ogun.download or https://github.com/facundoq/ogun/issues.</p><p><a href="/">Back to ogun</a></p></main></noscript>`
             : `<noscript><main style="max-width:720px;margin:2rem auto;padding:0 1rem;font-family:system-ui,sans-serif;"><h1>${escapeHtmlAttr(tool.name)}</h1><p>${escapeHtmlAttr(desc)}</p><p><a href="/">Browse all ogun offline tools</a></p></main></noscript>`;
 
         const routeHtml = baseHtml
@@ -307,9 +307,11 @@ export default defineConfig(({ mode }) => {
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: [
+          'favicon.ico',
           'favicon.svg',
           'theme-init.js',
           'share-target-sw.js',
+          'icons/apple-touch-icon.png',
           'icons/icon-*.png',
           'fonts/*.woff2',
         ],
@@ -328,13 +330,25 @@ export default defineConfig(({ mode }) => {
               src: `${base}icons/icon-192.png`,
               sizes: '192x192',
               type: 'image/png',
-              purpose: 'any maskable',
+              purpose: 'any',
             },
             {
               src: `${base}icons/icon-512.png`,
               sizes: '512x512',
               type: 'image/png',
-              purpose: 'any maskable',
+              purpose: 'any',
+            },
+            {
+              src: `${base}icons/icon-192-maskable.png`,
+              sizes: '192x192',
+              type: 'image/png',
+              purpose: 'maskable',
+            },
+            {
+              src: `${base}icons/icon-512-maskable.png`,
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'maskable',
             },
             {
               src: `${base}favicon.svg`,
@@ -382,9 +396,11 @@ export default defineConfig(({ mode }) => {
           globPatterns: [
             'index.html',
             'manifest.webmanifest',
+            'favicon.ico',
             'favicon.svg',
             'theme-init.js',
             'share-target-sw.js',
+            'icons/apple-touch-icon.png',
             'icons/icon-*.png',
             'fonts/*.woff2',
             'assets/index-*.{js,css}',

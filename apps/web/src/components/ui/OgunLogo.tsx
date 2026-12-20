@@ -20,7 +20,7 @@ export function OgunLogoMark({ className = 'h-8 w-8' }: OgunLogoMarkProps) {
       width={32}
       height={32}
       decoding="async"
-      className={`${className} shrink-0 rounded-lg border border-border-default bg-[#1F2224] object-cover`}
+      className={`${className} shrink-0 rounded-lg border border-border-default bg-[#171B1F] object-cover`}
     />
   );
 }

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { computeAnchorOffset } from '../tools/pixel-editor/layers';
 import {
+  DEFAULT_LRU_TOOL_ORDER,
+  normalizeLruTools,
+  touchLruTool,
+} from '../tools/pixel-editor/lruTools';
+import {
   applyPixelFilter,
   bresenhamLine,
   buildPolygonVertices,
@@ -233,5 +238,25 @@ describe('Pixel Image Editor & Drawing — Core Pixel Engine', () => {
     expect(computeAnchorOffset(100, 100, 200, 200, 'top-left')).toEqual({ dx: 0, dy: 0 });
     expect(computeAnchorOffset(100, 100, 200, 200, 'center')).toEqual({ dx: 50, dy: 50 });
     expect(computeAnchorOffset(100, 100, 200, 200, 'bottom-right')).toEqual({ dx: 100, dy: 100 });
+  });
+
+  it('orders and normalizes LRU tool history without duplicates', () => {
+    const allIds = DEFAULT_LRU_TOOL_ORDER;
+
+    const touched = touchLruTool(['brush', 'pencil', 'eraser', 'bucket'], 'eraser');
+    expect(touched).toEqual(['eraser', 'brush', 'pencil', 'bucket']);
+
+    const added = touchLruTool(['brush', 'pencil'], 'polygon');
+    expect(added).toEqual(['polygon', 'brush', 'pencil']);
+
+    const normalized = normalizeLruTools(
+      ['spray', 'unknown-tool', 'spray', 'line'],
+      allIds,
+    );
+    expect(normalized[0]).toBe('spray');
+    expect(normalized[1]).toBe('line');
+    expect(normalized).not.toContain('unknown-tool');
+    expect(normalized).toHaveLength(allIds.length);
+    expect(new Set(normalized).size).toBe(allIds.length);
   });
 });
