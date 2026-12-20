@@ -10,6 +10,7 @@ apps/web/electron
 apps/web/playwright-report
 apps/web/test-results
 apps/web/public/wasm
+apps/web/.cache
 test_data
 packages
 *.log

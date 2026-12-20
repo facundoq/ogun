@@ -97,7 +97,7 @@ export const AI_MODEL_CATALOG: OnDemandModelSpec[] = [
     category: 'ocr',
     description: 'Compact LSTM English recognition model for local screenshot & scan OCR.',
     approxBytes: 2_950_000,
-    url: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int/eng.traineddata.gz',
+    url: `${BASE}tesseract/lang/eng.traineddata.gz`,
   },
   {
     id: 'tess-spa',
@@ -105,7 +105,7 @@ export const AI_MODEL_CATALOG: OnDemandModelSpec[] = [
     category: 'ocr',
     description: 'Local Spanish OCR language pack.',
     approxBytes: 2_300_000,
-    url: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/spa@1.0.0/4.0.0_best_int/spa.traineddata.gz',
+    url: `${BASE}tesseract/lang/spa.traineddata.gz`,
   },
   {
     id: 'tess-fra',
@@ -113,7 +113,7 @@ export const AI_MODEL_CATALOG: OnDemandModelSpec[] = [
     category: 'ocr',
     description: 'Local French OCR language pack.',
     approxBytes: 1_500_000,
-    url: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/fra@1.0.0/4.0.0_best_int/fra.traineddata.gz',
+    url: `${BASE}tesseract/lang/fra.traineddata.gz`,
   },
   {
     id: 'tess-deu',
@@ -121,7 +121,7 @@ export const AI_MODEL_CATALOG: OnDemandModelSpec[] = [
     category: 'ocr',
     description: 'Local German OCR language pack.',
     approxBytes: 1_900_000,
-    url: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/deu@1.0.0/4.0.0_best_int/deu.traineddata.gz',
+    url: `${BASE}tesseract/lang/deu.traineddata.gz`,
   },
   {
     id: 'tess-por',
@@ -129,7 +129,7 @@ export const AI_MODEL_CATALOG: OnDemandModelSpec[] = [
     category: 'ocr',
     description: 'Local Portuguese OCR language pack.',
     approxBytes: 1_800_000,
-    url: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/por@1.0.0/4.0.0_best_int/por.traineddata.gz',
+    url: `${BASE}tesseract/lang/por.traineddata.gz`,
   },
   {
     id: 'ffmpeg-core',
@@ -137,15 +137,15 @@ export const AI_MODEL_CATALOG: OnDemandModelSpec[] = [
     category: 'media',
     description: 'Client-side video/audio transcoding WASM core (zero COOP/COEP headers needed).',
     approxBytes: 32_100_000,
-    url: 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm/ffmpeg-core.wasm',
+    url: `${BASE}ffmpeg/ffmpeg-core.wasm`,
   },
   {
     id: 'ai-bg-isnet-q8',
     name: 'AI Background Removal — ISNet Quantized',
     category: 'ai-bg',
     description: 'On-device ONNX neural segmentation model for removing any photo background locally.',
-    approxBytes: 42_000_000,
-    url: 'https://staticimgly.com/@imgly/background-removal-data/1.7.0/dist/resources.json',
+    approxBytes: 56_200_000,
+    url: `${BASE}ai-bg/resources.json`,
   },
 ];
 
@@ -155,8 +155,35 @@ function notifyPreloadUpdated(): void {
   }
 }
 
-export function isModelBundled(spec: OnDemandModelSpec): boolean {
-  return HAS_BUNDLED_OFFLINE_ASSETS && (spec.category === 'ocr' || spec.category === 'media');
+export function buildTesseractWorkerOptions(
+  baseUrl: string = BASE,
+  baseUri: string = typeof document !== 'undefined' ? document.baseURI : 'http://localhost/',
+) {
+  const normalizedBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
+  const tesseractBase = new URL(`${normalizedBase}tesseract/`, baseUri).href;
+  return {
+    workerPath: `${tesseractBase}worker.min.js`,
+    corePath: tesseractBase,
+    langPath: `${tesseractBase}lang`,
+    workerBlobURL: false as const,
+  };
+}
+
+export function buildAiBgRemovalOptions(
+  baseUrl: string = BASE,
+  baseUri: string = typeof document !== 'undefined' ? document.baseURI : 'http://localhost/',
+) {
+  const normalizedBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
+  const publicPath = new URL(`${normalizedBase}ai-bg/`, baseUri).href;
+  return {
+    publicPath,
+    model: 'isnet_quint8' as const,
+    device: 'cpu' as const,
+  };
+}
+
+export function isModelBundled(_spec: OnDemandModelSpec): boolean {
+  return HAS_BUNDLED_OFFLINE_ASSETS;
 }
 
 export async function isToolPluginCached(plugin: ToolPluginSpec): Promise<boolean> {
@@ -229,23 +256,73 @@ export async function listCachedModelIds(): Promise<Record<string, boolean>> {
   return result;
 }
 
+interface AiBgManifestEntry {
+  chunks: Array<{ name: string; offsets: [number, number] }>;
+  size: number;
+  mime?: string;
+}
+
 export async function downloadModel(
   spec: OnDemandModelSpec,
   onProgress?: (loaded: number, total: number) => void,
   signal?: AbortSignal,
 ): Promise<void> {
   if (spec.id === 'ai-bg-isnet-q8') {
-    try {
-      const { preload } = await import('@imgly/background-removal');
-      await preload({
-        model: 'isnet_quint8',
-        progress: (_key, current, total) => {
-          onProgress?.(current, total || spec.approxBytes);
-        },
-      });
-    } catch {
-      // Fall through to manifest cache fetch if preload fails in a restricted/test environment
+    const manifestRes = await fetch(spec.url, { signal });
+    if (!manifestRes.ok) {
+      throw new Error(`Failed to fetch ${spec.name} manifest (HTTP ${manifestRes.status})`);
     }
+    const manifestText = await manifestRes.text();
+    const manifest = JSON.parse(manifestText) as Record<string, AiBgManifestEntry>;
+    const chunks = Object.values(manifest).flatMap((entry) => entry.chunks ?? []);
+    const total =
+      Object.values(manifest).reduce((sum, entry) => sum + (entry.size ?? 0), 0) ||
+      spec.approxBytes;
+    const baseHref = new URL(
+      spec.url,
+      typeof document !== 'undefined' ? document.baseURI : 'http://localhost/',
+    ).href;
+    const cache = typeof caches !== 'undefined' ? await caches.open(MODEL_CACHE_NAME) : null;
+
+    let loaded = 0;
+    for (const chunk of chunks) {
+      if (signal?.aborted) {
+        throw new DOMException('Aborted', 'AbortError');
+      }
+      const chunkUrl = new URL(chunk.name, baseHref).href;
+      const chunkRes = await fetch(chunkUrl, { signal });
+      if (!chunkRes.ok) {
+        throw new Error(`Failed to fetch ${spec.name} chunk (HTTP ${chunkRes.status})`);
+      }
+      const buf = await chunkRes.arrayBuffer();
+      loaded += buf.byteLength;
+      if (cache) {
+        await cache.put(
+          chunkUrl,
+          new Response(buf, {
+            headers: {
+              'content-type': chunkRes.headers.get('content-type') || 'application/octet-stream',
+              'content-length': String(buf.byteLength),
+            },
+          }),
+        );
+      }
+      onProgress?.(loaded, total);
+    }
+
+    if (cache) {
+      await cache.put(
+        spec.url,
+        new Response(manifestText, {
+          headers: {
+            'content-type': 'application/json; charset=utf-8',
+            'content-length': String(manifestText.length),
+          },
+        }),
+      );
+    }
+    notifyPreloadUpdated();
+    return;
   }
 
   const res = await fetch(spec.url, { signal });
@@ -301,6 +378,24 @@ export async function downloadModel(
 export async function deleteCachedModel(spec: OnDemandModelSpec): Promise<void> {
   if (typeof caches === 'undefined') return;
   const cache = await caches.open(MODEL_CACHE_NAME);
+  if (spec.id === 'ai-bg-isnet-q8') {
+    try {
+      const manifestRes = await cache.match(spec.url);
+      if (manifestRes && manifestRes.ok) {
+        const manifest = (await manifestRes.json()) as Record<string, AiBgManifestEntry>;
+        const baseHref = new URL(
+          spec.url,
+          typeof document !== 'undefined' ? document.baseURI : 'http://localhost/',
+        ).href;
+        const deletions = Object.values(manifest)
+          .flatMap((entry) => entry.chunks ?? [])
+          .map((chunk) => cache.delete(new URL(chunk.name, baseHref).href));
+        await Promise.all(deletions);
+      }
+    } catch {
+      // Proceed to delete manifest key
+    }
+  }
   await cache.delete(spec.url);
   notifyPreloadUpdated();
 }

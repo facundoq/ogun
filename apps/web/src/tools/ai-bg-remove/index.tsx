@@ -17,17 +17,19 @@ import {
 import { engines, type BinaryResult, type ToolProgress } from '../../engines';
 import { normalizeImageInput } from '../../engines/imageCodecs';
 import { useToolHandoff } from '../../platform';
+import {
+  buildAiBgRemovalOptions,
+  HAS_BUNDLED_OFFLINE_ASSETS,
+} from '../../platform/modelCache';
 import { getToolById } from '../../registry/tools';
 
 const TOOL = getToolById('ai-bg-remove');
 
 type BgRemoveMode = 'chroma' | 'ai';
-type AiModelQuality = 'isnet_quint8' | 'isnet_fp16';
 
 export default function AiBgRemoveTool() {
   const [file, setFile] = useState<LoadedFile | null>(null);
   const [mode, setMode] = useState<BgRemoveMode>('chroma');
-  const [aiModel, setAiModel] = useState<AiModelQuality>('isnet_quint8');
   const [keyColor, setKeyColor] = useState('#00FF00');
   const [tolerance, setTolerance] = useState(55);
   const [cleanEdges, setCleanEdges] = useState(true);
@@ -131,14 +133,15 @@ export default function AiBgRemoveTool() {
       const inputBlob = new Blob([copy.buffer], { type: normalized.mimeType });
 
       const { removeBackground } = await import('@imgly/background-removal');
+      const aiOpts = buildAiBgRemovalOptions();
       const outBlob = await removeBackground(inputBlob, {
-        model: aiModel,
+        ...aiOpts,
         output: { format: 'image/png', quality: 0.95 },
         progress: (key, current, total) => {
           if (runIdRef.current !== id) return;
           const pct = total > 0 ? Math.min(99, Math.round((current / total) * 100)) : 50;
           const stage = key.includes('fetch')
-            ? 'Downloading local AI model (cached after first use)...'
+            ? 'Loading self-hosted AI model (cached after first use)...'
             : 'Running local neural subject segmentation...';
           setProgress({ current: pct, total: 100, stage });
         },
@@ -151,7 +154,7 @@ export default function AiBgRemoveTool() {
         suggestedExt: 'png',
         stats: {
           inputBytes: file.size,
-          mode: aiModel,
+          mode: aiOpts.model,
         },
       });
       setDurationMs(performance.now() - start);
@@ -197,7 +200,9 @@ export default function AiBgRemoveTool() {
           }
           info={
             mode === 'ai'
-              ? 'Powered by @imgly/background-removal (ONNX Runtime Web ISNet). The model (~40 MB quantized) downloads once on first run and caches locally in your browser — images never leave your device.'
+              ? HAS_BUNDLED_OFFLINE_ASSETS
+                ? 'Powered by @imgly/background-removal (ONNX Runtime Web ISNet quantized). The model is bundled locally inside this app for 100% offline use with zero third-party CDNs.'
+                : 'Powered by @imgly/background-removal (ONNX Runtime Web ISNet quantized). The model is self-hosted by ogun (zero third-party CDNs) and cached locally after first run.'
               : 'Runs instantaneously in Rust WASM with zero downloads. Supports PNG, JPG, WebP, HEIC/HEIF, and JXL inputs.'
           }
         >
@@ -265,17 +270,7 @@ export default function AiBgRemoveTool() {
                 onChange={setCleanEdges}
               />
             </>
-          ) : (
-            <SegmentedControl
-              label="Neural Model"
-              options={[
-                { value: 'isnet_quint8', label: 'Fast (Quantized)' },
-                { value: 'isnet_fp16', label: 'High Quality (FP16)' },
-              ]}
-              value={aiModel}
-              onChange={setAiModel}
-            />
-          )}
+          ) : null}
         </OptionGroup>
       }
       outputPanel={

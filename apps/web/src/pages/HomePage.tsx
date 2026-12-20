@@ -1,4 +1,4 @@
-import { ArrowRight, Clock, Lock, Star, Workflow } from 'lucide-react';
+import { ArrowRight, Lock, Star } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AppFooter, GlobalAppBar, OgunLogoMark, SmartDropHub, ToolIcon } from '../components/ui';
@@ -8,8 +8,7 @@ import {
   CATEGORY_EMOJIS,
   CATEGORY_LABELS,
   getFavoriteToolIds,
-  getQuickAccessTools,
-  getRecentToolIds,
+  getFavoriteTools,
   searchTools,
   toggleFavoriteTool,
   TOOL_CATEGORIES,
@@ -36,17 +35,10 @@ export default function HomePage() {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<'all' | ToolCategory>('all');
   const [favoriteIds, setFavoriteIds] = useState<string[]>(() => getFavoriteToolIds());
-  const [recentIds] = useState<string[]>(() => getRecentToolIds());
 
   const favoriteSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
 
-  const quickAccessTools = useMemo(
-    () => getQuickAccessTools(favoriteIds, recentIds),
-    [favoriteIds, recentIds],
-  );
-
-  const hasFavorites = quickAccessTools.some((item) => item.isFavorite);
-  const hasRecents = quickAccessTools.some((item) => !item.isFavorite);
+  const favoriteTools = useMemo(() => getFavoriteTools(favoriteIds), [favoriteIds]);
 
   const handleToggleFavorite = (id: string) => {
     setFavoriteIds(toggleFavoriteTool(id));
@@ -63,40 +55,28 @@ export default function HomePage() {
         tabIndex={-1}
         className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8 focus:outline-none"
       >
-        {/* Favorites & Recently Used */}
-        {quickAccessTools.length > 0 && !query && category === 'all' && (
-          <section className="mb-7" aria-label="Quick access tools">
+        {/* Favorites */}
+        {favoriteTools.length > 0 && !query && category === 'all' && (
+          <section className="mb-7" aria-label="Favorite tools">
             <div className="mb-2.5 flex items-center gap-2">
-              {hasFavorites ? (
-                <Star className="h-4 w-4 fill-current text-status-warning" aria-hidden="true" />
-              ) : (
-                <Clock className="h-4 w-4 text-text-muted" aria-hidden="true" />
-              )}
+              <Star className="h-4 w-4 fill-current text-status-warning" aria-hidden="true" />
               <p className="text-xs font-semibold uppercase tracking-wider text-text-muted">
-                {hasFavorites && hasRecents
-                  ? 'Favorites & Recently Used'
-                  : hasFavorites
-                    ? 'Favorites'
-                    : 'Recently Used'}
+                Favorites
               </p>
             </div>
             <div className="flex flex-wrap items-stretch gap-1.5 sm:items-center sm:gap-2">
-              {quickAccessTools.map(({ tool, isFavorite }) => (
+              {favoriteTools.map((tool) => (
                 <Link
                   key={tool.id}
                   to={tool.path}
-                  className={`inline-flex min-h-9 max-w-[calc(50%-0.25rem)] items-center gap-1.5 rounded-xl border bg-surface-card px-2.5 py-1.5 text-xs font-medium leading-tight text-text-primary hover:border-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:min-h-10 sm:max-w-none sm:gap-2 sm:px-3 sm:text-sm ${
-                    isFavorite ? 'border-status-warning/50' : 'border-border-default'
-                  }`}
+                  className="inline-flex min-h-9 max-w-[calc(50%-0.25rem)] items-center gap-1.5 rounded-xl border border-status-warning/50 bg-surface-card px-2.5 py-1.5 text-xs font-medium leading-tight text-text-primary hover:border-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:min-h-10 sm:max-w-none sm:gap-2 sm:px-3 sm:text-sm"
                 >
                   <ToolIcon name={tool.icon} category={tool.category} size="sm" />
                   <span className="min-w-0 break-words">{tool.name}</span>
-                  {isFavorite && (
-                    <Star
-                      className="h-3.5 w-3.5 shrink-0 fill-current text-status-warning"
-                      aria-hidden="true"
-                    />
-                  )}
+                  <Star
+                    className="h-3.5 w-3.5 shrink-0 fill-current text-status-warning"
+                    aria-hidden="true"
+                  />
                 </Link>
               ))}
             </div>
@@ -110,14 +90,6 @@ export default function HomePage() {
               <Lock className="h-3.5 w-3.5" aria-hidden="true" />
               100% Local & Offline-First
             </span>
-            <Link
-              to="/workflows"
-              className="inline-flex items-center gap-1.5 rounded-full border border-border-default bg-surface-card px-3 py-1 text-xs font-semibold text-text-primary transition-colors hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              <Workflow className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-              Workflows
-              <ArrowRight className="h-3 w-3 text-text-muted" aria-hidden="true" />
-            </Link>
           </div>
           <div className="flex items-center gap-3">
             <OgunLogoMark alt="ogun logo" className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl shadow-xs" />

@@ -16,10 +16,11 @@ import {
 import { normalizeImageInput } from '../../engines/imageCodecs';
 import type { ToolProgress } from '../../engines/types';
 import { useToolHandoff } from '../../platform';
+import {
+  buildTesseractWorkerOptions,
+  HAS_BUNDLED_OFFLINE_ASSETS,
+} from '../../platform/modelCache';
 import { getToolById } from '../../registry/tools';
-
-const HAS_BUNDLED_TESSDATA =
-  typeof __OGUN_BUNDLED_OFFLINE_ASSETS__ !== 'undefined' && __OGUN_BUNDLED_OFFLINE_ASSETS__;
 
 const TOOL = getToolById('ai-ocr');
 
@@ -59,17 +60,10 @@ export default function AiOcrTool() {
     setProgress({ current: 5, total: 100, stage: `Loading Tesseract (${lang}) model...` });
     try {
       const { createWorker } = await import('tesseract.js');
-      const tesseractBase = new URL(
-        `${import.meta.env.BASE_URL}tesseract/`,
-        document.baseURI,
-      ).href;
 
       let activeIndex = 0;
       const worker = await createWorker(lang, 1, {
-        workerPath: `${tesseractBase}worker.min.js`,
-        corePath: tesseractBase,
-        ...(HAS_BUNDLED_TESSDATA ? { langPath: `${tesseractBase}lang` } : {}),
-        workerBlobURL: false,
+        ...buildTesseractWorkerOptions(),
         logger: (m) => {
           if (typeof m.progress === 'number') {
             const perFile = 100 / Math.max(1, files.length);
@@ -133,9 +127,9 @@ export default function AiOcrTool() {
       title="Source Images"
       description="Extract text from one or multiple images locally — images never leave your device."
       info={
-        HAS_BUNDLED_TESSDATA
+        HAS_BUNDLED_OFFLINE_ASSETS
           ? 'Powered by Tesseract.js WASM. All language packs (English, Spanish, French, German, Portuguese) are bundled locally inside this app for 100% offline use.'
-          : 'Powered by Tesseract.js WASM. Selected language packs (~4 MB each) download on demand on first use and are cached locally for offline use.'
+          : 'Powered by Tesseract.js WASM. Selected language packs (~1–3 MB each) are self-hosted and cached locally after first use for offline access.'
       }
     >
       <SegmentedControl label="Language Pack" options={LANGUAGES} value={lang} onChange={setLang} />

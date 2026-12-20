@@ -107,7 +107,7 @@ test.describe('Dev, Everyday, Design & Barcode Tools', () => {
     await expectCliCommand(page, /\$ ogun calc chmod 444/);
   });
 
-  test('calc-subnet & calc-ip run as independent network tools', async ({ page }) => {
+  test('calc-subnet runs as an independent network tool', async ({ page }) => {
     // CIDR & Subnet Calculator
     await page.goto('/subnet');
     await expect(
@@ -130,14 +130,6 @@ test.describe('Dev, Everyday, Design & Barcode Tools', () => {
     await expect(page.getByRole('alert')).toBeVisible({ timeout: 10_000 });
 
     await expectCliCommand(page, /\$ ogun calc subnet /);
-
-    // IP & User-Agent Inspector
-    await page.goto('/ip');
-    await expect(
-      page.getByRole('heading', { level: 1, name: 'IP & User-Agent Inspector' }),
-    ).toBeVisible();
-    await expect(page.getByText('Local User-Agent')).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByRole('button', { name: 'Lookup Public IP' })).toBeVisible();
   });
 
   test('design-contrast, design-aspect, calc-bill & calc-pomodoro run as independent tools', async ({

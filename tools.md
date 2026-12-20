@@ -13,8 +13,8 @@ ogun ships **74 local, offline-first utilities** organized into **14 categories*
 
 1. [Crypto & Security (7)](#crypto--security-7)
 2. [Text & Code (12)](#text--code-12)
-3. [Math (3)](#math-3)
-4. [Network (2)](#network-2)
+3. [Math (4)](#math-4)
+4. [Network (1)](#network-1)
 5. [Software Development (3)](#software-development-3)
 6. [Time (3)](#time-3)
 7. [Everyday (3)](#everyday-3)
@@ -61,22 +61,22 @@ ogun ships **74 local, offline-first utilities** organized into **14 categories*
 
 ---
 
-## Math (3)
+## Math (4)
 
 | Tool | Route | Description | CLI Example |
 | :--- | :--- | :--- | :--- |
 | **Scientific Calculator** | `/calc` | Evaluate scientific math expressions with trig, logarithms, roots, powers, and constants locally. | `ogun calc eval "2 + 3 * 4"` |
 | **Unit Converter** | `/units` | Convert length, weight, temperature, volume, speed, area, digital data, and time units offline. | `ogun calc unit length 1 km mi` |
 | **Statistical Toolbox** | `/stats` | Plot 1D/2D datasets (histogram + KDE, box plot, ECDF, scatter + linear regression, residuals) and compute mean, median, quartiles, std dev, variance, correlation, and outliers locally. | *(GUI-only)* |
+| **Compound Interest Calculator** | `/compound-interest` | Calculate compound interest growth with regular contributions, compounding frequencies, APY, inflation adjustment, interactive charts, and CSV schedule export locally. | *(GUI-only)* |
 
 ---
 
-## Network (2)
+## Network (1)
 
 | Tool | Route | Description | CLI Example |
 | :--- | :--- | :--- | :--- |
 | **CIDR & Subnet Calculator** | `/subnet` | Compute IPv4 and IPv6 CIDR subnets, host ranges, broadcast addresses, netmasks, and wildcards. | `ogun calc subnet 192.168.1.42/24 --json` |
-| **IP & User-Agent Inspector** | `/ip` | Inspect your local browser User-Agent breakdown and optionally look up your public IP on demand. | `ogun calc ua "$USER_AGENT" --json` |
 
 ---
 

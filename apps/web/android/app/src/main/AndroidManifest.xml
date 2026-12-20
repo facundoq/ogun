@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <application
         android:allowBackup="true"
@@ -90,7 +91,8 @@
         </provider>
     </application>
 
-    <!-- Permissions -->
-
-    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Permissions: ogun is 100% local/offline; explicitly remove INTERNET so no transitive dependency can merge it in -->
+    <uses-permission
+        android:name="android.permission.INTERNET"
+        tools:node="remove" />
 </manifest>

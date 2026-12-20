@@ -1,5 +1,4 @@
 import { FFmpeg } from '@ffmpeg/ffmpeg';
-import { toBlobURL } from '@ffmpeg/util';
 import type { BinaryResult, ToolExecutionOptions } from './types';
 
 export type VideoOutputFormat = 'mp4' | 'webm' | 'mov' | 'mkv' | 'avi' | 'wmv' | 'gif';
@@ -227,7 +226,6 @@ const MIME_MAP: Record<string, string> = {
 };
 
 const MODEL_CACHE_NAME = 'ogun-ai-models';
-const FFMPEG_CORE_VERSION = '0.12.6';
 const HAS_BUNDLED_FFMPEG =
   typeof __OGUN_BUNDLED_OFFLINE_ASSETS__ !== 'undefined' && __OGUN_BUNDLED_OFFLINE_ASSETS__;
 
@@ -497,42 +495,42 @@ function summarizeFfmpegError(
   return `FFmpeg exited with code ${exitCode}.${detail ? ` ${detail}` : ''}${copyHint}`;
 }
 
-async function resolveCoreBlobURL(urls: string[], mimeType: string): Promise<string> {
+async function resolveCoreBlobURL(url: string, mimeType: string): Promise<string> {
   if (typeof caches !== 'undefined') {
     try {
       const cache = await caches.open(MODEL_CACHE_NAME);
-      for (const url of urls) {
-        const cached = await cache.match(url);
-        if (cached && cached.ok) {
-          const buf = await cached.arrayBuffer();
-          return URL.createObjectURL(new Blob([buf], { type: mimeType }));
-        }
+      const cached = await cache.match(url);
+      if (cached && cached.ok) {
+        const buf = await cached.arrayBuffer();
+        return URL.createObjectURL(new Blob([buf], { type: mimeType }));
       }
     } catch {
       // Ignore Cache Storage failures and fall through to fetch
     }
   }
 
-  let lastErr: unknown;
-  for (const url of urls) {
+  const res = await fetch(url);
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status} fetching self-hosted asset ${url}`);
+  }
+  const buf = await res.arrayBuffer();
+  if (typeof caches !== 'undefined') {
     try {
-      const isLocal = typeof window !== 'undefined' && url.startsWith(window.location.origin);
-      if (isLocal) {
-        const res = await fetch(url);
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status} fetching bundled asset ${url}`);
-        }
-        const buf = await res.arrayBuffer();
-        return URL.createObjectURL(new Blob([buf], { type: mimeType }));
-      }
-      return await toBlobURL(url, mimeType);
-    } catch (err) {
-      lastErr = err;
+      const cache = await caches.open(MODEL_CACHE_NAME);
+      await cache.put(
+        url,
+        new Response(buf.slice(0), {
+          headers: {
+            'content-type': mimeType,
+            'content-length': String(buf.byteLength),
+          },
+        }),
+      );
+    } catch {
+      // Ignore Cache Storage write errors
     }
   }
-  throw lastErr instanceof Error
-    ? lastErr
-    : new Error(`Failed to fetch FFmpeg asset: ${String(lastErr ?? urls[0])}`);
+  return URL.createObjectURL(new Blob([buf], { type: mimeType }));
 }
 
 async function ensureFfmpeg(exec?: ToolExecutionOptions): Promise<FFmpeg> {
@@ -543,38 +541,13 @@ async function ensureFfmpeg(exec?: ToolExecutionOptions): Promise<FFmpeg> {
     const ff = new FFmpeg();
     exec?.onProgress?.({ current: 10, total: 100, stage: 'Loading FFmpeg WASM core' });
 
-    const useBundled = HAS_BUNDLED_FFMPEG;
-    const mt = !useBundled && typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated;
-    const pkgName = mt ? `@ffmpeg/core-mt@${FFMPEG_CORE_VERSION}` : `@ffmpeg/core@${FFMPEG_CORE_VERSION}`;
-    const bases: string[] = [];
-    if (useBundled && typeof document !== 'undefined') {
-      const localBase = new URL(`${import.meta.env.BASE_URL}ffmpeg`, document.baseURI).href.replace(
-        /\/$/,
-        '',
-      );
-      bases.push(localBase);
-    }
-    bases.push(
-      `https://unpkg.com/${pkgName}/dist/esm`,
-      `https://cdn.jsdelivr.net/npm/${pkgName}/dist/esm`,
-    );
+    const baseUri = typeof document !== 'undefined' ? document.baseURI : 'http://localhost/';
+    const localBase = new URL(`${import.meta.env.BASE_URL}ffmpeg`, baseUri).href.replace(/\/$/, '');
 
-    const coreURL = await resolveCoreBlobURL(
-      bases.map((b) => `${b}/ffmpeg-core.js`),
-      'text/javascript',
-    );
-    const wasmURL = await resolveCoreBlobURL(
-      bases.map((b) => `${b}/ffmpeg-core.wasm`),
-      'application/wasm',
-    );
-    const workerURL = mt
-      ? await resolveCoreBlobURL(
-          bases.map((b) => `${b}/ffmpeg-core.worker.js`),
-          'text/javascript',
-        )
-      : undefined;
+    const coreURL = await resolveCoreBlobURL(`${localBase}/ffmpeg-core.js`, 'text/javascript');
+    const wasmURL = await resolveCoreBlobURL(`${localBase}/ffmpeg-core.wasm`, 'application/wasm');
 
-    await ff.load({ coreURL, wasmURL, workerURL });
+    await ff.load({ coreURL, wasmURL });
     ffmpegInstance = ff;
     ffmpegLoaded = true;
     return ff;
@@ -607,7 +580,7 @@ async function resolveDesktopCapabilities(): Promise<OgunDesktopCapabilities | n
 
 export const mediaEngine: VideoAudioEngine = {
   isMultiThreaded(): boolean {
-    return !HAS_BUNDLED_FFMPEG && typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated;
+    return false;
   },
 
   isBundledOffline(): boolean {

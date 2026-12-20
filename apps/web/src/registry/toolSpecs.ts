@@ -483,24 +483,63 @@ export const TOOL_SPECS: Record<string, ToolIoSpec> = {
     params: [],
     executionMode: 'interact',
   },
+  'calc-compound': {
+    toolId: 'calc-compound',
+    inputs: [{ id: 'principal', label: 'Initial Principal (Numeric Text)', type: 'text', optional: true }],
+    outputs: [{ id: 'schedule', label: 'Compound Interest Schedule JSON', type: 'data', mimeTypes: ['application/json'] }],
+    params: [
+      { id: 'principal', label: 'Initial Principal', type: 'number', defaultValue: 10000, min: 0, max: 1000000000, step: 100 },
+      { id: 'annualRatePercent', label: 'Annual Rate (%)', type: 'number', defaultValue: 7, min: 0, max: 100, step: 0.1 },
+      { id: 'years', label: 'Years', type: 'number', defaultValue: 10, min: 1, max: 100, step: 1 },
+      {
+        id: 'compoundingFrequency',
+        label: 'Compounding Frequency',
+        type: 'select',
+        defaultValue: 'monthly',
+        options: [
+          FORMAT_OPT('annually', 'Annually'),
+          FORMAT_OPT('semiannually', 'Semi-Annually'),
+          FORMAT_OPT('quarterly', 'Quarterly'),
+          FORMAT_OPT('monthly', 'Monthly'),
+          FORMAT_OPT('daily', 'Daily'),
+          FORMAT_OPT('continuous', 'Continuous'),
+        ],
+      },
+      { id: 'contributionAmount', label: 'Regular Contribution', type: 'number', defaultValue: 200, min: 0, max: 10000000, step: 50 },
+      {
+        id: 'contributionFrequency',
+        label: 'Contribution Frequency',
+        type: 'select',
+        defaultValue: 'monthly',
+        options: [
+          FORMAT_OPT('none', 'None'),
+          FORMAT_OPT('monthly', 'Monthly'),
+          FORMAT_OPT('quarterly', 'Quarterly'),
+          FORMAT_OPT('annually', 'Annually'),
+        ],
+      },
+      {
+        id: 'contributionTiming',
+        label: 'Contribution Timing',
+        type: 'select',
+        defaultValue: 'end',
+        options: [
+          FORMAT_OPT('end', 'End of Period'),
+          FORMAT_OPT('beginning', 'Beginning of Period'),
+        ],
+      },
+      { id: 'inflationRatePercent', label: 'Inflation Rate (%)', type: 'number', defaultValue: 0, min: 0, max: 100, step: 0.1 },
+    ],
+    executionMode: 'auto',
+  },
 
-  // ── Network (2) ──
+  // ── Network (1) ──
   'calc-subnet': {
     toolId: 'calc-subnet',
     inputs: [{ id: 'cidr', label: 'CIDR Prefix (e.g. 192.168.1.0/24)', type: 'text' }],
     outputs: [{ id: 'info', label: 'Subnet JSON', type: 'data', mimeTypes: ['application/json'] }],
     params: [],
     executionMode: 'auto',
-  },
-  'calc-ip': {
-    toolId: 'calc-ip',
-    inputs: [
-      { id: 'ua', label: 'User-Agent String', type: 'text', optional: true },
-      INTERACT_PORT('Inspect Network & User-Agent', 'Review User-Agent or check public IP, then click Continue Workflow.'),
-    ],
-    outputs: [{ id: 'report', label: 'Inspection JSON', type: 'data', mimeTypes: ['application/json'] }],
-    params: [],
-    executionMode: 'interact',
   },
 
   // ── Software Development (3) ──

@@ -287,8 +287,8 @@ export default function OfflinePacksPage() {
               </div>
               <p className="mt-1 text-sm text-text-muted">
                 {HAS_BUNDLED_OFFLINE_ASSETS
-                  ? 'All Tesseract OCR language packs and the FFmpeg WASM core are bundled inside this app for 100% offline use. Neural AI models remain opt-in and cache locally on demand.'
-                  : 'Larger OCR language packs, neural AI models, and FFmpeg WASM cores are opt-in, show exact sizes upfront, and stay cached locally for offline use.'}
+                  ? 'All Tesseract OCR language packs, the FFmpeg WASM core, and the AI Background Removal ONNX model are bundled inside this app for 100% offline use with zero third-party CDNs.'
+                  : 'All OCR language packs, the FFmpeg WASM core, and the AI Background Removal ONNX model are self-hosted by ogun (zero third-party CDNs) and stay cached locally for offline use.'}
               </p>
             </div>
             <button

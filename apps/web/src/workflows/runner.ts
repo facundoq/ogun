@@ -1,6 +1,12 @@
 import type { LoadedFile } from '../components/ui/FileDropzone';
 import { engines, type BinaryResult } from '../engines';
 import {
+  computeCompoundInterest,
+  type CompoundingFrequency,
+  type ContributionFrequency,
+  type ContributionTiming,
+} from '../engines/compoundInterest';
+import {
   encodeAdvancedImage,
   normalizeImageInput,
   type AdvancedImageFormat,
@@ -8,6 +14,10 @@ import {
 import { mediaEngine, type AudioOutputFormat, type VideoOutputFormat } from '../engines/media';
 import type { EncodingFormat, EncryptionAlgorithm, HashAlgorithm, LineOptions } from '../engines/types';
 import type { ToolHandoff } from '../platform/handoff';
+import {
+  buildAiBgRemovalOptions,
+  buildTesseractWorkerOptions,
+} from '../platform/modelCache';
 import {
   getDefaultParams,
   inferDataTypeFromMime,
@@ -345,6 +355,29 @@ export async function executeAutoStep(
       );
       return { kind: 'text', dataType: 'text', text: String(res.output), filename: 'unit.txt', mimeType: 'text/plain' };
     }
+    case 'calc-compound': {
+      const raw = artifactToText(input).replace(/[$€£¥,\s]/g, '');
+      const parsed = Number.parseFloat(raw);
+      const principal =
+        Number.isFinite(parsed) && parsed >= 0 ? parsed : numParam(params, 'principal', 10000);
+      const res = computeCompoundInterest({
+        principal,
+        annualRatePercent: numParam(params, 'annualRatePercent', 7),
+        years: Math.round(numParam(params, 'years', 10)),
+        compoundingFrequency: strParam(params, 'compoundingFrequency', 'monthly') as CompoundingFrequency,
+        contributionAmount: numParam(params, 'contributionAmount', 200),
+        contributionFrequency: strParam(params, 'contributionFrequency', 'monthly') as ContributionFrequency,
+        contributionTiming: strParam(params, 'contributionTiming', 'end') as ContributionTiming,
+        inflationRatePercent: numParam(params, 'inflationRatePercent', 0),
+      });
+      return {
+        kind: 'text',
+        dataType: 'data',
+        text: JSON.stringify(res, null, 2),
+        filename: 'compound-interest.json',
+        mimeType: 'application/json',
+      };
+    }
     case 'calc-subnet': {
       const res = await engines.util.calculateSubnet(artifactToText(input).trim());
       return { kind: 'text', dataType: 'data', text: JSON.stringify(res, null, 2), filename: 'subnet.json', mimeType: 'application/json' };
@@ -548,12 +581,7 @@ export async function executeAutoStep(
       const f = artifactToFile(input, 'scan.png');
       const lang = strParam(params, 'lang', 'eng');
       const { createWorker } = await import('tesseract.js');
-      const tesseractBase = new URL(`${import.meta.env.BASE_URL}tesseract/`, document.baseURI).href;
-      const worker = await createWorker(lang, 1, {
-        workerPath: `${tesseractBase}worker.min.js`,
-        corePath: tesseractBase,
-        workerBlobURL: false,
-      });
+      const worker = await createWorker(lang, 1, buildTesseractWorkerOptions());
       try {
         const norm = await normalizeImageInput(f.bytes, f.name, f.type);
         const copy = new Uint8Array(norm.bytes.byteLength);
@@ -573,6 +601,7 @@ export async function executeAutoStep(
         const copy = new Uint8Array(norm.bytes.byteLength);
         copy.set(norm.bytes);
         const outBlob = await removeBackground(new Blob([copy.buffer], { type: norm.mimeType }), {
+          ...buildAiBgRemovalOptions(),
           output: { format: 'image/png', quality: 0.95 },
         });
         const bytes = new Uint8Array(await outBlob.arrayBuffer());

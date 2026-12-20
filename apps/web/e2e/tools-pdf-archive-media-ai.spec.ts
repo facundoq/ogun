@@ -349,7 +349,11 @@ test.describe('PDF, Archive, Video/Audio & Image AI Tools', () => {
     const tesseractScriptUrls: string[] = [];
     page.on('request', (req) => {
       const url = req.url();
-      if (url.includes('worker.min.js') || url.includes('tesseract-core')) {
+      if (
+        url.includes('worker.min.js') ||
+        url.includes('tesseract-core') ||
+        url.includes('.traineddata')
+      ) {
         tesseractScriptUrls.push(url);
       }
     });

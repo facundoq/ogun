@@ -459,7 +459,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     cliTemplate: () => `ogun text md-table data.csv`,
   },
 
-  // ── Math (2) ──
+  // ── Math (4) ──
   {
     id: 'calc-scientific',
     name: 'Scientific Calculator',
@@ -527,8 +527,38 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     acceptedMimeTypes: ['.csv', '.tsv', '.txt', '.json', 'text/csv', 'text/plain', 'application/json'],
     cliTemplate: () => undefined,
   },
+  {
+    id: 'calc-compound',
+    name: 'Compound Interest Calculator',
+    category: 'math',
+    icon: 'trending-up',
+    description:
+      'Calculate compound interest growth with regular contributions, compounding frequencies, APY, inflation adjustment, interactive charts, and CSV schedule export locally.',
+    path: '/compound-interest',
+    aliases: ['/compound', '/interest', '/roi'],
+    engineDomain: 'util',
+    keywords: [
+      'compound',
+      'interest',
+      'investment',
+      'savings',
+      'finance',
+      'apr',
+      'apy',
+      'cagr',
+      'return',
+      'retirement',
+      'inflation',
+      'contribution',
+      'growth',
+      'future value',
+      'roi',
+      'math',
+    ],
+    cliTemplate: () => undefined,
+  },
 
-  // ── Network (2) ──
+  // ── Network (1) ──
   {
     id: 'calc-subnet',
     name: 'CIDR & Subnet Calculator',
@@ -540,18 +570,6 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     engineDomain: 'util',
     keywords: ['cidr', 'subnet', 'ipv4', 'ipv6', 'netmask', 'wildcard', 'network'],
     cliTemplate: (opts = {}) => `ogun calc subnet ${opts.cidr ?? '192.168.1.42/24'} --json`,
-  },
-  {
-    id: 'calc-ip',
-    name: 'IP & User-Agent Inspector',
-    category: 'network',
-    icon: 'device-analytics',
-    description: 'Inspect your local browser User-Agent breakdown and optionally look up your public IP on demand.',
-    path: '/ip',
-    aliases: ['/user-agent'],
-    engineDomain: 'util',
-    keywords: ['ip', 'public ip', 'user-agent', 'browser', 'os', 'device', 'inspector'],
-    cliTemplate: () => `ogun calc ua "$USER_AGENT" --json`,
   },
 
   // ── Software Development (3) ──
@@ -1482,37 +1500,21 @@ export function toggleFavoriteTool(id: string): string[] {
   return next;
 }
 
-export interface QuickAccessTool {
-  tool: ToolDescriptor;
-  isFavorite: boolean;
-}
-
 /**
- * Returns favorite tools first (in saved order), followed by recently used tools
- * that are not already in favorites so each tool appears at most once.
+ * Returns user-starred favorite tools in saved order, deduplicated.
  */
-export function getQuickAccessTools(
+export function getFavoriteTools(
   favoriteIds: string[] = getFavoriteToolIds(),
-  recentIds: string[] = getRecentToolIds(),
-): QuickAccessTool[] {
+): ToolDescriptor[] {
   const seen = new Set<string>();
-  const items: QuickAccessTool[] = [];
+  const items: ToolDescriptor[] = [];
 
   for (const id of favoriteIds) {
     if (seen.has(id)) continue;
     const tool = TOOL_REGISTRY.find((t) => t.id === id);
     if (tool) {
       seen.add(id);
-      items.push({ tool, isFavorite: true });
-    }
-  }
-
-  for (const id of recentIds) {
-    if (seen.has(id)) continue;
-    const tool = TOOL_REGISTRY.find((t) => t.id === id);
-    if (tool) {
-      seen.add(id);
-      items.push({ tool, isFavorite: false });
+      items.push(tool);
     }
   }
 

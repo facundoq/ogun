@@ -59,6 +59,12 @@ jobs:
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Cache AI background removal model assets
+        uses: actions/cache@v4
+        with:
+          path: apps/web/.cache/ai-bg-1.7.0
+          key: ai-bg-1.7.0
+
       - name: Build Web PWA for GitHub Pages (ogun.download)
         env:
           VITE_BASE_PATH: /

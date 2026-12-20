@@ -140,12 +140,10 @@ test.describe('Phase 0 Vertical Slice — Desktop, Mobile, Theme & Offline PWA',
     await context.setOffline(false);
   });
 
-  test('favorites appear before MRU tools on HomePage and deduplicate overlap', async ({
-    page,
-  }) => {
+  test('shows only favorite tools (not recently used) on HomePage', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    // Visit two tools so both enter MRU (order: Hash, then PDF Merge)
+    // Visit two tools so both enter recent history (Hash favorited, PDF Merge not favorited)
     await page.goto('/hash');
     await expect(page.getByRole('heading', { level: 1, name: 'Hash & Checksum Generator' })).toBeVisible();
     // Favorite Hash from inside ToolShell
@@ -157,23 +155,23 @@ test.describe('Phase 0 Vertical Slice — Desktop, Mobile, Theme & Offline PWA',
     await page.goto('/pdf-merge');
     await expect(page.getByRole('heading', { level: 1, name: 'PDF Merge' })).toBeVisible();
 
-    // Return home: Hash (favorite + MRU) should appear FIRST and ONLY ONCE before PDF Merge (MRU)
+    // Return home: only favorited Hash should appear, not recently used PDF Merge
     await page.goto('/');
-    const quick = page.getByRole('region', { name: 'Quick access tools' });
-    await expect(quick).toBeVisible();
-    await expect(quick.getByText('Favorites & Recently Used')).toBeVisible();
-    const initialChips = await quick.getByRole('link').allTextContents();
-    expect(initialChips).toEqual(['Hash & Checksum Generator', 'PDF Merge']);
+    const favorites = page.getByRole('region', { name: 'Favorite tools' });
+    await expect(favorites).toBeVisible();
+    await expect(favorites.getByText('Favorites')).toBeVisible();
+    await expect(page.getByText('Recently Used')).toHaveCount(0);
+    const initialChips = await favorites.getByRole('link').allTextContents();
+    expect(initialChips).toEqual(['Hash & Checksum Generator']);
 
-    // Favorite a non-MRU tool from its HomePage card -> appears in Favorites ahead of PDF Merge
+    // Favorite another tool from its HomePage card -> appears in Favorites
     await page
       .getByRole('button', { name: 'Add UUID, ULID & NanoID Generator to favorites' })
       .click();
-    const afterCardStar = await quick.getByRole('link').allTextContents();
+    const afterCardStar = await favorites.getByRole('link').allTextContents();
     expect(afterCardStar).toEqual([
       'Hash & Checksum Generator',
       'UUID, ULID & NanoID Generator',
-      'PDF Merge',
     ]);
   });
 });

@@ -6,6 +6,7 @@ import { engines } from '../engines';
 import WorkflowsPage from '../pages/WorkflowsPage';
 import * as platform from '../platform';
 import { clearPendingHandoff, consumePendingHandoff } from '../platform';
+import { AI_MODEL_CATALOG } from '../platform/modelCache';
 import { TOOL_REGISTRY } from '../registry/tools';
 import {
   getCompatibleTargetTools,
@@ -26,6 +27,7 @@ import {
   createWorkflowStep,
   deleteWorkflow,
   duplicateWorkflow,
+  executeAutoStep,
   getActiveWorkflowRun,
   getWorkflow,
   listWorkflows,
@@ -89,7 +91,6 @@ describe('Workflows, Tool Specs & Open With Tool', () => {
         'calc-stats',
         'calc-pomodoro',
         'calc-clock',
-        'calc-ip',
       ];
 
       for (const id of interactiveToolIds) {
@@ -458,6 +459,91 @@ describe('Workflows, Tool Specs & Open With Tool', () => {
       const [, filename, mimeType] = saveSpy.mock.calls[0];
       expect(filename).toBe('daily-csv-flow.ogun-workflow.json');
       expect(mimeType).toBe('application/json');
+    });
+
+    it('Workflow OCR passes self-hosted langPath and catalog avoids jsDelivr', async () => {
+      const ocrModels = AI_MODEL_CATALOG.filter((m) => m.category === 'ocr');
+      expect(ocrModels.length).toBe(5);
+      for (const model of ocrModels) {
+        expect(model.url).toMatch(/tesseract\/lang\/[a-z]+\.traineddata\.gz$/);
+        expect(model.url).not.toContain('cdn.jsdelivr.net');
+      }
+
+      const terminateMock = vi.fn().mockResolvedValue(undefined);
+      const recognizeMock = vi.fn().mockResolvedValue({ data: { text: 'LOCAL OCR' } });
+      const createWorkerMock = vi.fn().mockResolvedValue({
+        recognize: recognizeMock,
+        terminate: terminateMock,
+      });
+
+      vi.doMock('tesseract.js', () => ({ createWorker: createWorkerMock }));
+      try {
+        const step = createWorkflowStep('ai-ocr', { params: { lang: 'eng' } });
+        const result = await executeAutoStep(step, {
+          kind: 'file',
+          dataType: 'image',
+          file: {
+            name: 'scan.png',
+            size: 4,
+            type: 'image/png',
+            bytes: new Uint8Array([0x89, 0x50, 0x4e, 0x47]),
+          },
+        });
+
+        expect(result.kind).toBe('text');
+        expect(result.kind === 'text' ? result.text : '').toBe('LOCAL OCR');
+        expect(createWorkerMock).toHaveBeenCalledTimes(1);
+        const [, , opts] = createWorkerMock.mock.calls[0] as [
+          string,
+          number,
+          { workerPath: string; corePath: string; langPath?: string; workerBlobURL: boolean },
+        ];
+        expect(opts.langPath).toBeDefined();
+        expect(opts.langPath).toMatch(/\/tesseract\/lang$/);
+        expect(opts.langPath).not.toContain('cdn.jsdelivr.net');
+        expect(opts.workerPath).toMatch(/\/tesseract\/worker\.min\.js$/);
+        expect(opts.corePath).toMatch(/\/tesseract\/$/);
+        expect(opts.workerBlobURL).toBe(false);
+        expect(terminateMock).toHaveBeenCalledTimes(1);
+      } finally {
+        vi.doUnmock('tesseract.js');
+      }
+    });
+
+    it('Workflow AI background removal passes self-hosted publicPath and quantized CPU options', async () => {
+      const removeBgMock = vi
+        .fn()
+        .mockResolvedValue({
+          arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer,
+        } as unknown as Blob);
+      vi.doMock('@imgly/background-removal', () => ({ removeBackground: removeBgMock }));
+      try {
+        const step = createWorkflowStep('ai-bg-remove', { params: { mode: 'ai' } });
+        const result = await executeAutoStep(step, {
+          kind: 'file',
+          dataType: 'image',
+          file: {
+            name: 'photo.png',
+            size: 4,
+            type: 'image/png',
+            bytes: new Uint8Array([0x89, 0x50, 0x4e, 0x47]),
+          },
+        });
+
+        expect(result.kind).toBe('file');
+        expect(removeBgMock).toHaveBeenCalledTimes(1);
+        const [, opts] = removeBgMock.mock.calls[0] as [
+          Blob,
+          { publicPath?: string; model?: string; device?: string },
+        ];
+        expect(opts.publicPath).toBeDefined();
+        expect(opts.publicPath).toMatch(/\/ai-bg\/$/);
+        expect(opts.publicPath).not.toContain('staticimgly.com');
+        expect(opts.model).toBe('isnet_quint8');
+        expect(opts.device).toBe('cpu');
+      } finally {
+        vi.doUnmock('@imgly/background-removal');
+      }
     });
   });
 });

@@ -2,9 +2,9 @@ import { useEffect } from 'react';
 import { CATEGORY_LABELS, type ToolDescriptor } from '../registry/tools';
 
 export const SITE_ORIGIN = 'https://ogun.download';
-export const DEFAULT_TITLE = 'ogun — Offline Tool Collection (73+ Free Local Utilities)';
+export const DEFAULT_TITLE = 'ogun — Offline Tool Collection (74+ Free Local Utilities)';
 export const DEFAULT_DESCRIPTION =
-  'ogun is a fast, open-source, 100% local suite of 73+ offline-first tools for PDFs, images, HEIC/AVIF/JXL, AI background removal, OCR, video/audio, GIFs, encryption, statistics, and developer workflows. Zero uploads, zero tracking.';
+  'ogun is a fast, open-source, 100% local suite of 74+ offline-first tools for PDFs, images, HEIC/AVIF/JXL, AI background removal, OCR, video/audio, GIFs, encryption, statistics, and developer workflows. Zero uploads, zero tracking.';
 
 export interface PageSeoConfig {
   title: string;

@@ -1,5 +1,5 @@
 import { execSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import type { Plugin } from 'vite';
@@ -32,13 +32,20 @@ const rawBase = process.env.VITE_BASE_PATH || '/';
 const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
 
 const TESSERACT_BUNDLED_LANGS = ['eng', 'spa', 'fra', 'deu', 'por'] as const;
+const AI_BG_CACHE_DIR = new URL('./.cache/ai-bg-1.7.0', import.meta.url);
+
+function contentTypeForAiBgFile(filename: string): string {
+  if (filename.endsWith('.json')) return 'application/json; charset=utf-8';
+  if (filename.endsWith('.md')) return 'text/markdown; charset=utf-8';
+  return 'application/octet-stream';
+}
 
 interface SelfHostedAsset {
   srcPath: string;
   contentType: string;
 }
 
-function resolveSelfHostedAssets(bundleOfflineAssets: boolean): Record<string, SelfHostedAsset> {
+function resolveSelfHostedAssets(_bundleOfflineAssets: boolean): Record<string, SelfHostedAsset> {
   const requireFromWeb = createRequire(import.meta.url);
   const tessPkg = requireFromWeb.resolve('tesseract.js/package.json');
   const requireFromTess = createRequire(tessPkg);
@@ -63,24 +70,36 @@ function resolveSelfHostedAssets(bundleOfflineAssets: boolean): Record<string, S
     },
   };
 
-  if (bundleOfflineAssets) {
-    for (const lang of TESSERACT_BUNDLED_LANGS) {
-      const langPkgDir = dirname(requireFromWeb.resolve(`@tesseract.js-data/${lang}/package.json`));
-      assets[`tesseract/lang/${lang}.traineddata.gz`] = {
-        srcPath: join(langPkgDir, '4.0.0_best_int', `${lang}.traineddata.gz`),
-        contentType: 'application/gzip',
+  for (const lang of TESSERACT_BUNDLED_LANGS) {
+    const langPkgDir = dirname(requireFromWeb.resolve(`@tesseract.js-data/${lang}/package.json`));
+    assets[`tesseract/lang/${lang}.traineddata.gz`] = {
+      srcPath: join(langPkgDir, '4.0.0_best_int', `${lang}.traineddata.gz`),
+      contentType: 'application/gzip',
+    };
+  }
+
+  const ffmpegDistDir = dirname(dirname(requireFromWeb.resolve('@ffmpeg/core')));
+  assets['ffmpeg/ffmpeg-core.js'] = {
+    srcPath: join(ffmpegDistDir, 'esm', 'ffmpeg-core.js'),
+    contentType: 'text/javascript; charset=utf-8',
+  };
+  assets['ffmpeg/ffmpeg-core.wasm'] = {
+    srcPath: join(ffmpegDistDir, 'esm', 'ffmpeg-core.wasm'),
+    contentType: 'application/wasm',
+  };
+
+  const aiBgDirPath = dirname(join(AI_BG_CACHE_DIR.pathname, 'resources.json'));
+  const aiBgDir =
+    process.platform === 'win32' && aiBgDirPath.startsWith('/')
+      ? aiBgDirPath.slice(1)
+      : aiBgDirPath;
+  if (existsSync(join(aiBgDir, 'resources.json'))) {
+    for (const name of readdirSync(aiBgDir)) {
+      assets[`ai-bg/${name}`] = {
+        srcPath: join(aiBgDir, name),
+        contentType: contentTypeForAiBgFile(name),
       };
     }
-
-    const ffmpegDistDir = dirname(dirname(requireFromWeb.resolve('@ffmpeg/core')));
-    assets['ffmpeg/ffmpeg-core.js'] = {
-      srcPath: join(ffmpegDistDir, 'esm', 'ffmpeg-core.js'),
-      contentType: 'text/javascript; charset=utf-8',
-    };
-    assets['ffmpeg/ffmpeg-core.wasm'] = {
-      srcPath: join(ffmpegDistDir, 'esm', 'ffmpeg-core.wasm'),
-      contentType: 'application/wasm',
-    };
   }
 
   return assets;
@@ -104,6 +123,12 @@ function selfHostOfflineAssetsPlugin(basePath: string, bundleOfflineAssets: bool
     },
     writeBundle(options) {
       const baseOutDir = options.dir ?? 'dist';
+      const hasAiBg = Boolean(assets['ai-bg/resources.json']);
+      if (!hasAiBg && process.env.OGUN_ALLOW_MISSING_AI_BG !== 'true') {
+        throw new Error(
+          'Missing staged AI background removal assets in apps/web/.cache/ai-bg-1.7.0/. Run "pnpm --filter @ogun/web prepare:ai-bg" first.',
+        );
+      }
       for (const [relPath, asset] of Object.entries(assets)) {
         const destPath = join(baseOutDir, relPath);
         mkdirSync(dirname(destPath), { recursive: true });
@@ -405,7 +430,7 @@ export default defineConfig(({ mode }) => {
             'fonts/*.woff2',
             'assets/index-*.{js,css}',
           ],
-          globIgnores: ['tesseract/**', 'ffmpeg/**', 'wasm/**'],
+          globIgnores: ['tesseract/**', 'ffmpeg/**', 'wasm/**', 'ai-bg/**'],
           navigateFallback: `${base}index.html`,
           maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
           runtimeCaching: [
@@ -431,6 +456,48 @@ export default defineConfig(({ mode }) => {
                 expiration: {
                   maxEntries: 16,
                   maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
+              urlPattern: /\/tesseract\/lang\/.*\.traineddata\.gz$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'ogun-ai-models',
+                expiration: {
+                  maxEntries: 8,
+                  maxAgeSeconds: 60 * 60 * 24 * 365,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
+              urlPattern: /\/ffmpeg\/.*\.(?:js|wasm)$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'ogun-ai-models',
+                expiration: {
+                  maxEntries: 8,
+                  maxAgeSeconds: 60 * 60 * 24 * 365,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
+              urlPattern: /\/ai-bg\//i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'ogun-ai-models',
+                expiration: {
+                  maxEntries: 32,
+                  maxAgeSeconds: 60 * 60 * 24 * 365,
                 },
                 cacheableResponse: {
                   statuses: [0, 200],

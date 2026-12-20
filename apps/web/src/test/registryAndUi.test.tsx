@@ -27,7 +27,7 @@ import { AI_MODEL_CATALOG, formatModelSize } from '../platform/modelCache';
 import {
   CATEGORY_COLORS,
   getFavoriteToolIds,
-  getQuickAccessTools,
+  getFavoriteTools,
   getToolById,
   recordRecentTool,
   searchTools,
@@ -48,7 +48,12 @@ describe('Tool Registry & Core UI Primitives', () => {
     expect(TOOL_REGISTRY.length).toBeGreaterThanOrEqual(4);
     for (const tool of TOOL_REGISTRY) {
       const cli = tool.cliTemplate();
-      if (tool.id === 'img-paint' || tool.id === 'calc-stats' || tool.id === 'img-obfuscate') {
+      if (
+        tool.id === 'img-paint' ||
+        tool.id === 'calc-stats' ||
+        tool.id === 'calc-compound' ||
+        tool.id === 'img-obfuscate'
+      ) {
         expect(cli).toBeUndefined();
       } else {
         expect(cli).toMatch(/^ogun /);
@@ -365,25 +370,28 @@ describe('Tool Registry & Core UI Primitives', () => {
     ).toEqual(['-i', 'input.mp4', '-c:v', 'libvpx', '-b:v', '1M', '-c:a', 'libvorbis', 'output.webm']);
   });
 
-  it('orders favorite tools before MRU tools and deduplicates overlap', () => {
+  it('shows only favorite tools on HomePage and omits recently used tools', () => {
     localStorage.clear();
     recordRecentTool('crypto-hash');
     recordRecentTool('pdf-merge');
     recordRecentTool('text-diff');
-    // MRU order: text-diff, pdf-merge, crypto-hash
+
+    // With no favorites, recent tools do not render a Favorites or Recently Used section
+    const { unmount } = render(
+      <ThemeProvider>
+        <MemoryRouter>
+          <HomePage />
+        </MemoryRouter>
+      </ThemeProvider>,
+    );
+    expect(screen.queryByRole('region', { name: 'Favorite tools' })).toBeNull();
+    expect(screen.queryByText('Recently Used')).toBeNull();
+    unmount();
 
     toggleFavoriteTool('pdf-merge');
     toggleFavoriteTool('gif-reverse');
     expect(getFavoriteToolIds()).toEqual(['pdf-merge', 'gif-reverse']);
-
-    const quick = getQuickAccessTools();
-    // Favorites first in order, then remaining MRU without duplicating pdf-merge
-    expect(quick.map((q) => [q.tool.id, q.isFavorite])).toEqual([
-      ['pdf-merge', true],
-      ['gif-reverse', true],
-      ['text-diff', false],
-      ['crypto-hash', false],
-    ]);
+    expect(getFavoriteTools().map((t) => t.id)).toEqual(['pdf-merge', 'gif-reverse']);
 
     render(
       <ThemeProvider>
@@ -393,24 +401,19 @@ describe('Tool Registry & Core UI Primitives', () => {
       </ThemeProvider>,
     );
 
-    const quickSection = screen.getByRole('region', { name: 'Quick access tools' });
-    const links = within(quickSection).getAllByRole('link');
-    expect(links.map((l) => l.textContent)).toEqual([
-      'PDF Merge',
-      'GIF Reverser',
-      'Text & File Diff Checker',
-      'Hash & Checksum Generator',
-    ]);
+    const favSection = screen.getByRole('region', { name: 'Favorite tools' });
+    const links = within(favSection).getAllByRole('link');
+    expect(links.map((l) => l.textContent)).toEqual(['PDF Merge', 'GIF Reverser']);
+    expect(screen.queryByText('Recently Used')).toBeNull();
 
-    // Unfavoriting PDF Merge removes it from favorites and falls back to its MRU slot
+    // Unfavoriting PDF Merge removes it completely (no fallback to recent history)
     fireEvent.click(screen.getByRole('button', { name: 'Remove PDF Merge from favorites' }));
-    const updatedLinks = within(quickSection).getAllByRole('link');
-    expect(updatedLinks.map((l) => l.textContent)).toEqual([
-      'GIF Reverser',
-      'Text & File Diff Checker',
-      'PDF Merge',
-      'Hash & Checksum Generator',
-    ]);
+    const updatedLinks = within(favSection).getAllByRole('link');
+    expect(updatedLinks.map((l) => l.textContent)).toEqual(['GIF Reverser']);
+
+    // Unfavoriting the last favorite hides the Favorites section completely
+    fireEvent.click(screen.getByRole('button', { name: 'Remove GIF Reverser from favorites' }));
+    expect(screen.queryByRole('region', { name: 'Favorite tools' })).toBeNull();
     localStorage.clear();
   });
 
@@ -428,8 +431,11 @@ describe('Tool Registry & Core UI Primitives', () => {
     expect(getToolById('calc-scientific').category).toBe('math');
     expect(getToolById('calc-units').category).toBe('math');
     expect(getToolById('calc-stats').category).toBe('math');
+    expect(getToolById('calc-compound').category).toBe('math');
     expect(getToolById('calc-subnet').category).toBe('network');
-    expect(getToolById('calc-ip').category).toBe('network');
+    expect(TOOL_REGISTRY.some((t) => t.id === 'calc-ip')).toBe(false);
+    const indexHtml = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8');
+    expect(indexHtml).not.toContain('api.ipify.org');
     expect(getToolById('calc-programmer').category).toBe('dev');
     expect(getToolById('calc-chmod').category).toBe('dev');
     expect(getToolById('calc-date').category).toBe('time');

@@ -29,7 +29,7 @@ import {
   ZIP_BATCH_MAX_BYTES,
 } from '../platform';
 import { decodeNativeSharePayload } from '../platform/nativeShareBridge';
-import { preloadAllInBackground, TOOL_PLUGINS } from '../platform/modelCache';
+import { AI_MODEL_CATALOG, preloadAllInBackground, TOOL_PLUGINS } from '../platform/modelCache';
 import { applyPageSeo, buildToolSeo } from '../platform/seo';
 import { getToolById, TOOL_CATEGORIES, TOOL_REGISTRY } from '../registry/tools';
 
@@ -258,6 +258,13 @@ describe('Highest-Leverage Upgrades: Smart Detection, Batch, Codecs, Share Targe
     expect(manifest).toContain('android.intent.action.SEND');
     expect(manifest).toContain('android.intent.action.SEND_MULTIPLE');
     expect(manifest).toContain('android.intent.action.VIEW');
+    expect(manifest).toContain('xmlns:tools="http://schemas.android.com/tools"');
+    expect(manifest).not.toContain(
+      '<uses-permission android:name="android.permission.INTERNET" />',
+    );
+    expect(manifest).toMatch(
+      /<uses-permission\s+android:name="android\.permission\.INTERNET"\s+tools:node="remove"\s*\/>/,
+    );
 
     const viteConfig = readFileSync(resolve(REPO_ROOT, 'apps/web/vite.config.ts'), 'utf8');
     expect(viteConfig).toContain("new URL('./src/registry/tools.ts', import.meta.url)");
@@ -278,14 +285,41 @@ describe('Highest-Leverage Upgrades: Smart Detection, Batch, Codecs, Share Targe
     );
     expect(releaseWorkflow).toContain('bundleRelease');
     expect(releaseWorkflow).toContain('ogun-android-${VER}.aab');
+    expect(releaseWorkflow).toContain('aapt2');
+    expect(releaseWorkflow).toContain('android.permission.INTERNET');
 
-    // Ensure web index.html CSP permits ONNX AI background removal (staticimgly + unsafe-eval)
+    const androidWorkflow = readFileSync(
+      resolve(REPO_ROOT, '.github/workflows/android.yml'),
+      'utf8',
+    );
+    expect(androidWorkflow).toContain('aapt2');
+    expect(androidWorkflow).toContain('android.permission.INTERNET');
+
+    // Ensure CSPs block all third-party network hosts while keeping unsafe-eval for ONNX Runtime Web
     const indexHtml = readFileSync(resolve(REPO_ROOT, 'apps/web/index.html'), 'utf8');
-    expect(indexHtml).toContain('https://staticimgly.com');
+    expect(indexHtml).toContain("connect-src 'self' blob: data:;");
+    expect(indexHtml).not.toContain('staticimgly.com');
+    expect(indexHtml).not.toContain('cdn.jsdelivr.net');
+    expect(indexHtml).not.toContain('unpkg.com');
+    expect(indexHtml).not.toContain('api.ipify.org');
     expect(indexHtml).toContain("'unsafe-eval'");
     expect(indexHtml).toContain('rel="canonical"');
     expect(indexHtml).toContain('property="og:title"');
     expect(indexHtml).toContain('application/ld+json');
+
+    const electronCfg = readFileSync(
+      resolve(REPO_ROOT, 'apps/web/electron/capacitor.electron.config.ts'),
+      'utf8',
+    );
+    expect(electronCfg).toContain("connect-src 'self' blob: data:;");
+    expect(electronCfg).not.toContain('staticimgly.com');
+    expect(electronCfg).not.toContain('cdn.jsdelivr.net');
+    expect(electronCfg).not.toContain('unpkg.com');
+    expect(electronCfg).not.toContain('api.ipify.org');
+
+    for (const model of AI_MODEL_CATALOG) {
+      expect(model.url).not.toMatch(/^https?:\/\//i);
+    }
 
     // Runtime per-route SEO helper updates title, description, canonical, OG tags, and JSON-LD
     applyPageSeo(buildToolSeo(getToolById('calc-stats')));

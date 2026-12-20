@@ -47,8 +47,8 @@ See **[tools.md](tools.md)** for the full Table of Contents, routes, description
 
 - **Crypto & Security (7):** Hash & Checksum, UUID/ULID/NanoID, Password/Passphrase/PIN, JWT Inspector, Base64/Base58/Hex/URL, Local File Encryption (Age / AES-256-GCM / XChaCha20 / ChaCha20 / OpenSSL), SSH Ed25519 Keygen
 - **Text & Code (12):** Code & Data Formatter, Word/Char Counter, Case Converter, Diff Checker, Regex Tester & AST Explainer, Cron Parser, Line Sorter/Deduplicator, Find & Replace, URL Slugger, Accent Stripper, Lorem & Mock JSON, CSV → Markdown Table
-- **Math (3):** Scientific Calculator, Unit Converter, Statistical Toolbox
-- **Network (2):** CIDR & Subnet Calculator, IP & User-Agent Inspector
+- **Math (4):** Scientific Calculator, Unit Converter, Statistical Toolbox, Compound Interest Calculator
+- **Network (1):** CIDR & Subnet Calculator
 - **Software Development (3):** Programmer & Bitwise Calculator, Unix Chmod Calculator, QR & Barcode Generator
 - **Time (3):** Date Difference Calculator, Unix Timestamp Converter, World Clock & Timezones
 - **Everyday (3):** QR & Barcode Scanner, Bill & Tip Splitter, Pomodoro Focus Timer

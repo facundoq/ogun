@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
-    "build:offline": "tsc -b && vite build --mode offline",
+    "prepare:ai-bg": "node scripts/prepare-ai-bg-assets.mjs",
+    "build": "node scripts/prepare-ai-bg-assets.mjs && tsc -b && vite build",
+    "build:offline": "node scripts/prepare-ai-bg-assets.mjs && tsc -b && vite build --mode offline",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

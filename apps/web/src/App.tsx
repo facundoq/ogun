@@ -65,20 +65,18 @@ const TOOL_COMPONENTS: Record<string, ComponentType> = {
     import('./tools/text-utilities').then((m) => ({ default: m.TextMdTableTool })),
   ),
 
-  // Math, Network & Dev (8)
+  // Math, Network & Dev (7)
   'calc-scientific': lazy(() =>
     import('./tools/calc-math-units').then((m) => ({ default: m.CalcScientificTool })),
   ),
   'calc-stats': lazy(() => import('./tools/calc-stats')),
+  'calc-compound': lazy(() => import('./tools/calc-compound')),
   'calc-programmer': lazy(() =>
     import('./tools/calc-math-units').then((m) => ({ default: m.CalcProgrammerTool })),
   ),
   'calc-chmod': lazy(() => import('./tools/calc-chmod')),
   'calc-subnet': lazy(() =>
     import('./tools/calc-network').then((m) => ({ default: m.CalcSubnetTool })),
-  ),
-  'calc-ip': lazy(() =>
-    import('./tools/calc-network').then((m) => ({ default: m.CalcIpTool })),
   ),
   'barcode-generate': lazy(() =>
     import('./tools/barcode-studio').then((m) => ({ default: m.BarcodeGenerateTool })),
