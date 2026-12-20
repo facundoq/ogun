@@ -27,6 +27,7 @@ export {
 export { PreviewCanvas } from './PreviewCanvas';
 export { ProgressOverlay } from './ProgressOverlay';
 export { ResultStatBar, type StatItem } from './ResultStatBar';
+export { SaveFeedbackToast } from './SaveFeedbackToast';
 export { SegmentedControl, type SegmentedOption } from './SegmentedControl';
 export { SliderField } from './SliderField';
 export { SmartDropHub } from './SmartDropHub';

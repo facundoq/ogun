@@ -277,7 +277,7 @@ describe('Highest-Leverage Upgrades: Smart Detection, Batch, Codecs, Share Targe
       'utf8',
     );
     expect(releaseWorkflow).toContain('bundleRelease');
-    expect(releaseWorkflow).toContain('ogun-android.aab');
+    expect(releaseWorkflow).toContain('ogun-android-${VER}.aab');
 
     // Ensure web index.html CSP permits ONNX AI background removal (staticimgly + unsafe-eval)
     const indexHtml = readFileSync(resolve(REPO_ROOT, 'apps/web/index.html'), 'utf8');

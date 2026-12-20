@@ -1,8 +1,24 @@
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Clipboard } from '@capacitor/clipboard';
 import { Directory, Filesystem } from '@capacitor/filesystem';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { Share } from '@capacitor/share';
+import { notifyFileSaved } from './saveFeedback';
+
+interface OgunFileSaverPlugin {
+  saveFile(options: {
+    cacheUri: string;
+    filename: string;
+    mimeType: string;
+  }): Promise<{
+    saved: boolean;
+    cancelled?: boolean;
+    uri?: string;
+    displayName?: string;
+  }>;
+}
+
+const OgunFileSaver = registerPlugin<OgunFileSaverPlugin>('OgunFileSaver');
 
 export function isNativePlatform(): boolean {
   return Capacitor.isNativePlatform();
@@ -95,6 +111,35 @@ export async function saveFile(
 ): Promise<void> {
   if (isMobileNativePlatform()) {
     const base64 = uint8ToBase64(bytes);
+
+    if (Capacitor.getPlatform() === 'android') {
+      const safeName = filename.replace(/[^a-zA-Z0-9._-]+/g, '_') || 'ogun-output';
+      const tempPath = `__ogun_save_tmp/${Date.now()}_${safeName}`;
+      try {
+        const written = await Filesystem.writeFile({
+          path: tempPath,
+          data: base64,
+          directory: Directory.Cache,
+          recursive: true,
+        });
+        const res = await OgunFileSaver.saveFile({
+          cacheUri: written.uri,
+          filename,
+          mimeType,
+        });
+        if (res.cancelled) {
+          return;
+        }
+        if (res.saved) {
+          await hapticImpact('medium');
+          notifyFileSaved({ filename: res.displayName || filename });
+          return;
+        }
+      } catch {
+        // Fall through to Documents fallback if SAF picker is unavailable
+      }
+    }
+
     await Filesystem.writeFile({
       path: filename,
       data: base64,
@@ -102,6 +147,7 @@ export async function saveFile(
       recursive: true,
     });
     await hapticImpact('medium');
+    notifyFileSaved({ filename, location: 'Documents' });
     return;
   }
 
@@ -159,4 +205,5 @@ export async function shareFile(
 }
 
 export * from './handoff';
+export * from './saveFeedback';
 export * from './smartDetect';

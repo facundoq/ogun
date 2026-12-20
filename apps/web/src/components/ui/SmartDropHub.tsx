@@ -32,6 +32,8 @@ const zipExtractionCache = new WeakMap<Uint8Array, LoadedFile[]>();
 export function SmartDropHub() {
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const resultsRef = useRef<HTMLDivElement | null>(null);
+  const [focusIncomingSeq, setFocusIncomingSeq] = useState(0);
 
   const initialSnapshot = getSmartDropSnapshot();
   const [text, setText] = useState(() => initialSnapshot.text);
@@ -54,10 +56,12 @@ export function SmartDropHub() {
       setFiles(incoming.files);
       setText('');
       setSource(incoming.source === 'android-share' ? 'android-share' : 'share-target');
+      setFocusIncomingSeq((n) => n + 1);
     } else if (incoming.text && incoming.text.trim().length > 0) {
       setText(incoming.text);
       setFiles([]);
       setSource(incoming.source === 'android-share' ? 'android-share' : 'share-target');
+      setFocusIncomingSeq((n) => n + 1);
     }
   }, []);
 
@@ -259,6 +263,20 @@ export function SmartDropHub() {
 
   const hasPayload = files.length > 0 || text.trim().length > 0;
 
+  useEffect(() => {
+    if (focusIncomingSeq === 0 || !detection) return;
+    const el = resultsRef.current;
+    if (!el) return;
+    const frame = window.requestAnimationFrame(() => {
+      if (typeof el.scrollIntoView === 'function') {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      el.focus({ preventScroll: true });
+    });
+    setFocusIncomingSeq(0);
+    return () => window.cancelAnimationFrame(frame);
+  }, [focusIncomingSeq, detection]);
+
   return (
     <section
       aria-label="Drop or paste anything"
@@ -415,7 +433,12 @@ export function SmartDropHub() {
 
       {/* Smart Detection Results */}
       {detection && (
-        <div className="mt-4 border-t border-border-default pt-4">
+        <div
+          ref={resultsRef}
+          tabIndex={-1}
+          aria-label="Loaded file and suggested tools"
+          className="mt-4 scroll-mt-20 rounded-xl border-t border-border-default pt-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-lg bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent">
@@ -429,6 +452,8 @@ export function SmartDropHub() {
                   <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" aria-hidden="true" />
                   Unpacking ZIP for batch tool...
                 </>
+              ) : source !== 'smart-drop' ? (
+                'File loaded — choose what to do'
               ) : (
                 'Click a tool to open pre-loaded'
               )}

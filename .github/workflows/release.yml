@@ -161,11 +161,11 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Accept Android SDK licenses and ensure SDK 35
+      - name: Accept Android SDK licenses and ensure SDK 36
         run: |
           SDKMANAGER="$(command -v sdkmanager || echo "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager")"
           { yes || true; } | "$SDKMANAGER" --licenses >/dev/null
-          "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0"
+          "$SDKMANAGER" --install "platforms;android-36" "build-tools;36.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -251,12 +251,14 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
+          VER="${GITHUB_REF_NAME#v}"
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then VER="0.0.0-dev"; fi
           test -s apps/web/android/app/build/outputs/apk/release/app-release.apk
-          cp apps/web/android/app/build/outputs/apk/release/app-release.apk dist/ogun-android.apk
-          (cd dist && sha256sum ogun-android.apk > ogun-android.apk.sha256)
+          cp apps/web/android/app/build/outputs/apk/release/app-release.apk "dist/ogun-android-${VER}.apk"
+          (cd dist && sha256sum "ogun-android-${VER}.apk" > "ogun-android-${VER}.apk.sha256")
           test -s apps/web/android/app/build/outputs/bundle/release/app-release.aab
-          cp apps/web/android/app/build/outputs/bundle/release/app-release.aab dist/ogun-android.aab
-          (cd dist && sha256sum ogun-android.aab > ogun-android.aab.sha256)
+          cp apps/web/android/app/build/outputs/bundle/release/app-release.aab "dist/ogun-android-${VER}.aab"
+          (cd dist && sha256sum "ogun-android-${VER}.aab" > "ogun-android-${VER}.aab.sha256")
 
       - uses: actions/upload-artifact@v4
         with:
@@ -321,8 +323,10 @@ jobs:
         run: |
           mkdir -p dist Payload
           cp -R apps/web/ios/App/build/Build/Products/Release-iphoneos/App.app Payload/
-          zip -qry dist/ogun-ios-unsigned.ipa Payload
-          (cd dist && shasum -a 256 ogun-ios-unsigned.ipa > ogun-ios-unsigned.ipa.sha256)
+          VER="${GITHUB_REF_NAME#v}"
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then VER="0.0.0-dev"; fi
+          zip -qry "dist/ogun-ios-unsigned-${VER}.ipa" Payload
+          (cd dist && shasum -a 256 "ogun-ios-unsigned-${VER}.ipa" > "ogun-ios-unsigned-${VER}.ipa.sha256")
 
       - uses: actions/upload-artifact@v4
         with:
