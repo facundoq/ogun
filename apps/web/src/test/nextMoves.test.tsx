@@ -269,6 +269,8 @@ describe('Highest-Leverage Upgrades: Smart Detection, Batch, Codecs, Share Targe
     const viteConfig = readFileSync(resolve(REPO_ROOT, 'apps/web/vite.config.ts'), 'utf8');
     expect(viteConfig).toContain("new URL('./src/registry/tools.ts', import.meta.url)");
     expect(viteConfig).not.toContain('import.meta.url).pathname');
+    expect(viteConfig).toContain('fileURLToPath');
+    expect(viteConfig).not.toContain('.pathname');
 
     const electronBuilder = readFileSync(
       resolve(REPO_ROOT, 'apps/web/electron/electron-builder.config.js'),

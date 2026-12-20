@@ -2,6 +2,7 @@ import { execSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
@@ -32,7 +33,7 @@ const rawBase = process.env.VITE_BASE_PATH || '/';
 const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
 
 const TESSERACT_BUNDLED_LANGS = ['eng', 'spa', 'fra', 'deu', 'por'] as const;
-const AI_BG_CACHE_DIR = new URL('./.cache/ai-bg-1.7.0', import.meta.url);
+const AI_BG_CACHE_DIR = fileURLToPath(new URL('./.cache/ai-bg-1.7.0', import.meta.url));
 
 function contentTypeForAiBgFile(filename: string): string {
   if (filename.endsWith('.json')) return 'application/json; charset=utf-8';
@@ -88,15 +89,10 @@ function resolveSelfHostedAssets(_bundleOfflineAssets: boolean): Record<string, 
     contentType: 'application/wasm',
   };
 
-  const aiBgDirPath = dirname(join(AI_BG_CACHE_DIR.pathname, 'resources.json'));
-  const aiBgDir =
-    process.platform === 'win32' && aiBgDirPath.startsWith('/')
-      ? aiBgDirPath.slice(1)
-      : aiBgDirPath;
-  if (existsSync(join(aiBgDir, 'resources.json'))) {
-    for (const name of readdirSync(aiBgDir)) {
+  if (existsSync(join(AI_BG_CACHE_DIR, 'resources.json'))) {
+    for (const name of readdirSync(AI_BG_CACHE_DIR)) {
       assets[`ai-bg/${name}`] = {
-        srcPath: join(aiBgDir, name),
+        srcPath: join(AI_BG_CACHE_DIR, name),
         contentType: contentTypeForAiBgFile(name),
       };
     }
