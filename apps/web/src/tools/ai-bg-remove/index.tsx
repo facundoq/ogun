@@ -1,5 +1,5 @@
-import { Sparkles } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { Pipette, Sparkles } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActionBar,
   ErrorBanner,
@@ -22,6 +22,13 @@ import {
   HAS_BUNDLED_OFFLINE_ASSETS,
 } from '../../platform/modelCache';
 import { getToolById } from '../../registry/tools';
+import {
+  decodeImageUrlToPixels,
+  extractCornerColors,
+  type SampledImageBuffer,
+} from './chromaColor';
+import { ChromaColorPicker } from './ChromaColorPicker';
+import { PixelSamplerStage } from './PixelSamplerStage';
 
 const TOOL = getToolById('ai-bg-remove');
 
@@ -34,6 +41,8 @@ export default function AiBgRemoveTool() {
   const [tolerance, setTolerance] = useState(55);
   const [cleanEdges, setCleanEdges] = useState(true);
   const [beforeUrl, setBeforeUrl] = useState<string | null>(null);
+  const [sourcePixels, setSourcePixels] = useState<SampledImageBuffer | null>(null);
+  const [pickingPixel, setPickingPixel] = useState(false);
   const [afterUrl, setAfterUrl] = useState<string | null>(null);
   const [result, setResult] = useState<BinaryResult | null>(null);
   const [busy, setBusy] = useState(false);
@@ -41,12 +50,14 @@ export default function AiBgRemoveTool() {
   const [durationMs, setDurationMs] = useState<number | undefined>(undefined);
   const [error, setError] = useState<unknown>(null);
   const runIdRef = useRef(0);
+  const samplerSectionRef = useRef<HTMLDivElement | null>(null);
 
   useToolHandoff('ai-bg-remove', {
     onFiles: (files) => {
       if (files[0]) {
         setFile(files[0]);
         setResult(null);
+        setPickingPixel(false);
       }
     },
   });
@@ -78,6 +89,35 @@ export default function AiBgRemoveTool() {
       if (url) URL.revokeObjectURL(url);
     };
   }, [file]);
+
+  useEffect(() => {
+    if (!beforeUrl) {
+      setSourcePixels(null);
+      return;
+    }
+    let cancelled = false;
+    void decodeImageUrlToPixels(beforeUrl).then((buffer) => {
+      if (!cancelled) {
+        setSourcePixels(buffer);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [beforeUrl]);
+
+  const cornerColors = useMemo(
+    () => (sourcePixels ? extractCornerColors(sourcePixels) : []),
+    [sourcePixels],
+  );
+
+  useEffect(() => {
+    if (!pickingPixel) return;
+    const raf = requestAnimationFrame(() => {
+      samplerSectionRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [pickingPixel]);
 
   useEffect(() => {
     if (!result) return setAfterUrl(null);
@@ -172,6 +212,7 @@ export default function AiBgRemoveTool() {
   const sourceStem =
     file?.name.replace(/^.*[\\/]/, '').replace(/\.[^./\\]+$/, '') || 'ogun-cutout';
   const outName = `${sourceStem}_cutout.png`;
+  const canPickFromImage = Boolean(beforeUrl && sourcePixels);
 
   const actionBar =
     mode === 'ai' ? (
@@ -217,6 +258,9 @@ export default function AiBgRemoveTool() {
               setMode(next);
               setResult(null);
               setError(null);
+              if (next === 'ai') {
+                setPickingPixel(false);
+              }
             }}
           />
 
@@ -228,32 +272,26 @@ export default function AiBgRemoveTool() {
               setFile(f);
               setResult(null);
               setError(null);
+              setPickingPixel(false);
             }}
             onClear={() => {
               setFile(null);
               setResult(null);
               setError(null);
+              setPickingPixel(false);
             }}
           />
 
           {mode === 'chroma' ? (
             <>
-              <div className="flex items-center gap-3">
-                <input
-                  type="color"
-                  aria-label="Key background color"
-                  value={keyColor}
-                  onChange={(e) => setKeyColor(e.target.value.toUpperCase())}
-                  className="h-11 w-14 cursor-pointer rounded-xl border border-border-default bg-surface-subtle p-1"
-                />
-                <input
-                  type="text"
-                  aria-label="Key background hex"
-                  value={keyColor}
-                  onChange={(e) => setKeyColor(e.target.value)}
-                  className="min-h-11 flex-1 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
-                />
-              </div>
+              <ChromaColorPicker
+                value={keyColor}
+                onChange={setKeyColor}
+                canPickFromImage={canPickFromImage}
+                pickingPixel={pickingPixel}
+                onTogglePickPixel={() => setPickingPixel((prev) => !prev)}
+                cornerColors={cornerColors}
+              />
 
               <SliderField
                 label="Color Tolerance"
@@ -277,8 +315,45 @@ export default function AiBgRemoveTool() {
         <>
           <ErrorBanner error={error} onDismiss={() => setError(null)} />
           <ProgressOverlay visible={busy} progress={progress} />
-          {result && (
+          {mode === 'chroma' && pickingPixel && beforeUrl && sourcePixels ? (
+            <div ref={samplerSectionRef}>
+              <PixelSamplerStage
+                imageUrl={beforeUrl}
+                sourcePixels={sourcePixels}
+                currentColor={keyColor}
+                alt={outName}
+                onPickColor={(hex) => {
+                  setKeyColor(hex);
+                  setPickingPixel(false);
+                }}
+                onCancel={() => setPickingPixel(false)}
+              />
+            </div>
+          ) : result ? (
             <>
+              {mode === 'chroma' && canPickFromImage && (
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-default bg-surface-card px-3 py-2">
+                  <div className="inline-flex items-center gap-2 text-xs text-text-secondary">
+                    <span
+                      aria-hidden="true"
+                      className="h-4 w-4 rounded-sm border border-border-strong"
+                      style={{ backgroundColor: keyColor }}
+                    />
+                    <span>Key color:</span>
+                    <span className="font-mono font-medium text-text-primary">
+                      {keyColor.toUpperCase()}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPickingPixel(true)}
+                    className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-primary transition-colors hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    <Pipette className="h-3.5 w-3.5 text-accent" />
+                    <span>Pick pixel from image</span>
+                  </button>
+                </div>
+              )}
               <PreviewCanvas beforeUrl={beforeUrl} afterUrl={afterUrl} alt={outName} />
               <ResultStatBar
                 beforeBytes={file?.size}
@@ -290,6 +365,9 @@ export default function AiBgRemoveTool() {
                     value: mode === 'ai' ? 'AI Neural' : 'Chroma Key',
                     tone: 'success',
                   },
+                  ...(mode === 'chroma'
+                    ? [{ label: 'Key Color', value: keyColor.toUpperCase() }]
+                    : []),
                   { label: 'Output', value: 'PNG (Alpha)' },
                 ]}
               />
@@ -297,7 +375,7 @@ export default function AiBgRemoveTool() {
                 binary={{ bytes: result.bytes, filename: outName, mimeType: result.mimeType }}
               />
             </>
-          )}
+          ) : null}
         </>
       }
     />

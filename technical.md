@@ -21,6 +21,94 @@ This document covers Ogun Tools' architecture, packaging, offline asset strategy
 
 ---
 
+## Final App Size Breakdown (`v0.4.31`)
+
+### Release Artifacts by Platform
+
+Measured directly from the published `v0.4.31` GitHub Release assets and local `apps/web/dist/` build:
+
+| Platform / Artifact | Size | Notes |
+| :--- | ---: | :--- |
+| **Web (PWA) — initial precache** | **1.07 MiB** raw (`0.57 MiB` gzip) | 24 core shell files; remaining packs load on demand & cache locally |
+| **Web (PWA) — full offline bundle** | **170.00 MiB** raw (`74.32 MiB` gzip) | 295 files including AI model, FFmpeg, OCR, image codecs & 8 Rust WASM packs |
+| **Android APK** (`ogun-android-0.4.31.apk`) | **77.2 MiB** | Uses OS WebView + full bundled offline asset set |
+| **Android AAB** (`ogun-android-0.4.31.aab`) | **77.0 MiB** | Google Play release bundle |
+| **iOS IPA** (`ogun-ios-unsigned-0.4.31.ipa`) | **75.3 MiB** | Uses OS WKWebView + full bundled offline asset set |
+| **Windows Portable** (`ogun-desktop-windows-x64-portable.exe`) | **154.9 MiB** | Bundled Electron (Chromium + Node.js) + full offline assets |
+| **Windows Setup** (`ogun-desktop-windows-x64-setup.exe`) | **169.5 MiB** | NSIS installer |
+| **Linux `.deb`** (`ogun-desktop-linux-amd64.deb`) | **160.6 MiB** | Debian/Ubuntu package |
+| **Linux AppImage** (`ogun-desktop-linux-x86_64.AppImage`) | **198.1 MiB** | Self-contained portable binary |
+| **macOS `.dmg`** (`ogun-desktop-macos-arm64.dmg`) | **192.5 MiB** | Apple Silicon disk image |
+| **CLI — macOS `aarch64`** (`.tar.gz`) | **8.5 MiB** | Native Rust binary (uses system `ffmpeg`/`tesseract` if invoked) |
+| **CLI — Windows `x86_64`** (`.zip`) | **8.7 MiB** | Native Rust binary |
+| **CLI — macOS `x86_64`** (`.tar.gz`) | **8.9 MiB** | Native Rust binary |
+| **CLI — Linux `x86_64` / `aarch64`** (`.tar.gz`) | **9.3 MiB** | Native Rust binary |
+
+> Mobile packages (~75–77 MiB) match the compressed offline web bundle because they reuse the OS WebView. Desktop packages (~155–198 MiB) add ~80–120 MiB for the bundled Electron (Chromium + Node.js) runtime.
+
+### Offline Web Bundle Breakdown (`apps/web/dist/`, 295 files)
+
+| Component | Files | Raw | Gzip | Share (Gzip) |
+| :--- | ---: | ---: | ---: | ---: |
+| **AI Background Removal (`isnet_quint8` + ORT WASM)** (`dist/ai-bg/`) | 18 | 53.63 MiB | 32.72 MiB | 44.0% |
+| **FFmpeg WASM** (`dist/ffmpeg/`) | 2 | 30.75 MiB | 9.75 MiB | 13.1% |
+| **Tesseract OCR Language Packs** (`eng`, `spa`, `por`, `deu`, `fra`) | 5 | 8.09 MiB | 8.08 MiB | 10.9% |
+| **Rust WASM Packs** (`dist/wasm/`, 8 domains + JS glue) | 32 | 17.85 MiB | 6.02 MiB | 8.1% |
+| **ONNX Runtime Web Bundle** (`ort-wasm-simd-threaded.jsep` + `ort.*`) | 5 | 24.33 MiB | 5.80 MiB | 7.8% |
+| **Next-Gen Image Codecs** (`@jsquash` AVIF/JXL/MozJPEG/OxiPNG + `heic-to`) | 23 | 15.97 MiB | 5.06 MiB | 6.8% |
+| **Tesseract WASM Cores & Worker** (`dist/tesseract/`) | 4 | 11.27 MiB | 4.22 MiB | 5.7% |
+| **Code Formatters** (Prettier worker) | 1 | 2.60 MiB | 0.75 MiB | 1.0% |
+| **App Shell, React, Icons, Workers & 74 Tool Chunks** | 97 | 2.45 MiB | 0.69 MiB | 0.9% |
+| **PDF Rendering** (`pdfjs-dist` worker + PDF Studio) | 4 | 1.72 MiB | 0.52 MiB | 0.7% |
+| **HTML/PWA/SEO, Icons, Fonts, Chart.js, Citations & CSS** | 104 | 1.33 MiB | 0.72 MiB | 1.0% |
+| **Total** | **295** | **170.00 MiB** | **74.32 MiB** | **100.0%** |
+
+> **Key takeaway:** **81.5%** of the compressed offline bundle (`60.57 MiB` gzip) comes from the three bundled media/AI engines — AI background removal (`isnet_quint8` + ONNX Runtime Web, `38.52 MiB`), Tesseract OCR (`12.30 MiB`), and FFmpeg WASM (`9.75 MiB`). The core React UI, all 74 tool chunks, and all 8 Rust WASM packs together are ~**7.4 MiB** gzipped.
+
+*Detail inside `dist/ai-bg/`: `/models/isnet_quint8` is `42.29 MiB` raw (11 chunks), `/onnxruntime-web/ort-wasm-simd-threaded.wasm` is `11.27 MiB` raw (3 chunks), and `/onnxruntime-web/ort-wasm-simd-threaded.mjs` is `0.02 MiB` raw (1 chunk).*
+
+### Android APK / AAB Breakdown (`v0.4.31`)
+
+Measured directly from the published `ogun-android-0.4.31.apk` (**77.21 MiB** on disk; `179.25 MiB` uncompressed) and `ogun-android-0.4.31.aab` (**77.02 MiB** on disk; `179.45 MiB` uncompressed — well under Google Play's 200 MB compressed base-module limit):
+
+| Component | Files | Uncompressed | Compressed (APK) | Compressed (AAB) | Share |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| **AI Background Removal (`isnet_quint8` + ORT WASM)** | 18 | 53.63 MiB | 32.72 MiB | 32.72 MiB | 42.4% |
+| **FFmpeg WASM core** | 2 | 30.75 MiB | 9.75 MiB | 9.75 MiB | 12.6% |
+| **Tesseract OCR language packs (5 languages)** | 5 | 13.66 MiB | 8.08 MiB | 8.08 MiB | 10.5% |
+| **ONNX Runtime Web (`ort-wasm-simd-threaded.jsep`)** | 1 | 22.81 MiB | 5.38 MiB | 5.38 MiB | 7.0% |
+| **Rust WASM packs (8 domains, `wasm-opt -Oz`)** | 32 | 13.17 MiB | 5.18 MiB | 5.18 MiB | 6.7% |
+| **Image codecs (`@jsquash` AVIF/JXL/MozJPEG/OxiPNG + `heic-to`)** | 23 | 15.97 MiB | 5.06 MiB | 5.06 MiB | 6.6% |
+| **Tesseract OCR WASM cores & worker** | 4 | 11.27 MiB | 4.22 MiB | 4.22 MiB | 5.5% |
+| **App JS/CSS, Prettier, `pdfjs`, Chart.js, citations & 74 tool chunks** | 109 | 8.76 MiB | 2.46 MiB | 2.46 MiB | 3.2% |
+| **Android DEX bytecode (Capacitor + AndroidX + Java)** | 2 | 6.92 MiB | 2.41 MiB | 2.41 MiB | 3.1% |
+| **Android resources (`res/`, splash screens, launcher icons)** | 381 | 1.22 MiB | 1.13 MiB | 0.90 MiB | 1.5% |
+| **HTML/PWA/SEO, icons, fonts & Capacitor config** | 108 | 0.93 MiB | 0.64 MiB | 0.63 MiB | 0.8% |
+| **Manifest & `META-INF/` signing** | 56 | 0.18 MiB | 0.07 MiB | 0.09 MiB | 0.1% |
+| **Native JNI libraries (`lib/`)** | 0 | 0.00 MiB | 0.00 MiB | 0.00 MiB | 0.0% |
+| **Total (archive payload)** | **741** | **179.25 MiB** | **77.11 MiB** | **76.89 MiB** | **100%** |
+
+- **Zero native JNI/ABI overhead:** `95.3%` (`73.5 MiB`) is the bundled offline web payload (`assets/public/`). With zero `lib/*.so` binaries, ARM64/ARM32/x86_64 devices all share the same ~77 MiB package.
+- **Minimal Android shell overhead (`3.6 MiB` / `4.7%`):** Capacitor + AndroidX DEX bytecode (`2.41 MiB`, currently unminified with `minifyEnabled false`) plus launcher/splash resources (`1.13 MiB` in APK; Google Play strips unused densities from the AAB).
+- **Size-reduction levers** (if needed later): deduplicating `ort-wasm-simd-threaded.jsep-*.wasm` (`-5.4 MiB`), keeping a single Tesseract WASM core variant (`-2.8 MiB`), enabling R8 (`minifyEnabled true`, `~-1.5 MiB`), or splitting out the `isnet_quint8` model (`-32.7 MiB`, at the cost of self-contained offline AI background removal).
+
+### Rust WASM Packs (`dist/wasm/`)
+
+*Note: Local unoptimized sizes are shown below; CI runs `wasm-opt -Oz`, bringing the 8 packs + JS glue down to **13.17 MiB** raw / **5.18 MiB** compressed in the published Android APK/AAB.*
+
+| Pack | Raw (KiB) | Gzip (KiB) |
+| :--- | ---: | ---: |
+| `ogun_wasm_text_bg.wasm` | 4,905.0 | 1,606.6 |
+| `ogun_wasm_util_bg.wasm` | 4,285.8 | 1,349.4 |
+| `ogun_wasm_doc_bg.wasm` | 3,253.4 | 1,211.5 |
+| `ogun_wasm_pdf_bg.wasm` | 1,359.2 | 471.5 |
+| `ogun_wasm_gif_bg.wasm` | 1,275.6 | 438.3 |
+| `ogun_wasm_img_bg.wasm` | 1,229.0 | 425.0 |
+| `ogun_wasm_crypto_bg.wasm` | 978.0 | 347.7 |
+| `ogun_wasm_archive_bg.wasm` | 767.4 | 264.2 |
+
+---
+
 ## Technologies Used
 
 ### Core Engines & WebAssembly

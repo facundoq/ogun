@@ -295,6 +295,15 @@ export async function downloadModel(
         throw new Error(`Failed to fetch ${spec.name} chunk (HTTP ${chunkRes.status})`);
       }
       const buf = await chunkRes.arrayBuffer();
+      const expectedBytes =
+        Array.isArray(chunk.offsets) && chunk.offsets.length === 2
+          ? chunk.offsets[1] - chunk.offsets[0]
+          : null;
+      if (expectedBytes !== null && buf.byteLength !== expectedBytes) {
+        throw new Error(
+          `Failed to fetch ${spec.name} chunk ${chunk.name} with size ${expectedBytes} but got ${buf.byteLength}`,
+        );
+      }
       loaded += buf.byteLength;
       if (cache) {
         await cache.put(

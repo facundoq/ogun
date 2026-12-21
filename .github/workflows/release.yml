@@ -153,7 +153,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: apps/web/.cache/ai-bg-1.7.0
-          key: ai-bg-1.7.0
+          key: ai-bg-1.7.0-bin
 
       - name: Build Web bundle (with bundled FFmpeg & Tesseract)
         run: pnpm --filter @ogun/web build:offline
@@ -316,7 +316,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: apps/web/.cache/ai-bg-1.7.0
-          key: ai-bg-1.7.0
+          key: ai-bg-1.7.0-bin
 
       - name: Build Web bundle (with bundled FFmpeg & Tesseract)
         run: pnpm --filter @ogun/web build:offline
@@ -403,7 +403,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: apps/web/.cache/ai-bg-1.7.0
-          key: ai-bg-1.7.0
+          key: ai-bg-1.7.0-bin
 
       - name: Build Web bundle (with bundled FFmpeg & Tesseract)
         run: pnpm --filter @ogun/web build:offline

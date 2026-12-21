@@ -1,5 +1,5 @@
 import { execSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -89,12 +89,44 @@ function resolveSelfHostedAssets(_bundleOfflineAssets: boolean): Record<string, 
     contentType: 'application/wasm',
   };
 
-  if (existsSync(join(AI_BG_CACHE_DIR, 'resources.json'))) {
-    for (const name of readdirSync(AI_BG_CACHE_DIR)) {
-      assets[`ai-bg/${name}`] = {
-        srcPath: join(AI_BG_CACHE_DIR, name),
-        contentType: contentTypeForAiBgFile(name),
-      };
+  const aiBgManifestPath = join(AI_BG_CACHE_DIR, 'resources.json');
+  if (existsSync(aiBgManifestPath)) {
+    const manifest = JSON.parse(readFileSync(aiBgManifestPath, 'utf8')) as Record<
+      string,
+      { chunks?: Array<{ name: string }> }
+    >;
+    assets['ai-bg/resources.json'] = {
+      srcPath: aiBgManifestPath,
+      contentType: contentTypeForAiBgFile('resources.json'),
+    };
+    for (const [key, entry] of Object.entries(manifest)) {
+      for (const chunk of entry.chunks ?? []) {
+        const lastSeg = chunk.name.split('/').pop() ?? '';
+        if (!lastSeg.includes('.') || lastSeg.startsWith('.') || lastSeg.endsWith('.')) {
+          throw new Error(
+            `AI background removal chunk "${chunk.name}" (${key}) has no file extension, which breaks Capacitor Android WebViewLocalServer (SPA fallback serves index.html). Run "pnpm --filter @ogun/web prepare:ai-bg" to regenerate .bin-suffixed assets.`,
+          );
+        }
+        const srcPath = join(AI_BG_CACHE_DIR, chunk.name);
+        if (!existsSync(srcPath)) {
+          throw new Error(
+            `Missing staged AI background removal chunk "${chunk.name}" (${key}) in ${AI_BG_CACHE_DIR}. Run "pnpm --filter @ogun/web prepare:ai-bg" first.`,
+          );
+        }
+        assets[`ai-bg/${chunk.name}`] = {
+          srcPath,
+          contentType: contentTypeForAiBgFile(chunk.name),
+        };
+      }
+    }
+    for (const licenseFile of ['LICENSE.md', 'ThirdPartyLicenses.json']) {
+      const srcPath = join(AI_BG_CACHE_DIR, licenseFile);
+      if (existsSync(srcPath)) {
+        assets[`ai-bg/${licenseFile}`] = {
+          srcPath,
+          contentType: contentTypeForAiBgFile(licenseFile),
+        };
+      }
     }
   }
 
@@ -487,7 +519,22 @@ export default defineConfig(({ mode }) => {
               },
             },
             {
-              urlPattern: /\/ai-bg\//i,
+              urlPattern: /\/ai-bg\/resources\.json$/i,
+              handler: 'NetworkFirst',
+              options: {
+                networkTimeoutSeconds: 5,
+                cacheName: 'ogun-ai-models',
+                expiration: {
+                  maxEntries: 4,
+                  maxAgeSeconds: 60 * 60 * 24 * 365,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
+              urlPattern: /\/ai-bg\/.*\.bin$/i,
               handler: 'CacheFirst',
               options: {
                 cacheName: 'ogun-ai-models',

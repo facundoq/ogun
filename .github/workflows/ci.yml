@@ -98,7 +98,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: apps/web/.cache/ai-bg-1.7.0
-          key: ai-bg-1.7.0
+          key: ai-bg-1.7.0-bin
       - name: Typecheck, test, and build web app
         run: |
           pnpm --filter @ogun/web typecheck
