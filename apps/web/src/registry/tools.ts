@@ -1132,7 +1132,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     cliTemplate: () => `ogun gif create --kind gradient --size 128 -o generated.gif`,
   },
 
-  // ── PDF (8) ──
+  // ── PDF (10) ──
   {
     id: 'pdf-merge',
     name: 'PDF Merge',
@@ -1263,6 +1263,20 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     acceptedMimeTypes: ['application/pdf', 'image/*'],
     cliTemplate: (opts = {}) =>
       `ogun pdf sign document.pdf --image signature.png --page ${opts.page ?? 1} --x ${opts.x ?? '0.65'} --y ${opts.y ?? '0.80'} --width ${opts.width ?? '0.25'} -o signed.pdf`,
+  },
+  {
+    id: 'pdf-diff',
+    name: 'PDF Diff & Compare',
+    category: 'pdf',
+    icon: 'git-compare',
+    description:
+      'Compare two PDF documents visually and by extracted text 100% locally. Side-by-side on wide screens; single Reference PDF with overlaid changes on narrow screens.',
+    path: '/pdf-diff',
+    aliases: ['/compare-pdf', '/diff-pdf'],
+    engineDomain: 'pdf',
+    keywords: ['pdf', 'diff', 'compare', 'changes', 'visual', 'side by side', 'overlay', 'redline'],
+    acceptedMimeTypes: ['application/pdf'],
+    cliTemplate: () => undefined,
   },
 
   // ── Archives (2) ──

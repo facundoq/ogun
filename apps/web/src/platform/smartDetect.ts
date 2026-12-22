@@ -416,6 +416,15 @@ export function detectFilesPayload(files: LoadedFile[]): SmartDetectionResult {
     detectedLabel = `${count} PDF Documents (Batch)`;
     suggestions.push(
       { toolId: 'pdf-merge', reason: `Merge ${count} PDFs into one file`, badge: 'Best Match', priority: 100 },
+      {
+        toolId: 'pdf-diff',
+        reason:
+          count === 2
+            ? 'Compare 2 PDFs visually & by text'
+            : 'Compare first 2 PDFs visually & by text',
+        badge: count === 2 ? 'Compare' : undefined,
+        priority: count === 2 ? 98 : 72,
+      },
       { toolId: 'pdf-compress', reason: `Batch compress ${count} PDFs → ZIP`, badge: 'Batch', priority: 92 },
       { toolId: 'pdf-rotate', reason: `Batch rotate ${count} PDFs → ZIP`, badge: 'Batch', priority: 86 },
       { toolId: 'pdf-stamp', reason: `Batch watermark ${count} PDFs → ZIP`, badge: 'Batch', priority: 80 },
@@ -482,6 +491,7 @@ export function detectFilesPayload(files: LoadedFile[]): SmartDetectionResult {
           { toolId: 'pdf-rotate', reason: 'Rotate PDF pages', priority: 86 },
           { toolId: 'pdf-stamp', reason: 'Add watermark & page numbers', priority: 82 },
           { toolId: 'pdf-images', reason: 'Extract embedded images', priority: 78 },
+          { toolId: 'pdf-diff', reason: 'Compare against another PDF', priority: 76 },
           { toolId: 'pdf-unlock', reason: 'Unlock password-protected PDF', priority: 74 },
         );
         break;

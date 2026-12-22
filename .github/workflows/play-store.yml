@@ -1,0 +1,134 @@
+name: Publish Android AAB to Play Store
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag containing the signed AAB (e.g. v0.4.32)'
+        required: true
+        type: string
+      track:
+        description: 'Google Play target track'
+        required: true
+        type: choice
+        default: internal
+        options:
+          - internal
+          - alpha
+          - beta
+          - production
+      status:
+        description: 'Google Play release status'
+        required: true
+        type: choice
+        default: draft
+        options:
+          - draft
+          - completed
+          - inProgress
+          - halted
+      user_fraction:
+        description: 'Staged rollout fraction (0.0-1.0) when status is inProgress (e.g. 0.1)'
+        required: false
+        type: string
+        default: ''
+      changes_not_sent_for_review:
+        description: 'Hold changes for manual review submission in Play Console'
+        required: false
+        type: boolean
+        default: false
+      release_notes:
+        description: "Optional en-US What's New text (truncated to 500 chars)"
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  publish-play-store:
+    name: Upload Release AAB to Google Play
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate Google Play service account secret
+        env:
+          PLAY_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          set -euo pipefail
+          if [ -z "${PLAY_JSON}" ]; then
+            echo "::error::Missing GOOGLE_PLAY_SERVICE_ACCOUNT_JSON secret. See docs/play-store-release.md for setup instructions."
+            exit 1
+          fi
+          if ! printf '%s' "$PLAY_JSON" | jq -e '.client_email and .private_key' >/dev/null 2>&1; then
+            echo "::error::GOOGLE_PLAY_SERVICE_ACCOUNT_JSON is not valid Google Cloud service account JSON (missing client_email or private_key)."
+            exit 1
+          fi
+
+      - name: Set up JDK 21 (for jarsigner verification)
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Download signed AAB from GitHub Release
+        id: meta
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          VER="${TAG#v}"
+          AAB_NAME="ogun-android-${VER}.aab"
+          SHA_NAME="${AAB_NAME}.sha256"
+          mkdir -p artifacts
+          gh release download "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern "$AAB_NAME" \
+            --pattern "$SHA_NAME" \
+            --dir artifacts
+          if [ ! -s "artifacts/${AAB_NAME}" ]; then
+            echo "::error::Expected signed AAB not found or empty at artifacts/${AAB_NAME}."
+            exit 1
+          fi
+          (cd artifacts && sha256sum -c "$SHA_NAME")
+          VERIFY_OUT="$(jarsigner -verify -verbose:summary "artifacts/${AAB_NAME}" 2>&1)"
+          echo "$VERIFY_OUT"
+          if grep -qi "jar is unsigned" <<< "$VERIFY_OUT"; then
+            echo "::error::AAB is unsigned: artifacts/${AAB_NAME}"
+            exit 1
+          fi
+          if ! grep -q "jar verified." <<< "$VERIFY_OUT"; then
+            echo "::error::AAB signature verification failed: artifacts/${AAB_NAME}"
+            exit 1
+          fi
+          echo "aab_path=artifacts/${AAB_NAME}" >> "$GITHUB_OUTPUT"
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare What's New release notes
+        env:
+          TAG: ${{ inputs.tag }}
+          CUSTOM_NOTES: ${{ inputs.release_notes }}
+        run: |
+          set -euo pipefail
+          mkdir -p whatsnew
+          VER="${TAG#v}"
+          if [ -n "${CUSTOM_NOTES}" ]; then
+            NOTES="${CUSTOM_NOTES}"
+          else
+            NOTES="Ogun Tools ${VER} — offline updates, fixes, and improvements. Full changelog: https://github.com/${GITHUB_REPOSITORY}/releases/tag/${TAG}"
+          fi
+          python3 -c 'import sys; sys.stdout.write(sys.argv[1][:500])' "$NOTES" > whatsnew/whatsnew-en-US
+
+      - name: Upload signed AAB to Google Play
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.facundoq.ogun
+          releaseFiles: ${{ steps.meta.outputs.aab_path }}
+          releaseName: ${{ inputs.tag }}
+          tracks: ${{ inputs.track }}
+          status: ${{ inputs.status }}
+          userFraction: ${{ inputs.user_fraction }}
+          changesNotSentForReview: ${{ inputs.changes_not_sent_for_review }}
+          whatsNewDirectory: whatsnew

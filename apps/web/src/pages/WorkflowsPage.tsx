@@ -1046,7 +1046,7 @@ export default function WorkflowsPage() {
                           type="search"
                           value={toolSearch}
                           onChange={(e) => setToolSearch(e.target.value)}
-                          placeholder="Search 74 tools to add…"
+                          placeholder="Search 75 tools to add…"
                           aria-label="Search tools to add as workflow step"
                           className="min-h-10 w-full rounded-xl border border-border-default bg-surface-card pl-9 pr-3 text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
                         />

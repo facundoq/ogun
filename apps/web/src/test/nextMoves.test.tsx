@@ -289,6 +289,28 @@ describe('Highest-Leverage Upgrades: Smart Detection, Batch, Codecs, Share Targe
     expect(releaseWorkflow).toContain('ogun-android-${VER}.aab');
     expect(releaseWorkflow).toContain('aapt2');
     expect(releaseWorkflow).toContain('android.permission.INTERNET');
+    expect(releaseWorkflow).toContain('publish-play-store');
+    expect(releaseWorkflow).toContain('r0adkll/upload-google-play@v1');
+    expect(releaseWorkflow).toContain('packageName: com.facundoq.ogun');
+    expect(releaseWorkflow).toContain('GOOGLE_PLAY_SERVICE_ACCOUNT_JSON');
+    expect(releaseWorkflow).toContain('PLAY_STORE_TRACK');
+    expect(releaseWorkflow).toContain('PLAY_STORE_STATUS');
+
+    const playStoreWorkflow = readFileSync(
+      resolve(REPO_ROOT, '.github/workflows/play-store.yml'),
+      'utf8',
+    );
+    expect(playStoreWorkflow).toContain('workflow_dispatch');
+    expect(playStoreWorkflow).toContain('gh release download');
+    expect(playStoreWorkflow).toContain('jarsigner');
+    expect(playStoreWorkflow).toContain('r0adkll/upload-google-play@v1');
+    expect(playStoreWorkflow).toContain('packageName: com.facundoq.ogun');
+
+    const playStoreDoc = readFileSync(resolve(REPO_ROOT, 'docs/play-store-release.md'), 'utf8');
+    expect(playStoreDoc).toContain('GOOGLE_PLAY_SERVICE_ACCOUNT_JSON');
+    expect(playStoreDoc).toContain('PLAY_STORE_TRACK');
+    expect(playStoreDoc).toContain('PLAY_STORE_STATUS');
+    expect(playStoreDoc).toContain('com.facundoq.ogun');
 
     const androidWorkflow = readFileSync(
       resolve(REPO_ROOT, '.github/workflows/android.yml'),

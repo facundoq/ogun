@@ -1075,7 +1075,7 @@ export const TOOL_SPECS: Record<string, ToolIoSpec> = {
     executionMode: 'auto',
   },
 
-  // ── PDF (9) ──
+  // ── PDF (10) ──
   'pdf-merge': {
     toolId: 'pdf-merge',
     inputs: [{ id: 'pdfs', label: 'PDF Documents', type: 'pdf', multiple: true, mimeTypes: ['application/pdf'] }],
@@ -1153,6 +1153,26 @@ export const TOOL_SPECS: Record<string, ToolIoSpec> = {
       ),
     ],
     outputs: [{ id: 'pdf', label: 'Signed PDF', type: 'pdf', mimeTypes: ['application/pdf'] }],
+    params: [],
+    executionMode: 'interact',
+  },
+  'pdf-diff': {
+    toolId: 'pdf-diff',
+    inputs: [
+      {
+        id: 'pdfs',
+        label: 'PDFs to Compare (Previous & Reference)',
+        type: 'pdf',
+        multiple: true,
+        optional: true,
+        mimeTypes: ['application/pdf'],
+      },
+      INTERACT_PORT(
+        'Review PDF Differences',
+        'Load the Previous and Reference PDFs to inspect visual and text differences, then click Continue Workflow.',
+      ),
+    ],
+    outputs: [{ id: 'text', label: 'Unified Text Diff Summary', type: 'text', mimeTypes: ['text/plain'] }],
     params: [],
     executionMode: 'interact',
   },

@@ -466,3 +466,70 @@ jobs:
         with:
           files: artifacts/*
           generate_release_notes: true
+
+  publish-play-store:
+    name: Publish Android AAB to Google Play
+    needs: [build-android, publish]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Google Play service account configuration
+        id: check-secret
+        env:
+          PLAY_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          set -euo pipefail
+          if [ -z "${PLAY_JSON}" ]; then
+            echo "::warning::GOOGLE_PLAY_SERVICE_ACCOUNT_JSON is not configured. Skipping Google Play upload. See docs/play-store-release.md for setup instructions."
+            {
+              echo "### Google Play Store Upload Skipped"
+              echo "The \`GOOGLE_PLAY_SERVICE_ACCOUNT_JSON\` repository secret is not configured yet."
+              echo "Follow \`docs/play-store-release.md\` to enable automatic uploads on release tags."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! printf '%s' "$PLAY_JSON" | jq -e '.client_email and .private_key' >/dev/null 2>&1; then
+            echo "::error::GOOGLE_PLAY_SERVICE_ACCOUNT_JSON is not valid Google Cloud service account JSON (missing client_email or private_key)."
+            exit 1
+          fi
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+
+      - name: Download signed Android artifacts
+        if: steps.check-secret.outputs.configured == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: ogun-android
+          path: artifacts
+
+      - name: Verify AAB checksum and prepare release notes
+        id: meta
+        if: steps.check-secret.outputs.configured == 'true'
+        run: |
+          set -euo pipefail
+          VER="${GITHUB_REF_NAME#v}"
+          AAB_PATH="artifacts/ogun-android-${VER}.aab"
+          SHA_FILE="ogun-android-${VER}.aab.sha256"
+          if [ ! -s "$AAB_PATH" ]; then
+            echo "::error::Expected signed AAB not found or empty at ${AAB_PATH}."
+            exit 1
+          fi
+          (cd artifacts && sha256sum -c "$SHA_FILE")
+          mkdir -p whatsnew
+          NOTES="Ogun Tools ${VER} — offline updates, fixes, and improvements. Full changelog: https://github.com/${GITHUB_REPOSITORY}/releases/tag/${GITHUB_REF_NAME}"
+          python3 -c 'import sys; sys.stdout.write(sys.argv[1][:500])' "$NOTES" > whatsnew/whatsnew-en-US
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+          echo "aab_path=${AAB_PATH}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload signed AAB to Google Play
+        if: steps.check-secret.outputs.configured == 'true'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.facundoq.ogun
+          releaseFiles: ${{ steps.meta.outputs.aab_path }}
+          releaseName: ${{ github.ref_name }}
+          tracks: ${{ vars.PLAY_STORE_TRACK || 'internal' }}
+          status: ${{ vars.PLAY_STORE_STATUS || 'draft' }}
+          changesNotSentForReview: ${{ vars.PLAY_STORE_CHANGES_NOT_SENT_FOR_REVIEW || 'false' }}
+          whatsNewDirectory: whatsnew

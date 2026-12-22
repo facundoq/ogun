@@ -129,14 +129,14 @@ Measured directly from the published `ogun-android-0.4.31.apk` (**77.21 MiB** on
 - **Video & Audio:** [`@ffmpeg/ffmpeg`](https://github.com/ffmpegwasm/ffmpeg.wasm) + `@ffmpeg/core` (single-threaded FFmpeg WASM, zero COOP/COEP headers required), `mediabunny` (WebCodecs fallback for AV1 decoding & frame preview), and a sandboxed Electron native FFmpeg IPC bridge unlocking H.265, VP9, and AV1 on desktop.
 - **Image Codecs:** [`heic-to`](https://github.com/hoppergee/heic-to) (HEIC/HEIF decoding) and [`@jsquash`](https://github.com/jamsinclair/jSquash) Squoosh WASM encoders (`@jsquash/avif`, `@jsquash/jxl`, `@jsquash/jpeg` MozJPEG, `@jsquash/oxipng`).
 - **Local AI & OCR:** [`@imgly/background-removal`](https://github.com/imgly/background-removal-js) (on-device ONNX Runtime Web `isnet_quint8` subject segmentation, SHA-256-verified and self-hosted via `apps/web/scripts/prepare-ai-bg-assets.mjs`) and [`tesseract.js`](https://github.com/naptha/tesseract.js) + `@tesseract.js-data/{eng,spa,fra,deu,por}`.
-- **PDF Rendering:** [`pdfjs-dist`](https://mozilla.github.io/pdf.js/) (live local page rendering for PDF Sign & Image Stamp).
+- **PDF Rendering:** [`pdfjs-dist`](https://mozilla.github.io/pdf.js/) (live local page rendering and text extraction for PDF Sign & Image Stamp and PDF Diff & Compare).
 - **Charts, Code, SVG & Academic Formats:** Chart.js, Prettier, `sql-formatter`, SVGO, and `@citation-js/core` + `@citation-js/plugin-csl`.
 
 ---
 
-## Tool Categories (74 Tools)
+## Tool Categories (75 Tools)
 
-See **[tools.md](tools.md)** for the full Table of Contents, routes, descriptions, and CLI commands for all 74 tools:
+See **[tools.md](tools.md)** for the full Table of Contents, routes, descriptions, and CLI commands for all 75 tools:
 
 - **Crypto & Security (7):** Hash & Checksum, UUID/ULID/NanoID, Password/Passphrase/PIN, JWT Inspector, Base64/Base58/Hex/URL, Local File Encryption (Age / AES-256-GCM / XChaCha20 / ChaCha20 / OpenSSL), SSH Ed25519 Keygen
 - **Text & Code (12):** Code & Data Formatter, Word/Char Counter, Case Converter, Diff Checker, Regex Tester & AST Explainer, Cron Parser, Line Sorter/Deduplicator, Find & Replace, URL Slugger, Accent Stripper, Lorem & Mock JSON, CSV → Markdown Table
@@ -149,7 +149,7 @@ See **[tools.md](tools.md)** for the full Table of Contents, routes, description
 - **Docs & Data (4):** CSV/JSON/YAML/TOML/XML/XLSX Converter, BibTeX Cleaner & Validator, Citation Converter (APA/Chicago/IEEE/MLA/RIS/CSL), Document Converter (MD/HTML/DOCX/PDF)
 - **Images (8):** Pixel Image Editor & Drawing, Image Converter, Image Compressor, Image Editor, EXIF Inspector & Stripper, ID & Image Obfuscator, Local OCR, Background & Chroma Key Remover
 - **GIF (8):** Player & Inspector, Reverser, Speed, Editor/Masks/FX, Palette Optimizer & Quantizer, Frame Splitter & Boomerang, GIF to Sprite Sheet, Utility GIF Creator
-- **PDF (9):** Merge, Split, Rotate, Compress, Watermark & Page Numbers, Image Extractor, Images to PDF, Unlocker, PDF Sign & Image Stamp
+- **PDF (10):** Merge, Split, Rotate, Compress, Watermark & Page Numbers, Image Extractor, Images to PDF, Unlocker, PDF Sign & Image Stamp, PDF Diff & Compare
 - **Archives (2):** Archive Inspector & Extractor (`.zip`, `.tar`, `.tar.gz`, `.gz`, `.7z`), Archive Creator (`.zip`, `.7z`, `.tar`, `.tar.gz`)
 - **Video & Audio (4):** Video Format Converter, Video Crop & Social Resizer, Video Trimmer & Size Compressor, Audio Extractor & Converter
 
@@ -173,8 +173,14 @@ Then open `http://localhost:8080` (health check at `/healthz`).
 
 ## Build, Quality & Testing
 
-- **Tooling:** Cargo, `just`, `pnpm` workspaces, GitHub Actions CI/CD (Pages, Android, Linux/Windows/macOS Desktop, iOS, Docker, and multi-target CLI releases).
+- **Tooling:** Cargo, `just`, `pnpm` workspaces, GitHub Actions CI/CD (Pages, Android, Google Play Store, Linux/Windows/macOS Desktop, iOS, Docker, and multi-target CLI releases).
 - **Testing:** `cargo test --workspace`, Vitest + React Testing Library, and Playwright end-to-end tests running in headless Chrome (including real `ffprobe`-verified FFmpeg WASM conversions).
+
+### Automated Google Play Store Publishing
+
+- **Automatic on `v*` tags:** The `publish-play-store` job in [`.github/workflows/release.yml`](.github/workflows/release.yml) verifies and uploads the signed `ogun-android-<version>.aab` (`com.facundoq.ogun`) to Google Play using `r0adkll/upload-google-play@v1`. If `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` is not yet set, it logs a warning and skips without blocking the GitHub Release.
+- **Manual upload / promotion:** [`.github/workflows/play-store.yml`](.github/workflows/play-store.yml) downloads an already-signed release AAB by tag (preserving monotonic `versionCode`), verifies its SHA-256 checksum and `jarsigner` signature, and uploads it to any chosen track (`internal`, `alpha`, `beta`, `production`) and status (`draft`, `completed`, `inProgress`, `halted`).
+- **Configuration & checklist:** Requires repository secret `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`; supports optional variables `PLAY_STORE_TRACK` (default `internal`), `PLAY_STORE_STATUS` (default `draft`), and `PLAY_STORE_CHANGES_NOT_SENT_FOR_REVIEW` (default `false`). Full setup instructions live in [docs/play-store-release.md](docs/play-store-release.md).
 
 ---
 

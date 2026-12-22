@@ -5,7 +5,7 @@
 
 > Back to [README.md](README.md) · Live Web App: [ogun.download](https://ogun.download)
 
-Ogun Tools ships **74 local, offline-first utilities** organized into **14 categories**. Every tool runs 100% on your device (Web PWA, Android, iOS, Linux & Windows Desktop, and the `ogun` CLI) with zero server uploads.
+Ogun Tools ships **75 local, offline-first utilities** organized into **14 categories**. Every tool runs 100% on your device (Web PWA, Android, iOS, Linux & Windows Desktop, and the `ogun` CLI) with zero server uploads.
 
 ---
 
@@ -22,7 +22,7 @@ Ogun Tools ships **74 local, offline-first utilities** organized into **14 categ
 9. [Docs & Data (4)](#docs--data-4)
 10. [Images (8)](#images-8)
 11. [GIF (8)](#gif-8)
-12. [PDF (9)](#pdf-9)
+12. [PDF (10)](#pdf-10)
 13. [Archives (2)](#archives-2)
 14. [Video & Audio (4)](#video--audio-4)
 
@@ -164,7 +164,7 @@ Ogun Tools ships **74 local, offline-first utilities** organized into **14 categ
 
 ---
 
-## PDF (9)
+## PDF (10)
 
 | Tool | Route | Description | CLI Example |
 | :--- | :--- | :--- | :--- |
@@ -177,6 +177,7 @@ Ogun Tools ships **74 local, offline-first utilities** organized into **14 categ
 | **Images to PDF** | `/img-to-pdf` | Bundle PNG or JPG images into a multi-page PDF document (A4 portrait or fitted to image size). | `ogun pdf from-images page1.png page2.png -o bundle.pdf` |
 | **PDF Unlocker** | `/pdf-unlock` | Decrypt a password-protected PDF locally using your password to produce an unlocked copy. | `ogun pdf unlock locked.pdf --password "..." -o unlocked.pdf` |
 | **PDF Sign & Image Stamp** | `/pdf-sign` | Place a signature, logo, or stamp image anywhere on a PDF page locally with live PDF.js preview, signature drawing pad, and transparent PNG support. | `ogun pdf sign document.pdf --image signature.png --page 1 --x 0.65 --y 0.80 --width 0.25 -o signed.pdf` |
+| **PDF Diff & Compare** | `/pdf-diff` | Compare two PDF documents visually and by extracted text 100% locally. Side-by-side on wide screens; single Reference PDF with overlaid changes on narrow screens. | — |
 
 ---
 

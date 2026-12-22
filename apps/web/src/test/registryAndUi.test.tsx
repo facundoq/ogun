@@ -52,7 +52,8 @@ describe('Tool Registry & Core UI Primitives', () => {
         tool.id === 'img-paint' ||
         tool.id === 'calc-stats' ||
         tool.id === 'calc-compound' ||
-        tool.id === 'img-obfuscate'
+        tool.id === 'img-obfuscate' ||
+        tool.id === 'pdf-diff'
       ) {
         expect(cli).toBeUndefined();
       } else {
@@ -175,7 +176,7 @@ describe('Tool Registry & Core UI Primitives', () => {
     fireEvent.change(searchInput, { target: { value: '' } });
     fireEvent.click(screen.getByRole('button', { name: /^PDF$/ }));
     expect(
-      screen.getByRole('heading', { name: 'Category (9 tools available)' }),
+      screen.getByRole('heading', { name: 'Category (10 tools available)' }),
     ).toBeInTheDocument();
   });
 
@@ -417,9 +418,9 @@ describe('Tool Registry & Core UI Primitives', () => {
     localStorage.clear();
   });
 
-  it('covers all categories, 74 separated tools, native router threshold, and AI model catalog', () => {
+  it('covers all categories, 75 separated tools, native router threshold, and AI model catalog', () => {
     expect(TOOL_CATEGORIES).toHaveLength(15);
-    expect(TOOL_REGISTRY).toHaveLength(74);
+    expect(TOOL_REGISTRY).toHaveLength(75);
     expect(getToolById('img-paint').name).toBe('Pixel Image Editor & Drawing');
     expect(searchTools('sumopaint', 'image').map((t) => t.id)).toContain('img-paint');
     const categoryColorSet = new Set(
