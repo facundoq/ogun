@@ -3,10 +3,13 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from '../components/ui';
 import { engines } from '../engines';
+import * as platform from '../platform';
 import { detectFilesPayload } from '../platform/smartDetect';
 import PdfDiffTool from '../tools/pdf-diff';
 import * as pdfDiffEngine from '../tools/pdf-diff/pdfDiffEngine';
 import {
+  buildHighlightedDiffFilename,
+  buildHighlightedDiffPdf,
   computePageVisualDiff,
   extractLinesFromTextItems,
   normalizePageBuffers,
@@ -119,7 +122,7 @@ describe('pdfDiffEngine pure helpers', () => {
     expect(getPixel(norm.refData, 3, 2, 3)).toEqual([200, 200, 200, 255]);
   });
 
-  it('classifies identical, added, removed (red ghost), modified (amber), and tolerance-filtered pixels', () => {
+  it('highlights only added and modified pixels while omitting visual removal noise and respecting tolerance', () => {
     const identicalA = createSolidBuffer(4, 4);
     const identicalB = createSolidBuffer(4, 4);
     const identicalDiff = computePageVisualDiff(identicalA, identicalB, 24);
@@ -146,21 +149,32 @@ describe('pdfDiffEngine pure helpers', () => {
     expect(diff.addedPixels).toBe(1);
     expect(diff.modifiedPixels).toBe(1);
     expect(diff.regions.length).toBeGreaterThan(0);
+    expect(diff.regions.every((r) => r.kind !== 'removed')).toBe(true);
 
-    // Removed pixel (0,0) renders red ghost ink on top of Reference in unifiedOverlay
-    const [ur0, ug0, ub0] = getPixel(diff.unifiedOverlay, 4, 0, 0);
-    expect(ur0).toBeGreaterThan(ug0);
-    expect(ur0).toBeGreaterThan(ub0);
+    // Removed pixel (0,0) stays completely clean (no red tint or ghost ink)
+    expect(getPixel(diff.previousHighlighted, 4, 0, 0)).toEqual([0, 0, 0, 255]);
+    expect(getPixel(diff.unifiedOverlay, 4, 0, 0)).toEqual([255, 255, 255, 255]);
 
-    // Added pixel (1,0) renders green tint on unifiedOverlay
+    // Added pixel (1,0) renders green tint on unifiedOverlay and referenceHighlighted
     const [ur1, ug1, ub1] = getPixel(diff.unifiedOverlay, 4, 1, 0);
     expect(ug1).toBeGreaterThan(ur1);
     expect(ug1).toBeGreaterThan(ub1);
+    const [rr1, rg1, rb1] = getPixel(diff.referenceHighlighted, 4, 1, 0);
+    expect(rg1).toBeGreaterThan(rr1);
+    expect(rg1).toBeGreaterThan(rb1);
 
-    // Modified pixel (2,0) renders amber tint (red + green > blue) on unifiedOverlay
+    // Modified pixel (2,0) blends amber (217, 119, 6) across unified/reference/previous
     const [ur2, ug2, ub2] = getPixel(diff.unifiedOverlay, 4, 2, 0);
     expect(ur2).toBeGreaterThan(ub2);
     expect(ug2).toBeGreaterThan(ub2);
+    const [rr2, rg2, rb2] = getPixel(diff.referenceHighlighted, 4, 2, 0);
+    expect(rr2).toBeGreaterThan(rb2);
+    expect(rg2).toBeGreaterThan(rb2);
+    const [pr2, pg2, pb2] = getPixel(diff.previousHighlighted, 4, 2, 0);
+    // prev base is [20, 20, 180]; amber tint increases R & G and decreases B
+    expect(pr2).toBeGreaterThan(20);
+    expect(pg2).toBeGreaterThan(20);
+    expect(pb2).toBeLessThan(180);
 
     // Whole added/removed pages
     const addedPage = computePageVisualDiff(null, ref, 24);
@@ -170,6 +184,8 @@ describe('pdfDiffEngine pure helpers', () => {
     const removedPage = computePageVisualDiff(prev, null, 24);
     expect(removedPage.status).toBe('removed');
     expect(removedPage.changePercent).toBe(100);
+    expect(removedPage.regions).toHaveLength(0);
+    expect(getPixel(removedPage.unifiedOverlay, 4, 0, 0)).toEqual([0, 0, 0, 255]);
   });
 });
 
@@ -272,6 +288,9 @@ describe('PdfDiffTool responsive layout & interactions', () => {
       expect(screen.getByTestId('pdf-diff-pane-reference')).toBeInTheDocument();
     });
     expect(screen.queryByTestId('pdf-diff-pane-unified')).toBeNull();
+    expect(screen.getByText('Added in Reference')).toBeInTheDocument();
+    expect(screen.getByText('Modified')).toBeInTheDocument();
+    expect(screen.queryByText('Removed from Previous')).toBeNull();
     expect(screen.getByText('Old Line')).toBeInTheDocument();
     expect(screen.getByText('New Line')).toBeInTheDocument();
     expect(diffSpy).toHaveBeenCalledWith('Alpha\nOld Line', 'Alpha\nNew Line', false);
@@ -340,6 +359,92 @@ describe('PdfDiffTool responsive layout & interactions', () => {
       expect(screen.getByTestId('pdf-diff-pane-unified')).toBeInTheDocument();
     });
     expect(screen.queryByTestId('pdf-diff-pane-previous')).toBeNull();
+  });
+
+  it('exports and saves the highlighted Reference PDF and exposes Share afterwards', async () => {
+    installMockMatchMedia(true);
+    setupMockDocs();
+    const fakePdf = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d]);
+    const buildSpy = vi.spyOn(pdfDiffEngine, 'buildHighlightedDiffPdf').mockResolvedValue(fakePdf);
+    const saveSpy = vi.spyOn(platform, 'saveFile').mockResolvedValue();
+
+    const { container } = render(
+      <ThemeProvider>
+        <MemoryRouter>
+          <PdfDiffTool />
+        </MemoryRouter>
+      </ThemeProvider>,
+    );
+
+    await uploadBoth(container);
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Download Highlighted PDF' })).toBeInTheDocument();
+    });
+
+    expect(screen.queryByRole('button', { name: 'Share' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Download Highlighted PDF' }));
+
+    await waitFor(() => {
+      expect(buildSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          tolerance: 24,
+        }),
+      );
+      expect(saveSpy).toHaveBeenCalledWith(fakePdf, 'reference_diff.pdf', 'application/pdf');
+      expect(screen.getByRole('button', { name: 'Share' })).toBeInTheDocument();
+    });
+  });
+
+  it('builds highlighted PDF filename and exports all reference pages with progress callbacks', async () => {
+    expect(buildHighlightedDiffFilename('contract-v2.pdf')).toBe('contract-v2_diff.pdf');
+    expect(buildHighlightedDiffFilename('dir/REPORT.PDF')).toBe('REPORT_diff.pdf');
+    expect(buildHighlightedDiffFilename(undefined)).toBe('reference_diff.pdf');
+
+    const prevHandle: LoadedPdfHandle = {
+      numPages: 1,
+      renderPage: vi.fn(async () => ({
+        buffer: createSolidBuffer(4, 4, [255, 255, 255, 255]),
+        text: 'p1',
+      })),
+      destroy: vi.fn(async () => {}),
+    };
+    const refHandle: LoadedPdfHandle = {
+      numPages: 2,
+      renderPage: vi.fn(async (page: number) => ({
+        buffer: createSolidBuffer(
+          4,
+          4,
+          [255, 255, 255, 255],
+          page === 1 ? [{ x: 1, y: 0, rgba: [0, 0, 0, 255] }] : [],
+        ),
+        text: `p${page}`,
+      })),
+      destroy: vi.fn(async () => {}),
+    };
+
+    const progressStages: string[] = [];
+    const fakePdf = new Uint8Array([0x25, 0x50, 0x44, 0x46]);
+    const encodeImagesToPdf = vi.fn(async (images: Uint8Array[]) => {
+      expect(images).toHaveLength(2);
+      return fakePdf;
+    });
+
+    const out = await buildHighlightedDiffPdf({
+      prevHandle,
+      refHandle,
+      tolerance: 24,
+      onProgress: (p) => progressStages.push(p.stage),
+      encodeCanvas: async () => new Uint8Array([0x89, 0x50, 0x4e, 0x47]),
+      encodeImagesToPdf,
+    });
+
+    expect(out).toBe(fakePdf);
+    expect(encodeImagesToPdf).toHaveBeenCalledTimes(1);
+    expect(progressStages).toEqual([
+      'Rendering highlighted page 1 of 2...',
+      'Rendering highlighted page 2 of 2...',
+      'Building highlighted PDF...',
+    ]);
   });
 
   it('suggests pdf-diff in smart detection when dropping 2 PDFs', () => {

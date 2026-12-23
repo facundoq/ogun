@@ -176,7 +176,6 @@ export function normalizePageBuffers(
 
 function clusterRegions(
   cellAdded: Uint8Array,
-  cellRemoved: Uint8Array,
   cellModified: Uint8Array,
   gridW: number,
   gridH: number,
@@ -189,7 +188,7 @@ function clusterRegions(
 
   for (let start = 0; start < gridW * gridH; start++) {
     if (visited[start]) continue;
-    if (!cellAdded[start] && !cellRemoved[start] && !cellModified[start]) continue;
+    if (!cellAdded[start] && !cellModified[start]) continue;
 
     let head = 0;
     let tail = 0;
@@ -200,8 +199,6 @@ function clusterRegions(
     let maxX = minX;
     let minY = Math.floor(start / gridW);
     let maxY = minY;
-    let hasAdded = false;
-    let hasRemoved = false;
     let hasModified = false;
 
     while (head < tail) {
@@ -212,8 +209,6 @@ function clusterRegions(
       if (cx > maxX) maxX = cx;
       if (cy < minY) minY = cy;
       if (cy > maxY) maxY = cy;
-      if (cellAdded[cell]) hasAdded = true;
-      if (cellRemoved[cell]) hasRemoved = true;
       if (cellModified[cell]) hasModified = true;
 
       const neighbors = [
@@ -224,18 +219,13 @@ function clusterRegions(
       ];
       for (const next of neighbors) {
         if (next < 0 || visited[next]) continue;
-        if (!cellAdded[next] && !cellRemoved[next] && !cellModified[next]) continue;
+        if (!cellAdded[next] && !cellModified[next]) continue;
         visited[next] = 1;
         queue[tail++] = next;
       }
     }
 
-    const kind: DiffRegionKind =
-      hasModified || (hasAdded && hasRemoved)
-        ? 'modified'
-        : hasAdded
-          ? 'added'
-          : 'removed';
+    const kind: DiffRegionKind = hasModified ? 'modified' : 'added';
 
     const x = Math.max(0, minX * GRID_CELL_SIZE - REGION_PADDING);
     const y = Math.max(0, minY * GRID_CELL_SIZE - REGION_PADDING);
@@ -316,23 +306,11 @@ export function computePageVisualDiff(
     };
   }
 
-  // Whole page removed (missing in reference PDF)
+  // Whole page removed (missing in reference PDF) — render clean preview without red wash
   if (prev && !ref) {
     referenceHighlighted.fill(255);
-    for (let i = 0; i < totalPixels; i++) {
-      const idx = i * 4;
-      blendPixel(previousHighlighted, idx, prevData[idx], prevData[idx + 1], prevData[idx + 2], 220, 38, 38, 0.16);
-      const prevLum = luminance(prevData[idx], prevData[idx + 1], prevData[idx + 2]);
-      if (prevLum < INK_LUMINANCE_THRESHOLD) {
-        const inkStrength = Math.min(0.92, Math.max(0.35, (255 - prevLum) / 255));
-        blendPixel(unifiedOverlay, idx, 254, 242, 242, 220, 38, 38, inkStrength);
-      } else {
-        unifiedOverlay[idx] = 254;
-        unifiedOverlay[idx + 1] = 242;
-        unifiedOverlay[idx + 2] = 242;
-        unifiedOverlay[idx + 3] = 255;
-      }
-    }
+    previousHighlighted.set(prevData);
+    unifiedOverlay.set(prevData);
     return {
       width,
       height,
@@ -346,14 +324,13 @@ export function computePageVisualDiff(
       previousHighlighted,
       referenceHighlighted,
       unifiedOverlay,
-      regions: [{ x: 0, y: 0, width, height, kind: 'removed' }],
+      regions: [],
     };
   }
 
   const gridW = Math.ceil(width / GRID_CELL_SIZE);
   const gridH = Math.ceil(height / GRID_CELL_SIZE);
   const cellAdded = new Uint8Array(gridW * gridH);
-  const cellRemoved = new Uint8Array(gridW * gridH);
   const cellModified = new Uint8Array(gridW * gridH);
 
   let addedPixels = 0;
@@ -407,15 +384,18 @@ export function computePageVisualDiff(
 
       if (kindCode === KIND_CODE_REMOVED) {
         removedPixels++;
-        cellRemoved[cellIdx] = 1;
-        blendPixel(previousHighlighted, idx, pr, pg, pb, 220, 38, 38, 0.34);
+        previousHighlighted[idx] = pr;
+        previousHighlighted[idx + 1] = pg;
+        previousHighlighted[idx + 2] = pb;
+        previousHighlighted[idx + 3] = 255;
         referenceHighlighted[idx] = rr;
         referenceHighlighted[idx + 1] = rg;
         referenceHighlighted[idx + 2] = rb;
         referenceHighlighted[idx + 3] = 255;
-        // Vivid red ghost ink composited directly on top of the Reference page
-        const inkStrength = Math.min(0.88, Math.max(0.35, (255 - prevLum) / 255));
-        blendPixel(unifiedOverlay, idx, rr, rg, rb, 220, 38, 38, inkStrength);
+        unifiedOverlay[idx] = rr;
+        unifiedOverlay[idx + 1] = rg;
+        unifiedOverlay[idx + 2] = rb;
+        unifiedOverlay[idx + 3] = 255;
       } else if (kindCode === KIND_CODE_ADDED) {
         addedPixels++;
         cellAdded[cellIdx] = 1;
@@ -428,8 +408,8 @@ export function computePageVisualDiff(
       } else {
         modifiedPixels++;
         cellModified[cellIdx] = 1;
-        blendPixel(previousHighlighted, idx, pr, pg, pb, 220, 38, 38, 0.3);
-        blendPixel(referenceHighlighted, idx, rr, rg, rb, 22, 163, 74, 0.3);
+        blendPixel(previousHighlighted, idx, pr, pg, pb, 217, 119, 6, 0.3);
+        blendPixel(referenceHighlighted, idx, rr, rg, rb, 217, 119, 6, 0.3);
         blendPixel(unifiedOverlay, idx, rr, rg, rb, 217, 119, 6, 0.38);
       }
     }
@@ -437,8 +417,8 @@ export function computePageVisualDiff(
 
   const changedPixels = addedPixels + removedPixels + modifiedPixels;
   const regions =
-    changedPixels > 0
-      ? clusterRegions(cellAdded, cellRemoved, cellModified, gridW, gridH, width, height)
+    addedPixels + modifiedPixels > 0
+      ? clusterRegions(cellAdded, cellModified, gridW, gridH, width, height)
       : [];
 
   return {
@@ -487,20 +467,14 @@ export function drawDiffBufferToCanvas(
   ctx.lineWidth = 1.5;
 
   for (const r of regions) {
+    if (r.kind === 'removed') continue;
     if (mode === 'previous') {
-      if (r.kind === 'added') continue;
-      ctx.fillStyle = 'rgba(220, 38, 38, 0.12)';
-      ctx.strokeStyle = 'rgba(220, 38, 38, 0.72)';
-    } else if (mode === 'reference') {
-      if (r.kind === 'removed') continue;
-      ctx.fillStyle = 'rgba(22, 163, 74, 0.12)';
-      ctx.strokeStyle = 'rgba(22, 163, 74, 0.72)';
+      if (r.kind !== 'modified') continue;
+      ctx.fillStyle = 'rgba(217, 119, 6, 0.12)';
+      ctx.strokeStyle = 'rgba(217, 119, 6, 0.72)';
     } else if (r.kind === 'added') {
       ctx.fillStyle = 'rgba(22, 163, 74, 0.12)';
       ctx.strokeStyle = 'rgba(22, 163, 74, 0.75)';
-    } else if (r.kind === 'removed') {
-      ctx.fillStyle = 'rgba(220, 38, 38, 0.12)';
-      ctx.strokeStyle = 'rgba(220, 38, 38, 0.78)';
     } else {
       ctx.fillStyle = 'rgba(217, 119, 6, 0.14)';
       ctx.strokeStyle = 'rgba(217, 119, 6, 0.8)';
@@ -574,4 +548,96 @@ export async function loadPdfDocument(bytes: Uint8Array): Promise<LoadedPdfHandl
       await loadingTask.destroy();
     },
   };
+}
+
+export function buildHighlightedDiffFilename(refFilename?: string): string {
+  const leaf = (refFilename ?? '').replace(/^.*[\\/]/, '');
+  const withoutExt = leaf.replace(/\.[^./\\]+$/, '');
+  const cleaned = withoutExt
+    .replace(/[<>:"/\\|?*]/g, '_')
+    .trim()
+    .replace(/^\.+|\.+$/g, '');
+  return `${cleaned || 'reference'}_diff.pdf`;
+}
+
+export async function canvasToImageBytes(canvas: HTMLCanvasElement): Promise<Uint8Array> {
+  if (typeof canvas.toBlob === 'function') {
+    const blob = await new Promise<Blob | null>((resolve) => {
+      canvas.toBlob((result) => resolve(result), 'image/png');
+    });
+    if (blob) {
+      return new Uint8Array(await blob.arrayBuffer());
+    }
+  }
+
+  const dataUrl = canvas.toDataURL('image/png');
+  const commaIdx = dataUrl.indexOf(',');
+  if (commaIdx < 0) {
+    throw new Error('Failed to encode highlighted PDF page as PNG.');
+  }
+  const binary = atob(dataUrl.slice(commaIdx + 1));
+  const out = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    out[i] = binary.charCodeAt(i);
+  }
+  return out;
+}
+
+export interface BuildHighlightedDiffPdfOptions {
+  prevHandle: LoadedPdfHandle;
+  refHandle: LoadedPdfHandle;
+  tolerance: number;
+  targetWidth?: number;
+  onProgress?: (progress: { current: number; total: number; stage: string }) => void;
+  encodeCanvas?: (canvas: HTMLCanvasElement) => Promise<Uint8Array>;
+  encodeImagesToPdf: (images: Uint8Array[]) => Promise<Uint8Array>;
+}
+
+export async function buildHighlightedDiffPdf({
+  prevHandle,
+  refHandle,
+  tolerance,
+  targetWidth = 1200,
+  onProgress,
+  encodeCanvas = canvasToImageBytes,
+  encodeImagesToPdf,
+}: BuildHighlightedDiffPdfOptions): Promise<Uint8Array> {
+  const totalPages = refHandle.numPages;
+  if (totalPages <= 0) {
+    throw new Error('Reference PDF has no pages to export.');
+  }
+
+  const pageImages: Uint8Array[] = [];
+  for (let page = 1; page <= totalPages; page++) {
+    onProgress?.({
+      current: page,
+      total: totalPages,
+      stage: `Rendering highlighted page ${page} of ${totalPages}...`,
+    });
+    const refRes = await refHandle.renderPage(page, targetWidth);
+    const prevRes =
+      page <= prevHandle.numPages ? await prevHandle.renderPage(page, targetWidth) : null;
+    const normalized = normalizePageBuffers(prevRes?.buffer ?? null, refRes.buffer);
+    const visualDiff = computePageVisualDiff(prevRes?.buffer ?? null, refRes.buffer, tolerance);
+
+    const canvas = document.createElement('canvas');
+    drawDiffBufferToCanvas(
+      canvas,
+      visualDiff.unifiedOverlay,
+      visualDiff.width,
+      visualDiff.height,
+      visualDiff.regions,
+      'unified',
+      true,
+      normalized.refData,
+    );
+    pageImages.push(await encodeCanvas(canvas));
+  }
+
+  onProgress?.({
+    current: totalPages,
+    total: totalPages,
+    stage: 'Building highlighted PDF...',
+  });
+  return encodeImagesToPdf(pageImages);
 }

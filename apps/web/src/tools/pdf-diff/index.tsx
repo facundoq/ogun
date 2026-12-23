@@ -1,11 +1,13 @@
-import { ArrowLeftRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowLeftRight, ChevronLeft, ChevronRight, Download, Share2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActionBar,
   ErrorBanner,
   FileDropzone,
   OgunLoader,
+  OpenWithToolMenu,
   OptionGroup,
+  ProgressOverlay,
   ResultStatBar,
   SegmentedControl,
   SliderField,
@@ -13,11 +15,13 @@ import {
   ToolShell,
   type LoadedFile,
 } from '../../components/ui';
-import { engines, type DiffResult } from '../../engines';
-import { useToolHandoff } from '../../platform';
+import { engines, type DiffResult, type ToolProgress } from '../../engines';
+import { saveFile, shareFile, useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
 import { useWorkflowStepOutput } from '../../workflows';
 import {
+  buildHighlightedDiffFilename,
+  buildHighlightedDiffPdf,
   computePageVisualDiff,
   detectViewportIsWide,
   drawDiffBufferToCanvas,
@@ -116,6 +120,11 @@ export default function PdfDiffTool() {
 
   const [loadingDocs, setLoadingDocs] = useState(false);
   const [renderingPage, setRenderingPage] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
+  const [exportProgress, setExportProgress] = useState<ToolProgress | null>(null);
+  const [exportedPdf, setExportedPdf] = useState<{ bytes: Uint8Array; filename: string } | null>(
+    null,
+  );
   const [activeRender, setActiveRender] = useState<ActivePageRender | null>(null);
   const [pageStatuses, setPageStatuses] = useState<Record<number, PageStatusSummary>>({});
   const [error, setError] = useState<unknown>(null);
@@ -418,11 +427,55 @@ export default function PdfDiffTool() {
     [pageStatuses],
   );
 
+  // Invalidate cached highlighted PDF whenever inputs or sensitivity change
+  useEffect(() => {
+    setExportedPdf(null);
+  }, [prevFile, refFile, tolerance]);
+
   const handleSwap = useCallback(() => {
     setPrevFile(refFile);
     setRefFile(prevFile);
     setPageStatuses({});
   }, [prevFile, refFile]);
+
+  const handleDownloadHighlightedPdf = useCallback(async () => {
+    const prevHandle = prevHandleRef.current;
+    const refHandle = refHandleRef.current;
+    if (!prevHandle || !refHandle || refNumPages <= 0) return;
+
+    if (exportedPdf) {
+      await saveFile(exportedPdf.bytes, exportedPdf.filename, 'application/pdf');
+      return;
+    }
+
+    setExportingPdf(true);
+    setError(null);
+    setExportProgress({
+      current: 0,
+      total: refNumPages,
+      stage: 'Preparing highlighted PDF...',
+    });
+    try {
+      const bytes = await buildHighlightedDiffPdf({
+        prevHandle,
+        refHandle,
+        tolerance,
+        onProgress: setExportProgress,
+        encodeImagesToPdf: async (imgs) => {
+          const out = await engines.pdf.imagesToPdf(imgs, true);
+          return out.bytes;
+        },
+      });
+      const filename = buildHighlightedDiffFilename(refFile?.name);
+      setExportedPdf({ bytes, filename });
+      await saveFile(bytes, filename, 'application/pdf');
+    } catch (err) {
+      setError(err);
+    } finally {
+      setExportingPdf(false);
+      setExportProgress(null);
+    }
+  }, [exportedPdf, refFile?.name, refNumPages, tolerance]);
 
   const jumpToPrevChange = () => {
     const earlier = [...changedPageNumbers].reverse().find((p) => p < currentPage);
@@ -578,10 +631,6 @@ export default function PdfDiffTool() {
               Added in Reference
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded-xs border border-red-600/80 bg-red-500/30" aria-hidden="true" />
-              Removed from Previous
-            </span>
-            <span className="inline-flex items-center gap-1.5">
               <span className="h-3 w-3 rounded-xs border border-amber-600/80 bg-amber-500/30" aria-hidden="true" />
               Modified
             </span>
@@ -594,6 +643,7 @@ export default function PdfDiffTool() {
   const outputPanel = (
     <>
       <ErrorBanner error={error} onDismiss={() => setError(null)} />
+      <ProgressOverlay visible={exportingPdf} progress={exportProgress} />
       {bothLoaded && (loadingDocs || (renderingPage && !activeRender)) && (
         <div className="flex min-h-40 items-center justify-center rounded-2xl border border-border-default bg-surface-card p-6">
           <OgunLoader size="md" label={loadingDocs ? 'Loading PDFs locally...' : `Comparing page ${currentPage}...`} />
@@ -632,6 +682,43 @@ export default function PdfDiffTool() {
                 : []),
             ]}
           />
+
+          {refNumPages > 0 && (
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                disabled={exportingPdf}
+                onClick={() => void handleDownloadHighlightedPdf()}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-canvas"
+              >
+                {exportingPdf ? <OgunLoader size="xs" /> : <Download className="h-4 w-4" />}
+                <span>{exportingPdf ? 'Building PDF...' : 'Download Highlighted PDF'}</span>
+              </button>
+              {exportedPdf && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void shareFile(exportedPdf.bytes, exportedPdf.filename, 'application/pdf')
+                    }
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border-default bg-surface-card px-4 py-2.5 text-sm font-medium text-text-primary hover:border-border-strong hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-canvas"
+                  >
+                    <Share2 className="h-4 w-4" />
+                    Share
+                  </button>
+                  <OpenWithToolMenu
+                    sourceToolId="pdf-diff"
+                    binary={{
+                      bytes: exportedPdf.bytes,
+                      filename: exportedPdf.filename,
+                      mimeType: 'application/pdf',
+                    }}
+                    dataType="pdf"
+                  />
+                </>
+              )}
+            </div>
+          )}
 
           {totalPages > 1 && (
             <div
@@ -694,7 +781,7 @@ export default function PdfDiffTool() {
                   ) : (
                     <canvas
                       ref={prevCanvasRef}
-                      aria-label={`Previous PDF page ${currentPage} with removals highlighted`}
+                      aria-label={`Previous PDF page ${currentPage} with modified areas highlighted`}
                       className="block h-auto w-full rounded-lg border border-border-default bg-white shadow-sm"
                     />
                   )}
@@ -724,7 +811,7 @@ export default function PdfDiffTool() {
                   ) : (
                     <canvas
                       ref={refCanvasRef}
-                      aria-label={`Reference PDF page ${currentPage} with additions highlighted`}
+                      aria-label={`Reference PDF page ${currentPage} with added and modified areas highlighted`}
                       className="block h-auto w-full rounded-lg border border-border-default bg-white shadow-sm"
                     />
                   )}
