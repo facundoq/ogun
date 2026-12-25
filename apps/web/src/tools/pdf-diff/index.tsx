@@ -299,6 +299,7 @@ export default function PdfDiffTool() {
           prevRes?.buffer ?? null,
           refRes?.buffer ?? null,
           tolerance,
+          { prevTokens: prevRes?.tokens, refTokens: refRes?.tokens },
         );
 
         const prevText = prevRes?.text ?? '';
@@ -358,6 +359,7 @@ export default function PdfDiffTool() {
             prevRes?.buffer ?? null,
             refRes?.buffer ?? null,
             tolerance,
+            { prevTokens: prevRes?.tokens, refTokens: refRes?.tokens },
           );
           setPageStatuses((prev) => ({
             ...prev,
@@ -386,7 +388,7 @@ export default function PdfDiffTool() {
           visualDiff.previousHighlighted,
           visualDiff.width,
           visualDiff.height,
-          visualDiff.regions,
+          visualDiff.previousRegions,
           'previous',
           showHighlights,
           prevRaw,

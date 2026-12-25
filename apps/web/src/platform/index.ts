@@ -30,7 +30,15 @@ export function isMobileNativePlatform(): boolean {
 }
 
 export function isDesktopElectronPlatform(): boolean {
-  return Capacitor.getPlatform() === 'electron';
+  if (Capacitor.getPlatform() === 'electron') return true;
+  if (typeof window !== 'undefined' && Boolean((window as Window & { ogunDesktop?: unknown }).ogunDesktop)) {
+    return true;
+  }
+  return typeof navigator !== 'undefined' && /\belectron\b/i.test(navigator.userAgent || '');
+}
+
+export function isWebPlatform(): boolean {
+  return !isNativePlatform() && !isDesktopElectronPlatform();
 }
 
 export function isAndroidPlatform(): boolean {

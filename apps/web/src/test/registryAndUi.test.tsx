@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { Capacitor } from '@capacitor/core';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
@@ -172,11 +173,25 @@ describe('Tool Registry & Core UI Primitives', () => {
       ),
     ).toBe(true);
 
-    // Clear search and select a category to verify "Category (n tools available)"
+    // Clear search, confirm category selector starts collapsed, expand and filter to PDF
     fireEvent.change(searchInput, { target: { value: '' } });
+    const categoryToggle = screen.getByRole('button', { name: /Category \(75 tools available\)/i });
+    expect(categoryToggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('button', { name: /^PDF$/ })).toBeNull();
+
+    fireEvent.click(categoryToggle);
+    expect(categoryToggle).toHaveAttribute('aria-expanded', 'true');
     fireEvent.click(screen.getByRole('button', { name: /^PDF$/ }));
     expect(
       screen.getByRole('heading', { name: 'Category (10 tools available)' }),
+    ).toBeInTheDocument();
+
+    // Collapse selector and confirm active filter badge + Clear resets back to 75 tools
+    fireEvent.click(screen.getByRole('button', { name: /Category \(10 tools available\)/i }));
+    expect(screen.queryByRole('button', { name: /^PDF$/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(
+      screen.getByRole('heading', { name: 'Category (75 tools available)' }),
     ).toBeInTheDocument();
   });
 
@@ -416,6 +431,98 @@ describe('Tool Registry & Core UI Primitives', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove GIF Reverser from favorites' }));
     expect(screen.queryByRole('region', { name: 'Favorite tools' })).toBeNull();
     localStorage.clear();
+  });
+
+  it('collapses web intro after first tool use, toggles via title click, and hides intro on non-web platforms', () => {
+    localStorage.clear();
+    const origDesktop = (window as { ogunDesktop?: unknown }).ogunDesktop;
+
+    try {
+      // Web with no recent tool usage: starts expanded and toggles on title click
+      const { unmount } = render(
+        <ThemeProvider>
+          <MemoryRouter>
+            <HomePage />
+          </MemoryRouter>
+        </ThemeProvider>,
+      );
+      const expandBtn = screen.getByRole('button', {
+        name: 'Ogun Tools: Offline Tool Collection',
+      });
+      expect(expandBtn).toHaveAttribute('aria-expanded', 'true');
+      expect(
+        screen.getByText(/fast, open-source, 100% local utility suite/i),
+      ).toBeInTheDocument();
+
+      fireEvent.click(expandBtn);
+      expect(expandBtn).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.queryByText(/fast, open-source, 100% local utility suite/i)).toBeNull();
+
+      fireEvent.click(expandBtn);
+      expect(expandBtn).toHaveAttribute('aria-expanded', 'true');
+      expect(
+        screen.getByText(/fast, open-source, 100% local utility suite/i),
+      ).toBeInTheDocument();
+      unmount();
+
+      // Web after using at least one tool: starts collapsed and opens when clicking title
+      recordRecentTool('crypto-hash');
+      const { unmount: unmountCollapsed } = render(
+        <ThemeProvider>
+          <MemoryRouter>
+            <HomePage />
+          </MemoryRouter>
+        </ThemeProvider>,
+      );
+      const collapsedBtn = screen.getByRole('button', {
+        name: 'Ogun Tools: Offline Tool Collection',
+      });
+      expect(collapsedBtn).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.queryByText(/fast, open-source, 100% local utility suite/i)).toBeNull();
+
+      fireEvent.click(collapsedBtn);
+      expect(collapsedBtn).toHaveAttribute('aria-expanded', 'true');
+      expect(
+        screen.getByText(/fast, open-source, 100% local utility suite/i),
+      ).toBeInTheDocument();
+
+      fireEvent.click(collapsedBtn);
+      expect(collapsedBtn).toHaveAttribute('aria-expanded', 'false');
+      unmountCollapsed();
+
+      // Direct isWebPlatform() checks for native mobile and Electron desktop
+      expect(platform.isWebPlatform()).toBe(true);
+      const nativeSpy = vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+      expect(platform.isWebPlatform()).toBe(false);
+      nativeSpy.mockRestore();
+
+      (window as { ogunDesktop?: unknown }).ogunDesktop = {};
+      expect(platform.isWebPlatform()).toBe(false);
+      delete (window as { ogunDesktop?: unknown }).ogunDesktop;
+
+      // Non-web HomePage hides both title card and explanation completely
+      const webSpy = vi.spyOn(platform, 'isWebPlatform').mockReturnValue(false);
+      render(
+        <ThemeProvider>
+          <MemoryRouter>
+            <HomePage />
+          </MemoryRouter>
+        </ThemeProvider>,
+      );
+      expect(screen.queryByRole('region', { name: 'About Ogun Tools' })).toBeNull();
+      expect(screen.queryByText('Ogun Tools: Offline Tool Collection')).toBeNull();
+      expect(screen.queryByText(/fast, open-source, 100% local utility suite/i)).toBeNull();
+      expect(screen.getByRole('heading', { level: 1, name: 'Ogun Tools' })).toHaveClass('sr-only');
+      webSpy.mockRestore();
+    } finally {
+      if (origDesktop === undefined) {
+        delete (window as { ogunDesktop?: unknown }).ogunDesktop;
+      } else {
+        (window as { ogunDesktop?: unknown }).ogunDesktop = origDesktop;
+      }
+      vi.restoreAllMocks();
+      localStorage.clear();
+    }
   });
 
   it('covers all categories, 75 separated tools, native router threshold, and AI model catalog', () => {

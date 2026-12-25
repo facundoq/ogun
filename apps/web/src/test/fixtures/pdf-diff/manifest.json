@@ -1,0 +1,250 @@
+[
+  {
+    "id": "01-tex-single-word-reflow",
+    "pathway": "pdflatex",
+    "category": "text-reflow",
+    "expectStatus": "changed",
+    "expectedStrategy": "hybrid",
+    "maxChangePercent": 5.0,
+    "expectedChangedTexts": [
+      "finalized",
+      "independently",
+      "verified"
+    ],
+    "unchangedAnchorTexts": [
+      "storage",
+      "subsystem",
+      "predictable",
+      "incremental",
+      "benchmarks"
+    ]
+  },
+  {
+    "id": "02-tex-section-inserted",
+    "pathway": "pdflatex",
+    "category": "section-insert",
+    "expectStatus": "changed",
+    "expectedStrategy": "hybrid",
+    "maxChangePercent": 8.0,
+    "expectedChangedTexts": [
+      "Governance",
+      "temporary",
+      "sandbox"
+    ],
+    "unchangedAnchorTexts": [
+      "Startup",
+      "hardware",
+      "Maintenance",
+      "dependency",
+      "audits"
+    ]
+  },
+  {
+    "id": "03-tex-table-cell-edit",
+    "pathway": "xelatex",
+    "category": "table-cell-edit",
+    "expectStatus": "changed",
+    "expectedStrategy": "hybrid",
+    "maxChangePercent": 3.5,
+    "expectedChangedTexts": [
+      "1,480",
+      "97.8%"
+    ],
+    "unchangedAnchorTexts": [
+      "Engineering",
+      "3,420",
+      "Support",
+      "Logistics",
+      "Training",
+      "ledger"
+    ]
+  },
+  {
+    "id": "04-pandoc-table-row-added",
+    "pathway": "pandoc",
+    "category": "table-row-added",
+    "expectStatus": "changed",
+    "expectedStrategy": "hybrid",
+    "maxChangePercent": 8.0,
+    "expectedChangedTexts": [
+      "Analytics",
+      "v2.4",
+      "18ms",
+      "invalidation"
+    ],
+    "unchangedAnchorTexts": [
+      "Parser",
+      "Renderer",
+      "Archiver",
+      "Signer",
+      "memory"
+    ]
+  },
+  {
+    "id": "05-pandoc-sections-code",
+    "pathway": "pandoc",
+    "category": "code-and-subsection",
+    "expectStatus": "changed",
+    "expectedStrategy": "hybrid",
+    "maxChangePercent": 8.0,
+    "expectedChangedTexts": [
+      "60",
+      "Backpressure",
+      "sixteen"
+    ],
+    "unchangedAnchorTexts": [
+      "create_pool",
+      "retries=2",
+      "Transient",
+      "structured"
+    ]
+  },
+  {
+    "id": "06-docx-libreoffice-contract",
+    "pathway": "docx-libreoffice",
+    "category": "contract-edits",
+    "expectStatus": "changed",
+    "expectedStrategy": "hybrid",
+    "maxChangePercent": 6.0,
+    "expectedChangedTexts": [
+      "February",
+      "$5,250",
+      "survive"
+    ],
+    "unchangedAnchorTexts": [
+      "retainer",
+      "Confidentiality",
+      "Termination",
+      "thirty"
+    ]
+  },
+  {
+    "id": "07-docx-libreoffice-table-list",
+    "pathway": "docx-libreoffice",
+    "category": "table-row-and-cell",
+    "expectStatus": "changed",
+    "expectedStrategy": "hybrid",
+    "maxChangePercent": 8.0,
+    "expectedChangedTexts": [
+      "Approved",
+      "Launch",
+      "Daniel"
+    ],
+    "unchangedAnchorTexts": [
+      "Discovery",
+      "Elena",
+      "Priya",
+      "storage",
+      "checklist"
+    ]
+  },
+  {
+    "id": "08-chrome-html-dashboard",
+    "pathway": "chrome-html",
+    "category": "html-dashboard-shift",
+    "expectStatus": "changed",
+    "expectedStrategy": "hybrid",
+    "maxChangePercent": 12.0,
+    "expectedChangedTexts": [
+      "failover",
+      "51.3%",
+      "eu-west"
+    ],
+    "unchangedAnchorTexts": [
+      "99.94%",
+      "Auth",
+      "Search",
+      "internal"
+    ]
+  },
+  {
+    "id": "09-chrome-html-svg-chart",
+    "pathway": "chrome-html-svg",
+    "category": "shifted-svg-chart-1-bar",
+    "expectStatus": "changed",
+    "expectedStrategy": "hybrid",
+    "maxChangePercent": 10.0,
+    "expectedChangedTexts": [
+      "validation",
+      "sprint"
+    ],
+    "unchangedAnchorTexts": [
+      "Throughput",
+      "Figure",
+      "January"
+    ]
+  },
+  {
+    "id": "10-fpdf-image-badge-edit",
+    "pathway": "fpdf2-pil",
+    "category": "raster-image-subregion",
+    "expectStatus": "changed",
+    "expectedStrategy": "hybrid",
+    "maxChangePercent": 6.0,
+    "expectedChangedTexts": [
+      "Approved"
+    ],
+    "unchangedAnchorTexts": [
+      "Pipeline",
+      "Architecture",
+      "platform"
+    ]
+  },
+  {
+    "id": "11-fpdf-new-image-shift",
+    "pathway": "fpdf2-pil",
+    "category": "new-image-shifts-old",
+    "expectStatus": "changed",
+    "expectedStrategy": "hybrid",
+    "maxChangePercent": 20.0,
+    "expectedChangedTexts": [],
+    "unchangedAnchorTexts": [
+      "System",
+      "Overview",
+      "sandbox",
+      "End"
+    ],
+    "checkBottomDiagramClean": true
+  },
+  {
+    "id": "12-cairo-scanned-no-text",
+    "pathway": "cairo-scanned",
+    "category": "scanned-no-text",
+    "expectStatus": "changed",
+    "expectedStrategy": "visual",
+    "maxChangePercent": 6.0,
+    "expectedChangedTexts": [],
+    "unchangedAnchorTexts": []
+  },
+  {
+    "id": "13-ogun-doc-identical",
+    "pathway": "ogun-doc",
+    "category": "identical",
+    "expectStatus": "identical",
+    "expectedStrategy": "hybrid",
+    "maxChangePercent": 0.0,
+    "expectedChangedTexts": [],
+    "unchangedAnchorTexts": [
+      "Offline",
+      "Release",
+      "validation"
+    ]
+  },
+  {
+    "id": "14-ogun-doc-small-edit",
+    "pathway": "ogun-doc",
+    "category": "small-edit",
+    "expectStatus": "changed",
+    "expectedStrategy": "hybrid",
+    "maxChangePercent": 8.0,
+    "expectedChangedTexts": [
+      "verified",
+      "memory"
+    ],
+    "unchangedAnchorTexts": [
+      "Improved",
+      "latency",
+      "Preserved"
+    ]
+  }
+]

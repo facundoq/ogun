@@ -1,7 +1,8 @@
-import { ArrowRight, Lock, Star } from 'lucide-react';
+import { ArrowRight, ChevronDown, Lock, Star } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AppFooter, GlobalAppBar, OgunLogoMark, SmartDropHub, ToolIcon } from '../components/ui';
+import { isWebPlatform } from '../platform';
 import { DEFAULT_DESCRIPTION, DEFAULT_TITLE, SITE_ORIGIN, usePageSeo } from '../platform/seo';
 import {
   CATEGORY_COLORS,
@@ -9,6 +10,7 @@ import {
   CATEGORY_LABELS,
   getFavoriteToolIds,
   getFavoriteTools,
+  getRecentToolIds,
   searchTools,
   toggleFavoriteTool,
   TOOL_CATEGORIES,
@@ -34,7 +36,10 @@ export default function HomePage() {
 
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<'all' | ToolCategory>('all');
+  const [categoriesExpanded, setCategoriesExpanded] = useState(false);
   const [favoriteIds, setFavoriteIds] = useState<string[]>(() => getFavoriteToolIds());
+  const showWebIntro = isWebPlatform();
+  const [aboutExpanded, setAboutExpanded] = useState<boolean>(() => getRecentToolIds().length === 0);
 
   const favoriteSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
 
@@ -83,80 +88,164 @@ export default function HomePage() {
           </section>
         )}
 
-        {/* What is ogun */}
-        <section className="mb-6 rounded-2xl border border-border-default bg-surface-card p-5 sm:p-7">
-          <div className="mb-2.5 flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-border-default bg-accent-soft px-3 py-1 text-xs font-semibold text-accent">
-              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-              100% Local & Offline-First
-            </span>
-          </div>
-          <div className="flex items-center gap-3">
-            <OgunLogoMark alt="Ogun Tools logo" className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl shadow-xs" />
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-text-primary">
-              Ogun Tools: Offline Tool Collection
-            </h1>
-          </div>
-          <p className="mt-2 max-w-2xl text-sm sm:text-base text-text-muted">
-            Ogun Tools is a fast, open-source, 100% local utility suite for web, desktop, and mobile.
-            Every hash, password, PDF, image, and GIF runs directly on your device — zero
-            uploads, zero tracking, instant offline boot.
-          </p>
-        </section>
+        {/* What is ogun (Web only; collapsible after first tool use) */}
+        {showWebIntro ? (
+          <section
+            aria-label="About Ogun Tools"
+            className={`mb-6 rounded-2xl border border-border-default bg-surface-card transition-all ${
+              aboutExpanded ? 'p-5 sm:p-7' : 'px-4 py-3 sm:px-5 sm:py-3.5'
+            }`}
+          >
+            {aboutExpanded && (
+              <div className="mb-2.5 flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-border-default bg-accent-soft px-3 py-1 text-xs font-semibold text-accent">
+                  <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                  100% Local & Offline-First
+                </span>
+              </div>
+            )}
+            <div className="flex items-center gap-3">
+              <OgunLogoMark
+                alt="Ogun Tools logo"
+                className={
+                  aboutExpanded
+                    ? 'h-10 w-10 sm:h-11 sm:w-11 rounded-xl shadow-xs'
+                    : 'h-8 w-8 rounded-lg shadow-xs'
+                }
+              />
+              <h1
+                className={`min-w-0 flex-1 font-bold tracking-tight text-text-primary ${
+                  aboutExpanded ? 'text-xl sm:text-2xl' : 'text-base sm:text-lg'
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => setAboutExpanded((prev) => !prev)}
+                  aria-expanded={aboutExpanded}
+                  aria-controls="ogun-about-description"
+                  className="flex w-full items-center justify-between gap-2 rounded-lg text-left transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  <span>Ogun Tools: Offline Tool Collection</span>
+                  <ChevronDown
+                    aria-hidden="true"
+                    className={`h-4 w-4 shrink-0 text-text-muted transition-transform ${
+                      aboutExpanded ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+              </h1>
+            </div>
+            {aboutExpanded && (
+              <p
+                id="ogun-about-description"
+                className="mt-2 max-w-2xl text-sm sm:text-base text-text-muted"
+              >
+                Ogun Tools is a fast, open-source, 100% local utility suite for web, desktop, and
+                mobile. Every hash, password, PDF, image, and GIF runs directly on your device —
+                zero uploads, zero tracking, instant offline boot.
+              </p>
+            )}
+          </section>
+        ) : (
+          <h1 className="sr-only">Ogun Tools</h1>
+        )}
 
         {/* Prominent Drop / Paste Anything Smart Hub */}
         <SmartDropHub />
 
         {/* Categories & Tool Grid */}
         <section className="mb-10">
-          <div className="mb-3 flex items-center justify-between">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-text-muted">
-              Category ({filtered.length} {filtered.length === 1 ? 'tool' : 'tools'} available)
+              <button
+                type="button"
+                onClick={() => setCategoriesExpanded((prev) => !prev)}
+                aria-expanded={categoriesExpanded}
+                aria-controls="ogun-category-selector"
+                className="inline-flex min-h-8 items-center gap-1.5 rounded-lg px-1 py-0.5 uppercase tracking-wider transition-colors hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <span>
+                  Category ({filtered.length} {filtered.length === 1 ? 'tool' : 'tools'} available)
+                </span>
+                <ChevronDown
+                  aria-hidden="true"
+                  className={`h-4 w-4 shrink-0 transition-transform ${
+                    categoriesExpanded ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
             </h2>
+
+            {!categoriesExpanded && category !== 'all' && (
+              <div className="flex items-center gap-2">
+                <span
+                  style={{
+                    color: CATEGORY_COLORS[category].color,
+                    backgroundColor: CATEGORY_COLORS[category].soft,
+                    borderColor: CATEGORY_COLORS[category].border,
+                  }}
+                  className="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
+                >
+                  <span aria-hidden="true" className="text-xs leading-none">
+                    {CATEGORY_EMOJIS[category]}
+                  </span>
+                  <span>{CATEGORY_LABELS[category]}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setCategory('all')}
+                  className="inline-flex min-h-7 items-center rounded-lg border border-border-default bg-surface-card px-2 text-xs font-medium text-text-muted transition-colors hover:border-border-strong hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  Clear
+                </button>
+              </div>
+            )}
           </div>
 
-          <div className="mb-5 flex flex-wrap gap-2">
-            {TOOL_CATEGORIES.map((cat) => {
-              const active = category === cat.id;
-              const colors = cat.id === 'all' ? null : CATEGORY_COLORS[cat.id];
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => setCategory(cat.id)}
-                  style={
-                    colors
-                      ? active
-                        ? {
-                            backgroundColor: colors.color,
-                            borderColor: colors.color,
-                            color: colors.onSolid,
-                          }
-                        : {
-                            backgroundColor: colors.soft,
-                            borderColor: colors.border,
-                            color: colors.color,
-                          }
-                      : undefined
-                  }
-                  className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-4 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                    colors
-                      ? active
-                        ? 'shadow-xs'
-                        : 'hover:brightness-95 dark:hover:brightness-110'
-                      : active
-                        ? 'border-text-primary bg-text-primary text-surface-canvas'
-                        : 'border-border-default bg-surface-card text-text-muted hover:border-border-strong hover:text-text-primary'
-                  }`}
-                >
-                  <span aria-hidden="true" className="text-sm leading-none">
-                    {cat.emoji}
-                  </span>
-                  <span>{cat.label}</span>
-                </button>
-              );
-            })}
-          </div>
+          {categoriesExpanded && (
+            <div id="ogun-category-selector" className="mb-5 flex flex-wrap gap-2">
+              {TOOL_CATEGORIES.map((cat) => {
+                const active = category === cat.id;
+                const colors = cat.id === 'all' ? null : CATEGORY_COLORS[cat.id];
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setCategory(cat.id)}
+                    style={
+                      colors
+                        ? active
+                          ? {
+                              backgroundColor: colors.color,
+                              borderColor: colors.color,
+                              color: colors.onSolid,
+                            }
+                          : {
+                              backgroundColor: colors.soft,
+                              borderColor: colors.border,
+                              color: colors.color,
+                            }
+                        : undefined
+                    }
+                    className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-4 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                      colors
+                        ? active
+                          ? 'shadow-xs'
+                          : 'hover:brightness-95 dark:hover:brightness-110'
+                        : active
+                          ? 'border-text-primary bg-text-primary text-surface-canvas'
+                          : 'border-border-default bg-surface-card text-text-muted hover:border-border-strong hover:text-text-primary'
+                    }`}
+                  >
+                    <span aria-hidden="true" className="text-sm leading-none">
+                      {cat.emoji}
+                    </span>
+                    <span>{cat.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {filtered.length === 0 ? (
             <div className="rounded-2xl border border-border-default bg-surface-card p-10 text-center text-sm text-text-muted">

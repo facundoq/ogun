@@ -134,43 +134,56 @@ describe('pdfDiffEngine pure helpers', () => {
     const noisy = createSolidBuffer(4, 4, [245, 245, 245, 255]);
     expect(computePageVisualDiff(identicalA, noisy, 24).status).toBe('identical');
 
-    // Mixed page: (0,0) removed ink, (1,0) added ink, (2,0) modified dark colors
-    const prev = createSolidBuffer(4, 4, [255, 255, 255, 255], [
+    // Mixed page: (0,0)-(1,1) removed ink, (3,0)-(4,1) added ink, (6,0)-(7,1) modified dark colors
+    // Using 2x2 blocks so pixelmatch's anti-aliasing filter (includeAA: false) treats them as real shapes
+    const prev = createSolidBuffer(8, 4, [255, 255, 255, 255], [
       { x: 0, y: 0, rgba: [0, 0, 0, 255] },
-      { x: 2, y: 0, rgba: [20, 20, 180, 255] },
-    ]);
-    const ref = createSolidBuffer(4, 4, [255, 255, 255, 255], [
       { x: 1, y: 0, rgba: [0, 0, 0, 255] },
-      { x: 2, y: 0, rgba: [180, 20, 20, 255] },
+      { x: 0, y: 1, rgba: [0, 0, 0, 255] },
+      { x: 1, y: 1, rgba: [0, 0, 0, 255] },
+      { x: 6, y: 0, rgba: [20, 20, 180, 255] },
+      { x: 7, y: 0, rgba: [20, 20, 180, 255] },
+      { x: 6, y: 1, rgba: [20, 20, 180, 255] },
+      { x: 7, y: 1, rgba: [20, 20, 180, 255] },
+    ]);
+    const ref = createSolidBuffer(8, 4, [255, 255, 255, 255], [
+      { x: 3, y: 0, rgba: [0, 0, 0, 255] },
+      { x: 4, y: 0, rgba: [0, 0, 0, 255] },
+      { x: 3, y: 1, rgba: [0, 0, 0, 255] },
+      { x: 4, y: 1, rgba: [0, 0, 0, 255] },
+      { x: 6, y: 0, rgba: [180, 20, 20, 255] },
+      { x: 7, y: 0, rgba: [180, 20, 20, 255] },
+      { x: 6, y: 1, rgba: [180, 20, 20, 255] },
+      { x: 7, y: 1, rgba: [180, 20, 20, 255] },
     ]);
     const diff = computePageVisualDiff(prev, ref, 24);
     expect(diff.status).toBe('changed');
-    expect(diff.removedPixels).toBe(1);
-    expect(diff.addedPixels).toBe(1);
-    expect(diff.modifiedPixels).toBe(1);
+    expect(diff.removedPixels).toBe(4);
+    expect(diff.addedPixels).toBe(4);
+    expect(diff.modifiedPixels).toBe(4);
     expect(diff.regions.length).toBeGreaterThan(0);
     expect(diff.regions.every((r) => r.kind !== 'removed')).toBe(true);
 
     // Removed pixel (0,0) stays completely clean (no red tint or ghost ink)
-    expect(getPixel(diff.previousHighlighted, 4, 0, 0)).toEqual([0, 0, 0, 255]);
-    expect(getPixel(diff.unifiedOverlay, 4, 0, 0)).toEqual([255, 255, 255, 255]);
+    expect(getPixel(diff.previousHighlighted, 8, 0, 0)).toEqual([0, 0, 0, 255]);
+    expect(getPixel(diff.unifiedOverlay, 8, 0, 0)).toEqual([255, 255, 255, 255]);
 
-    // Added pixel (1,0) renders green tint on unifiedOverlay and referenceHighlighted
-    const [ur1, ug1, ub1] = getPixel(diff.unifiedOverlay, 4, 1, 0);
+    // Added pixel (3,0) renders green tint on unifiedOverlay and referenceHighlighted
+    const [ur1, ug1, ub1] = getPixel(diff.unifiedOverlay, 8, 3, 0);
     expect(ug1).toBeGreaterThan(ur1);
     expect(ug1).toBeGreaterThan(ub1);
-    const [rr1, rg1, rb1] = getPixel(diff.referenceHighlighted, 4, 1, 0);
+    const [rr1, rg1, rb1] = getPixel(diff.referenceHighlighted, 8, 3, 0);
     expect(rg1).toBeGreaterThan(rr1);
     expect(rg1).toBeGreaterThan(rb1);
 
-    // Modified pixel (2,0) blends amber (217, 119, 6) across unified/reference/previous
-    const [ur2, ug2, ub2] = getPixel(diff.unifiedOverlay, 4, 2, 0);
+    // Modified pixel (6,0) blends amber (217, 119, 6) across unified/reference/previous
+    const [ur2, ug2, ub2] = getPixel(diff.unifiedOverlay, 8, 6, 0);
     expect(ur2).toBeGreaterThan(ub2);
     expect(ug2).toBeGreaterThan(ub2);
-    const [rr2, rg2, rb2] = getPixel(diff.referenceHighlighted, 4, 2, 0);
+    const [rr2, rg2, rb2] = getPixel(diff.referenceHighlighted, 8, 6, 0);
     expect(rr2).toBeGreaterThan(rb2);
     expect(rg2).toBeGreaterThan(rb2);
-    const [pr2, pg2, pb2] = getPixel(diff.previousHighlighted, 4, 2, 0);
+    const [pr2, pg2, pb2] = getPixel(diff.previousHighlighted, 8, 6, 0);
     // prev base is [20, 20, 180]; amber tint increases R & G and decreases B
     expect(pr2).toBeGreaterThan(20);
     expect(pg2).toBeGreaterThan(20);
@@ -185,7 +198,7 @@ describe('pdfDiffEngine pure helpers', () => {
     expect(removedPage.status).toBe('removed');
     expect(removedPage.changePercent).toBe(100);
     expect(removedPage.regions).toHaveLength(0);
-    expect(getPixel(removedPage.unifiedOverlay, 4, 0, 0)).toEqual([0, 0, 0, 255]);
+    expect(getPixel(removedPage.unifiedOverlay, 8, 0, 0)).toEqual([0, 0, 0, 255]);
   });
 });
 
