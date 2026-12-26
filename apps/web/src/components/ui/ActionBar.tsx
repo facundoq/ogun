@@ -29,6 +29,7 @@ interface ActionBarProps {
   outputDataType?: ToolDataType;
   extra?: ReactNode;
   verticalOnDesktop?: boolean;
+  menuPlacement?: 'bottom' | 'top';
 }
 
 function ActionBarWorkflowSync({
@@ -98,6 +99,7 @@ export function ActionBar({
   outputDataType,
   extra,
   verticalOnDesktop = false,
+  menuPlacement = 'bottom',
 }: ActionBarProps) {
   const [copied, setCopied] = useState(false);
   const inRouter = useInRouterContext();
@@ -191,12 +193,14 @@ export function ActionBar({
           sourceToolId={sourceToolId}
           binary={binary}
           dataType={outputDataType}
+          placement={menuPlacement}
         />
       ) : copyValue ? (
         <OpenWithToolMenu
           sourceToolId={sourceToolId}
           text={copyValue}
           dataType={outputDataType ?? 'text'}
+          placement={menuPlacement}
         />
       ) : null}
 

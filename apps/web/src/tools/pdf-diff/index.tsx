@@ -21,7 +21,6 @@ import {
   loadPdfDocument,
   type HighlightedDiffResult,
   type LoadedPdfHandle,
-  type PageChangeStatus,
 } from './pdfDiffEngine';
 
 const TOOL = getToolById('pdf-diff');
@@ -31,32 +30,6 @@ interface DiffOutputState extends HighlightedDiffResult {
   filename: string;
   textDiff: DiffResult | null;
   durationMs: number;
-}
-
-function pageStatusLabel(status: PageChangeStatus, changePercent: number): string {
-  switch (status) {
-    case 'added':
-      return 'Added';
-    case 'removed':
-      return 'Removed';
-    case 'changed':
-      return `Changed (${changePercent}%)`;
-    default:
-      return 'Identical';
-  }
-}
-
-function pageStatusClasses(status: PageChangeStatus): string {
-  switch (status) {
-    case 'added':
-      return 'border-green-600/50 bg-green-500/15 text-green-700 dark:text-green-400';
-    case 'removed':
-      return 'border-red-600/50 bg-red-500/15 text-red-700 dark:text-red-400';
-    case 'changed':
-      return 'border-amber-600/50 bg-amber-500/15 text-amber-700 dark:text-amber-400';
-    default:
-      return 'border-border-default bg-surface-subtle text-text-secondary';
-  }
 }
 
 export default function PdfDiffTool() {
@@ -243,9 +216,10 @@ export default function PdfDiffTool() {
             disabled={!prevFile && !refFile}
             aria-label="Swap Previous and Reference PDFs"
             title="Swap Previous and Reference PDFs"
-            className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-border-default bg-surface-card px-3 text-xs font-medium text-text-primary transition-colors hover:border-border-strong hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-border-default bg-surface-card px-3 text-xs font-medium text-text-primary transition-colors hover:border-border-strong hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
+            <ArrowLeftRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Swap Reference</span>
           </button>
         </div>
 
@@ -340,19 +314,6 @@ export default function PdfDiffTool() {
               ]}
             />
 
-            {diffOutput.pages.length > 1 && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                {diffOutput.pages.map((p) => (
-                  <span
-                    key={p.page}
-                    className={`inline-flex items-center rounded-lg border px-2.5 py-1 font-mono text-xs tabular-nums ${pageStatusClasses(p.status)}`}
-                  >
-                    P{p.page} · {pageStatusLabel(p.status, p.changePercent)}
-                  </span>
-                ))}
-              </div>
-            )}
-
             <ActionBar
               sourceToolId="pdf-diff"
               outputDataType="pdf"
@@ -361,6 +322,18 @@ export default function PdfDiffTool() {
                 filename: diffOutput.filename,
                 mimeType: 'application/pdf',
               }}
+              extra={
+                <button
+                  type="button"
+                  onClick={handleSwap}
+                  aria-label="Use Previous PDF as Reference"
+                  title="Swap Previous and Reference PDFs"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border-default bg-surface-card px-4 py-2.5 text-sm font-medium text-text-primary transition-colors hover:border-border-strong hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-canvas"
+                >
+                  <ArrowLeftRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Swap Reference</span>
+                </button>
+              }
             />
           </OptionGroup>
 

@@ -459,6 +459,8 @@ describe('PdfDiffTool direct generation & text summary', () => {
       expect(screen.queryByText('Reference PDF + Changes')).toBeNull();
       expect(screen.queryByText('Side-by-Side')).toBeNull();
       expect(screen.queryByText('Removed from Previous')).toBeNull();
+      expect(screen.queryByText(/P1 ·/i)).toBeNull();
+      expect(screen.queryByText(/P2 ·/i)).toBeNull();
 
       // Save & Share work immediately
       fireEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -490,12 +492,24 @@ describe('PdfDiffTool direct generation & text summary', () => {
       expect(within(menu).getByText('PDF Split & Extract Pages')).toBeInTheDocument();
       expect(within(menu).queryByText('PDF Diff & Compare')).toBeNull();
 
-      // Swap regenerates using the swapped reference filename
-      fireEvent.click(screen.getByRole('button', { name: 'Swap Previous and Reference PDFs' }));
+      // Both input and output Swap Reference buttons are clearly labeled and swap Previous/Reference PDFs
+      const inputSwapBtn = screen.getByRole('button', { name: 'Swap Previous and Reference PDFs' });
+      const outputSwapBtn = screen.getByRole('button', { name: 'Use Previous PDF as Reference' });
+      expect(inputSwapBtn).toHaveTextContent('Swap Reference');
+      expect(outputSwapBtn).toHaveTextContent('Swap Reference');
+
+      fireEvent.click(inputSwapBtn);
       await waitFor(() => {
         expect(screen.getByText('previous_diff.pdf')).toBeInTheDocument();
       });
       expect(genSpy).toHaveBeenCalledTimes(2);
+
+      // Output Swap Reference button swaps back cleanly
+      fireEvent.click(screen.getByRole('button', { name: 'Use Previous PDF as Reference' }));
+      await waitFor(() => {
+        expect(screen.getByText('reference_diff.pdf')).toBeInTheDocument();
+      });
+      expect(genSpy).toHaveBeenCalledTimes(3);
     },
   );
 

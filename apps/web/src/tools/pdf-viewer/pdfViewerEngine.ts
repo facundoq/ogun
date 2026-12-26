@@ -78,6 +78,31 @@ export function computeFitWidthScale(
   return clampZoom(available / pageWidthPt);
 }
 
+export function computeFitPageScale(
+  pageWidthPt: number,
+  pageHeightPt: number,
+  containerWidthPx: number,
+  containerHeightPx: number,
+  paddingX = 24,
+  paddingY = 24,
+): number {
+  if (
+    !Number.isFinite(pageWidthPt) ||
+    pageWidthPt <= 0 ||
+    !Number.isFinite(pageHeightPt) ||
+    pageHeightPt <= 0 ||
+    !Number.isFinite(containerWidthPx) ||
+    containerWidthPx <= 0 ||
+    !Number.isFinite(containerHeightPx) ||
+    containerHeightPx <= 0
+  ) {
+    return 1;
+  }
+  const availW = Math.max(120, containerWidthPx - paddingX);
+  const availH = Math.max(120, containerHeightPx - paddingY);
+  return clampZoom(Math.min(availW / pageWidthPt, availH / pageHeightPt));
+}
+
 export function isPasswordRequiredError(err: unknown): 'needed' | 'incorrect' | null {
   if (typeof err !== 'object' || err === null) return null;
   const candidate = err as { name?: unknown; code?: unknown };

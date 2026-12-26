@@ -330,7 +330,7 @@ describe('Highest-Leverage Upgrades: Smart Detection, Batch, Codecs, Share Targe
     expect(indexHtml).toContain('rel="canonical"');
     expect(indexHtml).toContain('property="og:title"');
     expect(indexHtml).toContain('application/ld+json');
-    expect(indexHtml).toContain('<title>Ogun Tools — Offline Tool Collection');
+    expect(indexHtml).toContain('<title>Ogun Tools: 100% local and private');
     expect(viteConfig).toContain("name: 'Ogun Tools'");
     expect(viteConfig).toContain("short_name: 'Ogun Tools'");
     expect(readFileSync(resolve(REPO_ROOT, 'apps/web/capacitor.config.ts'), 'utf8')).toContain(

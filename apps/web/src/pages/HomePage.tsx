@@ -126,7 +126,7 @@ export default function HomePage() {
                   aria-controls="ogun-about-description"
                   className="flex w-full items-center justify-between gap-2 rounded-lg text-left transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
-                  <span>Ogun Tools: Offline Tool Collection</span>
+                  <span>Ogun Tools: 100% local and private</span>
                   <ChevronDown
                     aria-hidden="true"
                     className={`h-4 w-4 shrink-0 text-text-muted transition-transform ${

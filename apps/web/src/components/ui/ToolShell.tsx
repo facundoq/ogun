@@ -609,6 +609,7 @@ interface ToolShellProps {
   /** @deprecated Use actionBar instead; rendered between input and output */
   mobileActionBar?: ReactNode;
   layout?: 'split' | 'stacked' | 'studio';
+  fixedViewport?: boolean;
 }
 
 export function ToolShell({
@@ -619,6 +620,7 @@ export function ToolShell({
   actionBar,
   mobileActionBar,
   layout = 'split',
+  fixedViewport = false,
 }: ToolShellProps) {
   const { showCliCommand } = useTheme();
   const [favorite, setFavorite] = useState(() => isFavoriteTool(tool.id));
@@ -650,55 +652,70 @@ export function ToolShell({
   const middleActions = actionBar ?? mobileActionBar;
 
   return (
-    <div className="min-h-dvh flex flex-col bg-surface-canvas text-text-primary">
+    <div
+      data-viewport-locked={fixedViewport ? 'true' : undefined}
+      className={
+        fixedViewport
+          ? 'h-dvh overflow-hidden flex flex-col bg-surface-canvas text-text-primary'
+          : 'min-h-dvh flex flex-col bg-surface-canvas text-text-primary'
+      }
+    >
       <GlobalAppBar showBack showLocalBadge />
 
       <main
         id="main-content"
         tabIndex={-1}
         className={`mx-auto w-full flex-1 focus:outline-none ${
-          layout === 'studio' ? 'max-w-none px-0 py-0 pb-2' : 'max-w-6xl px-4 py-4 sm:px-6 sm:py-6 pb-8'
+          fixedViewport
+            ? 'flex min-h-0 flex-col overflow-hidden max-w-none px-0 py-0'
+            : layout === 'studio'
+              ? 'max-w-none px-0 py-0 pb-2'
+              : 'max-w-6xl px-4 py-4 sm:px-6 sm:py-6 pb-8'
         }`}
       >
         {/* Tool Header */}
-        <div className={layout === 'studio' ? 'px-3 py-2' : 'mb-5'}>
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <ToolIcon name={tool.icon} category={tool.category} size="lg" badge />
-              <h1
-                className={`font-semibold tracking-tight text-text-primary ${
-                  layout === 'studio' ? 'text-lg sm:text-xl' : 'text-xl sm:text-2xl'
+        {fixedViewport ? (
+          <h1 className="sr-only">{tool.name}</h1>
+        ) : (
+          <div className={layout === 'studio' ? 'px-3 py-2' : 'mb-5'}>
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <ToolIcon name={tool.icon} category={tool.category} size="lg" badge />
+                <h1
+                  className={`font-semibold tracking-tight text-text-primary ${
+                    layout === 'studio' ? 'text-lg sm:text-xl' : 'text-xl sm:text-2xl'
+                  }`}
+                >
+                  {tool.name}
+                </h1>
+              </div>
+              <button
+                type="button"
+                onClick={handleToggleFavorite}
+                aria-pressed={favorite}
+                aria-label={favorite ? 'Remove from favorites' : 'Add to favorites'}
+                title={favorite ? 'Remove from favorites' : 'Add to favorites'}
+                className={`inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-xl border px-3 gap-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                  favorite
+                    ? 'border-status-warning/50 bg-status-warning/10 text-status-warning hover:bg-status-warning/15'
+                    : 'border-border-default bg-surface-card text-text-muted hover:border-border-strong hover:text-text-primary'
                 }`}
               >
-                {tool.name}
-              </h1>
+                <Star className={`h-4 w-4 ${favorite ? 'fill-current' : ''}`} aria-hidden="true" />
+                <span className="hidden sm:inline">{favorite ? 'Favorited' : 'Favorite'}</span>
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={handleToggleFavorite}
-              aria-pressed={favorite}
-              aria-label={favorite ? 'Remove from favorites' : 'Add to favorites'}
-              title={favorite ? 'Remove from favorites' : 'Add to favorites'}
-              className={`inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-xl border px-3 gap-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                favorite
-                  ? 'border-status-warning/50 bg-status-warning/10 text-status-warning hover:bg-status-warning/15'
-                  : 'border-border-default bg-surface-card text-text-muted hover:border-border-strong hover:text-text-primary'
-              }`}
+            <p
+              className={
+                layout === 'studio'
+                  ? 'hidden sm:block mt-0.5 text-xs text-text-muted'
+                  : 'mt-1 text-sm text-text-muted'
+              }
             >
-              <Star className={`h-4 w-4 ${favorite ? 'fill-current' : ''}`} aria-hidden="true" />
-              <span className="hidden sm:inline">{favorite ? 'Favorited' : 'Favorite'}</span>
-            </button>
+              {tool.description}
+            </p>
           </div>
-          <p
-            className={
-              layout === 'studio'
-                ? 'hidden sm:block mt-0.5 text-xs text-text-muted'
-                : 'mt-1 text-sm text-text-muted'
-            }
-          >
-            {tool.description}
-          </p>
-        </div>
+        )}
 
         {layout === 'studio' ? (
           <div className="px-3">
@@ -710,7 +727,15 @@ export function ToolShell({
 
         {/* Workbench Grid — Action bar sits directly between Input and Output */}
         {layout === 'studio' ? (
-          <div className="flex flex-col gap-0">{inputPanel}</div>
+          <div
+            className={
+              fixedViewport
+                ? 'flex flex-1 min-h-0 flex-col overflow-hidden'
+                : 'flex flex-col gap-0'
+            }
+          >
+            {inputPanel}
+          </div>
         ) : layout === 'split' ? (
           middleActions ? (
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,5fr)_auto_minmax(0,7fr)] items-start">
@@ -809,7 +834,7 @@ export function ToolShell({
         )}
       </main>
 
-      <AppFooter />
+      {!fixedViewport && <AppFooter />}
     </div>
   );
 }

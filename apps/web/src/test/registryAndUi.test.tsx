@@ -75,7 +75,7 @@ describe('Tool Registry & Core UI Primitives', () => {
         </MemoryRouter>
       </ThemeProvider>,
     );
-    expect(screen.getByText('Ogun Tools: Offline Tool Collection')).toBeInTheDocument();
+    expect(screen.getByText('Ogun Tools: 100% local and private')).toBeInTheDocument();
     expect(screen.getByText('Hash & Checksum Generator')).toBeInTheDocument();
     expect(screen.getByText('GIF Player & Inspector')).toBeInTheDocument();
 
@@ -84,7 +84,7 @@ describe('Tool Registry & Core UI Primitives', () => {
     expect(heroLogo.getAttribute('src')).toBe(OGUN_LOGO_MARK_SRC);
     expect(heroLogo.closest('button')).toBeNull();
     expect(heroLogo.parentElement).toContainElement(
-      screen.getByRole('heading', { name: 'Ogun Tools: Offline Tool Collection' }),
+      screen.getByRole('heading', { name: 'Ogun Tools: 100% local and private' }),
     );
 
     // Header has Config button to the right of the search bar; expandable section opens between header and main
@@ -166,7 +166,7 @@ describe('Tool Registry & Core UI Primitives', () => {
     const categoriesHeading = screen.getByRole('heading', {
       name: /Category .+ \(\d+ tools? available\)/i,
     });
-    const aboutHeading = screen.getByRole('heading', { name: 'Ogun Tools: Offline Tool Collection' });
+    const aboutHeading = screen.getByRole('heading', { name: 'Ogun Tools: 100% local and private' });
     expect(
       Boolean(searchInput.compareDocumentPosition(aboutHeading) & Node.DOCUMENT_POSITION_FOLLOWING),
     ).toBe(true);
@@ -455,7 +455,7 @@ describe('Tool Registry & Core UI Primitives', () => {
         </ThemeProvider>,
       );
       const expandBtn = screen.getByRole('button', {
-        name: 'Ogun Tools: Offline Tool Collection',
+        name: 'Ogun Tools: 100% local and private',
       });
       expect(expandBtn).toHaveAttribute('aria-expanded', 'true');
       expect(
@@ -483,7 +483,7 @@ describe('Tool Registry & Core UI Primitives', () => {
         </ThemeProvider>,
       );
       const collapsedBtn = screen.getByRole('button', {
-        name: 'Ogun Tools: Offline Tool Collection',
+        name: 'Ogun Tools: 100% local and private',
       });
       expect(collapsedBtn).toHaveAttribute('aria-expanded', 'false');
       expect(screen.queryByText(/fast, open-source, 100% local utility suite/i)).toBeNull();
@@ -518,7 +518,7 @@ describe('Tool Registry & Core UI Primitives', () => {
         </ThemeProvider>,
       );
       expect(screen.queryByRole('region', { name: 'About Ogun Tools' })).toBeNull();
-      expect(screen.queryByText('Ogun Tools: Offline Tool Collection')).toBeNull();
+      expect(screen.queryByText('Ogun Tools: 100% local and private')).toBeNull();
       expect(screen.queryByText(/fast, open-source, 100% local utility suite/i)).toBeNull();
       expect(screen.getByRole('heading', { level: 1, name: 'Ogun Tools' })).toHaveClass('sr-only');
       webSpy.mockRestore();

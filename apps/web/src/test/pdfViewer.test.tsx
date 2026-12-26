@@ -18,6 +18,7 @@ import PdfViewerTool from '../tools/pdf-viewer';
 import * as pdfViewerEngine from '../tools/pdf-viewer/pdfViewerEngine';
 import {
   clampZoom,
+  computeFitPageScale,
   computeFitWidthScale,
   highlightSearchMatchesInTextLayer,
   isPasswordRequiredError,
@@ -114,6 +115,14 @@ describe('pdfViewerEngine pure helpers', () => {
     expect(computeFitWidthScale(612, 4000, 32)).toBe(3);
     expect(computeFitWidthScale(0, 800)).toBe(1);
     expect(computeFitWidthScale(612, 0)).toBe(1);
+
+    // Fit Page picks the tighter of horizontal and vertical scale
+    expect(computeFitPageScale(612, 792, 824, 624, 24, 24)).toBe(0.76);
+    expect(computeFitPageScale(612, 792, 424, 1200, 24, 24)).toBe(0.65);
+    expect(computeFitPageScale(612, 792, 100, 100, 24, 24)).toBe(0.5);
+    expect(computeFitPageScale(612, 792, 4000, 4000, 24, 24)).toBe(3);
+    expect(computeFitPageScale(0, 792, 800, 600)).toBe(1);
+    expect(computeFitPageScale(612, 792, 800, 0)).toBe(1);
   });
 
   it('classifies PDF.js password exceptions accurately', () => {
@@ -346,11 +355,56 @@ describe('PdfViewerTool interactions', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('first.pdf')).toBeInTheDocument();
+      expect(screen.getByTestId('pdf-viewer-toolbar')).toBeInTheDocument();
       expect(screen.getByTestId('pdf-viewer-page-1')).toBeInTheDocument();
+      expect(screen.getByTestId('pdf-viewer-details')).toBeInTheDocument();
     });
-    expect(screen.getByText('3 pages')).toBeInTheDocument();
     expect(openSpy).toHaveBeenCalledTimes(1);
+
+    // Strict visual/DOM order: toolbar -> PDF stage -> details & actions
+    const toolbar = screen.getByTestId('pdf-viewer-toolbar');
+    const stage = screen.getByTestId('pdf-viewer-stage');
+    const details = screen.getByTestId('pdf-viewer-details');
+    const lockedRoot = document.querySelector('[data-viewport-locked="true"]');
+    expect(lockedRoot).not.toBeNull();
+    expect(lockedRoot?.className).toContain('h-dvh');
+    expect(lockedRoot?.className).toContain('overflow-hidden');
+    expect(stage.className).toContain('flex-1');
+    expect(stage.className).toContain('min-h-0');
+    expect(screen.queryByRole('contentinfo')).toBeNull();
+
+    expect(
+      Boolean(toolbar.compareDocumentPosition(stage) & Node.DOCUMENT_POSITION_FOLLOWING),
+    ).toBe(true);
+    expect(
+      Boolean(
+        toolbar.compareDocumentPosition(screen.getByTestId('pdf-viewer-page-1')) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ),
+    ).toBe(true);
+    expect(
+      Boolean(stage.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING),
+    ).toBe(true);
+
+    // Top toolbar holds only reading controls (no Save/Share/Open with Tool or metadata)
+    expect(within(toolbar).getByRole('button', { name: 'Next page' })).toBeInTheDocument();
+    expect(within(toolbar).getByRole('button', { name: 'Zoom in' })).toBeInTheDocument();
+    expect(within(toolbar).getByRole('button', { name: 'Find' })).toBeInTheDocument();
+    expect(within(toolbar).queryByRole('button', { name: 'Save' })).toBeNull();
+    expect(within(toolbar).queryByRole('button', { name: 'Share' })).toBeNull();
+    expect(within(toolbar).queryByRole('button', { name: /Open with tool/i })).toBeNull();
+    expect(within(toolbar).queryByText('First Doc')).toBeNull();
+    expect(within(toolbar).queryByText('Ogun Author')).toBeNull();
+
+    // Bottom details section holds file info, metadata, Open PDF, Save, Share, and Open with Tool
+    expect(within(details).getByText('first.pdf')).toBeInTheDocument();
+    expect(within(details).getByText('3 pages')).toBeInTheDocument();
+    expect(within(details).getByText('First Doc')).toBeInTheDocument();
+    expect(within(details).getByText('Ogun Author')).toBeInTheDocument();
+    expect(within(details).getByRole('button', { name: 'Open PDF' })).toBeInTheDocument();
+    expect(within(details).getByRole('button', { name: 'Save' })).toBeInTheDocument();
+    expect(within(details).getByRole('button', { name: 'Share' })).toBeInTheDocument();
+    expect(within(details).getByRole('button', { name: /Open with tool/i })).toBeInTheDocument();
 
     // Save & Share
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -427,16 +481,47 @@ describe('PdfViewerTool interactions', () => {
     fireEvent.change(pageInput, { target: { value: '3' } });
     expect(pageInput.value).toBe('3');
 
+    // Default layout is Single Page + Fit Page (no webpage scroll)
+    expect(screen.getByRole('button', { name: 'Single Page' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Fit Page' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.queryByTestId('pdf-viewer-page-2')).toBeNull();
+
     // Zoom controls
     const zoomReadout = screen.getByTestId('pdf-viewer-zoom-readout');
     expect(zoomReadout).toHaveTextContent('Fit');
     fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
     expect(zoomReadout.textContent).toMatch(/%$/);
     fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Fit Width' }));
+    fireEvent.click(screen.getByRole('button', { name: /Fit Width|Width/ }));
+    expect(zoomReadout).toHaveTextContent('Fit W');
+    fireEvent.click(screen.getByRole('button', { name: 'Fit Page' }));
     expect(zoomReadout).toHaveTextContent('Fit');
 
-    // Single page layout & rotation
+    // Horizontal touch swipe flips pages in Single Page + Fit Page mode
+    fireEvent.change(pageInput, { target: { value: '1' } });
+    expect(pageInput.value).toBe('1');
+    const stage = screen.getByTestId('pdf-viewer-stage');
+    fireEvent.touchStart(stage, { touches: [{ clientX: 250, clientY: 200 }] });
+    fireEvent.touchEnd(stage, { changedTouches: [{ clientX: 120, clientY: 205 }] });
+    expect(pageInput.value).toBe('2');
+    fireEvent.touchStart(stage, { touches: [{ clientX: 120, clientY: 200 }] });
+    fireEvent.touchEnd(stage, { changedTouches: [{ clientX: 250, clientY: 205 }] });
+    expect(pageInput.value).toBe('1');
+    fireEvent.change(pageInput, { target: { value: '3' } });
+    expect(pageInput.value).toBe('3');
+
+    // Continuous layout renders all page slots; switching back to Single Page shows only current page
+    fireEvent.click(screen.getByRole('button', { name: 'Continuous' }));
+    expect(screen.getByTestId('pdf-viewer-page-1')).toBeInTheDocument();
+    expect(screen.getByTestId('pdf-viewer-page-2')).toBeInTheDocument();
+    expect(screen.getByTestId('pdf-viewer-page-3')).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole('button', { name: 'Single Page' }));
     expect(screen.getByTestId('pdf-viewer-page-3')).toBeInTheDocument();
     expect(screen.queryByTestId('pdf-viewer-page-1')).toBeNull();
