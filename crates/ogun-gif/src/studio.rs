@@ -144,7 +144,18 @@ pub fn gif_to_spritesheet(
     let rows = (frames.len() as u32).div_ceil(cols);
     let fw = u32::from(meta.width);
     let fh = u32::from(meta.height);
-    let mut sheet = RgbaFrame::filled(fw * cols, fh * rows, [0, 0, 0, 0]);
+    let sheet_w = fw
+        .checked_mul(cols)
+        .ok_or_else(|| OgunError::InvalidInput("Sprite sheet width overflow".to_string()))?;
+    let sheet_h = fh
+        .checked_mul(rows)
+        .ok_or_else(|| OgunError::InvalidInput("Sprite sheet height overflow".to_string()))?;
+    if sheet_w > 16384 || sheet_h > 16384 || u64::from(sheet_w) * u64::from(sheet_h) > 64_000_000 {
+        return Err(OgunError::InvalidInput(
+            "Sprite sheet dimensions exceed maximum allowed size".to_string(),
+        ));
+    }
+    let mut sheet = RgbaFrame::filled(sheet_w, sheet_h, [0, 0, 0, 0]);
 
     for (i, frame) in frames.iter().enumerate() {
         let col = (i as u32) % cols;
@@ -402,7 +413,8 @@ pub fn process_studio_pipeline(
         if let Some(b) = pipe.border_px
             && b > 0
         {
-            rf = add_border_padding(&rf, b, b, b, b, border_col);
+            let clamped = b.min(2048);
+            rf = add_border_padding(&rf, clamped, clamped, clamped, clamped, border_col);
         }
 
         // Overlays (caption / marquee / timer / frame counter)

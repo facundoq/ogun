@@ -21,7 +21,8 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
       case 'formatCode': {
         const code = String(p.code ?? '');
         const lang = String(p.language ?? 'javascript').toLowerCase();
-        const tabWidth = Number(p.indent ?? 2);
+        const rawTab = Number(p.indent ?? 2);
+        const tabWidth = Math.max(1, Math.min(16, Number.isFinite(rawTab) ? Math.round(rawTab) : 2));
 
         if (lang === 'sql') {
           result = formatSql(code, { tabWidth, keywordCase: 'upper' });
@@ -76,13 +77,18 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
         break;
       }
       case 'optimizeSvg': {
+        const MAX_SVG_INPUT_BYTES = 10 * 1024 * 1024;
         const svg = String(p.svg ?? '');
+        const originalBytes = new TextEncoder().encode(svg).byteLength;
+        if (originalBytes > MAX_SVG_INPUT_BYTES) {
+          throw { code: 'InvalidInput', message: 'SVG input exceeds 10 MB limit.' };
+        }
         const multipass = Boolean(p.multipass ?? true);
         try {
           const res = optimizeSvg(svg, { multipass });
           result = {
             data: res.data,
-            originalBytes: new TextEncoder().encode(svg).byteLength,
+            originalBytes,
             optimizedBytes: new TextEncoder().encode(res.data).byteLength,
           };
         } catch (svgErr) {

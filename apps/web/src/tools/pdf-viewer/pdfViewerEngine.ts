@@ -220,17 +220,29 @@ async function resolveOutlineDestPage(
   }
 }
 
+const MAX_OUTLINE_DEPTH = 16;
+const MAX_OUTLINE_ITEMS = 2000;
+const MAX_CANVAS_SIDE = 4096;
+const MAX_CANVAS_PIXELS = 16_777_216;
+
 async function resolveOutlineNodes(
   pdfDoc: PDFDocumentProxy,
   nodes: RawOutlineNode[],
+  depth = 0,
+  budget: { count: number } = { count: 0 },
 ): Promise<PdfOutlineItem[]> {
+  if (depth >= MAX_OUTLINE_DEPTH || budget.count >= MAX_OUTLINE_ITEMS) {
+    return [];
+  }
   const out: PdfOutlineItem[] = [];
   for (const node of nodes) {
+    if (budget.count >= MAX_OUTLINE_ITEMS) break;
+    budget.count += 1;
     const title = (node.title ?? '').trim() || 'Untitled section';
     const page = await resolveOutlineDestPage(pdfDoc, node.dest);
     const items =
       Array.isArray(node.items) && node.items.length > 0
-        ? await resolveOutlineNodes(pdfDoc, node.items)
+        ? await resolveOutlineNodes(pdfDoc, node.items, depth + 1, budget)
         : [];
     out.push({ title, page, items });
   }
@@ -247,7 +259,7 @@ export async function openPdfDocument(
   const copy = new Uint8Array(bytes.byteLength);
   copy.set(bytes);
 
-  const loadingTask = getDocument({ data: copy, password });
+  const loadingTask = getDocument({ data: copy, password, enableXfa: false });
   const pdfDoc = await loadingTask.promise;
 
   let metadata: PdfMetadata = { pageCount: pdfDoc.numPages };
@@ -308,12 +320,20 @@ export async function openPdfDocument(
         const viewport = page.getViewport({ scale, rotation });
         const rawDpr =
           dpr ?? (typeof window !== 'undefined' && window.devicePixelRatio ? window.devicePixelRatio : 1);
-        const outputScale = Math.min(Math.max(rawDpr || 1, 1), 2.5);
+        let outputScale = Math.min(Math.max(rawDpr || 1, 1), 2.5);
 
         const cssW = Math.max(1, Math.floor(viewport.width));
         const cssH = Math.max(1, Math.floor(viewport.height));
-        canvas.width = Math.max(1, Math.floor(viewport.width * outputScale));
-        canvas.height = Math.max(1, Math.floor(viewport.height * outputScale));
+        const maxSideScale = Math.min(
+          MAX_CANVAS_SIDE / Math.max(1, viewport.width),
+          MAX_CANVAS_SIDE / Math.max(1, viewport.height),
+        );
+        const maxAreaScale = Math.sqrt(
+          MAX_CANVAS_PIXELS / Math.max(1, viewport.width * viewport.height),
+        );
+        outputScale = Math.max(0.1, Math.min(outputScale, maxSideScale, maxAreaScale));
+        canvas.width = Math.max(1, Math.min(MAX_CANVAS_SIDE, Math.floor(viewport.width * outputScale)));
+        canvas.height = Math.max(1, Math.min(MAX_CANVAS_SIDE, Math.floor(viewport.height * outputScale)));
         canvas.style.width = `${cssW}px`;
         canvas.style.height = `${cssH}px`;
 

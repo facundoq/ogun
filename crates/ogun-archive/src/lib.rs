@@ -4,6 +4,22 @@ use serde::{Deserialize, Serialize};
 use std::io::{Cursor, Read, Write};
 use zip::{ZipArchive, ZipWriter, write::SimpleFileOptions};
 
+pub const MAX_ARCHIVE_EXTRACT_BYTES: u64 = 512 * 1024 * 1024; // 512 MiB
+pub const MAX_ARCHIVE_ENTRIES: usize = 50_000;
+
+fn read_bounded<R: Read>(reader: R, max_bytes: u64) -> Result<Vec<u8>> {
+    let mut buf = Vec::new();
+    reader
+        .take(max_bytes.saturating_add(1))
+        .read_to_end(&mut buf)?;
+    if (buf.len() as u64) > max_bytes {
+        return Err(OgunError::InvalidInput(format!(
+            "Decompressed entry exceeds maximum allowed size of {max_bytes} bytes"
+        )));
+    }
+    Ok(buf)
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ArchiveFormat {
@@ -96,11 +112,16 @@ pub fn inspect_archive(bytes: &[u8], filename_hint: Option<&str>) -> Result<Arch
         ArchiveFormat::Zip => {
             let mut archive = ZipArchive::new(Cursor::new(bytes))
                 .map_err(|e| OgunError::InvalidInput(format!("Invalid ZIP: {e}")))?;
+            if archive.len() > MAX_ARCHIVE_ENTRIES {
+                return Err(OgunError::InvalidInput(format!(
+                    "Archive exceeds maximum allowed entry count ({MAX_ARCHIVE_ENTRIES})"
+                )));
+            }
             for i in 0..archive.len() {
                 let f = archive
                     .by_index(i)
                     .map_err(|e| OgunError::Processing(format!("ZIP entry error: {e}")))?;
-                total_uncompressed += f.size();
+                total_uncompressed = total_uncompressed.saturating_add(f.size());
                 entries.push(ArchiveEntryInfo {
                     path: f.name().to_string(),
                     size: f.size(),
@@ -115,13 +136,18 @@ pub fn inspect_archive(bytes: &[u8], filename_hint: Option<&str>) -> Result<Arch
                 .entries()
                 .map_err(|e| OgunError::InvalidInput(format!("Invalid TAR: {e}")))?
             {
+                if entries.len() >= MAX_ARCHIVE_ENTRIES {
+                    return Err(OgunError::InvalidInput(format!(
+                        "Archive exceeds maximum allowed entry count ({MAX_ARCHIVE_ENTRIES})"
+                    )));
+                }
                 let e = entry.map_err(|e| OgunError::Processing(e.to_string()))?;
                 let path = e
                     .path()
                     .map(|p| p.to_string_lossy().into_owned())
                     .unwrap_or_default();
                 let size = e.size();
-                total_uncompressed += size;
+                total_uncompressed = total_uncompressed.saturating_add(size);
                 entries.push(ArchiveEntryInfo {
                     path,
                     size,
@@ -137,13 +163,18 @@ pub fn inspect_archive(bytes: &[u8], filename_hint: Option<&str>) -> Result<Arch
                 .entries()
                 .map_err(|e| OgunError::InvalidInput(format!("Invalid TAR.GZ: {e}")))?
             {
+                if entries.len() >= MAX_ARCHIVE_ENTRIES {
+                    return Err(OgunError::InvalidInput(format!(
+                        "Archive exceeds maximum allowed entry count ({MAX_ARCHIVE_ENTRIES})"
+                    )));
+                }
                 let e = entry.map_err(|e| OgunError::Processing(e.to_string()))?;
                 let path = e
                     .path()
                     .map(|p| p.to_string_lossy().into_owned())
                     .unwrap_or_default();
                 let size = e.size();
-                total_uncompressed += size;
+                total_uncompressed = total_uncompressed.saturating_add(size);
                 entries.push(ArchiveEntryInfo {
                     path,
                     size,
@@ -154,9 +185,21 @@ pub fn inspect_archive(bytes: &[u8], filename_hint: Option<&str>) -> Result<Arch
         }
         ArchiveFormat::Gz => {
             let mut dec = GzDecoder::new(Cursor::new(bytes));
-            let mut buf = Vec::new();
-            dec.read_to_end(&mut buf)?;
-            total_uncompressed = buf.len() as u64;
+            let mut buf = [0u8; 16384];
+            let mut count = 0u64;
+            loop {
+                let n = dec.read(&mut buf)?;
+                if n == 0 {
+                    break;
+                }
+                count = count.saturating_add(n as u64);
+                if count > MAX_ARCHIVE_EXTRACT_BYTES {
+                    return Err(OgunError::InvalidInput(format!(
+                        "Decompressed gzip stream exceeds maximum allowed size of {MAX_ARCHIVE_EXTRACT_BYTES} bytes"
+                    )));
+                }
+            }
+            total_uncompressed = count;
             let inner_name = filename_hint
                 .and_then(|n| n.strip_suffix(".gz"))
                 .unwrap_or("decompressed.bin")
@@ -177,7 +220,12 @@ pub fn inspect_archive(bytes: &[u8], filename_hint: Option<&str>) -> Result<Arch
             .map_err(|e| OgunError::InvalidInput(format!("Invalid 7z archive: {e}")))?;
             reader
                 .for_each_entries(|entry, _| {
-                    total_uncompressed += entry.size();
+                    if entries.len() >= MAX_ARCHIVE_ENTRIES {
+                        return Err(sevenz_rust::Error::other(format!(
+                            "Archive exceeds maximum allowed entry count ({MAX_ARCHIVE_ENTRIES})"
+                        )));
+                    }
+                    total_uncompressed = total_uncompressed.saturating_add(entry.size());
                     entries.push(ArchiveEntryInfo {
                         path: entry.name().to_string(),
                         size: entry.size(),
@@ -212,12 +260,10 @@ pub fn extract_entry(
         ArchiveFormat::Zip => {
             let mut archive = ZipArchive::new(Cursor::new(bytes))
                 .map_err(|e| OgunError::InvalidInput(format!("Invalid ZIP: {e}")))?;
-            let mut f = archive
+            let f = archive
                 .by_name(target_path)
                 .map_err(|_| OgunError::InvalidInput(format!("Entry '{target_path}' not found")))?;
-            let mut buf = Vec::new();
-            f.read_to_end(&mut buf)?;
-            extracted = Some(buf);
+            extracted = Some(read_bounded(f, MAX_ARCHIVE_EXTRACT_BYTES)?);
         }
         ArchiveFormat::Tar => {
             let mut archive = tar::Archive::new(Cursor::new(bytes));
@@ -225,14 +271,12 @@ pub fn extract_entry(
                 .entries()
                 .map_err(|e| OgunError::InvalidInput(format!("Invalid TAR: {e}")))?
             {
-                let mut e = entry.map_err(|e| OgunError::Processing(e.to_string()))?;
+                let e = entry.map_err(|e| OgunError::Processing(e.to_string()))?;
                 if e.path()
                     .map(|p| p.to_string_lossy() == target_path)
                     .unwrap_or(false)
                 {
-                    let mut buf = Vec::new();
-                    e.read_to_end(&mut buf)?;
-                    extracted = Some(buf);
+                    extracted = Some(read_bounded(e, MAX_ARCHIVE_EXTRACT_BYTES)?);
                     break;
                 }
             }
@@ -244,23 +288,19 @@ pub fn extract_entry(
                 .entries()
                 .map_err(|e| OgunError::InvalidInput(format!("Invalid TAR.GZ: {e}")))?
             {
-                let mut e = entry.map_err(|e| OgunError::Processing(e.to_string()))?;
+                let e = entry.map_err(|e| OgunError::Processing(e.to_string()))?;
                 if e.path()
                     .map(|p| p.to_string_lossy() == target_path)
                     .unwrap_or(false)
                 {
-                    let mut buf = Vec::new();
-                    e.read_to_end(&mut buf)?;
-                    extracted = Some(buf);
+                    extracted = Some(read_bounded(e, MAX_ARCHIVE_EXTRACT_BYTES)?);
                     break;
                 }
             }
         }
         ArchiveFormat::Gz => {
-            let mut dec = GzDecoder::new(Cursor::new(bytes));
-            let mut buf = Vec::new();
-            dec.read_to_end(&mut buf)?;
-            extracted = Some(buf);
+            let dec = GzDecoder::new(Cursor::new(bytes));
+            extracted = Some(read_bounded(dec, MAX_ARCHIVE_EXTRACT_BYTES)?);
         }
         ArchiveFormat::SevenZ => {
             let mut reader = sevenz_rust::SevenZReader::new(
@@ -269,17 +309,28 @@ pub fn extract_entry(
                 sevenz_rust::Password::empty(),
             )
             .map_err(|e| OgunError::InvalidInput(format!("Invalid 7z archive: {e}")))?;
+            let mut too_large = false;
             reader
                 .for_each_entries(|entry, r| {
                     if entry.name() == target_path {
-                        let mut buf = Vec::new();
-                        r.read_to_end(&mut buf)?;
-                        extracted = Some(buf);
+                        match read_bounded(r, MAX_ARCHIVE_EXTRACT_BYTES) {
+                            Ok(buf) => {
+                                extracted = Some(buf);
+                            }
+                            Err(_) => {
+                                too_large = true;
+                            }
+                        }
                         return Ok(false);
                     }
                     Ok(true)
                 })
                 .map_err(|e| OgunError::Processing(format!("7z extract error: {e}")))?;
+            if too_large {
+                return Err(OgunError::InvalidInput(format!(
+                    "Decompressed entry exceeds maximum allowed size of {MAX_ARCHIVE_EXTRACT_BYTES} bytes"
+                )));
+            }
         }
     }
 
@@ -415,5 +466,14 @@ mod tests {
             let empty = extract_entry(&packed.bytes, "empty.txt", None).unwrap();
             assert!(empty.bytes.is_empty());
         }
+    }
+
+    #[test]
+    fn read_bounded_rejects_oversized_payload() {
+        let ok = read_bounded(Cursor::new(vec![1u8; 16]), 16).unwrap();
+        assert_eq!(ok.len(), 16);
+
+        let err = read_bounded(Cursor::new(vec![1u8; 17]), 16).unwrap_err();
+        assert!(matches!(err, OgunError::InvalidInput(_)));
     }
 }

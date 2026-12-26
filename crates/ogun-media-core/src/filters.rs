@@ -75,9 +75,9 @@ pub fn redact_region(
                             }
                         }
                     }
-                    bx += block;
+                    bx = bx.saturating_add(block);
                 }
-                by += block;
+                by = by.saturating_add(block);
             }
         }
         RedactionMode::Blur => {
@@ -162,7 +162,9 @@ pub fn apply_filters(frame: &RgbaFrame, opts: &FilterOptions, frame_seed: u32) -
 
             // RGB glitch shift
             if opts.glitch_shift > 0 {
-                let rx = (x + opts.glitch_shift).min(frame.width - 1);
+                let rx = x
+                    .saturating_add(opts.glitch_shift)
+                    .min(frame.width.saturating_sub(1));
                 let bx = x.saturating_sub(opts.glitch_shift);
                 px[0] = frame.get_pixel(rx, y)[0];
                 px[2] = frame.get_pixel(bx, y)[2];

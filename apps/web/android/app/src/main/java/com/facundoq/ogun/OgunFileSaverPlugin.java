@@ -20,7 +20,8 @@ import java.io.OutputStream;
 
 @CapacitorPlugin(name = "OgunFileSaver")
 public class OgunFileSaverPlugin extends Plugin {
-    private String pendingCacheUri = null;
+    private static final String TEMP_DIR_NAME = "__ogun_save_tmp";
+    private File pendingTempFile = null;
     private String pendingFilename = null;
 
     @PluginMethod
@@ -33,23 +34,34 @@ public class OgunFileSaverPlugin extends Plugin {
             call.reject("Missing cacheUri parameter");
             return;
         }
+        if (pendingTempFile != null) {
+            call.reject("Another save operation is already in progress");
+            return;
+        }
 
-        pendingCacheUri = cacheUri;
-        pendingFilename = filename;
+        File authorizedTempFile = resolveAuthorizedTempFile(cacheUri);
+        if (authorizedTempFile == null) {
+            call.reject("Unauthorized or missing temporary cache file");
+            return;
+        }
+
+        String safeTitle = sanitizeTitle(filename);
+        pendingTempFile = authorizedTempFile;
+        pendingFilename = safeTitle;
 
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType((mimeType != null && !mimeType.trim().isEmpty()) ? mimeType : "*/*");
-        intent.putExtra(Intent.EXTRA_TITLE, filename);
+        intent.putExtra(Intent.EXTRA_TITLE, safeTitle);
 
         startActivityForResult(call, intent, "handleSaveResult");
     }
 
     @ActivityCallback
     private void handleSaveResult(PluginCall call, ActivityResult result) {
-        String cacheUriStr = pendingCacheUri;
+        File tempFile = pendingTempFile;
         String fallbackName = pendingFilename != null ? pendingFilename : "file";
-        pendingCacheUri = null;
+        pendingTempFile = null;
         pendingFilename = null;
 
         try {
@@ -61,6 +73,11 @@ public class OgunFileSaverPlugin extends Plugin {
                 return;
             }
 
+            if (tempFile == null || !tempFile.isFile()) {
+                call.reject("Temporary cache file is no longer available");
+                return;
+            }
+
             Uri targetUri = result.getData().getData();
             if (targetUri == null) {
                 call.reject("No destination URI returned by file picker");
@@ -69,11 +86,11 @@ public class OgunFileSaverPlugin extends Plugin {
 
             ContentResolver resolver = getContext().getContentResolver();
             try (
-                InputStream in = openCacheInputStream(resolver, cacheUriStr);
+                InputStream in = new FileInputStream(tempFile);
                 OutputStream out = resolver.openOutputStream(targetUri, "w")
             ) {
-                if (in == null || out == null) {
-                    call.reject("Unable to open file streams for saving");
+                if (out == null) {
+                    call.reject("Unable to open destination stream for saving");
                     return;
                 }
                 byte[] buffer = new byte[32768];
@@ -94,29 +111,54 @@ public class OgunFileSaverPlugin extends Plugin {
         } catch (Exception ex) {
             call.reject("Failed to save file: " + ex.getMessage(), ex);
         } finally {
-            cleanupTempFile(cacheUriStr);
+            cleanupTempFile(tempFile);
         }
     }
 
-    private InputStream openCacheInputStream(ContentResolver resolver, String cacheUriStr) throws Exception {
+    private File resolveAuthorizedTempFile(String cacheUriStr) {
         if (cacheUriStr == null) return null;
-        Uri uri = Uri.parse(cacheUriStr);
-        if ("file".equalsIgnoreCase(uri.getScheme()) && uri.getPath() != null) {
-            return new FileInputStream(new File(uri.getPath()));
-        }
-        return resolver.openInputStream(uri);
-    }
-
-    private void cleanupTempFile(String cacheUriStr) {
-        if (cacheUriStr == null) return;
         try {
             Uri uri = Uri.parse(cacheUriStr);
-            if ("file".equalsIgnoreCase(uri.getScheme()) && uri.getPath() != null) {
-                File f = new File(uri.getPath());
-                if (f.exists()) {
-                    //noinspection ResultOfMethodCallIgnored
-                    f.delete();
-                }
+            if (!"file".equalsIgnoreCase(uri.getScheme())) {
+                return null;
+            }
+            String path = uri.getPath();
+            if (path == null || path.trim().isEmpty()) {
+                return null;
+            }
+            File allowedDir = new File(getContext().getCacheDir(), TEMP_DIR_NAME).getCanonicalFile();
+            File target = new File(path).getCanonicalFile();
+            String allowedPath = allowedDir.getPath();
+            String allowedPrefix = allowedPath.endsWith(File.separator)
+                ? allowedPath
+                : allowedPath + File.separator;
+            if (!target.getPath().startsWith(allowedPrefix) || !target.isFile()) {
+                return null;
+            }
+            return target;
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private String sanitizeTitle(String filename) {
+        if (filename == null) return "ogun-output";
+        String cleaned = filename.replaceAll("[/\\\\\\u0000-\\u001f\\u007f]", "_").trim();
+        while (cleaned.startsWith(".")) {
+            cleaned = cleaned.substring(1);
+        }
+        if (cleaned.isEmpty() || ".".equals(cleaned) || "..".equals(cleaned)) {
+            return "ogun-output";
+        }
+        return cleaned;
+    }
+
+    private void cleanupTempFile(File tempFile) {
+        if (tempFile == null) return;
+        try {
+            if (tempFile.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                tempFile.delete();
             }
         } catch (Exception ignored) {
             // Best-effort temp cleanup

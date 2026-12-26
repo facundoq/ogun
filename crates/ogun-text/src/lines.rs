@@ -129,6 +129,8 @@ pub fn find_and_replace(input: &str, opts: &FindReplaceOptions) -> Result<FindRe
     };
 
     let re = RegexBuilder::new(&pattern)
+        .size_limit(2 * 1024 * 1024)
+        .dfa_size_limit(2 * 1024 * 1024)
         .case_insensitive(opts.case_insensitive)
         .build()
         .map_err(|e| OgunError::InvalidInput(format!("Invalid search regex: {e}")))?;

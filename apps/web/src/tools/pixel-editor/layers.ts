@@ -1,13 +1,21 @@
-import type {
-  AnchorPosition,
-  BlendMode,
-  CanvasBackground,
-  HistorySnapshot,
-  Layer,
-  Rect,
-  ResizeInterpolation,
-  SelectionMask,
+import {
+  BLEND_MODES,
+  type AnchorPosition,
+  type BlendMode,
+  type CanvasBackground,
+  type HistorySnapshot,
+  type Layer,
+  type Rect,
+  type ResizeInterpolation,
+  type SelectionMask,
 } from './types';
+
+const MAX_PROJECT_JSON_BYTES = 50 * 1024 * 1024; // 50 MB
+const MAX_PROJECT_DIM = 8192;
+const MAX_PROJECT_PIXELS = 33_554_432; // 32 MP
+const MAX_PROJECT_LAYERS = 64;
+const VALID_BLEND_MODES = new Set<BlendMode>(BLEND_MODES.map((m) => m.value));
+const SAFE_LAYER_DATA_URL_RE = /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=\s]+$/;
 
 let layerCounter = 0;
 
@@ -378,42 +386,81 @@ export async function deserializeProject(jsonText: string): Promise<{
   layers: Layer[];
   activeLayerId: string;
 }> {
-  const parsed = JSON.parse(jsonText) as Partial<SerializedProject>;
+  if (typeof jsonText !== 'string' || jsonText.length > MAX_PROJECT_JSON_BYTES) {
+    throw new Error('Project file exceeds maximum allowed size (50 MB).');
+  }
+  const parsed = JSON.parse(jsonText) as Partial<SerializedProject> | null;
   if (
+    !parsed ||
+    typeof parsed !== 'object' ||
+    Array.isArray(parsed) ||
     parsed.format !== 'ogun-paint-v1' ||
     typeof parsed.width !== 'number' ||
     typeof parsed.height !== 'number' ||
+    !Number.isInteger(parsed.width) ||
+    !Number.isInteger(parsed.height) ||
+    parsed.width < 1 ||
+    parsed.height < 1 ||
+    parsed.width > MAX_PROJECT_DIM ||
+    parsed.height > MAX_PROJECT_DIM ||
+    parsed.width * parsed.height > MAX_PROJECT_PIXELS ||
     !Array.isArray(parsed.layers) ||
-    parsed.layers.length === 0
+    parsed.layers.length === 0 ||
+    parsed.layers.length > MAX_PROJECT_LAYERS
   ) {
     throw new Error('Invalid ogun paint project file.');
   }
 
   const layers: Layer[] = [];
   for (const item of parsed.layers) {
+    if (!item || typeof item !== 'object') {
+      throw new Error('Invalid layer entry in project file.');
+    }
+    if (
+      typeof item.pngDataUrl !== 'string' ||
+      !SAFE_LAYER_DATA_URL_RE.test(item.pngDataUrl)
+    ) {
+      throw new Error('Invalid or unsafe layer image URL in project file.');
+    }
+    const safeName = typeof item.name === 'string' && item.name.trim()
+      ? item.name.slice(0, 120)
+      : 'Layer';
+    const safeId = typeof item.id === 'string' && item.id.trim()
+      ? item.id.slice(0, 80)
+      : nextLayerId();
+    const safeOpacity =
+      typeof item.opacity === 'number' && Number.isFinite(item.opacity)
+        ? Math.max(0, Math.min(100, Math.round(item.opacity)))
+        : 100;
+    const safeBlendMode: BlendMode =
+      typeof item.blendMode === 'string' && VALID_BLEND_MODES.has(item.blendMode as BlendMode)
+        ? (item.blendMode as BlendMode)
+        : 'source-over';
+
     const canvas = createOffscreenCanvas(parsed.width, parsed.height);
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
       const el = new Image();
       el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error(`Failed to decode layer "${item.name}"`));
+      el.onerror = () => reject(new Error(`Failed to decode layer "${safeName}"`));
       el.src = item.pngDataUrl;
     });
     const ctx = canvas.getContext('2d');
     ctx?.drawImage(img, 0, 0);
     layers.push({
-      id: item.id || nextLayerId(),
-      name: item.name || 'Layer',
-      visible: item.visible ?? true,
-      locked: item.locked ?? false,
-      opacity: typeof item.opacity === 'number' ? item.opacity : 100,
-      blendMode: item.blendMode ?? 'source-over',
+      id: safeId,
+      name: safeName,
+      visible: typeof item.visible === 'boolean' ? item.visible : true,
+      locked: typeof item.locked === 'boolean' ? item.locked : false,
+      opacity: safeOpacity,
+      blendMode: safeBlendMode,
       canvas,
     });
   }
 
-  const activeLayerId = layers.some((l) => l.id === parsed.activeLayerId)
-    ? parsed.activeLayerId!
-    : layers[layers.length - 1].id;
+  const activeLayerId =
+    typeof parsed.activeLayerId === 'string' && layers.some((l) => l.id === parsed.activeLayerId)
+      ? parsed.activeLayerId
+      : layers[layers.length - 1].id;
 
   return { width: parsed.width, height: parsed.height, layers, activeLayerId };
 }

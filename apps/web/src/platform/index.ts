@@ -112,17 +112,35 @@ export async function copyText(text: string): Promise<boolean> {
   }
 }
 
+export function sanitizePlatformFilename(filename: string, fallback = 'ogun-output'): string {
+  const leaf = (String(filename || '').split(/[/\\]/).pop() ?? '').trim();
+  if (!leaf || leaf === '.' || leaf === '..') {
+    return fallback;
+  }
+  let cleaned = leaf
+    .replace(/[\u0000-\u001f\u007f]/g, '_')
+    .trim()
+    .replace(/^\.+/, '')
+    .replace(/\.{2,}/g, '_')
+    .trim();
+  return cleaned.length > 0 && cleaned !== '.' && cleaned !== '..' && cleaned !== '_'
+    ? cleaned
+    : fallback;
+}
+
 export async function saveFile(
   bytes: Uint8Array,
   filename: string,
   mimeType: string,
 ): Promise<void> {
+  const safeDisplayName = sanitizePlatformFilename(filename);
+  const safeStorageName = safeDisplayName.replace(/[^a-zA-Z0-9._-]+/g, '_') || 'ogun-output';
+
   if (isMobileNativePlatform()) {
     const base64 = uint8ToBase64(bytes);
 
     if (Capacitor.getPlatform() === 'android') {
-      const safeName = filename.replace(/[^a-zA-Z0-9._-]+/g, '_') || 'ogun-output';
-      const tempPath = `__ogun_save_tmp/${Date.now()}_${safeName}`;
+      const tempPath = `__ogun_save_tmp/${Date.now()}_${safeStorageName}`;
       try {
         const written = await Filesystem.writeFile({
           path: tempPath,
@@ -132,7 +150,7 @@ export async function saveFile(
         });
         const res = await OgunFileSaver.saveFile({
           cacheUri: written.uri,
-          filename,
+          filename: safeDisplayName,
           mimeType,
         });
         if (res.cancelled) {
@@ -140,7 +158,7 @@ export async function saveFile(
         }
         if (res.saved) {
           await hapticImpact('medium');
-          notifyFileSaved({ filename: res.displayName || filename });
+          notifyFileSaved({ filename: res.displayName || safeDisplayName });
           return;
         }
       } catch {
@@ -149,13 +167,13 @@ export async function saveFile(
     }
 
     await Filesystem.writeFile({
-      path: filename,
+      path: safeStorageName,
       data: base64,
       directory: Directory.Documents,
       recursive: true,
     });
     await hapticImpact('medium');
-    notifyFileSaved({ filename, location: 'Documents' });
+    notifyFileSaved({ filename: safeDisplayName, location: 'Documents' });
     return;
   }
 
@@ -166,7 +184,7 @@ export async function saveFile(
   try {
     const a = document.createElement('a');
     a.href = url;
-    a.download = filename;
+    a.download = safeDisplayName;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -181,16 +199,19 @@ export async function shareFile(
   mimeType: string,
   title?: string,
 ): Promise<boolean> {
+  const safeDisplayName = sanitizePlatformFilename(filename);
+  const safeStorageName = safeDisplayName.replace(/[^a-zA-Z0-9._-]+/g, '_') || 'ogun-output';
+
   if (isMobileNativePlatform()) {
     const base64 = uint8ToBase64(bytes);
     const written = await Filesystem.writeFile({
-      path: filename,
+      path: safeStorageName,
       data: base64,
       directory: Directory.Cache,
       recursive: true,
     });
     await Share.share({
-      title: title ?? filename,
+      title: title ?? safeDisplayName,
       files: [written.uri],
     });
     await hapticImpact('light');
@@ -199,16 +220,16 @@ export async function shareFile(
 
   const copy = new Uint8Array(bytes.byteLength);
   copy.set(bytes);
-  const file = new File([copy.buffer], filename, { type: mimeType });
+  const file = new File([copy.buffer], safeDisplayName, { type: mimeType });
   if (navigator.canShare?.({ files: [file] }) && navigator.share) {
     await navigator.share({
-      title: title ?? filename,
+      title: title ?? safeDisplayName,
       files: [file],
     });
     return true;
   }
 
-  await saveFile(bytes, filename, mimeType);
+  await saveFile(bytes, safeDisplayName, mimeType);
   return false;
 }
 

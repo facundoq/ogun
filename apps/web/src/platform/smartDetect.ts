@@ -37,6 +37,7 @@ function looksLikeBase64(s: string): boolean {
 
 function looksLikeCsv(s: string): boolean {
   const lines = s
+    .slice(0, 8192)
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter(Boolean);
@@ -50,6 +51,7 @@ function looksLikeCsv(s: string): boolean {
 
 function looksLikeYaml(s: string): boolean {
   const lines = s
+    .slice(0, 8192)
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter((l) => l && !l.startsWith('#'));
@@ -59,10 +61,18 @@ function looksLikeYaml(s: string): boolean {
 }
 
 function looksLikeCron(s: string): boolean {
+  if (s.length > 128) return false;
   const parts = s.trim().split(/\s+/);
   if (parts.length !== 5) return false;
   const fieldRe = /^(\*|(\*\/\d+)|(\d+(-\d+)?(,\d+(-\d+)?)*)(\/\d+)?)$/;
   return parts.every((p) => fieldRe.test(p)) && parts.some((p) => p.includes('*') || p.includes('/'));
+}
+
+function looksLikeXml(s: string): boolean {
+  if (/^<\?xml\b/i.test(s)) return true;
+  if (!s.startsWith('<') || !s.endsWith('>')) return false;
+  const m = s.slice(0, 256).match(/^<([a-zA-Z][\w:-]*)(?:\s[^>]*)?>/);
+  return Boolean(m && s.endsWith(`</${m[1]}>`));
 }
 
 export function detectTextPayload(raw: string): SmartDetectionResult | null {
@@ -121,8 +131,10 @@ export function detectTextPayload(raw: string): SmartDetectionResult | null {
   }
   // 5. CIDR / Subnet (IPv4 or IPv6)
   else if (
-    /^(\d{1,3}\.){3}\d{1,3}\/\d{1,2}$/.test(trimmed) ||
-    /^[0-9a-fA-F:]+:[0-9a-fA-F:]+\/\d{1,3}$/.test(trimmed)
+    (trimmed.length <= 50 &&
+      trimmed.includes('/') &&
+      /^[0-9a-fA-F:]+:[0-9a-fA-F:]+\/\d{1,3}$/.test(trimmed)) ||
+    /^(\d{1,3}\.){3}\d{1,3}\/\d{1,2}$/.test(trimmed)
   ) {
     detectedLabel = 'CIDR Subnet';
     summary = `Network prefix ${trimmed}`;
@@ -213,7 +225,7 @@ export function detectTextPayload(raw: string): SmartDetectionResult | null {
       { toolId: 'text-formatter', reason: 'Beautify HTML', badge: 'Best Match', formatHint: 'html', priority: 100 },
       { toolId: 'doc-converter', reason: 'Convert HTML → Markdown, PDF, DOCX', formatHint: 'html', priority: 88 },
     );
-  } else if (/^<\?xml\b|^<([a-zA-Z][\w:-]*)(\s[^>]*)?>[\s\S]*<\/\1>\s*$/.test(trimmed)) {
+  } else if (looksLikeXml(trimmed)) {
     detectedLabel = 'XML Document';
     summary = `${charCount} chars of XML`;
     suggestions.push(
@@ -617,8 +629,9 @@ export interface ZipBatchAnalysis {
 function isIgnoredArchiveEntry(name: string): boolean {
   const normalized = name.replace(/\\/g, '/').trim();
   if (!normalized || normalized.endsWith('/')) return true;
+  if (normalized.startsWith('/') || /^[a-zA-Z]:/.test(normalized)) return true;
   const parts = normalized.split('/');
-  if (parts.some((p) => p === '__MACOSX')) return true;
+  if (parts.some((p) => p === '__MACOSX' || p === '..')) return true;
   const base = parts[parts.length - 1] ?? '';
   if (!base || base === '.DS_Store' || base === 'Thumbs.db' || base.startsWith('._')) return true;
   return false;
@@ -648,7 +661,7 @@ export function detectZipBatchFromEntries(
     .filter((e) => !e.isDir)
     .map((e) => e.path ?? e.name ?? '')
     .filter((p) => !isIgnoredArchiveEntry(p));
-  if (realPaths.length === 0) return null;
+  if (realPaths.length === 0 || realPaths.length > 500) return null;
 
   const cats = realPaths.map(classifyArchiveEntryExt);
   const allImages = cats.every((c) => c === 'image' || c === 'heic');

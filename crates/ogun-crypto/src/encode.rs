@@ -83,11 +83,29 @@ pub fn decode_bytes(input: &str, format: EncodingFormat) -> Result<Vec<u8>> {
     }
 }
 
+fn is_safe_mime_type(mime: &str) -> bool {
+    if mime.is_empty() || mime.len() > 128 {
+        return false;
+    }
+    let Some((top, sub)) = mime.split_once('/') else {
+        return false;
+    };
+    if top.is_empty() || sub.is_empty() || sub.contains('/') {
+        return false;
+    }
+    let valid_part = |part: &str| {
+        part.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'+' | b'-'))
+    };
+    valid_part(top) && valid_part(sub)
+}
+
 pub fn encode_data_uri(bytes: &[u8], mime_type: &str) -> String {
-    let mime = if mime_type.trim().is_empty() {
-        "application/octet-stream"
+    let trimmed = mime_type.trim();
+    let mime = if is_safe_mime_type(trimmed) {
+        trimmed
     } else {
-        mime_type.trim()
+        "application/octet-stream"
     };
     format!("data:{mime};base64,{}", STANDARD.encode(bytes))
 }
@@ -117,5 +135,8 @@ mod tests {
             decode_bytes(&uri, EncodingFormat::Base64).unwrap(),
             b"GIF89a"
         );
+
+        let unsafe_uri = encode_data_uri(b"hi", "text/html;charset=utf-8,<script>");
+        assert!(unsafe_uri.starts_with("data:application/octet-stream;base64,"));
     }
 }

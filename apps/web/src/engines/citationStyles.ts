@@ -20,7 +20,7 @@ const STYLE_TEMPLATE_MAP: Record<FormattedCitationStyle, string> = {
 };
 
 export function isFormattedCitationStyle(value: string): value is FormattedCitationStyle {
-  return value in STYLE_TEMPLATE_MAP;
+  return Object.prototype.hasOwnProperty.call(STYLE_TEMPLATE_MAP, value);
 }
 
 let initPromise: Promise<typeof import('@citation-js/core')> | null = null;
@@ -48,8 +48,14 @@ export async function formatCslJsonAsStyle(
   cslJson: string,
   style: FormattedCitationStyle,
 ): Promise<string> {
-  const { Cite } = await loadCitationJs();
+  if (!isFormattedCitationStyle(style)) {
+    throw new Error(`Unsupported citation style: "${String(style)}".`);
+  }
   const parsed: unknown = JSON.parse(cslJson);
+  if (!Array.isArray(parsed) && (parsed === null || typeof parsed !== 'object')) {
+    throw new Error('CSL-JSON input must be a JSON object or array.');
+  }
+  const { Cite } = await loadCitationJs();
   const cite = new Cite(parsed);
   const formatted = cite.format('bibliography', {
     format: 'text',

@@ -163,7 +163,10 @@ pub fn generate_fake_json(rows: usize, seed: Option<u64>) -> String {
 pub fn sanitize_slug(input: &str, separator: Option<&str>) -> String {
     let base = slug::slugify(input);
     match separator {
-        Some(sep) if !sep.is_empty() && sep != "-" => base.replace('-', sep),
+        Some(sep) if !sep.is_empty() && sep != "-" => {
+            let safe_sep: String = sep.chars().take(16).collect();
+            base.replace('-', &safe_sep)
+        }
         _ => base,
     }
 }

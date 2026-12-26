@@ -15,6 +15,7 @@ import {
   isSinglePdfPayload,
   isZipFile,
   readRawFilesToLoaded,
+  sanitizePlatformFilename,
   setPendingHandoff,
   setSmartDropSnapshot,
   ZIP_BATCH_MAX_BYTES,
@@ -239,10 +240,17 @@ export function SmartDropHub() {
         setExtractingZip(true);
         setPasteFeedback(null);
         try {
+          const MAX_ZIP_BATCH_EXTRACTED_BYTES = 250 * 1024 * 1024;
+          let totalExtractedBytes = 0;
           const outFiles: LoadedFile[] = [];
           for (const entryPath of zipBatch.entryPaths) {
             const res = await engines.archive.extract(zipFile.bytes, entryPath, zipFile.name);
-            const baseName = entryPath.split('/').pop() || entryPath;
+            totalExtractedBytes += res.bytes.byteLength;
+            if (totalExtractedBytes > MAX_ZIP_BATCH_EXTRACTED_BYTES) {
+              setPasteFeedback('ZIP extracted contents exceed the 250 MB batch safety limit.');
+              return;
+            }
+            const baseName = sanitizePlatformFilename(entryPath, 'extracted.bin');
             outFiles.push({
               name: baseName,
               size: res.bytes.byteLength,

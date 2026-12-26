@@ -16,6 +16,77 @@ import type {
 } from './types';
 
 export const WORKFLOWS_STORAGE_KEY = 'ogun-workflows-v1';
+const MAX_WORKFLOW_JSON_BYTES = 512 * 1024;
+const MAX_WORKFLOW_STEPS = 50;
+const MAX_STRING_PARAM_LENGTH = 4096;
+const MAX_WORKFLOW_NAME_LENGTH = 200;
+const MAX_WORKFLOW_DESCRIPTION_LENGTH = 2000;
+const MAX_WORKFLOW_NOTE_LENGTH = 1000;
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function hasOwnToolSpec(toolId: unknown): toolId is string {
+  return (
+    typeof toolId === 'string' &&
+    !FORBIDDEN_KEYS.has(toolId) &&
+    Object.prototype.hasOwnProperty.call(TOOL_SPECS, toolId)
+  );
+}
+
+function sanitizeStepParams(
+  toolId: string,
+  rawParams: unknown,
+): Record<string, string | number | boolean> {
+  const defaults = getDefaultParams(toolId);
+  if (!rawParams || typeof rawParams !== 'object' || Array.isArray(rawParams)) {
+    return defaults;
+  }
+  const source = rawParams as Record<string, unknown>;
+  const spec = TOOL_SPECS[toolId];
+  if (!spec) {
+    return defaults;
+  }
+
+  for (const paramDef of spec.params) {
+    if (
+      FORBIDDEN_KEYS.has(paramDef.id) ||
+      !Object.prototype.hasOwnProperty.call(source, paramDef.id)
+    ) {
+      continue;
+    }
+    const candidate = source[paramDef.id];
+    switch (paramDef.type) {
+      case 'boolean':
+        if (typeof candidate === 'boolean') {
+          defaults[paramDef.id] = candidate;
+        }
+        break;
+      case 'number':
+        if (typeof candidate === 'number' && Number.isFinite(candidate)) {
+          let val = candidate;
+          if (typeof paramDef.min === 'number' && val < paramDef.min) val = paramDef.min;
+          if (typeof paramDef.max === 'number' && val > paramDef.max) val = paramDef.max;
+          defaults[paramDef.id] = val;
+        }
+        break;
+      case 'select':
+        if (typeof candidate === 'string') {
+          const allowed = paramDef.options?.map((o) => o.value);
+          if (!allowed || allowed.length === 0 || allowed.includes(candidate)) {
+            defaults[paramDef.id] = candidate;
+          }
+        }
+        break;
+      case 'color':
+      case 'string':
+        if (typeof candidate === 'string') {
+          defaults[paramDef.id] = candidate.slice(0, MAX_STRING_PARAM_LENGTH);
+        }
+        break;
+    }
+  }
+
+  return defaults;
+}
 
 function makeId(prefix = 'wf'): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -28,14 +99,15 @@ export function createWorkflowStep(
   toolId: string,
   overrides: Partial<Pick<WorkflowStep, 'params' | 'note' | 'id'>> = {},
 ): WorkflowStep {
+  const safeNote =
+    typeof overrides.note === 'string' && overrides.note.length > 0
+      ? overrides.note.slice(0, MAX_WORKFLOW_NOTE_LENGTH)
+      : undefined;
   return {
     id: overrides.id ?? makeId('step'),
     toolId,
-    params: {
-      ...getDefaultParams(toolId),
-      ...(overrides.params ?? {}),
-    },
-    ...(overrides.note ? { note: overrides.note } : {}),
+    params: sanitizeStepParams(toolId, overrides.params),
+    ...(safeNote ? { note: safeNote } : {}),
   };
 }
 
@@ -56,14 +128,18 @@ function normalizeWorkflow(raw: WorkflowDefinition): WorkflowDefinition {
   const now = new Date().toISOString();
   return {
     id: raw.id || makeId('wf'),
-    name: (raw.name || 'Untitled Workflow').trim(),
-    description: (raw.description || '').trim(),
+    name: (typeof raw.name === 'string' ? raw.name : 'Untitled Workflow')
+      .trim()
+      .slice(0, MAX_WORKFLOW_NAME_LENGTH) || 'Untitled Workflow',
+    description: (typeof raw.description === 'string' ? raw.description : '')
+      .trim()
+      .slice(0, MAX_WORKFLOW_DESCRIPTION_LENGTH),
     version: 1,
-    steps: (raw.steps ?? []).map((s) =>
+    steps: (raw.steps ?? []).slice(0, MAX_WORKFLOW_STEPS).map((s) =>
       createWorkflowStep(s.toolId, {
-        id: s.id,
+        id: typeof s.id === 'string' ? s.id.slice(0, 80) : undefined,
         params: s.params,
-        note: s.note,
+        note: typeof s.note === 'string' ? s.note : undefined,
       }),
     ),
     createdAt: raw.createdAt || now,
@@ -79,7 +155,11 @@ export function listWorkflows(): WorkflowDefinition[] {
     if (!Array.isArray(parsed)) return [];
     return parsed
       .filter((w): w is WorkflowDefinition => Boolean(w && typeof w === 'object' && Array.isArray(w.steps)))
-      .filter((w) => w.steps.every((s) => Boolean(TOOL_SPECS[s.toolId])))
+      .filter(
+        (w) =>
+          w.steps.length <= MAX_WORKFLOW_STEPS &&
+          w.steps.every((s) => Boolean(s && typeof s === 'object' && hasOwnToolSpec((s as { toolId?: unknown }).toolId))),
+      )
       .map(normalizeWorkflow)
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   } catch {
@@ -144,13 +224,16 @@ export function serializeWorkflowFile(wf: WorkflowDefinition): string {
 }
 
 export function parseWorkflowFile(rawJson: string): WorkflowDefinition {
+  if (typeof rawJson !== 'string' || rawJson.length > MAX_WORKFLOW_JSON_BYTES) {
+    throw new Error('Invalid workflow file: exceeds maximum allowed size (512 KB).');
+  }
   let parsed: unknown;
   try {
     parsed = JSON.parse(rawJson);
   } catch {
     throw new Error('Invalid workflow file: not valid JSON.');
   }
-  if (!parsed || typeof parsed !== 'object') {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new Error('Invalid workflow file: expected JSON object.');
   }
   const obj = parsed as Partial<WorkflowFilePayload> & Partial<WorkflowDefinition>;
@@ -165,10 +248,15 @@ export function parseWorkflowFile(rawJson: string): WorkflowDefinition {
   if (typeof candidate.name !== 'string' || !Array.isArray(candidate.steps)) {
     throw new Error('Invalid workflow file: missing workflow name or steps.');
   }
+  if (candidate.steps.length > MAX_WORKFLOW_STEPS) {
+    throw new Error(`Invalid workflow file: too many steps (max ${MAX_WORKFLOW_STEPS}).`);
+  }
 
   for (const step of candidate.steps) {
-    if (!step || typeof step.toolId !== 'string' || !TOOL_SPECS[step.toolId]) {
-      throw new Error(`Unknown tool ID in workflow: "${String(step?.toolId ?? '')}".`);
+    if (!step || typeof step !== 'object' || !hasOwnToolSpec((step as { toolId?: unknown }).toolId)) {
+      throw new Error(
+        `Unknown tool ID in workflow: "${String((step as { toolId?: unknown } | null)?.toolId ?? '')}".`,
+      );
     }
   }
 

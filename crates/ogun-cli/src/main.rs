@@ -787,6 +787,46 @@ enum AudioCommands {
     },
 }
 
+fn sanitize_local_cli_path(raw: &str) -> Result<String> {
+    if raw.trim().is_empty() || raw.contains('\0') {
+        return Err(OgunError::InvalidInput(
+            "File path must not be empty or contain NUL bytes".to_string(),
+        ));
+    }
+    let lower = raw.to_ascii_lowercase();
+    const BLOCKED_SCHEMES: &[&str] = &[
+        "http:", "https:", "ftp:", "ftps:", "rtmp:", "rtsp:", "tcp:", "udp:", "concat:",
+        "subfile:", "crypto:", "pipe:", "data:", "mmsh:", "mmst:", "file:", "hls:", "sftp:",
+        "srt:",
+    ];
+    if BLOCKED_SCHEMES.iter().any(|s| lower.starts_with(s)) {
+        return Err(OgunError::InvalidInput(format!(
+            "Only local file paths are allowed (rejected protocol/URI in '{raw}')"
+        )));
+    }
+    if raw.starts_with('-') {
+        return Ok(format!("./{raw}"));
+    }
+    Ok(raw.to_string())
+}
+
+fn validate_ocr_lang(lang: &str) -> Result<&str> {
+    if lang.is_empty() || lang.len() > 64 || lang.starts_with('-') {
+        return Err(OgunError::InvalidInput(format!(
+            "Invalid OCR language code '{lang}'"
+        )));
+    }
+    if !lang
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '+' | '-'))
+    {
+        return Err(OgunError::InvalidInput(format!(
+            "Invalid characters in OCR language code '{lang}'"
+        )));
+    }
+    Ok(lang)
+}
+
 fn run_external_tool(bin: &str, args: &[String], install_hint: &str) -> Result<String> {
     let out = Command::new(bin).args(args).output().map_err(|e| {
         if e.kind() == io::ErrorKind::NotFound {
@@ -1861,7 +1901,16 @@ fn run(cli: Cli) -> Result<()> {
             let hint = "Install ffmpeg (e.g. `brew install ffmpeg` or `apt install ffmpeg`).";
             match command {
                 VideoCommands::Convert { input, output } => {
-                    let args = vec!["-y".into(), "-i".into(), input, output];
+                    let safe_in = sanitize_local_cli_path(&input)?;
+                    let safe_out = sanitize_local_cli_path(&output)?;
+                    let args = vec![
+                        "-y".into(),
+                        "-protocol_whitelist".into(),
+                        "file,pipe".into(),
+                        "-i".into(),
+                        safe_in,
+                        safe_out,
+                    ];
                     run_external_tool("ffmpeg", &args, hint)?;
                 }
                 VideoCommands::Resize {
@@ -1870,6 +1919,8 @@ fn run(cli: Cli) -> Result<()> {
                     width,
                     output,
                 } => {
+                    let safe_in = sanitize_local_cli_path(&input)?;
+                    let safe_out = sanitize_local_cli_path(&output)?;
                     let mut vf = Vec::new();
                     match aspect.as_str() {
                         "1:1" => vf.push("crop='min(iw,ih)':'min(iw,ih)'".to_string()),
@@ -1880,12 +1931,18 @@ fn run(cli: Cli) -> Result<()> {
                     if let Some(w) = width {
                         vf.push(format!("scale={w}:-2"));
                     }
-                    let mut args = vec!["-y".into(), "-i".into(), input];
+                    let mut args = vec![
+                        "-y".into(),
+                        "-protocol_whitelist".into(),
+                        "file,pipe".into(),
+                        "-i".into(),
+                        safe_in,
+                    ];
                     if !vf.is_empty() {
                         args.push("-vf".into());
                         args.push(vf.join(","));
                     }
-                    args.push(output);
+                    args.push(safe_out);
                     run_external_tool("ffmpeg", &args, hint)?;
                 }
                 VideoCommands::Trim {
@@ -1895,13 +1952,38 @@ fn run(cli: Cli) -> Result<()> {
                     target_mb,
                     output,
                 } => {
-                    let mut args = vec!["-y".into()];
+                    let safe_in = sanitize_local_cli_path(&input)?;
+                    let safe_out = sanitize_local_cli_path(&output)?;
+                    if !start.is_finite() || start < 0.0 {
+                        return Err(OgunError::InvalidInput(
+                            "start must be a finite non-negative number".to_string(),
+                        ));
+                    }
+                    if let Some(d) = duration
+                        && (!d.is_finite() || d <= 0.0)
+                    {
+                        return Err(OgunError::InvalidInput(
+                            "duration must be a finite positive number".to_string(),
+                        ));
+                    }
+                    if let Some(mb) = target_mb
+                        && (!mb.is_finite() || mb <= 0.0)
+                    {
+                        return Err(OgunError::InvalidInput(
+                            "target_mb must be a finite positive number".to_string(),
+                        ));
+                    }
+                    let mut args = vec![
+                        "-y".into(),
+                        "-protocol_whitelist".into(),
+                        "file,pipe".into(),
+                    ];
                     if start > 0.0 {
                         args.push("-ss".into());
                         args.push(format!("{start}"));
                     }
                     args.push("-i".into());
-                    args.push(input);
+                    args.push(safe_in);
                     if let Some(d) = duration {
                         args.push("-t".into());
                         args.push(format!("{d}"));
@@ -1912,7 +1994,7 @@ fn run(cli: Cli) -> Result<()> {
                         args.push("-b:v".into());
                         args.push(format!("{kbps}k"));
                     }
-                    args.push(output);
+                    args.push(safe_out);
                     run_external_tool("ffmpeg", &args, hint)?;
                 }
             }
@@ -1925,7 +2007,17 @@ fn run(cli: Cli) -> Result<()> {
                     format: _,
                     output,
                 } => {
-                    let args = vec!["-y".into(), "-i".into(), input, "-vn".into(), output];
+                    let safe_in = sanitize_local_cli_path(&input)?;
+                    let safe_out = sanitize_local_cli_path(&output)?;
+                    let args = vec![
+                        "-y".into(),
+                        "-protocol_whitelist".into(),
+                        "file,pipe".into(),
+                        "-i".into(),
+                        safe_in,
+                        "-vn".into(),
+                        safe_out,
+                    ];
                     run_external_tool("ffmpeg", &args, hint)?;
                 }
             }
@@ -1933,7 +2025,9 @@ fn run(cli: Cli) -> Result<()> {
         Commands::Ocr { input, lang } => {
             let hint =
                 "Install tesseract (e.g. `brew install tesseract` or `apt install tesseract-ocr`).";
-            let args = vec![input, "stdout".into(), "-l".into(), lang];
+            let safe_in = sanitize_local_cli_path(&input)?;
+            let safe_lang = validate_ocr_lang(&lang)?;
+            let args = vec![safe_in, "stdout".into(), "-l".into(), safe_lang.into()];
             let text = run_external_tool("tesseract", &args, hint)?;
             print!("{text}");
         }
@@ -1949,5 +2043,30 @@ fn main() -> ExitCode {
             eprintln!("error: {err}");
             ExitCode::FAILURE
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sanitizes_cli_paths_and_ocr_lang() {
+        assert_eq!(sanitize_local_cli_path("clip.mp4").unwrap(), "clip.mp4");
+        assert_eq!(
+            sanitize_local_cli_path(r"C:\videos\clip.mp4").unwrap(),
+            r"C:\videos\clip.mp4"
+        );
+        assert_eq!(sanitize_local_cli_path("-evil.mp4").unwrap(), "./-evil.mp4");
+        assert!(sanitize_local_cli_path("https://example.com/v.mp4").is_err());
+        assert!(sanitize_local_cli_path("concat:a|b").is_err());
+        assert!(sanitize_local_cli_path("pipe:0").is_err());
+
+        assert_eq!(validate_ocr_lang("eng").unwrap(), "eng");
+        assert_eq!(validate_ocr_lang("eng+spa").unwrap(), "eng+spa");
+        assert_eq!(validate_ocr_lang("chi_sim").unwrap(), "chi_sim");
+        assert!(validate_ocr_lang("-c").is_err());
+        assert!(validate_ocr_lang("eng;id").is_err());
+        assert!(validate_ocr_lang("../eng").is_err());
     }
 }

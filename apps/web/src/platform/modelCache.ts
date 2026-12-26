@@ -262,6 +262,26 @@ interface AiBgManifestEntry {
   mime?: string;
 }
 
+function resolveSameOriginChunkUrl(chunkName: string, baseHref: string): string {
+  if (
+    typeof chunkName !== 'string' ||
+    chunkName.trim().length === 0 ||
+    chunkName.includes('\\') ||
+    chunkName.startsWith('//') ||
+    /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(chunkName) ||
+    chunkName.split('/').some((seg) => seg === '..')
+  ) {
+    throw new Error(`Invalid or unsafe model chunk name: "${String(chunkName)}"`);
+  }
+  const baseUrl = new URL(baseHref);
+  const baseDir = baseUrl.pathname.slice(0, baseUrl.pathname.lastIndexOf('/') + 1);
+  const resolved = new URL(chunkName, baseUrl);
+  if (resolved.origin !== baseUrl.origin || !resolved.pathname.startsWith(baseDir)) {
+    throw new Error(`Model chunk escapes allowed directory: "${chunkName}"`);
+  }
+  return resolved.href;
+}
+
 export async function downloadModel(
   spec: OnDemandModelSpec,
   onProgress?: (loaded: number, total: number) => void,
@@ -289,7 +309,7 @@ export async function downloadModel(
       if (signal?.aborted) {
         throw new DOMException('Aborted', 'AbortError');
       }
-      const chunkUrl = new URL(chunk.name, baseHref).href;
+      const chunkUrl = resolveSameOriginChunkUrl(chunk.name, baseHref);
       const chunkRes = await fetch(chunkUrl, { signal });
       if (!chunkRes.ok) {
         throw new Error(`Failed to fetch ${spec.name} chunk (HTTP ${chunkRes.status})`);
@@ -398,7 +418,7 @@ export async function deleteCachedModel(spec: OnDemandModelSpec): Promise<void> 
         ).href;
         const deletions = Object.values(manifest)
           .flatMap((entry) => entry.chunks ?? [])
-          .map((chunk) => cache.delete(new URL(chunk.name, baseHref).href));
+          .map((chunk) => cache.delete(resolveSameOriginChunkUrl(chunk.name, baseHref)));
         await Promise.all(deletions);
       }
     } catch {

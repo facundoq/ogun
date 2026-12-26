@@ -1568,7 +1568,7 @@ export async function loadPdfDocument(bytes: Uint8Array): Promise<LoadedPdfHandl
   GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
   const copy = new Uint8Array(bytes.byteLength);
   copy.set(bytes);
-  const loadingTask = getDocument({ data: copy });
+  const loadingTask = getDocument({ data: copy, enableXfa: false });
   const pdfDoc = await loadingTask.promise;
 
   return {
@@ -1577,11 +1577,19 @@ export async function loadPdfDocument(bytes: Uint8Array): Promise<LoadedPdfHandl
       const safePage = Math.max(1, Math.min(pdfDoc.numPages, pageNumber));
       const page = await pdfDoc.getPage(safePage);
       const baseViewport = page.getViewport({ scale: 1 });
-      const scale = Math.min(2.5, Math.max(0.25, targetWidth / Math.max(1, baseViewport.width)));
+      const rawScale = Math.min(2.5, Math.max(0.25, targetWidth / Math.max(1, baseViewport.width)));
+      const maxSideScale = Math.min(
+        4096 / Math.max(1, baseViewport.width),
+        4096 / Math.max(1, baseViewport.height),
+      );
+      const maxAreaScale = Math.sqrt(
+        16_777_216 / Math.max(1, baseViewport.width * baseViewport.height),
+      );
+      const scale = Math.max(0.1, Math.min(rawScale, maxSideScale, maxAreaScale));
       const viewport = page.getViewport({ scale });
 
-      const width = Math.max(1, Math.round(viewport.width));
-      const height = Math.max(1, Math.round(viewport.height));
+      const width = Math.max(1, Math.min(4096, Math.round(viewport.width)));
+      const height = Math.max(1, Math.min(4096, Math.round(viewport.height)));
       const canvas = document.createElement('canvas');
       canvas.width = width;
       canvas.height = height;

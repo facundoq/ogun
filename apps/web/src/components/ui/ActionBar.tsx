@@ -30,6 +30,7 @@ interface ActionBarProps {
   extra?: ReactNode;
   verticalOnDesktop?: boolean;
   menuPlacement?: 'bottom' | 'top';
+  registerWorkflowOutput?: boolean;
 }
 
 function ActionBarWorkflowSync({
@@ -100,6 +101,7 @@ export function ActionBar({
   extra,
   verticalOnDesktop = false,
   menuPlacement = 'bottom',
+  registerWorkflowOutput = true,
 }: ActionBarProps) {
   const [copied, setCopied] = useState(false);
   const inRouter = useInRouterContext();
@@ -119,7 +121,7 @@ export function ActionBar({
         verticalOnDesktop ? 'lg:flex-col lg:items-stretch lg:w-44' : ''
       }`}
     >
-      {inRouter && (binary || copyValue) ? (
+      {registerWorkflowOutput && inRouter && (binary || copyValue) ? (
         <ActionBarWorkflowSync
           sourceToolId={sourceToolId}
           binary={binary}

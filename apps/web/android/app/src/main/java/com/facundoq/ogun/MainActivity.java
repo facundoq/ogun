@@ -10,14 +10,17 @@ import android.util.Base64;
 import android.webkit.WebView;
 import com.getcapacitor.BridgeActivity;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.InputStream;
-import java.util.ArrayList;
 import java.util.List;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class MainActivity extends BridgeActivity {
     private static final int MAX_SHARED_FILE_BYTES = 25 * 1024 * 1024;
+    private static final int MAX_TOTAL_SHARED_BYTES = 50 * 1024 * 1024;
+    private static final int MAX_SHARED_FILES = 20;
+    private static final int MAX_SHARED_TEXT_CHARS = 1_000_000;
     private String pendingShareJson = null;
 
     @Override
@@ -55,21 +58,38 @@ public class MainActivity extends BridgeActivity {
                 Uri streamUri = intent.getParcelableExtra(Intent.EXTRA_STREAM);
                 if (streamUri != null) {
                     JSONArray files = new JSONArray();
-                    JSONObject item = readUriAsJson(streamUri, intent.getType());
-                    if (item != null) files.put(item);
+                    JSONObject item = readUriAsJson(streamUri, intent.getType(), MAX_SHARED_FILE_BYTES);
+                    if (item != null) {
+                        item.remove("_byteCount");
+                        files.put(item);
+                    }
                     if (files.length() > 0) {
                         payload.put("files", files);
                     }
                 } else if (sharedText != null && !sharedText.trim().isEmpty()) {
-                    payload.put("text", sharedText);
+                    String bounded = sharedText.length() > MAX_SHARED_TEXT_CHARS
+                        ? sharedText.substring(0, MAX_SHARED_TEXT_CHARS)
+                        : sharedText;
+                    payload.put("text", bounded);
                 }
             } else if (Intent.ACTION_SEND_MULTIPLE.equals(action)) {
                 List<Uri> uris = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
                 if (uris != null && !uris.isEmpty()) {
                     JSONArray files = new JSONArray();
+                    int remainingBytes = MAX_TOTAL_SHARED_BYTES;
+                    int count = 0;
                     for (Uri uri : uris) {
-                        JSONObject item = readUriAsJson(uri, intent.getType());
-                        if (item != null) files.put(item);
+                        if (count >= MAX_SHARED_FILES || remainingBytes <= 0) {
+                            break;
+                        }
+                        JSONObject item = readUriAsJson(uri, intent.getType(), remainingBytes);
+                        if (item != null) {
+                            int byteCount = item.optInt("_byteCount", 0);
+                            item.remove("_byteCount");
+                            remainingBytes -= byteCount;
+                            files.put(item);
+                            count += 1;
+                        }
                     }
                     if (files.length() > 0) {
                         payload.put("files", files);
@@ -79,8 +99,11 @@ public class MainActivity extends BridgeActivity {
                 Uri dataUri = intent.getData();
                 if (dataUri != null) {
                     JSONArray files = new JSONArray();
-                    JSONObject item = readUriAsJson(dataUri, intent.getType());
-                    if (item != null) files.put(item);
+                    JSONObject item = readUriAsJson(dataUri, intent.getType(), MAX_SHARED_FILE_BYTES);
+                    if (item != null) {
+                        item.remove("_byteCount");
+                        files.put(item);
+                    }
                     if (files.length() > 0) {
                         payload.put("files", files);
                     }
@@ -97,7 +120,66 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
-    private JSONObject readUriAsJson(Uri uri, String fallbackMime) {
+    private boolean isWithinDir(String canonicalPath, File dir) {
+        if (dir == null) return false;
+        try {
+            String dirPath = dir.getCanonicalPath();
+            String prefix = dirPath.endsWith(File.separator) ? dirPath : dirPath + File.separator;
+            return canonicalPath.equals(dirPath) || canonicalPath.startsWith(prefix);
+        } catch (Exception ignored) {
+            return true;
+        }
+    }
+
+    private boolean isSafeExternalUri(Uri uri) {
+        if (uri == null) return false;
+        String scheme = uri.getScheme();
+        if ("content".equalsIgnoreCase(scheme)) {
+            String authority = uri.getAuthority();
+            if (authority == null || authority.trim().isEmpty()) {
+                return false;
+            }
+            String pkg = getPackageName();
+            return !authority.equalsIgnoreCase(pkg) && !authority.startsWith(pkg + ".");
+        }
+        if ("file".equalsIgnoreCase(scheme)) {
+            String path = uri.getPath();
+            if (path == null || path.trim().isEmpty()) {
+                return false;
+            }
+            try {
+                String canonical = new File(path).getCanonicalPath();
+                if (canonical.startsWith("/proc/")
+                    || canonical.startsWith("/sys/")
+                    || canonical.startsWith("/dev/")
+                    || canonical.equals("/proc")
+                    || canonical.equals("/sys")
+                    || canonical.equals("/dev")) {
+                    return false;
+                }
+                if (getApplicationInfo() != null && getApplicationInfo().dataDir != null) {
+                    if (isWithinDir(canonical, new File(getApplicationInfo().dataDir))) {
+                        return false;
+                    }
+                }
+                if (isWithinDir(canonical, getFilesDir())
+                    || isWithinDir(canonical, getCacheDir())
+                    || isWithinDir(canonical, getNoBackupFilesDir())) {
+                    return false;
+                }
+                return true;
+            } catch (Exception ignored) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    private JSONObject readUriAsJson(Uri uri, String fallbackMime, int maxBytes) {
+        if (!isSafeExternalUri(uri)) return null;
+        int limit = Math.min(MAX_SHARED_FILE_BYTES, maxBytes);
+        if (limit <= 0) return null;
+
         ContentResolver resolver = getContentResolver();
         String mime = resolver.getType(uri);
         if (mime == null || mime.isEmpty()) {
@@ -113,19 +195,32 @@ public class MainActivity extends BridgeActivity {
             int read;
             while ((read = in.read(buf)) != -1) {
                 total += read;
-                if (total > MAX_SHARED_FILE_BYTES) {
+                if (total > limit) {
                     return null;
                 }
                 out.write(buf, 0, read);
             }
+            byte[] data = out.toByteArray();
             JSONObject obj = new JSONObject();
             obj.put("name", name);
             obj.put("mimeType", mime);
-            obj.put("base64", Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP));
+            obj.put("base64", Base64.encodeToString(data, Base64.NO_WRAP));
+            obj.put("_byteCount", data.length);
             return obj;
         } catch (Exception ignored) {
             return null;
         }
+    }
+
+    private String sanitizeSharedName(String raw) {
+        if (raw == null) return "shared-file";
+        int lastSlash = Math.max(raw.lastIndexOf('/'), raw.lastIndexOf('\\'));
+        String leaf = lastSlash >= 0 ? raw.substring(lastSlash + 1) : raw;
+        String cleaned = leaf.replaceAll("[\\u0000-\\u001f\\u007f]", "_").trim();
+        if (cleaned.isEmpty() || ".".equals(cleaned) || "..".equals(cleaned)) {
+            return "shared-file";
+        }
+        return cleaned;
     }
 
     private String resolveDisplayName(ContentResolver resolver, Uri uri) {
@@ -135,7 +230,7 @@ public class MainActivity extends BridgeActivity {
                 if (idx >= 0) {
                     String displayName = cursor.getString(idx);
                     if (displayName != null && !displayName.trim().isEmpty()) {
-                        return displayName;
+                        return sanitizeSharedName(displayName);
                     }
                 }
             }
@@ -143,17 +238,20 @@ public class MainActivity extends BridgeActivity {
             // fallback below
         }
         String segment = uri.getLastPathSegment();
-        return (segment != null && !segment.trim().isEmpty()) ? segment : "shared-file";
+        return (segment != null && !segment.trim().isEmpty()) ? sanitizeSharedName(segment) : "shared-file";
     }
 
     private void dispatchShareToWebView(String json) {
         if (getBridge() == null) return;
         WebView webView = getBridge().getWebView();
         if (webView == null) return;
+        String quotedJson = JSONObject.quote(json)
+            .replace("\u2028", "\\u2028")
+            .replace("\u2029", "\\u2029");
         String js =
-            "(function(){ var payload = "
-                + json
-                + "; window.__OGUN_PENDING_ANDROID_SHARE__ = payload; window.dispatchEvent(new CustomEvent('ogun:android-share', { detail: payload })); })();";
+            "(function(){ var payload = JSON.parse("
+                + quotedJson
+                + "); window.__OGUN_PENDING_ANDROID_SHARE__ = payload; window.dispatchEvent(new CustomEvent('ogun:android-share', { detail: payload })); })();";
         webView.post(
             () -> {
                 webView.evaluateJavascript(js, null);

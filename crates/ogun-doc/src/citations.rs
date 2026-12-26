@@ -205,7 +205,11 @@ fn parse_ris_refs(input: &str) -> Vec<CanonicalRef> {
 
     for line in input.lines() {
         let trimmed = line.trim();
-        if trimmed.len() >= 6 && &trimmed[2..6] == "  - " {
+        if trimmed.len() >= 6
+            && trimmed.is_char_boundary(2)
+            && trimmed.is_char_boundary(6)
+            && &trimmed[2..6] == "  - "
+        {
             let tag = &trimmed[0..2];
             let val = trimmed[6..].trim().to_string();
             match tag {
@@ -553,5 +557,12 @@ mod tests {
         let csl = convert_citations(&ris, CitationFormat::Ris, CitationFormat::CslJson).unwrap();
         assert!(csl.contains("article-journal"));
         assert!(csl.contains("1950"));
+    }
+
+    #[test]
+    fn parse_ris_handles_multibyte_utf8_without_panicking() {
+        let ris = "€€  - title\nTY  - JOUR\nTI  - Safe\nER  - \n";
+        let csl = convert_citations(ris, CitationFormat::Ris, CitationFormat::CslJson).unwrap();
+        assert!(csl.contains("Safe"));
     }
 }

@@ -15,6 +15,7 @@ import {
 import { engines, type DiffResult, type ToolProgress } from '../../engines';
 import { copyText, useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
+import { PdfReaderFrame } from '../pdf-viewer/PdfReaderFrame';
 import {
   buildHighlightedDiffFilename,
   generateHighlightedDiffResult,
@@ -190,14 +191,15 @@ export default function PdfDiffTool() {
   };
 
   const inputPanel = (
-    <OptionGroup
-      title="Compare Two PDF Documents"
-      description="Load a Previous PDF and a Reference PDF to directly generate a highlighted diff PDF showing added and modified areas, plus an extracted text diff summary."
-    >
-      <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+    <OptionGroup title="Compare Two PDF Documents">
+      <div className="grid grid-cols-1 items-stretch gap-2.5 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
         <FileDropzone
+          variant="compact"
+          testId="pdf-diff-upload-previous"
           accept="application/pdf,.pdf"
-          label="Previous PDF (Before)"
+          label="Previous PDF"
+          hint="Drop or select PDF"
+          enablePaste={false}
           file={prevFile}
           onFile={(f) => {
             setPrevFile(f);
@@ -209,7 +211,7 @@ export default function PdfDiffTool() {
           }}
         />
 
-        <div className="flex items-center justify-center md:pt-7">
+        <div className="flex items-center justify-center">
           <button
             type="button"
             onClick={handleSwap}
@@ -224,8 +226,12 @@ export default function PdfDiffTool() {
         </div>
 
         <FileDropzone
+          variant="compact"
+          testId="pdf-diff-upload-reference"
           accept="application/pdf,.pdf"
-          label="Reference PDF (After / Current)"
+          label="Reference PDF"
+          hint="Drop or select PDF"
+          enablePaste={false}
           file={refFile}
           onFile={(f) => {
             setRefFile(f);
@@ -238,9 +244,9 @@ export default function PdfDiffTool() {
         />
       </div>
 
-      <div className="mt-2 space-y-4 border-t border-border-default pt-4">
+      <div className="space-y-2.5 border-t border-border-default pt-3">
         <SliderField
-          label="Diff Sensitivity (tolerance)"
+          label="Sensitivity"
           value={tolerance}
           min={5}
           max={80}
@@ -254,7 +260,7 @@ export default function PdfDiffTool() {
               className="h-3 w-3 rounded-xs border border-green-600/80 bg-green-500/30"
               aria-hidden="true"
             />
-            Added in Reference
+            Added
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span
@@ -322,18 +328,16 @@ export default function PdfDiffTool() {
                 filename: diffOutput.filename,
                 mimeType: 'application/pdf',
               }}
-              extra={
-                <button
-                  type="button"
-                  onClick={handleSwap}
-                  aria-label="Use Previous PDF as Reference"
-                  title="Swap Previous and Reference PDFs"
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border-default bg-surface-card px-4 py-2.5 text-sm font-medium text-text-primary transition-colors hover:border-border-strong hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-canvas"
-                >
-                  <ArrowLeftRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>Swap Reference</span>
-                </button>
-              }
+            />
+
+            <PdfReaderFrame
+              embedded
+              bytes={diffOutput.pdfBytes}
+              title={diffOutput.filename}
+              defaultViewMode="continuous"
+              defaultFitMode="width"
+              testId="pdf-diff-embedded-viewer"
+              testIdPrefix="pdf-diff-viewer"
             />
           </OptionGroup>
 

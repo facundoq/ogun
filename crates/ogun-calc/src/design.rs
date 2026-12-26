@@ -15,6 +15,11 @@ pub struct ContrastResult {
 
 fn parse_hex_rgb(hex: &str) -> Result<(u8, u8, u8)> {
     let cleaned = hex.trim().trim_start_matches('#');
+    if !cleaned.is_ascii() {
+        return Err(OgunError::InvalidInput(format!(
+            "Invalid hex color '{hex}' (use #RGB or #RRGGBB)"
+        )));
+    }
     let expanded = if cleaned.len() == 3 {
         cleaned.chars().flat_map(|c| [c, c]).collect::<String>()
     } else if cleaned.len() == 6 {
@@ -186,5 +191,10 @@ mod tests {
         .unwrap();
         assert_eq!(bill.grand_total, 125.0);
         assert_eq!(bill.per_person, 31.25);
+    }
+
+    #[test]
+    fn rejects_non_ascii_hex_color_without_panicking() {
+        assert!(check_wcag_contrast("#€€", "#FFFFFF").is_err());
     }
 }

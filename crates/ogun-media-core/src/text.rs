@@ -83,9 +83,9 @@ pub fn draw_text_overlay(
         );
     };
 
-    for (ci, ch) in text.chars().enumerate() {
+    for (ci, ch) in text.chars().take(512).enumerate() {
         let bitmap = glyph_5x7(ch);
-        let gx = x + (ci as i32) * char_w;
+        let gx = x.saturating_add((ci as i32).saturating_mul(char_w));
 
         if let Some(stroke) = outline {
             for (row, &bits) in bitmap.iter().enumerate() {

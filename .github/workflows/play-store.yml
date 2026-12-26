@@ -78,6 +78,10 @@ jobs:
           TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z]+)*$ ]]; then
+            echo "::error::Invalid release tag format: ${TAG}"
+            exit 1
+          fi
           VER="${TAG#v}"
           AAB_NAME="ogun-android-${VER}.aab"
           SHA_NAME="${AAB_NAME}.sha256"

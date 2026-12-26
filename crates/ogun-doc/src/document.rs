@@ -456,6 +456,22 @@ fn push_run(runs: &mut Vec<TextRun>, text: &str, style: &RunStyle) {
     });
 }
 
+const MAX_DOCX_XML_BYTES: u64 = 64 * 1024 * 1024; // 64 MiB
+
+fn read_zip_string_bounded<R: Read>(reader: R, max_bytes: u64) -> Result<String> {
+    let mut buf = Vec::new();
+    reader
+        .take(max_bytes.saturating_add(1))
+        .read_to_end(&mut buf)?;
+    if (buf.len() as u64) > max_bytes {
+        return Err(OgunError::InvalidInput(format!(
+            "DOCX XML entry exceeds maximum allowed size of {max_bytes} bytes"
+        )));
+    }
+    String::from_utf8(buf)
+        .map_err(|e| OgunError::InvalidInput(format!("DOCX XML is not valid UTF-8: {e}")))
+}
+
 fn parse_docx_blocks(docx_bytes: &[u8]) -> Result<Vec<DocBlock>> {
     let mut archive = ZipArchive::new(Cursor::new(docx_bytes))
         .map_err(|e| OgunError::UnsupportedFormat(format!("Not a valid DOCX archive: {e}")))?;
@@ -463,30 +479,29 @@ fn parse_docx_blocks(docx_bytes: &[u8]) -> Result<Vec<DocBlock>> {
     let styles_map = archive
         .by_name("word/styles.xml")
         .ok()
-        .and_then(|mut f| {
-            let mut s = String::new();
-            f.read_to_string(&mut s).ok().map(|_| parse_docx_styles(&s))
+        .and_then(|f| {
+            read_zip_string_bounded(f, MAX_DOCX_XML_BYTES)
+                .ok()
+                .map(|s| parse_docx_styles(&s))
         })
         .unwrap_or_default();
 
     let numbering_map = archive
         .by_name("word/numbering.xml")
         .ok()
-        .and_then(|mut f| {
-            let mut s = String::new();
-            f.read_to_string(&mut s)
+        .and_then(|f| {
+            read_zip_string_bounded(f, MAX_DOCX_XML_BYTES)
                 .ok()
-                .map(|_| parse_docx_numbering(&s))
+                .map(|s| parse_docx_numbering(&s))
         })
         .unwrap_or_default();
 
-    let mut xml_str = String::new();
-    {
-        let mut doc = archive.by_name("word/document.xml").map_err(|_| {
+    let xml_str = {
+        let doc = archive.by_name("word/document.xml").map_err(|_| {
             OgunError::UnsupportedFormat("DOCX missing word/document.xml".to_string())
         })?;
-        doc.read_to_string(&mut xml_str)?;
-    }
+        read_zip_string_bounded(doc, MAX_DOCX_XML_BYTES)?
+    };
 
     let mut reader = XmlReader::from_str(&xml_str);
     let mut blocks: Vec<DocBlock> = Vec::new();

@@ -116,8 +116,12 @@ pub fn rotate_degrees(frame: &RgbaFrame, degrees: f64) -> RgbaFrame {
     let sin_a = rad.sin();
     let w = frame.width as f64;
     let h = frame.height as f64;
-    let new_w = (w * cos_a.abs() + h * sin_a.abs()).ceil().max(1.0) as u32;
-    let new_h = (w * sin_a.abs() + h * cos_a.abs()).ceil().max(1.0) as u32;
+    let new_w = (w * cos_a.abs() + h * sin_a.abs())
+        .ceil()
+        .clamp(1.0, 16384.0) as u32;
+    let new_h = (w * sin_a.abs() + h * cos_a.abs())
+        .ceil()
+        .clamp(1.0, 16384.0) as u32;
     let cx = (w - 1.0) * 0.5;
     let cy = (h - 1.0) * 0.5;
     let ncx = (new_w as f64 - 1.0) * 0.5;
@@ -164,11 +168,25 @@ pub fn add_border_padding(
     left: u32,
     color: [u8; 4],
 ) -> RgbaFrame {
-    let nw = frame.width + left + right;
-    let nh = frame.height + top + bottom;
+    let top = top.min(2048);
+    let right = right.min(2048);
+    let bottom = bottom.min(2048);
+    let left = left.min(2048);
+    let nw = frame
+        .width
+        .saturating_add(left)
+        .saturating_add(right)
+        .min(16384);
+    let nh = frame
+        .height
+        .saturating_add(top)
+        .saturating_add(bottom)
+        .min(16384);
     let mut out = RgbaFrame::filled(nw, nh, color);
-    for y in 0..frame.height {
-        for x in 0..frame.width {
+    let draw_w = frame.width.min(nw.saturating_sub(left));
+    let draw_h = frame.height.min(nh.saturating_sub(top));
+    for y in 0..draw_h {
+        for x in 0..draw_w {
             out.set_pixel(x + left, y + top, frame.get_pixel(x, y));
         }
     }
@@ -266,5 +284,8 @@ mod tests {
         );
         assert_eq!(circle.get_pixel(0, 0)[3], 0);
         assert_eq!(circle.get_pixel(10, 10)[3], 255);
+
+        let padded = add_border_padding(&f, u32::MAX, u32::MAX, u32::MAX, u32::MAX, [0, 0, 0, 255]);
+        assert!(padded.width <= 16384 && padded.height <= 16384);
     }
 }

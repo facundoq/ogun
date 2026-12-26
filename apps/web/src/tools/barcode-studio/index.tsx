@@ -22,7 +22,27 @@ export function BarcodeGenerateTool() {
   const [content, setContent] = useState('https://ogun.local');
   const [scale, setScale] = useState(6);
   const [generated, setGenerated] = useState<BarcodeGenerated | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
+
+  useEffect(() => {
+    if (!generated?.svg) {
+      setPreviewUrl(null);
+      return;
+    }
+    if (typeof URL.createObjectURL === 'function') {
+      const blobUrl = URL.createObjectURL(
+        new Blob([generated.svg], { type: 'image/svg+xml;charset=utf-8' }),
+      );
+      setPreviewUrl(blobUrl);
+      return () => {
+        if (typeof URL.revokeObjectURL === 'function') {
+          URL.revokeObjectURL(blobUrl);
+        }
+      };
+    }
+    setPreviewUrl(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(generated.svg)}`);
+  }, [generated]);
 
   useToolHandoff('barcode-generate', {
     onText: (incoming) => {
@@ -104,10 +124,17 @@ export function BarcodeGenerateTool() {
                 ]}
               />
               <div className="flex flex-col items-center gap-4 rounded-2xl border border-border-default bg-surface-card p-6">
-                <div
-                  className="max-w-full overflow-auto rounded-xl border border-border-default bg-surface-card p-4"
-                  dangerouslySetInnerHTML={{ __html: generated.svg }}
-                />
+                <div className="max-w-full overflow-auto rounded-xl border border-border-default bg-surface-card p-4">
+                  {previewUrl && (
+                    <img
+                      src={previewUrl}
+                      width={generated.width}
+                      height={generated.height}
+                      alt={`Generated ${format.toUpperCase()} barcode`}
+                      className="block h-auto max-w-full"
+                    />
+                  )}
+                </div>
                 <ActionBar
                   copyValue={generated.svg}
                   binary={{

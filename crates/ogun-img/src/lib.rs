@@ -196,7 +196,8 @@ pub fn process_image(bytes: &[u8], opts: &ImageProcessOptions) -> Result<BinaryO
             .map(parse_hex_color)
             .transpose()?
             .unwrap_or([24, 24, 27, 255]);
-        rf = add_border_padding(&rf, b, b, b, b, c);
+        let clamped = b.min(2048);
+        rf = add_border_padding(&rf, clamped, clamped, clamped, clamped, c);
     }
     if let Some(wm) = opts
         .watermark_text
@@ -368,10 +369,13 @@ pub fn inspect_image_metadata(bytes: &[u8]) -> Result<ImageMetadataReport> {
             if matches!(kind.as_str(), "eXIf" | "tEXt" | "iTXt" | "zTXt" | "tIME") {
                 chunks.push(format!("PNG {kind} ({len} bytes)"));
             }
-            if i + 12 + len > bytes.len() {
+            let Some(next) = i.checked_add(12).and_then(|v| v.checked_add(len)) else {
+                break;
+            };
+            if next > bytes.len() {
                 break;
             }
-            i += 12 + len;
+            i = next;
         }
     }
 
@@ -430,14 +434,17 @@ pub fn strip_metadata_lossless(bytes: &[u8]) -> Result<BinaryOutput> {
             let len =
                 u32::from_be_bytes([bytes[i], bytes[i + 1], bytes[i + 2], bytes[i + 3]]) as usize;
             let kind = &bytes[i + 4..i + 8];
-            if i + 12 + len > bytes.len() {
+            let Some(next) = i.checked_add(12).and_then(|v| v.checked_add(len)) else {
+                break;
+            };
+            if next > bytes.len() {
                 break;
             }
             let strip = matches!(kind, b"eXIf" | b"tEXt" | b"iTXt" | b"zTXt" | b"tIME");
             if !strip {
-                out.extend_from_slice(&bytes[i..i + 12 + len]);
+                out.extend_from_slice(&bytes[i..next]);
             }
-            i += 12 + len;
+            i = next;
         }
         return Ok(BinaryOutput::new(out, "image/png", "png")
             .with_stat("inputBytes", bytes.len())
@@ -535,5 +542,17 @@ mod tests {
 
         let pack = generate_favicon_pack(&png, "ogun").unwrap();
         assert!(pack.bytes.len() > 200);
+    }
+
+    #[test]
+    fn strip_metadata_handles_huge_png_chunk_length_without_overflow() {
+        let base = RgbaFrame::filled(4, 4, [10, 20, 30, 255]);
+        let mut png = encode_frame(&base, OutputImageFormat::Png, 90).unwrap();
+        // Append a crafted tEXt chunk header claiming u32::MAX payload length
+        png.extend_from_slice(&u32::MAX.to_be_bytes());
+        png.extend_from_slice(b"tEXt");
+        png.extend_from_slice(&[0u8; 4]);
+        let stripped = strip_metadata_lossless(&png).unwrap();
+        assert!(stripped.bytes.starts_with(b"\x89PNG"));
     }
 }

@@ -31,7 +31,14 @@ pub struct RegexResult {
     pub explanation: Vec<String>,
 }
 
-fn explain_ast(ast: &Ast, out: &mut Vec<String>) {
+const MAX_REGEX_AST_DEPTH: usize = 64;
+const MAX_REGEX_EXPLANATION_LINES: usize = 200;
+const MAX_REGEX_MATCHES: usize = 10_000;
+
+fn explain_ast(ast: &Ast, out: &mut Vec<String>, depth: usize) {
+    if depth > MAX_REGEX_AST_DEPTH || out.len() >= MAX_REGEX_EXPLANATION_LINES {
+        return;
+    }
     match ast {
         Ast::Empty(_) => {}
         Ast::Flags(f) => out.push(format!("Flags: {:?}", f.flags)),
@@ -50,21 +57,21 @@ fn explain_ast(ast: &Ast, out: &mut Vec<String>) {
         )),
         Ast::Repetition(r) => {
             out.push(format!("Repetition {:?} (greedy: {})", r.op.kind, r.greedy));
-            explain_ast(&r.ast, out);
+            explain_ast(&r.ast, out, depth + 1);
         }
         Ast::Group(g) => {
             out.push(format!("Group {:?}", g.kind));
-            explain_ast(&g.ast, out);
+            explain_ast(&g.ast, out, depth + 1);
         }
         Ast::Alternation(alt) => {
             out.push(format!("Alternation ({} branches)", alt.asts.len()));
             for sub in &alt.asts {
-                explain_ast(sub, out);
+                explain_ast(sub, out, depth + 1);
             }
         }
         Ast::Concat(cat) => {
             for sub in &cat.asts {
-                explain_ast(sub, out);
+                explain_ast(sub, out, depth + 1);
             }
         }
     }
@@ -86,6 +93,9 @@ pub fn test_regex(
     }
 
     let mut builder = RegexBuilder::new(pattern);
+    builder
+        .size_limit(2 * 1024 * 1024)
+        .dfa_size_limit(2 * 1024 * 1024);
     let mut global = true;
     for ch in flags.chars() {
         match ch {
@@ -117,7 +127,7 @@ pub fn test_regex(
 
     let mut explanation = Vec::new();
     if let Ok(ast) = Parser::new().parse(pattern) {
-        explain_ast(&ast, &mut explanation);
+        explain_ast(&ast, &mut explanation, 0);
     }
 
     let cap_names: Vec<Option<String>> = re
@@ -147,7 +157,7 @@ pub fn test_regex(
             end: full.end(),
             captures,
         });
-        if !global {
+        if !global || matches.len() >= MAX_REGEX_MATCHES {
             break;
         }
     }
@@ -186,5 +196,13 @@ mod tests {
         assert_eq!(res.matches[0].captures[0].value, "Alice");
         assert!(res.replaced.unwrap().contains("Alice [at] ogun.dev"));
         assert!(!res.explanation.is_empty());
+    }
+
+    #[test]
+    fn bounds_deeply_nested_regex_explanation() {
+        let deep = format!("{}a{}", "(".repeat(120), ")".repeat(120));
+        let res = test_regex(&deep, "g", "abc", None).unwrap();
+        assert_eq!(res.match_count, 1);
+        assert!(res.explanation.len() <= MAX_REGEX_EXPLANATION_LINES);
     }
 }

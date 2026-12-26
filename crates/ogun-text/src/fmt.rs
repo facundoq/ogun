@@ -233,6 +233,8 @@ fn format_csv(input: &str) -> Result<String> {
     String::from_utf8(bytes).map_err(|e| OgunError::Processing(e.to_string()))
 }
 
+const MAX_XML_FORMAT_DEPTH: usize = 256;
+
 fn format_xml(input: &str, minify: bool, indent: usize) -> Result<String> {
     let mut reader = Reader::from_str(input);
     reader.config_mut().trim_text(true);
@@ -244,7 +246,7 @@ fn format_xml(input: &str, minify: bool, indent: usize) -> Result<String> {
         Writer::new_with_indent(Cursor::new(Vec::new()), b' ', indent)
     };
 
-    let mut open_tags: Vec<(String, usize, usize)> = Vec::new();
+    let mut open_tags: Vec<(String, usize)> = Vec::new();
     let mut root_count = 0usize;
 
     loop {
@@ -252,43 +254,52 @@ fn format_xml(input: &str, minify: bool, indent: usize) -> Result<String> {
         match reader.read_event() {
             Ok(Event::Eof) => break,
             Ok(ev) => {
-                let (line, col) = offset_to_line_col(input, event_start);
                 match &ev {
                     Event::Start(e) => {
                         if open_tags.is_empty() {
                             root_count += 1;
                             if root_count > 1 {
+                                let (line, col) = offset_to_line_col(input, event_start);
                                 return Err(OgunError::InvalidInput(format!(
                                     "Invalid XML: multiple root elements are not allowed at line {line} column {col}"
                                 )));
                             }
                         }
+                        if open_tags.len() >= MAX_XML_FORMAT_DEPTH {
+                            let (line, col) = offset_to_line_col(input, event_start);
+                            return Err(OgunError::InvalidInput(format!(
+                                "Invalid XML: nesting depth exceeds limit ({MAX_XML_FORMAT_DEPTH}) at line {line} column {col}"
+                            )));
+                        }
                         open_tags.push((
                             String::from_utf8_lossy(e.name().as_ref()).into_owned(),
-                            line,
-                            col,
+                            event_start,
                         ));
                     }
                     Event::Empty(_) if open_tags.is_empty() => {
                         root_count += 1;
                         if root_count > 1 {
+                            let (line, col) = offset_to_line_col(input, event_start);
                             return Err(OgunError::InvalidInput(format!(
                                 "Invalid XML: multiple root elements are not allowed at line {line} column {col}"
                             )));
                         }
                     }
                     Event::End(e) if open_tags.pop().is_none() => {
+                        let (line, col) = offset_to_line_col(input, event_start);
                         let tag = String::from_utf8_lossy(e.name().as_ref()).into_owned();
                         return Err(OgunError::InvalidInput(format!(
                             "Invalid XML: unexpected closing tag </{tag}> at line {line} column {col}"
                         )));
                     }
                     Event::Text(e) if open_tags.is_empty() && !e.is_empty() => {
+                        let (line, col) = offset_to_line_col(input, event_start);
                         return Err(OgunError::InvalidInput(format!(
                             "Invalid XML: unexpected text outside root element at line {line} column {col}"
                         )));
                     }
                     Event::CData(_) if open_tags.is_empty() => {
+                        let (line, col) = offset_to_line_col(input, event_start);
                         return Err(OgunError::InvalidInput(format!(
                             "Invalid XML: CDATA section outside root element at line {line} column {col}"
                         )));
@@ -308,7 +319,8 @@ fn format_xml(input: &str, minify: bool, indent: usize) -> Result<String> {
         }
     }
 
-    if let Some((unclosed, line, col)) = open_tags.last() {
+    if let Some((unclosed, offset)) = open_tags.last() {
+        let (line, col) = offset_to_line_col(input, *offset);
         return Err(OgunError::InvalidInput(format!(
             "Invalid XML: unclosed tag <{unclosed}> at line {line} column {col}"
         )));
@@ -389,5 +401,13 @@ mod tests {
 
         // JSON rejects broken syntax
         assert!(format_text("{bad json", &opts(FormatLanguage::Json)).is_err());
+
+        // Deeply nested XML is rejected cleanly
+        let deep = format!(
+            "{}x{}",
+            "<a>".repeat(MAX_XML_FORMAT_DEPTH + 5),
+            "</a>".repeat(MAX_XML_FORMAT_DEPTH + 5)
+        );
+        assert!(format_text(&deep, &opts(FormatLanguage::Xml)).is_err());
     }
 }

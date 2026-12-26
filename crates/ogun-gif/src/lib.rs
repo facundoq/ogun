@@ -95,6 +95,10 @@ impl Default for SpeedOptions {
     }
 }
 
+const MAX_GIF_FRAMES: usize = 5_000;
+const MAX_GIF_CANVAS_PIXELS: usize = 4096 * 4096;
+const MAX_GIF_TOTAL_RGBA_BYTES: usize = 256 * 1024 * 1024;
+
 fn validate_gif_header(bytes: &[u8]) -> Result<()> {
     if bytes.len() < 6 {
         return Err(OgunError::InvalidInput(
@@ -162,6 +166,11 @@ pub fn analyze(bytes: &[u8]) -> Result<GifMetadata> {
         .read_next_frame()
         .map_err(|e| OgunError::Processing(format!("Failed to decode GIF frame: {e}")))?
     {
+        if frames.len() >= MAX_GIF_FRAMES {
+            return Err(OgunError::InvalidInput(format!(
+                "GIF exceeds maximum allowed frame count ({MAX_GIF_FRAMES})"
+            )));
+        }
         if frame.transparent.is_some() {
             has_transparency = true;
         }
@@ -224,7 +233,26 @@ pub fn decode_composited_frames(
 
     let canvas_w = usize::from(decoder.width());
     let canvas_h = usize::from(decoder.height());
-    let mut canvas = vec![0u8; canvas_w * canvas_h * 4];
+    let canvas_pixels = canvas_w
+        .checked_mul(canvas_h)
+        .ok_or_else(|| OgunError::InvalidInput("GIF canvas dimensions overflow".to_string()))?;
+    if canvas_pixels > MAX_GIF_CANVAS_PIXELS {
+        return Err(OgunError::InvalidInput(format!(
+            "GIF canvas exceeds maximum allowed pixel count ({MAX_GIF_CANVAS_PIXELS})"
+        )));
+    }
+    let frame_bytes = canvas_pixels
+        .checked_mul(4)
+        .ok_or_else(|| OgunError::InvalidInput("GIF frame buffer size overflow".to_string()))?;
+    let total_bytes = frame_bytes
+        .checked_mul(meta.frame_count)
+        .ok_or_else(|| OgunError::InvalidInput("GIF total frame memory overflow".to_string()))?;
+    if total_bytes > MAX_GIF_TOTAL_RGBA_BYTES {
+        return Err(OgunError::InvalidInput(format!(
+            "GIF decoded frames exceed maximum allowed memory budget ({MAX_GIF_TOTAL_RGBA_BYTES} bytes)"
+        )));
+    }
+    let mut canvas = vec![0u8; frame_bytes];
     let mut out_frames = Vec::with_capacity(meta.frame_count);
 
     let mut idx: u64 = 0;

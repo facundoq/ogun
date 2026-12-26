@@ -248,6 +248,11 @@ pub fn generate_passphrases(opts: &PassphraseOptions) -> Result<PassphraseResult
             opts.count
         )));
     }
+    if opts.separator.len() > 32 {
+        return Err(OgunError::InvalidInput(
+            "Passphrase separator must be at most 32 bytes".to_string(),
+        ));
+    }
 
     let mut rng = OsRng;
     let mut passphrases = Vec::with_capacity(opts.count);
@@ -374,5 +379,11 @@ mod tests {
             ..Default::default()
         };
         assert!(generate_passwords(&short).is_err());
+
+        let huge_sep = PassphraseOptions {
+            separator: "x".repeat(64),
+            ..Default::default()
+        };
+        assert!(generate_passphrases(&huge_sep).is_err());
     }
 }

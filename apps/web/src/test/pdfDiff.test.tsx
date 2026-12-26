@@ -7,6 +7,8 @@ import * as platform from '../platform';
 import { detectFilesPayload } from '../platform/smartDetect';
 import PdfDiffTool from '../tools/pdf-diff';
 import * as pdfDiffEngine from '../tools/pdf-diff/pdfDiffEngine';
+import * as pdfViewerEngine from '../tools/pdf-viewer/pdfViewerEngine';
+import type { PdfViewerDocument } from '../tools/pdf-viewer/pdfViewerEngine';
 import {
   buildHighlightedDiffFilename,
   buildHighlightedDiffPdf,
@@ -405,7 +407,30 @@ describe('PdfDiffTool direct generation & text summary', () => {
       };
     });
 
-    return { fakePdf, loadSpy, genSpy, diffSpy };
+    const viewerDocs: PdfViewerDocument[] = [];
+    const openViewerSpy = vi
+      .spyOn(pdfViewerEngine, 'openPdfDocument')
+      .mockImplementation(async () => {
+        const doc: PdfViewerDocument = {
+          numPages: 2,
+          metadata: { title: 'Highlighted Diff', pageCount: 2 },
+          getPageSize: vi.fn(async () => ({ width: 612, height: 792 })),
+          renderPageToCanvas: vi.fn(({ scale, rotation }) => ({
+            promise: Promise.resolve({
+              width: Math.round((rotation % 180 !== 0 ? 792 : 612) * scale),
+              height: Math.round((rotation % 180 !== 0 ? 612 : 792) * scale),
+            }),
+            cancel: vi.fn(),
+          })),
+          getPageText: vi.fn(async (page: number) => (page === 1 ? prevText : refText)),
+          getOutline: vi.fn(async () => []),
+          destroy: vi.fn(async () => {}),
+        };
+        viewerDocs.push(doc);
+        return doc;
+      });
+
+    return { fakePdf, loadSpy, genSpy, diffSpy, openViewerSpy, viewerDocs };
   }
 
   async function uploadBoth(container: HTMLElement) {
@@ -419,10 +444,10 @@ describe('PdfDiffTool direct generation & text summary', () => {
     { name: 'wide/desktop', matches: true },
     { name: 'narrow/mobile', matches: false },
   ])(
-    'directly generates highlighted PDF with Save, Share, Open with tool and no inline previews ($name)',
+    'directly generates highlighted PDF with embedded scrollable PDF viewer, Save, Share, and Open with tool ($name)',
     async ({ matches }) => {
       installMockMatchMedia(matches);
-      const { fakePdf, genSpy } = setupMockDocs();
+      const { fakePdf, genSpy, openViewerSpy, viewerDocs } = setupMockDocs();
       const saveSpy = vi.spyOn(platform, 'saveFile').mockResolvedValue();
       const shareSpy = vi.spyOn(platform, 'shareFile').mockResolvedValue(true);
 
@@ -444,15 +469,50 @@ describe('PdfDiffTool direct generation & text summary', () => {
 
       await waitFor(() => {
         expect(screen.getByText('Highlighted Diff PDF Ready')).toBeInTheDocument();
+        expect(screen.getByTestId('pdf-diff-embedded-viewer')).toBeInTheDocument();
       });
 
       expect(genSpy).toHaveBeenCalledTimes(1);
+      expect(openViewerSpy).toHaveBeenCalledTimes(1);
+      expect(openViewerSpy.mock.calls[0][0]).toBe(fakePdf);
       expect(screen.getByText('reference_diff.pdf')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Share' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /Open with tool/i })).toBeInTheDocument();
 
-      // Zero inline PDF preview panes or view-mode toggles anywhere
+      // Embedded mini-app PDF viewer scrolls continuously and stays self-contained like an iframe
+      const embeddedViewer = screen.getByTestId('pdf-diff-embedded-viewer');
+      expect(embeddedViewer).toHaveAttribute('role', 'region');
+      expect(embeddedViewer).toHaveAttribute('aria-label', 'PDF viewer: reference_diff.pdf');
+      expect(embeddedViewer.className).toContain('overflow-hidden');
+
+      await waitFor(() => {
+        expect(within(embeddedViewer).getByTestId('pdf-diff-viewer-page-1')).toBeInTheDocument();
+        expect(within(embeddedViewer).getByTestId('pdf-diff-viewer-page-2')).toBeInTheDocument();
+      });
+      const viewerStage = within(embeddedViewer).getByTestId('pdf-diff-viewer-stage');
+      expect(viewerStage.className).toContain('overflow-auto');
+      expect(viewerStage.className).toContain('overscroll-contain');
+      expect(within(embeddedViewer).getByRole('button', { name: 'Continuous' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      expect(within(embeddedViewer).getByRole('button', { name: 'Fit Width' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+
+      // In-frame controls operate strictly inside the mini-app viewer
+      const zoomReadout = within(embeddedViewer).getByTestId('pdf-diff-viewer-zoom-readout');
+      expect(zoomReadout).toHaveTextContent('Fit W');
+      fireEvent.click(within(embeddedViewer).getByRole('button', { name: 'Zoom in' }));
+      expect(zoomReadout.textContent).toMatch(/%$/);
+      fireEvent.click(within(embeddedViewer).getByRole('button', { name: 'Single Page' }));
+      expect(within(embeddedViewer).queryByTestId('pdf-diff-viewer-page-2')).toBeNull();
+      fireEvent.click(within(embeddedViewer).getByRole('button', { name: 'Continuous' }));
+      expect(within(embeddedViewer).getByTestId('pdf-diff-viewer-page-2')).toBeInTheDocument();
+
+      // Zero legacy side-by-side or per-page diff panes anywhere
       expect(screen.queryByTestId('pdf-diff-pane-previous')).toBeNull();
       expect(screen.queryByTestId('pdf-diff-pane-reference')).toBeNull();
       expect(screen.queryByTestId('pdf-diff-pane-unified')).toBeNull();
@@ -492,24 +552,28 @@ describe('PdfDiffTool direct generation & text summary', () => {
       expect(within(menu).getByText('PDF Split & Extract Pages')).toBeInTheDocument();
       expect(within(menu).queryByText('PDF Diff & Compare')).toBeNull();
 
-      // Both input and output Swap Reference buttons are clearly labeled and swap Previous/Reference PDFs
+      // Swap Reference button appears only in the input panel, not the output panel
       const inputSwapBtn = screen.getByRole('button', { name: 'Swap Previous and Reference PDFs' });
-      const outputSwapBtn = screen.getByRole('button', { name: 'Use Previous PDF as Reference' });
       expect(inputSwapBtn).toHaveTextContent('Swap Reference');
-      expect(outputSwapBtn).toHaveTextContent('Swap Reference');
+      expect(screen.queryByRole('button', { name: 'Use Previous PDF as Reference' })).toBeNull();
+      expect(screen.getAllByText('Swap Reference')).toHaveLength(1);
 
       fireEvent.click(inputSwapBtn);
       await waitFor(() => {
         expect(screen.getByText('previous_diff.pdf')).toBeInTheDocument();
+        expect(openViewerSpy).toHaveBeenCalledTimes(2);
       });
       expect(genSpy).toHaveBeenCalledTimes(2);
+      expect(viewerDocs[0].destroy).toHaveBeenCalled();
 
-      // Output Swap Reference button swaps back cleanly
-      fireEvent.click(screen.getByRole('button', { name: 'Use Previous PDF as Reference' }));
+      // Clicking the input Swap Reference button again swaps back cleanly
+      fireEvent.click(inputSwapBtn);
       await waitFor(() => {
         expect(screen.getByText('reference_diff.pdf')).toBeInTheDocument();
+        expect(openViewerSpy).toHaveBeenCalledTimes(3);
       });
       expect(genSpy).toHaveBeenCalledTimes(3);
+      expect(viewerDocs[1].destroy).toHaveBeenCalled();
     },
   );
 
@@ -575,6 +639,70 @@ describe('PdfDiffTool direct generation & text summary', () => {
       expect(
         screen.getByText(/No selectable text detected in either PDF/),
       ).toBeInTheDocument();
+    });
+  });
+
+  it('keeps uploaded PDFs inside their upload divs without truncating titles or showing verbose helper copy', async () => {
+    installMockMatchMedia(true);
+    setupMockDocs();
+
+    render(
+      <ThemeProvider>
+        <MemoryRouter>
+          <PdfDiffTool />
+        </MemoryRouter>
+      </ThemeProvider>,
+    );
+
+    // Full tool title and section title are preserved; verbose boilerplate is removed
+    expect(screen.getByRole('heading', { name: 'PDF Diff & Compare' })).toBeInTheDocument();
+    expect(screen.getByText('Compare Two PDF Documents')).toBeInTheDocument();
+    expect(screen.queryByText(/100% local — files never leave your device/i)).toBeNull();
+    expect(screen.queryByText(/Load a Previous PDF and a Reference PDF/i)).toBeNull();
+
+    const prevSlot = screen.getByTestId('pdf-diff-upload-previous');
+    const refSlot = screen.getByTestId('pdf-diff-upload-reference');
+    expect(prevSlot).toHaveAttribute('data-has-file', 'false');
+    expect(refSlot).toHaveAttribute('data-has-file', 'false');
+
+    const longPrevName = '2026_quarterly_financial_report_draft_revision_01_previous.pdf';
+    const longRefName = '2026_quarterly_financial_report_final_revision_02_reference.pdf';
+    const prevInput = prevSlot.querySelector('input[type="file"]') as HTMLInputElement;
+    const refInput = refSlot.querySelector('input[type="file"]') as HTMLInputElement;
+    expect(prevInput).not.toBeNull();
+    expect(refInput).not.toBeNull();
+
+    fireEvent.change(prevInput, { target: { files: [makeMockPdfFile(longPrevName)] } });
+    fireEvent.change(refInput, { target: { files: [makeMockPdfFile(longRefName)] } });
+
+    await waitFor(() => {
+      expect(prevSlot).toHaveAttribute('data-has-file', 'true');
+      expect(refSlot).toHaveAttribute('data-has-file', 'true');
+    });
+
+    const prevFilenameEl = within(prevSlot).getByText(longPrevName);
+    const refFilenameEl = within(refSlot).getByText(longRefName);
+    expect(prevSlot.contains(prevInput)).toBe(true);
+    expect(refSlot.contains(refInput)).toBe(true);
+    expect(prevFilenameEl.className).not.toContain('truncate');
+    expect(prevFilenameEl.className).not.toContain('line-clamp');
+    expect(refFilenameEl.className).not.toContain('truncate');
+    expect(refFilenameEl.className).not.toContain('line-clamp');
+
+    // Swapping moves the full filenames between the two upload divs
+    fireEvent.click(screen.getByRole('button', { name: 'Swap Previous and Reference PDFs' }));
+    await waitFor(() => {
+      expect(within(prevSlot).getByText(longRefName)).toBeInTheDocument();
+      expect(within(refSlot).getByText(longPrevName)).toBeInTheDocument();
+    });
+
+    // Clearing removes only that slot's file back to its empty prompt inside the same upload div
+    fireEvent.click(within(prevSlot).getByRole('button', { name: 'Remove Previous PDF' }));
+    await waitFor(() => {
+      expect(prevSlot).toHaveAttribute('data-has-file', 'false');
+      expect(within(prevSlot).getByText('Previous PDF')).toBeInTheDocument();
+      expect(within(prevSlot).getByText('Drop or select PDF')).toBeInTheDocument();
+      expect(within(refSlot).getByText(longPrevName)).toBeInTheDocument();
     });
   });
 });

@@ -154,12 +154,30 @@ fn tokenize(expr: &str) -> Result<Vec<Token>> {
     Ok(tokens)
 }
 
+const MAX_EXPR_DEPTH: usize = 128;
+const MAX_EXPR_TOKENS: usize = 10_000;
+
 struct Parser {
     tokens: Vec<Token>,
     pos: usize,
+    depth: usize,
 }
 
 impl Parser {
+    fn enter_depth(&mut self) -> Result<()> {
+        if self.depth >= MAX_EXPR_DEPTH {
+            return Err(OgunError::InvalidInput(format!(
+                "Expression nesting depth exceeded ({MAX_EXPR_DEPTH})"
+            )));
+        }
+        self.depth += 1;
+        Ok(())
+    }
+
+    fn leave_depth(&mut self) {
+        self.depth = self.depth.saturating_sub(1);
+    }
+
     fn peek(&self) -> Option<&Token> {
         self.tokens.get(self.pos)
     }
@@ -226,7 +244,10 @@ impl Parser {
         let base = self.parse_unary()?;
         if matches!(self.peek(), Some(Token::Caret)) {
             self.next();
-            let exp = self.parse_pow()?;
+            self.enter_depth()?;
+            let res = self.parse_pow();
+            self.leave_depth();
+            let exp = res?;
             Ok(base.powf(exp))
         } else {
             Ok(base)
@@ -237,11 +258,17 @@ impl Parser {
         match self.peek() {
             Some(Token::Plus) => {
                 self.next();
-                self.parse_unary()
+                self.enter_depth()?;
+                let res = self.parse_unary();
+                self.leave_depth();
+                res
             }
             Some(Token::Minus) => {
                 self.next();
-                Ok(-self.parse_unary()?)
+                self.enter_depth()?;
+                let res = self.parse_unary();
+                self.leave_depth();
+                Ok(-res?)
             }
             _ => self.parse_primary(),
         }
@@ -251,7 +278,10 @@ impl Parser {
         match self.next() {
             Some(Token::Num(n)) => Ok(n),
             Some(Token::LParen) => {
-                let v = self.parse_add_sub()?;
+                self.enter_depth()?;
+                let res = self.parse_add_sub();
+                self.leave_depth();
+                let v = res?;
                 match self.next() {
                     Some(Token::RParen) => Ok(v),
                     _ => Err(OgunError::InvalidInput("Unclosed parenthesis".to_string())),
@@ -260,10 +290,17 @@ impl Parser {
             Some(Token::Ident(name)) => {
                 if matches!(self.peek(), Some(Token::LParen)) {
                     self.next();
+                    self.enter_depth()?;
                     let mut args = Vec::new();
                     if !matches!(self.peek(), Some(Token::RParen)) {
                         loop {
-                            args.push(self.parse_add_sub()?);
+                            match self.parse_add_sub() {
+                                Ok(val) => args.push(val),
+                                Err(err) => {
+                                    self.leave_depth();
+                                    return Err(err);
+                                }
+                            }
                             if matches!(self.peek(), Some(Token::Comma)) {
                                 self.next();
                             } else {
@@ -271,6 +308,7 @@ impl Parser {
                             }
                         }
                     }
+                    self.leave_depth();
                     if !matches!(self.next(), Some(Token::RParen)) {
                         return Err(OgunError::InvalidInput(format!(
                             "Missing ')' in call to {name}"
@@ -355,7 +393,16 @@ pub fn eval_expression(expr: &str) -> Result<f64> {
     if tokens.is_empty() {
         return Err(OgunError::InvalidInput("Expression is empty".to_string()));
     }
-    let mut parser = Parser { tokens, pos: 0 };
+    if tokens.len() > MAX_EXPR_TOKENS {
+        return Err(OgunError::InvalidInput(format!(
+            "Expression exceeds maximum token limit ({MAX_EXPR_TOKENS})"
+        )));
+    }
+    let mut parser = Parser {
+        tokens,
+        pos: 0,
+        depth: 0,
+    };
     let val = parser.parse_add_sub()?;
     if parser.pos < parser.tokens.len() {
         return Err(OgunError::InvalidInput(
@@ -386,5 +433,12 @@ mod tests {
 
         let xor = programmer_bitwise("0b1010", "xor", Some("0b1100")).unwrap();
         assert_eq!(xor.binary, "0b110");
+    }
+
+    #[test]
+    fn rejects_excessively_nested_expressions() {
+        let deep = format!("{}1{}", "(".repeat(500), ")".repeat(500));
+        let err = eval_expression(&deep).unwrap_err();
+        assert!(matches!(err, OgunError::InvalidInput(_)));
     }
 }

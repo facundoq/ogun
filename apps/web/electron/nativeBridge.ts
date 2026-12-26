@@ -2,9 +2,16 @@ import { execFile, spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { basename, join } from 'node:path';
+import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { ipcMain } from 'electron';
+import { app, ipcMain } from 'electron';
+import {
+  isTrustedElectronUrl,
+  MAX_NATIVE_FFMPEG_INPUT_BYTES,
+  sanitizeLeafName,
+  validateNativeFfmpegArgs,
+  validateOutputFilename,
+} from './ffmpegArgs';
 
 const execFileAsync = promisify(execFile);
 
@@ -13,9 +20,14 @@ interface BinaryProbe {
   version?: string;
 }
 
-function sanitizeLeafName(name: string, fallback: string): string {
-  const leaf = basename(name || fallback).replace(/[^a-zA-Z0-9._-]+/g, '_');
-  return leaf.length > 0 && leaf !== '.' && leaf !== '..' ? leaf : fallback;
+function assertTrustedSender(event: Electron.IpcMainInvokeEvent): void {
+  const frame = event.senderFrame;
+  if (!frame || frame !== event.sender.mainFrame) {
+    throw new Error('Blocked IPC call from untrusted subframe.');
+  }
+  if (!isTrustedElectronUrl(frame.url, app.isPackaged)) {
+    throw new Error(`Blocked IPC call from untrusted origin: ${frame.url}`);
+  }
 }
 
 async function probeBinary(
@@ -81,7 +93,8 @@ export function installOgunNativeBridge(): void {
   if (installed) return;
   installed = true;
 
-  ipcMain.handle('ogun-desktop:capabilities', async () => {
+  ipcMain.handle('ogun-desktop:capabilities', async (event) => {
+    assertTrustedSender(event);
     if (!cachedFfmpeg) cachedFfmpeg = await probeBinary('ffmpeg', '-version');
     if (!cachedCli) cachedCli = await probeBinary('ogun', '--version');
     return {
@@ -106,6 +119,7 @@ export function installOgunNativeBridge(): void {
         args: string[];
       },
     ) => {
+      assertTrustedSender(event);
       if (!cachedFfmpeg) cachedFfmpeg = await probeBinary('ffmpeg', '-version');
       if (!cachedFfmpeg.path) {
         throw new Error('Native FFmpeg binary not found on this system.');
@@ -113,10 +127,17 @@ export function installOgunNativeBridge(): void {
       if (!req || !(req.inputBytes instanceof Uint8Array) || !Array.isArray(req.args)) {
         throw new Error('Invalid native FFmpeg request payload.');
       }
+      if (req.inputBytes.byteLength === 0 || req.inputBytes.byteLength > MAX_NATIVE_FFMPEG_INPUT_BYTES) {
+        throw new Error('Native FFmpeg input size is empty or exceeds the maximum limit.');
+      }
+
+      const validatedArgs = validateNativeFfmpegArgs(req.args);
+      const safeOutName = validateOutputFilename(req.outputName);
+      const safeInName = sanitizeLeafName(req.inputName, 'input.bin');
 
       const workDir = await mkdtemp(join(tmpdir(), 'ogun-ffmpeg-'));
-      const inPath = join(workDir, sanitizeLeafName(req.inputName, 'input.bin'));
-      const outPath = join(workDir, sanitizeLeafName(req.outputName, 'output.mp4'));
+      const inPath = join(workDir, `in_${safeInName}`);
+      const outPath = join(workDir, `out_${safeOutName}`);
 
       try {
         await writeFile(inPath, Buffer.from(req.inputBytes));
@@ -127,8 +148,10 @@ export function installOgunNativeBridge(): void {
           'info',
           '-progress',
           'pipe:1',
-          ...req.args.map((token) =>
-            token === '__INPUT__' ? inPath : token === '__OUTPUT__' ? outPath : String(token),
+          '-protocol_whitelist',
+          'file,pipe',
+          ...validatedArgs.map((token) =>
+            token === '__INPUT__' ? inPath : token === '__OUTPUT__' ? outPath : token,
           ),
         ];
 

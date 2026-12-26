@@ -155,6 +155,8 @@ fn parse_xlsx(bytes: &[u8]) -> Result<Value> {
     Ok(Value::Array(rows))
 }
 
+const MAX_XML_DEPTH: usize = 128;
+
 fn parse_xml_simple(bytes: &[u8]) -> Result<Value> {
     let text = std::str::from_utf8(bytes)
         .map_err(|e| OgunError::InvalidInput(format!("XML is not valid UTF-8: {e}")))?;
@@ -167,6 +169,11 @@ fn parse_xml_simple(bytes: &[u8]) -> Result<Value> {
     loop {
         match reader.read_event() {
             Ok(Event::Start(e)) => {
+                if stack.len() >= MAX_XML_DEPTH {
+                    return Err(OgunError::InvalidInput(format!(
+                        "XML nesting depth exceeded ({MAX_XML_DEPTH})"
+                    )));
+                }
                 let name = String::from_utf8_lossy(e.name().as_ref()).to_string();
                 let mut map = Map::new();
                 for attr in e.attributes().flatten() {
@@ -264,7 +271,17 @@ fn value_to_rows(val: &Value) -> (Vec<String>, Vec<Vec<String>>) {
     (headers, rows)
 }
 
-fn write_xml_value(writer: &mut XmlWriter<Cursor<Vec<u8>>>, tag: &str, val: &Value) -> Result<()> {
+fn write_xml_value(
+    writer: &mut XmlWriter<Cursor<Vec<u8>>>,
+    tag: &str,
+    val: &Value,
+    depth: usize,
+) -> Result<()> {
+    if depth > MAX_XML_DEPTH {
+        return Err(OgunError::InvalidInput(format!(
+            "XML nesting depth exceeded ({MAX_XML_DEPTH})"
+        )));
+    }
     let safe_tag: String = tag
         .chars()
         .map(|c| {
@@ -284,7 +301,7 @@ fn write_xml_value(writer: &mut XmlWriter<Cursor<Vec<u8>>>, tag: &str, val: &Val
     match val {
         Value::Array(arr) => {
             for item in arr {
-                write_xml_value(writer, &tag_name, item)?;
+                write_xml_value(writer, &tag_name, item, depth + 1)?;
             }
         }
         Value::Object(map) => {
@@ -292,7 +309,7 @@ fn write_xml_value(writer: &mut XmlWriter<Cursor<Vec<u8>>>, tag: &str, val: &Val
                 .write_event(Event::Start(BytesStart::new(&tag_name)))
                 .map_err(|e| OgunError::Processing(e.to_string()))?;
             for (k, v) in map {
-                write_xml_value(writer, k, v)?;
+                write_xml_value(writer, k, v, depth + 1)?;
             }
             writer
                 .write_event(Event::End(BytesEnd::new(&tag_name)))
@@ -382,15 +399,15 @@ pub fn convert_structured_data(
             match &value {
                 Value::Array(arr) => {
                     for item in arr {
-                        write_xml_value(&mut writer, "row", item)?;
+                        write_xml_value(&mut writer, "row", item, 0)?;
                     }
                 }
                 Value::Object(map) => {
                     for (k, v) in map {
-                        write_xml_value(&mut writer, k, v)?;
+                        write_xml_value(&mut writer, k, v, 0)?;
                     }
                 }
-                other => write_xml_value(&mut writer, "value", other)?,
+                other => write_xml_value(&mut writer, "value", other, 0)?,
             }
             writer
                 .write_event(Event::End(BytesEnd::new("root")))
@@ -452,5 +469,15 @@ mod tests {
         let back_str = String::from_utf8(back.bytes).unwrap();
         assert!(back_str.contains("Ada"));
         assert!(back_str.contains("41"));
+    }
+
+    #[test]
+    fn rejects_excessively_nested_xml() {
+        let open = "<a>".repeat(MAX_XML_DEPTH + 10);
+        let close = "</a>".repeat(MAX_XML_DEPTH + 10);
+        let deep = format!("{open}x{close}");
+        let err = convert_structured_data(deep.as_bytes(), DataFormat::Xml, DataFormat::Json)
+            .unwrap_err();
+        assert!(matches!(err, OgunError::InvalidInput(_)));
     }
 }

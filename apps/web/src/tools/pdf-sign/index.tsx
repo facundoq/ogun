@@ -92,7 +92,7 @@ function PdfPageCanvas({
       try {
         const copy = new Uint8Array(pdfBytes.byteLength);
         copy.set(pdfBytes);
-        loadingTask = getDocument({ data: copy });
+        loadingTask = getDocument({ data: copy, enableXfa: false });
         const pdfDoc = await loadingTask.promise;
         if (cancelled) return;
         const safePage = clamp(pageNumber, 1, pdfDoc.numPages);
@@ -100,13 +100,21 @@ function PdfPageCanvas({
         if (cancelled) return;
         const baseViewport = page.getViewport({ scale: 1 });
         const targetWidth = 900;
-        const scale = Math.min(2.5, Math.max(1, targetWidth / Math.max(1, baseViewport.width)));
+        const rawScale = Math.min(2.5, Math.max(1, targetWidth / Math.max(1, baseViewport.width)));
+        const maxSideScale = Math.min(
+          4096 / Math.max(1, baseViewport.width),
+          4096 / Math.max(1, baseViewport.height),
+        );
+        const maxAreaScale = Math.sqrt(
+          16_777_216 / Math.max(1, baseViewport.width * baseViewport.height),
+        );
+        const scale = Math.max(0.1, Math.min(rawScale, maxSideScale, maxAreaScale));
         const viewport = page.getViewport({ scale });
 
         const canvas = canvasRef.current;
         if (!canvas) return;
-        canvas.width = Math.round(viewport.width);
-        canvas.height = Math.round(viewport.height);
+        canvas.width = Math.max(1, Math.min(4096, Math.round(viewport.width)));
+        canvas.height = Math.max(1, Math.min(4096, Math.round(viewport.height)));
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
         ctx.fillStyle = '#FFFFFF';

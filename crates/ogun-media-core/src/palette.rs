@@ -73,7 +73,7 @@ fn nearest_color(rgb: [u8; 3], palette: &[[u8; 3]]) -> [u8; 3] {
 pub fn extract_dominant_palette(frame: &RgbaFrame, k: usize) -> Vec<[u8; 3]> {
     let k = k.clamp(2, 64);
     let mut samples: Vec<[u8; 3]> = Vec::new();
-    let step = ((frame.width * frame.height) / 4096).max(1) as usize;
+    let step = ((u64::from(frame.width) * u64::from(frame.height)) / 4096).max(1) as usize;
     for (idx, px) in frame.rgba.as_chunks::<4>().0.iter().enumerate() {
         if idx % step == 0 && px[3] > 32 {
             samples.push([px[0], px[1], px[2]]);

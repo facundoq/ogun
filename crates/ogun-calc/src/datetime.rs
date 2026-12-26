@@ -61,7 +61,11 @@ pub fn date_diff(from_ymd: &str, to_ymd: &str) -> Result<DateDiffResult> {
 pub fn add_days_to_date(from_ymd: &str, days: i64) -> Result<String> {
     let d = NaiveDate::parse_from_str(from_ymd.trim(), "%Y-%m-%d")
         .map_err(|e| OgunError::InvalidInput(format!("Invalid date (use YYYY-MM-DD): {e}")))?;
-    let next = d + Duration::days(days);
+    let delta = Duration::try_days(days)
+        .ok_or_else(|| OgunError::InvalidInput("Day offset is out of range".to_string()))?;
+    let next = d
+        .checked_add_signed(delta)
+        .ok_or_else(|| OgunError::InvalidInput("Resulting date is out of range".to_string()))?;
     Ok(next.format("%Y-%m-%d").to_string())
 }
 
@@ -102,6 +106,11 @@ pub fn world_clock(
     unix_seconds: Option<i64>,
     timezones: &[String],
 ) -> Result<Vec<WorldClockEntry>> {
+    if timezones.len() > 200 {
+        return Err(OgunError::InvalidInput(
+            "Too many timezones requested (max 200)".to_string(),
+        ));
+    }
     let dt = match unix_seconds {
         Some(ts) => Utc
             .timestamp_opt(ts, 0)
@@ -148,5 +157,11 @@ mod tests {
         .unwrap();
         assert_eq!(zones.len(), 3);
         assert_eq!(zones[2].offset, "+09:00");
+    }
+
+    #[test]
+    fn add_days_rejects_overflow_without_panicking() {
+        assert!(add_days_to_date("2026-01-01", i64::MAX).is_err());
+        assert!(add_days_to_date("2026-01-01", i64::MIN).is_err());
     }
 }

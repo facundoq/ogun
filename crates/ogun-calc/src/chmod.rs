@@ -92,8 +92,10 @@ pub fn parse_chmod_octal(input: &str) -> Result<ChmodResult> {
 
 pub fn parse_chmod_symbolic(input: &str) -> Result<ChmodResult> {
     let s = input.trim();
-    let s = if s.len() == 10 { &s[1..] } else { s };
-    let chars: Vec<char> = s.chars().collect();
+    let mut chars: Vec<char> = s.chars().collect();
+    if chars.len() == 10 {
+        chars.remove(0);
+    }
     if chars.len() != 9 {
         return Err(OgunError::InvalidInput(format!(
             "Symbolic mode must be 9 characters (e.g. rwxr-xr-x), got '{input}'"
@@ -147,5 +149,10 @@ mod tests {
         let r3 = parse_chmod_octal("4755").unwrap();
         assert_eq!(r3.symbolic, "rwsr-xr-x");
         assert!(r3.setuid);
+    }
+
+    #[test]
+    fn rejects_multibyte_symbolic_mode_without_panicking() {
+        assert!(parse_chmod_symbolic("é12345678").is_err());
     }
 }

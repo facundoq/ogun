@@ -198,6 +198,7 @@ export function AppFooter({
 interface AppBarProps {
   showBack?: boolean;
   showLocalBadge?: boolean;
+  compact?: boolean;
   searchQuery?: string;
   onSearchChange?: (value: string) => void;
 }
@@ -211,6 +212,7 @@ const THEME_OPTIONS: readonly { value: ThemeMode; label: string; Icon: typeof Su
 export function GlobalAppBar({
   showBack = false,
   showLocalBadge = false,
+  compact = false,
   searchQuery,
   onSearchChange,
 }: AppBarProps) {
@@ -256,13 +258,19 @@ export function GlobalAppBar({
         Skip to main content
       </a>
       <header className="sticky top-0 z-30 border-b border-border-default bg-surface-canvas/90 backdrop-blur-sm pt-[env(safe-area-inset-top)]">
-        <div className="mx-auto flex max-w-6xl items-center gap-2 sm:gap-3 px-4 py-2.5 sm:px-6">
+        <div
+          className={`mx-auto flex max-w-6xl items-center gap-2 sm:gap-3 ${
+            compact ? 'px-3 py-1.5 sm:px-4' : 'px-4 py-2.5 sm:px-6'
+          }`}
+        >
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {showBack && (
               <Link
                 to="/"
                 aria-label="Back to all tools"
-                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border-default bg-surface-card text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className={`inline-flex ${
+                  compact ? 'min-h-10 min-w-10' : 'min-h-11 min-w-11'
+                } items-center justify-center rounded-xl border border-border-default bg-surface-card text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent`}
               >
                 <ArrowLeft className="h-4 w-4" />
               </Link>
@@ -270,7 +278,9 @@ export function GlobalAppBar({
             <Link
               to="/"
               aria-label="Ogun Tools home"
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl px-1.5 sm:px-2 font-semibold tracking-tight text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className={`inline-flex ${
+                compact ? 'min-h-10' : 'min-h-11'
+              } items-center gap-2 rounded-xl px-1.5 sm:px-2 font-semibold tracking-tight text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent`}
             >
               <OgunLogoMark />
               <span className="hidden sm:inline text-base">Ogun Tools</span>
@@ -296,7 +306,9 @@ export function GlobalAppBar({
             aria-controls="ogun-config-panel"
             aria-label={online ? 'Configuration' : 'Configuration (Offline)'}
             title={online ? 'Open configuration' : 'Open configuration (Offline mode active)'}
-            className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-xl border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+            className={`inline-flex ${
+              compact ? 'min-h-10 min-w-10' : 'min-h-11 min-w-11'
+            } shrink-0 items-center justify-center gap-2 rounded-xl border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
               configOpen
                 ? 'border-accent/50 bg-accent-soft text-accent'
                 : 'border-border-default bg-surface-card text-text-primary hover:border-border-strong'
@@ -660,7 +672,7 @@ export function ToolShell({
           : 'min-h-dvh flex flex-col bg-surface-canvas text-text-primary'
       }
     >
-      <GlobalAppBar showBack showLocalBadge />
+      <GlobalAppBar showBack showLocalBadge compact={fixedViewport} />
 
       <main
         id="main-content"

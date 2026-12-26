@@ -108,9 +108,10 @@ pub fn format_wifi_qr_payload(ssid: &str, password: &str, security: &str, hidden
     )
 }
 
-fn parse_rgb(hex: &str) -> [u8; 3] {
+fn parse_rgb_with_fallback(hex: &str, fallback: [u8; 3]) -> [u8; 3] {
     let c = hex.trim().trim_start_matches('#');
-    if c.len() == 6
+    if c.is_ascii()
+        && c.len() == 6
         && let (Ok(r), Ok(g), Ok(b)) = (
             u8::from_str_radix(&c[0..2], 16),
             u8::from_str_radix(&c[2..4], 16),
@@ -119,8 +120,15 @@ fn parse_rgb(hex: &str) -> [u8; 3] {
     {
         return [r, g, b];
     }
-    [0, 0, 0]
+    fallback
 }
+
+fn format_rgb_hex(rgb: [u8; 3]) -> String {
+    format!("#{:02X}{:02X}{:02X}", rgb[0], rgb[1], rgb[2])
+}
+
+const MAX_BARCODE_MARGIN: u32 = 64;
+const MAX_BARCODE_PIXELS: u64 = 16_777_216;
 
 fn render_matrix(
     modules: &[Vec<bool>],
@@ -142,15 +150,37 @@ fn render_matrix(
     } else {
         scale_x
     };
-    let pad = margin * scale_x;
-    let width = cols * scale_x + pad * 2;
-    let height = rows * scale_y + pad * 2;
+    let clamped_margin = margin.min(MAX_BARCODE_MARGIN);
+    let pad = clamped_margin
+        .checked_mul(scale_x)
+        .ok_or_else(|| OgunError::InvalidInput("Barcode margin overflow".to_string()))?;
+    let pad2 = pad
+        .checked_mul(2)
+        .ok_or_else(|| OgunError::InvalidInput("Barcode padding overflow".to_string()))?;
+    let width = cols
+        .checked_mul(scale_x)
+        .and_then(|v| v.checked_add(pad2))
+        .ok_or_else(|| OgunError::InvalidInput("Barcode width overflow".to_string()))?;
+    let height = rows
+        .checked_mul(scale_y)
+        .and_then(|v| v.checked_add(pad2))
+        .ok_or_else(|| OgunError::InvalidInput("Barcode height overflow".to_string()))?;
+    if u64::from(width) * u64::from(height) > MAX_BARCODE_PIXELS {
+        return Err(OgunError::InvalidInput(
+            "Barcode output dimensions exceed maximum allowed size".to_string(),
+        ));
+    }
 
-    // Build crisp SVG
+    let fg_rgb = parse_rgb_with_fallback(fg, [9, 9, 11]);
+    let bg_rgb = parse_rgb_with_fallback(bg, [255, 255, 255]);
+    let fg_safe = format_rgb_hex(fg_rgb);
+    let bg_safe = format_rgb_hex(bg_rgb);
+
+    // Build crisp SVG using strictly normalized #RRGGBB colors
     let mut svg = format!(
-        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="{bg}"/>"#
+        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="{bg_safe}"/>"#
     );
-    svg.push_str(&format!(r#"<path fill="{fg}" d=""#));
+    svg.push_str(&format!(r#"<path fill="{fg_safe}" d=""#));
     for (r, row) in modules.iter().enumerate() {
         for (c, &dark) in row.iter().enumerate() {
             if dark {
@@ -163,8 +193,6 @@ fn render_matrix(
     svg.push_str(r#""/></svg>"#);
 
     // Build crisp PNG
-    let fg_rgb = parse_rgb(fg);
-    let bg_rgb = parse_rgb(bg);
     let mut rgb = vec![0u8; (width * height * 3) as usize];
     for px in rgb.as_chunks_mut::<3>().0 {
         *px = bg_rgb;
@@ -306,5 +334,38 @@ mod tests {
         .unwrap();
         let dec128 = decode_barcode_image(&c128.png_bytes).unwrap();
         assert_eq!(dec128.text, "OGUN-12345");
+    }
+
+    #[test]
+    fn sanitizes_svg_colors_and_clamps_margin() {
+        let evil = generate_barcode(
+            "https://ogun.local/safe",
+            &BarcodeOptions {
+                format: BarcodeKind::Qr,
+                scale: 2,
+                margin: u32::MAX,
+                fg_color: "\"><script>alert(1)</script>".to_string(),
+                bg_color: "\" onload=\"alert(1)".to_string(),
+            },
+        )
+        .unwrap();
+        assert!(!evil.svg.to_ascii_lowercase().contains("<script"));
+        assert!(!evil.svg.to_ascii_lowercase().contains("onload="));
+        assert!(evil.svg.contains(r##"fill="#FFFFFF""##));
+        assert!(evil.svg.contains(r##"fill="#09090B""##));
+
+        let non_ascii = generate_barcode(
+            "https://ogun.local/safe",
+            &BarcodeOptions {
+                format: BarcodeKind::Qr,
+                scale: 2,
+                margin: 2,
+                fg_color: "#€€".to_string(),
+                bg_color: "#€€".to_string(),
+            },
+        )
+        .unwrap();
+        assert!(non_ascii.svg.contains(r##"fill="#09090B""##));
+        assert!(non_ascii.svg.contains(r##"fill="#FFFFFF""##));
     }
 }

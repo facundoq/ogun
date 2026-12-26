@@ -43,7 +43,7 @@ RUN if [ "$OGUN_OFFLINE_ASSETS" = "true" ]; then \
       pnpm --filter @ogun/web build; \
     fi
 
-FROM nginx:1.27-alpine AS runtime
+FROM nginxinc/nginx-unprivileged:1.27-alpine AS runtime
 LABEL org.opencontainers.image.title="ogun" \
       org.opencontainers.image.description="Open-source, 100% local, offline-first utility suite (self-hosted PWA)" \
       org.opencontainers.image.source="https://github.com/facundoq/ogun" \

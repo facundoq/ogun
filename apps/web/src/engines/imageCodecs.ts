@@ -107,30 +107,33 @@ export function resolveTargetDimensions(
   srcH: number,
   options?: ImageResizeOptions,
 ): { width: number; height: number } {
-  const safeW = Math.max(1, Math.round(srcW));
-  const safeH = Math.max(1, Math.round(srcH));
+  const MAX_DIM = 16384;
+  const clampDim = (v: number) => Math.max(1, Math.min(MAX_DIM, Math.round(v)));
+  const safeW = clampDim(srcW);
+  const safeH = clampDim(srcH);
   if (!options) return { width: safeW, height: safeH };
 
   if (options.scaleFactor && options.scaleFactor > 0 && Math.abs(options.scaleFactor - 1) > 1e-4) {
     return {
-      width: Math.max(1, Math.round(safeW * options.scaleFactor)),
-      height: Math.max(1, Math.round(safeH * options.scaleFactor)),
+      width: clampDim(safeW * options.scaleFactor),
+      height: clampDim(safeH * options.scaleFactor),
     };
   }
-  const reqW = options.width && options.width > 0 ? Math.round(options.width) : 0;
-  const reqH = options.height && options.height > 0 ? Math.round(options.height) : 0;
+  const reqW = options.width && options.width > 0 ? clampDim(options.width) : 0;
+  const reqH = options.height && options.height > 0 ? clampDim(options.height) : 0;
   if (reqW > 0 && reqH > 0) {
     return { width: reqW, height: reqH };
   }
   if (reqW > 0) {
-    return { width: reqW, height: Math.max(1, Math.round(safeH * (reqW / safeW))) };
+    return { width: reqW, height: clampDim(safeH * (reqW / safeW)) };
   }
   if (reqH > 0) {
-    return { width: Math.max(1, Math.round(safeW * (reqH / safeH))), height: reqH };
+    return { width: clampDim(safeW * (reqH / safeH)), height: reqH };
   }
   const maxWidth = options.maxWidth ?? 0;
   if (maxWidth > 0 && safeW > maxWidth) {
-    return { width: maxWidth, height: Math.max(1, Math.round(safeH * (maxWidth / safeW))) };
+    const cappedMax = clampDim(maxWidth);
+    return { width: cappedMax, height: clampDim(safeH * (cappedMax / safeW)) };
   }
   return { width: safeW, height: safeH };
 }

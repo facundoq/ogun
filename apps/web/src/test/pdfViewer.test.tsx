@@ -386,6 +386,11 @@ describe('PdfViewerTool interactions', () => {
       Boolean(stage.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING),
     ).toBe(true);
 
+    // Single-line top toolbar row (never wraps)
+    const toolbarRow = screen.getByTestId('pdf-viewer-toolbar-row');
+    expect(toolbarRow.className).toContain('flex-nowrap');
+    expect(toolbarRow.className).not.toContain('flex-wrap');
+
     // Top toolbar holds only reading controls (no Save/Share/Open with Tool or metadata)
     expect(within(toolbar).getByRole('button', { name: 'Next page' })).toBeInTheDocument();
     expect(within(toolbar).getByRole('button', { name: 'Zoom in' })).toBeInTheDocument();
@@ -396,15 +401,33 @@ describe('PdfViewerTool interactions', () => {
     expect(within(toolbar).queryByText('First Doc')).toBeNull();
     expect(within(toolbar).queryByText('Ogun Author')).toBeNull();
 
-    // Bottom details section holds file info, metadata, Open PDF, Save, Share, and Open with Tool
+    // Bottom details pane starts collapsed by default with summary visible
+    const detailsToggle = screen.getByTestId('pdf-viewer-details-toggle');
+    expect(detailsToggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByTestId('pdf-viewer-details-panel')).toBeNull();
     expect(within(details).getByText('first.pdf')).toBeInTheDocument();
     expect(within(details).getByText('3 pages')).toBeInTheDocument();
-    expect(within(details).getByText('First Doc')).toBeInTheDocument();
-    expect(within(details).getByText('Ogun Author')).toBeInTheDocument();
-    expect(within(details).getByRole('button', { name: 'Open PDF' })).toBeInTheDocument();
-    expect(within(details).getByRole('button', { name: 'Save' })).toBeInTheDocument();
-    expect(within(details).getByRole('button', { name: 'Share' })).toBeInTheDocument();
-    expect(within(details).getByRole('button', { name: /Open with tool/i })).toBeInTheDocument();
+    expect(within(details).queryByText('First Doc')).toBeNull();
+    expect(within(details).queryByRole('button', { name: 'Save' })).toBeNull();
+
+    // Workflow step output registers the PDF file artifact even while bottom pane is collapsed
+    const initialArtifact = await getRegisteredStepOutput('pdf-viewer');
+    expect(initialArtifact).toMatchObject({
+      kind: 'file',
+      dataType: 'pdf',
+      file: { name: 'first.pdf', type: 'application/pdf' },
+    });
+
+    // Expanding reveals file actions and metadata
+    fireEvent.click(detailsToggle);
+    expect(detailsToggle).toHaveAttribute('aria-expanded', 'true');
+    const detailsPanel = screen.getByTestId('pdf-viewer-details-panel');
+    expect(within(detailsPanel).getByText('First Doc')).toBeInTheDocument();
+    expect(within(detailsPanel).getByText('Ogun Author')).toBeInTheDocument();
+    expect(within(detailsPanel).getByRole('button', { name: 'Open PDF' })).toBeInTheDocument();
+    expect(within(detailsPanel).getByRole('button', { name: 'Save' })).toBeInTheDocument();
+    expect(within(detailsPanel).getByRole('button', { name: 'Share' })).toBeInTheDocument();
+    expect(within(detailsPanel).getByRole('button', { name: /Open with tool/i })).toBeInTheDocument();
 
     // Save & Share
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -417,14 +440,6 @@ describe('PdfViewerTool interactions', () => {
       expect(shareSpy).toHaveBeenCalledWith(firstPdf.bytes, 'first.pdf', 'application/pdf');
     });
 
-    // Workflow step output registers the PDF file artifact
-    const artifact = await getRegisteredStepOutput('pdf-viewer');
-    expect(artifact).toMatchObject({
-      kind: 'file',
-      dataType: 'pdf',
-      file: { name: 'first.pdf', type: 'application/pdf' },
-    });
-
     // Open with Tool lists compatible PDF tools and excludes PDF Viewer itself
     fireEvent.click(screen.getByRole('button', { name: /Open with tool/i }));
     const menu = screen.getByRole('menu', { name: /Compatible target tools/i });
@@ -434,7 +449,20 @@ describe('PdfViewerTool interactions', () => {
     expect(within(menu).getByText('PDF Split & Extract Pages')).toBeInTheDocument();
     expect(within(menu).queryByText('PDF Viewer')).toBeNull();
 
-    // Live re-handoff while PdfViewerTool is already mounted loads the second PDF
+    // Collapsing hides details panel again while keeping workflow artifact registered
+    fireEvent.click(detailsToggle);
+    expect(detailsToggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByTestId('pdf-viewer-details-panel')).toBeNull();
+    const artifact = await getRegisteredStepOutput('pdf-viewer');
+    expect(artifact).toMatchObject({
+      kind: 'file',
+      dataType: 'pdf',
+      file: { name: 'first.pdf', type: 'application/pdf' },
+    });
+
+    // Expand again, then live re-handoff while PdfViewerTool is mounted loads second PDF and collapses details
+    fireEvent.click(detailsToggle);
+    expect(detailsToggle).toHaveAttribute('aria-expanded', 'true');
     const secondPdf = makeLoadedPdf('second.pdf', 'second-bytes');
     act(() => {
       setPendingHandoff({ targetToolId: 'pdf-viewer', files: [secondPdf], source: 'android-share' });
@@ -443,6 +471,8 @@ describe('PdfViewerTool interactions', () => {
       expect(screen.getByText('second.pdf')).toBeInTheDocument();
       expect(screen.getByText('1 page')).toBeInTheDocument();
     });
+    expect(detailsToggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByTestId('pdf-viewer-details-panel')).toBeNull();
     expect(firstDoc.destroy).toHaveBeenCalled();
   });
 

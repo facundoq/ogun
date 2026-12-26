@@ -12,7 +12,7 @@ import {
   type LoadedFile,
 } from '../../components/ui';
 import { engines, type ArchiveReport, type BinaryResult } from '../../engines';
-import { formatBytes, saveFile, useToolHandoff } from '../../platform';
+import { formatBytes, sanitizePlatformFilename, saveFile, useToolHandoff } from '../../platform';
 import { inferDataTypeFromMime } from '../../registry/toolSpecs';
 import { getToolById } from '../../registry/tools';
 import { useWorkflowStepOutput } from '../../workflows';
@@ -67,7 +67,7 @@ export function ArchiveExtractTool() {
     setError(null);
     try {
       const out = await engines.archive.extract(archiveFile.bytes, entryPath, archiveFile.name);
-      const basename = entryPath.split('/').pop() || 'extracted.bin';
+      const basename = sanitizePlatformFilename(entryPath, 'extracted.bin');
       const payload = { bytes: out.bytes, filename: basename, mimeType: out.mimeType };
       setLastExtracted(payload);
       return payload;

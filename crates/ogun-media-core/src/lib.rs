@@ -35,14 +35,16 @@ impl RgbaFrame {
     }
 
     pub fn filled(width: u32, height: u32, color: [u8; 4]) -> Self {
-        let count = (width as usize) * (height as usize);
-        let mut rgba = Vec::with_capacity(count * 4);
+        let w = width.min(16384);
+        let h = height.min(16384);
+        let count = (w as usize).saturating_mul(h as usize);
+        let mut rgba = Vec::with_capacity(count.saturating_mul(4));
         for _ in 0..count {
             rgba.extend_from_slice(&color);
         }
         Self {
-            width,
-            height,
+            width: w,
+            height: h,
             rgba,
         }
     }
@@ -83,6 +85,11 @@ impl RgbaFrame {
 
 pub fn parse_hex_color(hex: &str) -> Result<[u8; 4]> {
     let s = hex.trim().trim_start_matches('#');
+    if !s.is_ascii() {
+        return Err(OgunError::InvalidInput(format!(
+            "Invalid hex color '{hex}' (use #RRGGBB or #RRGGBBAA)"
+        )));
+    }
     match s.len() {
         6 => Ok([
             u8::from_str_radix(&s[0..2], 16)
@@ -106,5 +113,15 @@ pub fn parse_hex_color(hex: &str) -> Result<[u8; 4]> {
         _ => Err(OgunError::InvalidInput(format!(
             "Invalid hex color '{hex}' (use #RRGGBB or #RRGGBBAA)"
         ))),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parse_hex_color_rejects_non_ascii_without_panicking() {
+        assert!(parse_hex_color("#€€").is_err());
     }
 }

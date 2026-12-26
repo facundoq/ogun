@@ -1,4 +1,4 @@
-import { FileUp, X } from 'lucide-react';
+import { FileText, FileUp, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatBytes } from '../../platform';
 
@@ -20,6 +20,8 @@ interface FileDropzoneProps {
   multiple?: boolean;
   onClear?: () => void;
   enablePaste?: boolean;
+  variant?: 'default' | 'compact';
+  testId?: string;
 }
 
 const IMAGE_EXT_MIME: Record<string, string> = {
@@ -41,7 +43,9 @@ const NON_NATIVE_PREVIEW_MIMES = new Set(['image/heic', 'image/heif', 'image/jxl
 
 function inferImageMimeByName(name: string): string | null {
   const ext = name.split('.').pop()?.toLowerCase();
-  return ext ? (IMAGE_EXT_MIME[ext] ?? null) : null;
+  return ext && Object.prototype.hasOwnProperty.call(IMAGE_EXT_MIME, ext)
+    ? IMAGE_EXT_MIME[ext]
+    : null;
 }
 
 function inferImageMime(file: LoadedFile | null | undefined): string | null {
@@ -62,6 +66,8 @@ export function FileDropzone({
   multiple = false,
   onClear,
   enablePaste = true,
+  variant = 'default',
+  testId,
 }: FileDropzoneProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -133,9 +139,116 @@ export function FileDropzone({
     return () => window.removeEventListener('paste', onPaste);
   }, [enablePaste, multiple, readFiles]);
 
+  const hiddenInput = (
+    <input
+      ref={inputRef}
+      type="file"
+      accept={accept}
+      multiple={multiple}
+      className="hidden"
+      onChange={(e) => {
+        if (e.target.files && e.target.files.length > 0) {
+          void readFiles(multiple ? e.target.files : [e.target.files[0]]);
+        }
+        e.target.value = '';
+      }}
+    />
+  );
+
+  if (variant === 'compact') {
+    return (
+      <div
+        data-testid={testId}
+        data-has-file={file ? 'true' : 'false'}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+            setDragging(false);
+          }
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragging(false);
+          if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            void readFiles(multiple ? e.dataTransfer.files : [e.dataTransfer.files[0]]);
+          }
+        }}
+        className={`flex min-h-24 items-stretch rounded-xl border transition-colors ${
+          dragging
+            ? 'border-dashed border-accent bg-accent-soft'
+            : file
+              ? 'border-border-strong bg-surface-card hover:border-accent'
+              : 'border-dashed border-border-strong bg-surface-card hover:border-accent'
+        }`}
+      >
+        {hiddenInput}
+        {!file ? (
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            className="flex min-h-24 w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl px-4 py-3 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-canvas"
+          >
+            <div className="inline-flex items-center gap-1.5 text-sm font-medium text-text-primary">
+              <FileUp className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+              <span>{label}</span>
+            </div>
+            {hint && <span className="text-xs text-text-muted">{hint}</span>}
+          </button>
+        ) : (
+          <div className="flex w-full items-start gap-2 p-3">
+            <button
+              type="button"
+              onClick={() => inputRef.current?.click()}
+              className="flex min-w-0 flex-1 cursor-pointer flex-col gap-1.5 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+                {label}
+              </span>
+              {imagePreviewUrl && (
+                <div className="ogun-checkerboard flex items-center justify-center rounded-lg border border-border-default p-1.5">
+                  <img
+                    src={imagePreviewUrl}
+                    alt={`Uploaded image preview: ${file.name}`}
+                    className="max-h-24 w-auto max-w-full rounded-md object-contain"
+                  />
+                </div>
+              )}
+              <div className="flex min-w-0 items-start gap-2">
+                <FileText className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+                <div className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium leading-snug text-text-primary break-words [overflow-wrap:anywhere]">
+                    {file.name}
+                  </span>
+                  <span className="mt-0.5 block font-mono text-[11px] tabular-nums text-text-muted">
+                    {formatBytes(file.size)}
+                  </span>
+                </div>
+              </div>
+            </button>
+            {onClear && (
+              <button
+                type="button"
+                onClick={onClear}
+                aria-label={label ? `Remove ${label}` : 'Remove file'}
+                title="Remove file"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-text-muted hover:bg-surface-subtle hover:text-status-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-2.5">
       <div
+        data-testid={testId}
         role="button"
         tabIndex={0}
         onClick={() => inputRef.current?.click()}
@@ -163,24 +276,12 @@ export function FileDropzone({
             : 'border-border-strong bg-surface-card hover:border-accent'
         }`}
       >
-        <input
-          ref={inputRef}
-          type="file"
-          accept={accept}
-          multiple={multiple}
-          className="hidden"
-          onChange={(e) => {
-            if (e.target.files && e.target.files.length > 0) {
-              void readFiles(multiple ? e.target.files : [e.target.files[0]]);
-            }
-            e.target.value = '';
-          }}
-        />
+        {hiddenInput}
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface-subtle text-accent">
           <FileUp className="h-5 w-5" aria-hidden="true" />
         </div>
         <p className="text-sm font-medium text-text-primary">{label}</p>
-        <p className="max-w-xs text-xs text-text-muted">{hint}</p>
+        {hint && <p className="max-w-xs text-xs text-text-muted">{hint}</p>}
       </div>
 
       {file && (

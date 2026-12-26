@@ -152,7 +152,7 @@ const EXT_TO_MIME: Record<string, string> = {
 
 export function inferMimeFromFilename(name: string, fallback = 'application/octet-stream'): string {
   const ext = name.split('.').pop()?.toLowerCase();
-  if (ext && EXT_TO_MIME[ext]) return EXT_TO_MIME[ext];
+  if (ext && Object.prototype.hasOwnProperty.call(EXT_TO_MIME, ext)) return EXT_TO_MIME[ext];
   return fallback;
 }
 

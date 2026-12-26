@@ -36,9 +36,24 @@ export default function TextRegexTool() {
           );
           if (!cancelled) setRes(r);
         } else {
-          const cleanFlags = flags.includes('g') ? flags : `${flags}g`;
+          if (pattern.length > 1000 || text.length > 200_000) {
+            throw new Error(
+              'Input exceeds JS RegExp safety limits (max 1,000 pattern chars, 200,000 text chars). Switch to the linear-time Rust regex engine for large inputs.',
+            );
+          }
+          const rawFlags = flags.trim();
+          if (/[^dgimsuvy]/.test(rawFlags)) {
+            throw new Error(
+              `Invalid JS RegExp flag(s) in "${rawFlags}". Allowed flags: d, g, i, m, s, u, v, y.`,
+            );
+          }
+          const uniqueFlags = Array.from(new Set(rawFlags.split('')));
+          if (!uniqueFlags.includes('g')) uniqueFlags.push('g');
+          const cleanFlags = uniqueFlags.join('');
           const jsPattern = pattern.replace(/\(\?P</g, '(?<');
           const re = new RegExp(jsPattern, cleanFlags);
+          const MAX_JS_MATCHES = 1000;
+          let truncated = false;
           const matches: RegexResult['matches'] = [];
           for (const m of text.matchAll(re)) {
             const captures = [];
@@ -59,13 +74,20 @@ export default function TextRegexTool() {
               end: (m.index ?? 0) + m[0].length,
               captures,
             });
+            if (matches.length >= MAX_JS_MATCHES) {
+              truncated = true;
+              break;
+            }
           }
           if (!cancelled) {
             setRes({
               matchCount: matches.length,
               matches,
               replaced: replacement.length > 0 ? text.replace(re, replacement) : null,
-              explanation: ['Executed using native browser JavaScript RegExp engine'],
+              explanation: [
+                'Executed using native browser JavaScript RegExp engine',
+                ...(truncated ? [`Output truncated at ${MAX_JS_MATCHES} matches for safety.`] : []),
+              ],
             });
           }
         }

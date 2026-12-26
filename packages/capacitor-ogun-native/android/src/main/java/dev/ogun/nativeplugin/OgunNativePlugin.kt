@@ -5,6 +5,7 @@ import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
+import java.io.File
 import java.util.concurrent.Executors
 
 /**
@@ -15,10 +16,34 @@ import java.util.concurrent.Executors
 class OgunNativePlugin : Plugin() {
     private val executor = Executors.newSingleThreadExecutor()
 
+    private fun resolveSandboxPath(rawPath: String?): String? {
+        if (rawPath.isNullOrBlank() || rawPath.contains('\u0000')) {
+            return null
+        }
+        return try {
+            val target = File(rawPath).canonicalFile
+            val targetPath = target.path
+            val allowedRoots = listOfNotNull(
+                context?.filesDir,
+                context?.cacheDir,
+                context?.externalCacheDir
+            ).map { it.canonicalFile.path }
+            val allowed = allowedRoots.any { root ->
+                val prefix = if (root.endsWith(File.separator)) root else "$root${File.separator}"
+                targetPath.startsWith(prefix)
+            }
+            if (allowed) targetPath else null
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     @PluginMethod
     fun hashFilePath(call: PluginCall) {
-        val path = call.getString("path") ?: return call.reject("Missing 'path'")
+        val rawPath = call.getString("path") ?: return call.reject("Missing 'path'")
         val algorithm = call.getString("algorithm") ?: return call.reject("Missing 'algorithm'")
+        val path = resolveSandboxPath(rawPath)
+            ?: return call.reject("Unauthorized file path outside app sandbox")
         executor.execute {
             try {
                 // Calls UniFFI-generated Kotlin binding when jniLibs/libogun_native_ffi.so is packaged.
@@ -38,10 +63,17 @@ class OgunNativePlugin : Plugin() {
 
     @PluginMethod
     fun encryptFilePath(call: PluginCall) {
-        val inputPath = call.getString("inputPath") ?: return call.reject("Missing 'inputPath'")
-        val outputPath = call.getString("outputPath") ?: return call.reject("Missing 'outputPath'")
+        val rawInputPath = call.getString("inputPath") ?: return call.reject("Missing 'inputPath'")
+        val rawOutputPath = call.getString("outputPath") ?: return call.reject("Missing 'outputPath'")
         val passphrase = call.getString("passphrase") ?: return call.reject("Missing 'passphrase'")
         val algorithm = call.getString("algorithm") ?: return call.reject("Missing 'algorithm'")
+        val inputPath = resolveSandboxPath(rawInputPath)
+            ?: return call.reject("Unauthorized file path outside app sandbox")
+        val outputPath = resolveSandboxPath(rawOutputPath)
+            ?: return call.reject("Unauthorized file path outside app sandbox")
+        if (inputPath == outputPath) {
+            return call.reject("Input and output paths must be distinct")
+        }
         executor.execute {
             try {
                 val ffiClass = Class.forName("uniffi.ogun_native_ffi.Ogun_native_ffiKt")
@@ -65,9 +97,16 @@ class OgunNativePlugin : Plugin() {
 
     @PluginMethod
     fun decryptFilePath(call: PluginCall) {
-        val inputPath = call.getString("inputPath") ?: return call.reject("Missing 'inputPath'")
-        val outputPath = call.getString("outputPath") ?: return call.reject("Missing 'outputPath'")
+        val rawInputPath = call.getString("inputPath") ?: return call.reject("Missing 'inputPath'")
+        val rawOutputPath = call.getString("outputPath") ?: return call.reject("Missing 'outputPath'")
         val passphrase = call.getString("passphrase") ?: return call.reject("Missing 'passphrase'")
+        val inputPath = resolveSandboxPath(rawInputPath)
+            ?: return call.reject("Unauthorized file path outside app sandbox")
+        val outputPath = resolveSandboxPath(rawOutputPath)
+            ?: return call.reject("Unauthorized file path outside app sandbox")
+        if (inputPath == outputPath) {
+            return call.reject("Input and output paths must be distinct")
+        }
         executor.execute {
             try {
                 val ffiClass = Class.forName("uniffi.ogun_native_ffi.Ogun_native_ffiKt")
@@ -91,11 +130,18 @@ class OgunNativePlugin : Plugin() {
     @PluginMethod
     fun compressArchivePaths(call: PluginCall) {
         val inputArray = call.getArray("inputPaths") ?: return call.reject("Missing 'inputPaths'")
-        val outputPath = call.getString("outputPath") ?: return call.reject("Missing 'outputPath'")
+        val rawOutputPath = call.getString("outputPath") ?: return call.reject("Missing 'outputPath'")
         val format = call.getString("format") ?: return call.reject("Missing 'format'")
+        if (inputArray.length() > 5000) {
+            return call.reject("Too many input files for archive compression (max 5000)")
+        }
+        val outputPath = resolveSandboxPath(rawOutputPath)
+            ?: return call.reject("Unauthorized file path outside app sandbox")
         val paths = mutableListOf<String>()
         for (i in 0 until inputArray.length()) {
-            paths.add(inputArray.getString(i))
+            val safe = resolveSandboxPath(inputArray.getString(i))
+                ?: return call.reject("Unauthorized file path outside app sandbox")
+            paths.add(safe)
         }
         executor.execute {
             try {
@@ -119,9 +165,16 @@ class OgunNativePlugin : Plugin() {
 
     @PluginMethod
     fun extractArchivePath(call: PluginCall) {
-        val archivePath = call.getString("archivePath") ?: return call.reject("Missing 'archivePath'")
+        val rawArchivePath = call.getString("archivePath") ?: return call.reject("Missing 'archivePath'")
         val entryPath = call.getString("entryPath") ?: return call.reject("Missing 'entryPath'")
-        val outputPath = call.getString("outputPath") ?: return call.reject("Missing 'outputPath'")
+        val rawOutputPath = call.getString("outputPath") ?: return call.reject("Missing 'outputPath'")
+        val archivePath = resolveSandboxPath(rawArchivePath)
+            ?: return call.reject("Unauthorized file path outside app sandbox")
+        val outputPath = resolveSandboxPath(rawOutputPath)
+            ?: return call.reject("Unauthorized file path outside app sandbox")
+        if (archivePath == outputPath) {
+            return call.reject("Input and output paths must be distinct")
+        }
         executor.execute {
             try {
                 val ffiClass = Class.forName("uniffi.ogun_native_ffi.Ogun_native_ffiKt")
