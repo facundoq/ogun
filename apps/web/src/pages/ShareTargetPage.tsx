@@ -1,7 +1,13 @@
 import { useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { OgunLoader, type LoadedFile } from '../components/ui';
-import { dispatchIncomingShare, inferMimeFromFilename } from '../platform';
+import {
+  dispatchIncomingShare,
+  inferMimeFromFilename,
+  isSinglePdfPayload,
+  setPendingHandoff,
+  setSmartDropSnapshot,
+} from '../platform';
 
 const SHARE_CACHE_NAME = 'ogun-share-target-v1';
 
@@ -67,6 +73,16 @@ export default function ShareTargetPage() {
       if (searchParams.get('shared') === '1') {
         const cached = await consumeCachedShareTargetPayload();
         if (cached && active) {
+          if (isSinglePdfPayload(cached.files)) {
+            setSmartDropSnapshot({ text: '', files: cached.files!, source: 'share-target' });
+            setPendingHandoff({
+              targetToolId: 'pdf-viewer',
+              files: cached.files!,
+              source: 'share-target',
+            });
+            navigate('/pdf-viewer', { replace: true });
+            return;
+          }
           dispatchIncomingShare({
             ...cached,
             source: 'share-target',

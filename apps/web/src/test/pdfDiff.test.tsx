@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from '../components/ui';
@@ -12,10 +12,14 @@ import {
   buildHighlightedDiffPdf,
   computePageVisualDiff,
   extractLinesFromTextItems,
+  generateHighlightedDiffResult,
+  joinDiffPageTexts,
   normalizePageBuffers,
+  type HighlightedDiffResult,
   type LoadedPdfHandle,
   type RgbaPageBuffer,
 } from '../tools/pdf-diff/pdfDiffEngine';
+import { getRegisteredStepOutput } from '../workflows/session';
 
 function createSolidBuffer(
   width: number,
@@ -54,50 +58,26 @@ function makeMockPdfFile(name: string): File {
   return file;
 }
 
-interface MockMediaQueryController {
-  setMatches: (next: boolean) => void;
-}
-
-function installMockMatchMedia(initialMatches: boolean): MockMediaQueryController {
-  let widthMatches = initialMatches;
-  const widthListeners = new Set<(e: MediaQueryListEvent) => void>();
-
+function installMockMatchMedia(initialMatches: boolean): void {
   Object.defineProperty(window, 'matchMedia', {
     configurable: true,
     writable: true,
     value: vi.fn().mockImplementation((query: string) => {
       const isWidthQuery = query.includes('min-width');
-      const listeners = isWidthQuery ? widthListeners : new Set<(e: MediaQueryListEvent) => void>();
       return {
         get matches() {
-          return isWidthQuery ? widthMatches : false;
+          return isWidthQuery ? initialMatches : false;
         },
         media: query,
         onchange: null,
-        addEventListener: (_event: string, cb: (e: MediaQueryListEvent) => void) => {
-          listeners.add(cb);
-        },
-        removeEventListener: (_event: string, cb: (e: MediaQueryListEvent) => void) => {
-          listeners.delete(cb);
-        },
-        addListener: (cb: (e: MediaQueryListEvent) => void) => {
-          listeners.add(cb);
-        },
-        removeListener: (cb: (e: MediaQueryListEvent) => void) => {
-          listeners.delete(cb);
-        },
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        addListener: () => {},
+        removeListener: () => {},
         dispatchEvent: () => true,
       };
     }),
   });
-
-  return {
-    setMatches(next: boolean) {
-      widthMatches = next;
-      const evt = { matches: next, media: '(min-width: 1024px)' } as MediaQueryListEvent;
-      for (const cb of widthListeners) cb(evt);
-    },
-  };
 }
 
 describe('pdfDiffEngine pure helpers', () => {
@@ -200,213 +180,6 @@ describe('pdfDiffEngine pure helpers', () => {
     expect(removedPage.regions).toHaveLength(0);
     expect(getPixel(removedPage.unifiedOverlay, 8, 0, 0)).toEqual([0, 0, 0, 255]);
   });
-});
-
-describe('PdfDiffTool responsive layout & interactions', () => {
-  const originalMatchMedia = window.matchMedia;
-
-  afterEach(() => {
-    cleanup();
-    vi.restoreAllMocks();
-    Object.defineProperty(window, 'matchMedia', {
-      configurable: true,
-      writable: true,
-      value: originalMatchMedia,
-    });
-  });
-
-  function setupMockDocs() {
-    const prevPage1 = createSolidBuffer(4, 4, [255, 255, 255, 255], [
-      { x: 0, y: 0, rgba: [0, 0, 0, 255] },
-    ]);
-    const refPage1 = createSolidBuffer(4, 4, [255, 255, 255, 255], [
-      { x: 1, y: 0, rgba: [0, 0, 0, 255] },
-    ]);
-    const page2Same = createSolidBuffer(4, 4, [255, 255, 255, 255]);
-
-    const makeHandle = (pages: Array<{ buffer: RgbaPageBuffer; text: string }>): LoadedPdfHandle => ({
-      numPages: pages.length,
-      renderPage: vi.fn(async (pageNumber: number) => pages[pageNumber - 1]),
-      destroy: vi.fn(async () => {}),
-    });
-
-    const loadSpy = vi.spyOn(pdfDiffEngine, 'loadPdfDocument').mockImplementation(async (bytes) => {
-      const text = new TextDecoder().decode(bytes);
-      if (text.includes('previous.pdf')) {
-        return makeHandle([
-          { buffer: prevPage1, text: 'Alpha\nOld Line' },
-          { buffer: page2Same, text: 'Page 2 same' },
-        ]);
-      }
-      return makeHandle([
-        { buffer: refPage1, text: 'Alpha\nNew Line' },
-        { buffer: page2Same, text: 'Page 2 same' },
-      ]);
-    });
-
-    const diffSpy = vi.spyOn(engines.text, 'diffTexts').mockImplementation(async (left, right) => {
-      if (left === right) {
-        return {
-          unified: '',
-          lines: [{ tag: 'equal', text: left, leftLine: 1, rightLine: 1 }],
-          insertions: 0,
-          deletions: 0,
-          equal: 1,
-        };
-      }
-      return {
-        unified: '--- a\n+++ b\n-Old Line\n+New Line',
-        lines: [
-          { tag: 'equal', text: 'Alpha', leftLine: 1, rightLine: 1 },
-          { tag: 'delete', text: 'Old Line', leftLine: 2, rightLine: null },
-          { tag: 'insert', text: 'New Line', leftLine: null, rightLine: 2 },
-        ],
-        insertions: 1,
-        deletions: 1,
-        equal: 1,
-      };
-    });
-
-    return { loadSpy, diffSpy };
-  }
-
-  async function uploadBoth(container: HTMLElement) {
-    const fileInputs = container.querySelectorAll('input[type="file"]');
-    expect(fileInputs).toHaveLength(2);
-    fireEvent.change(fileInputs[0], { target: { files: [makeMockPdfFile('previous.pdf')] } });
-    fireEvent.change(fileInputs[1], { target: { files: [makeMockPdfFile('reference.pdf')] } });
-  }
-
-  it('shows side-by-side PDFs on wide/desktop screens, supports overlay toggle, page nav, and swap', async () => {
-    installMockMatchMedia(true);
-    const { diffSpy } = setupMockDocs();
-
-    const { container } = render(
-      <ThemeProvider>
-        <MemoryRouter>
-          <PdfDiffTool />
-        </MemoryRouter>
-      </ThemeProvider>,
-    );
-
-    // Output stays empty before both files are loaded
-    expect(screen.queryByTestId('pdf-diff-pane-previous')).toBeNull();
-    expect(screen.queryByTestId('pdf-diff-pane-reference')).toBeNull();
-    expect(screen.queryByTestId('pdf-diff-pane-unified')).toBeNull();
-
-    await uploadBoth(container);
-
-    await waitFor(() => {
-      expect(screen.getByTestId('pdf-diff-pane-previous')).toBeInTheDocument();
-      expect(screen.getByTestId('pdf-diff-pane-reference')).toBeInTheDocument();
-    });
-    expect(screen.queryByTestId('pdf-diff-pane-unified')).toBeNull();
-    expect(screen.getByText('Added in Reference')).toBeInTheDocument();
-    expect(screen.getByText('Modified')).toBeInTheDocument();
-    expect(screen.queryByText('Removed from Previous')).toBeNull();
-    expect(screen.getByText('Old Line')).toBeInTheDocument();
-    expect(screen.getByText('New Line')).toBeInTheDocument();
-    expect(diffSpy).toHaveBeenCalledWith('Alpha\nOld Line', 'Alpha\nNew Line', false);
-
-    // Desktop allows toggling to unified Reference + Changes view
-    fireEvent.click(screen.getByRole('radio', { name: 'Reference + Changes' }));
-    expect(screen.getByTestId('pdf-diff-pane-unified')).toBeInTheDocument();
-    expect(screen.queryByTestId('pdf-diff-pane-previous')).toBeNull();
-
-    // Switch back to side-by-side and navigate to page 2
-    fireEvent.click(screen.getByRole('radio', { name: 'Side-by-Side' }));
-    expect(screen.getByTestId('pdf-diff-pane-previous')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
-    await waitFor(() => {
-      expect(screen.getByText('Page 2 / 2')).toBeInTheDocument();
-      expect(screen.getByText(/Extracted text on page 2 is identical/)).toBeInTheDocument();
-    });
-
-    // Swap Previous and Reference PDFs
-    fireEvent.click(screen.getByRole('button', { name: 'Swap Previous and Reference PDFs' }));
-    await waitFor(() => {
-      expect(screen.getByTestId('pdf-diff-pane-previous')).toHaveTextContent('reference.pdf');
-      expect(screen.getByTestId('pdf-diff-pane-reference')).toHaveTextContent('previous.pdf');
-    });
-  });
-
-  it('shows only the single Reference PDF with changes on narrow/mobile screens and adapts on resize', async () => {
-    const mq = installMockMatchMedia(false);
-    setupMockDocs();
-
-    const { container } = render(
-      <ThemeProvider>
-        <MemoryRouter>
-          <PdfDiffTool />
-        </MemoryRouter>
-      </ThemeProvider>,
-    );
-
-    await uploadBoth(container);
-
-    await waitFor(() => {
-      expect(screen.getByTestId('pdf-diff-pane-unified')).toBeInTheDocument();
-    });
-    expect(screen.queryByTestId('pdf-diff-pane-previous')).toBeNull();
-    expect(screen.queryByTestId('pdf-diff-pane-reference')).toBeNull();
-    expect(screen.queryByRole('radio', { name: 'Side-by-Side' })).toBeNull();
-    expect(screen.getByTestId('pdf-diff-pane-unified')).toHaveTextContent('reference.pdf');
-    expect(screen.getByTestId('pdf-diff-pane-unified')).toHaveTextContent('previous.pdf');
-
-    // Resizing to desktop switches to side-by-side automatically
-    act(() => {
-      mq.setMatches(true);
-    });
-    await waitFor(() => {
-      expect(screen.getByTestId('pdf-diff-pane-previous')).toBeInTheDocument();
-      expect(screen.getByTestId('pdf-diff-pane-reference')).toBeInTheDocument();
-    });
-    expect(screen.queryByTestId('pdf-diff-pane-unified')).toBeNull();
-
-    // Resizing back to narrow returns to single Reference + Changes view
-    act(() => {
-      mq.setMatches(false);
-    });
-    await waitFor(() => {
-      expect(screen.getByTestId('pdf-diff-pane-unified')).toBeInTheDocument();
-    });
-    expect(screen.queryByTestId('pdf-diff-pane-previous')).toBeNull();
-  });
-
-  it('exports and saves the highlighted Reference PDF and exposes Share afterwards', async () => {
-    installMockMatchMedia(true);
-    setupMockDocs();
-    const fakePdf = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d]);
-    const buildSpy = vi.spyOn(pdfDiffEngine, 'buildHighlightedDiffPdf').mockResolvedValue(fakePdf);
-    const saveSpy = vi.spyOn(platform, 'saveFile').mockResolvedValue();
-
-    const { container } = render(
-      <ThemeProvider>
-        <MemoryRouter>
-          <PdfDiffTool />
-        </MemoryRouter>
-      </ThemeProvider>,
-    );
-
-    await uploadBoth(container);
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Download Highlighted PDF' })).toBeInTheDocument();
-    });
-
-    expect(screen.queryByRole('button', { name: 'Share' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Download Highlighted PDF' }));
-
-    await waitFor(() => {
-      expect(buildSpy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          tolerance: 24,
-        }),
-      );
-      expect(saveSpy).toHaveBeenCalledWith(fakePdf, 'reference_diff.pdf', 'application/pdf');
-      expect(screen.getByRole('button', { name: 'Share' })).toBeInTheDocument();
-    });
-  });
 
   it('builds highlighted PDF filename and exports all reference pages with progress callbacks', async () => {
     expect(buildHighlightedDiffFilename('contract-v2.pdf')).toBe('contract-v2_diff.pdf');
@@ -460,6 +233,74 @@ describe('PdfDiffTool responsive layout & interactions', () => {
     ]);
   });
 
+  it('generates multi-page diff stats, captures trailing removed page text, and omits removed pages from PDF output', async () => {
+    expect(
+      joinDiffPageTexts(
+        [{ page: 1, status: 'identical', changePercent: 0, regionCount: 0, prevText: 'Only page', refText: '' }],
+        'prevText',
+      ),
+    ).toBe('Only page');
+    expect(
+      joinDiffPageTexts(
+        [
+          { page: 1, status: 'changed', changePercent: 5, regionCount: 1, prevText: 'First', refText: '' },
+          { page: 2, status: 'identical', changePercent: 0, regionCount: 0, prevText: '   ', refText: '' },
+          { page: 3, status: 'removed', changePercent: 100, regionCount: 0, prevText: 'Third', refText: '' },
+        ],
+        'prevText',
+      ),
+    ).toBe('--- Page 1 ---\nFirst\n\n--- Page 3 ---\nThird');
+
+    const block = [
+      { x: 0, y: 0, rgba: [0, 0, 0, 255] as [number, number, number, number] },
+      { x: 1, y: 0, rgba: [0, 0, 0, 255] as [number, number, number, number] },
+      { x: 0, y: 1, rgba: [0, 0, 0, 255] as [number, number, number, number] },
+      { x: 1, y: 1, rgba: [0, 0, 0, 255] as [number, number, number, number] },
+    ];
+    const prevHandle: LoadedPdfHandle = {
+      numPages: 3,
+      renderPage: vi.fn(async (page: number) => ({
+        buffer: createSolidBuffer(4, 4),
+        text: `Prev page ${page}`,
+      })),
+      destroy: vi.fn(async () => {}),
+    };
+    const refHandle: LoadedPdfHandle = {
+      numPages: 2,
+      renderPage: vi.fn(async (page: number) => ({
+        buffer: createSolidBuffer(4, 4, [255, 255, 255, 255], page === 2 ? block : []),
+        text: `Ref page ${page}`,
+      })),
+      destroy: vi.fn(async () => {}),
+    };
+
+    const fakePdf = new Uint8Array([0x25, 0x50, 0x44, 0x46]);
+    const encodeImagesToPdf = vi.fn(async (images: Uint8Array[]) => {
+      expect(images).toHaveLength(2);
+      return fakePdf;
+    });
+
+    const result = await generateHighlightedDiffResult({
+      prevHandle,
+      refHandle,
+      tolerance: 24,
+      encodeCanvas: async () => new Uint8Array([0x89, 0x50, 0x4e, 0x47]),
+      encodeImagesToPdf,
+    });
+
+    expect(result.pdfBytes).toBe(fakePdf);
+    expect(result.pageCount).toBe(2);
+    expect(result.totalComparedPages).toBe(3);
+    expect(result.changedPages).toBe(2);
+    expect(result.pages.map((p) => p.status)).toEqual(['identical', 'changed', 'removed']);
+    expect(result.prevFullText).toBe(
+      '--- Page 1 ---\nPrev page 1\n\n--- Page 2 ---\nPrev page 2\n\n--- Page 3 ---\nPrev page 3',
+    );
+    expect(result.refFullText).toBe('--- Page 1 ---\nRef page 1\n\n--- Page 2 ---\nRef page 2');
+    expect(encodeImagesToPdf).toHaveBeenCalledTimes(1);
+    expect(prevHandle.renderPage).toHaveBeenLastCalledWith(3, 320);
+  });
+
   it('suggests pdf-diff in smart detection when dropping 2 PDFs', () => {
     const pdfA = {
       name: 'v1.pdf',
@@ -475,5 +316,251 @@ describe('PdfDiffTool responsive layout & interactions', () => {
     };
     const res = detectFilesPayload([pdfA, pdfB]);
     expect(res.suggestions.map((s) => s.toolId)).toContain('pdf-diff');
+  });
+});
+
+describe('PdfDiffTool direct generation & text summary', () => {
+  const originalMatchMedia = window.matchMedia;
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      writable: true,
+      value: originalMatchMedia,
+    });
+  });
+
+  function setupMockDocs(opts?: { prevText?: string; refText?: string; fakePdf?: Uint8Array }) {
+    const fakePdf = opts?.fakePdf ?? new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d]);
+    const prevText = opts?.prevText ?? 'Alpha\nOld Line';
+    const refText = opts?.refText ?? 'Alpha\nNew Line';
+
+    const makeHandle = (label: string): LoadedPdfHandle => ({
+      numPages: 2,
+      renderPage: vi.fn(async () => ({ buffer: createSolidBuffer(4, 4), text: label })),
+      destroy: vi.fn(async () => {}),
+    });
+
+    const loadSpy = vi.spyOn(pdfDiffEngine, 'loadPdfDocument').mockImplementation(async (bytes) => {
+      const text = new TextDecoder().decode(bytes);
+      return makeHandle(text.includes('previous.pdf') ? 'prev' : 'ref');
+    });
+
+    const genSpy = vi
+      .spyOn(pdfDiffEngine, 'generateHighlightedDiffResult')
+      .mockImplementation(async ({ prevHandle }) => {
+        // Detect swap via which document handle was passed first
+        const firstRender = await prevHandle.renderPage(1, 320);
+        const swapped = firstRender.text === 'ref';
+        return {
+          pdfBytes: fakePdf,
+          pageCount: 2,
+          totalComparedPages: 2,
+          changedPages: 1,
+          pages: [
+            {
+              page: 1,
+              status: 'changed',
+              changePercent: 2.4,
+              regionCount: 1,
+              prevText: swapped ? refText : prevText,
+              refText: swapped ? prevText : refText,
+            },
+            {
+              page: 2,
+              status: 'identical',
+              changePercent: 0,
+              regionCount: 0,
+              prevText: '',
+              refText: '',
+            },
+          ],
+          prevFullText: swapped ? refText : prevText,
+          refFullText: swapped ? prevText : refText,
+        } satisfies HighlightedDiffResult;
+      });
+
+    const diffSpy = vi.spyOn(engines.text, 'diffTexts').mockImplementation(async (left, right) => {
+      if (left === right) {
+        return {
+          unified: '',
+          lines: [{ tag: 'equal', text: left, leftLine: 1, rightLine: 1 }],
+          insertions: 0,
+          deletions: 0,
+          equal: 1,
+        };
+      }
+      return {
+        unified: '--- a\n+++ b\n-Old Line\n+New Line',
+        lines: [
+          { tag: 'equal', text: 'Alpha', leftLine: 1, rightLine: 1 },
+          { tag: 'delete', text: 'Old Line', leftLine: 2, rightLine: null },
+          { tag: 'insert', text: 'New Line', leftLine: null, rightLine: 2 },
+        ],
+        insertions: 1,
+        deletions: 1,
+        equal: 1,
+      };
+    });
+
+    return { fakePdf, loadSpy, genSpy, diffSpy };
+  }
+
+  async function uploadBoth(container: HTMLElement) {
+    const fileInputs = container.querySelectorAll('input[type="file"]');
+    expect(fileInputs).toHaveLength(2);
+    fireEvent.change(fileInputs[0], { target: { files: [makeMockPdfFile('previous.pdf')] } });
+    fireEvent.change(fileInputs[1], { target: { files: [makeMockPdfFile('reference.pdf')] } });
+  }
+
+  it.each([
+    { name: 'wide/desktop', matches: true },
+    { name: 'narrow/mobile', matches: false },
+  ])(
+    'directly generates highlighted PDF with Save, Share, Open with tool and no inline previews ($name)',
+    async ({ matches }) => {
+      installMockMatchMedia(matches);
+      const { fakePdf, genSpy } = setupMockDocs();
+      const saveSpy = vi.spyOn(platform, 'saveFile').mockResolvedValue();
+      const shareSpy = vi.spyOn(platform, 'shareFile').mockResolvedValue(true);
+
+      const { container } = render(
+        <ThemeProvider>
+          <MemoryRouter>
+            <PdfDiffTool />
+          </MemoryRouter>
+        </ThemeProvider>,
+      );
+
+      // Output stays empty before both files are loaded
+      expect(screen.queryByText('Highlighted Diff PDF Ready')).toBeNull();
+      expect(screen.queryByTestId('pdf-diff-pane-previous')).toBeNull();
+      expect(screen.queryByTestId('pdf-diff-pane-reference')).toBeNull();
+      expect(screen.queryByTestId('pdf-diff-pane-unified')).toBeNull();
+
+      await uploadBoth(container);
+
+      await waitFor(() => {
+        expect(screen.getByText('Highlighted Diff PDF Ready')).toBeInTheDocument();
+      });
+
+      expect(genSpy).toHaveBeenCalledTimes(1);
+      expect(screen.getByText('reference_diff.pdf')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Share' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Open with tool/i })).toBeInTheDocument();
+
+      // Zero inline PDF preview panes or view-mode toggles anywhere
+      expect(screen.queryByTestId('pdf-diff-pane-previous')).toBeNull();
+      expect(screen.queryByTestId('pdf-diff-pane-reference')).toBeNull();
+      expect(screen.queryByTestId('pdf-diff-pane-unified')).toBeNull();
+      expect(screen.queryByText('Reference PDF + Changes')).toBeNull();
+      expect(screen.queryByText('Side-by-Side')).toBeNull();
+      expect(screen.queryByText('Removed from Previous')).toBeNull();
+
+      // Save & Share work immediately
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      await waitFor(() => {
+        expect(saveSpy).toHaveBeenCalledWith(fakePdf, 'reference_diff.pdf', 'application/pdf');
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+      await waitFor(() => {
+        expect(shareSpy).toHaveBeenCalledWith(fakePdf, 'reference_diff.pdf', 'application/pdf');
+      });
+
+      // Workflow session output remains the PDF artifact (not overwritten by text diff)
+      const workflowArtifact = await getRegisteredStepOutput('pdf-diff');
+      expect(workflowArtifact).toMatchObject({
+        kind: 'file',
+        dataType: 'pdf',
+        file: {
+          name: 'reference_diff.pdf',
+          type: 'application/pdf',
+        },
+      });
+
+      // Open with tool lists PDF Viewer first, includes compatible PDF tools, and excludes pdf-diff itself
+      fireEvent.click(screen.getByRole('button', { name: /Open with tool/i }));
+      const menu = screen.getByRole('menu', { name: /Compatible target tools/i });
+      expect(within(menu).getAllByRole('menuitem')[0]).toHaveTextContent('PDF Viewer');
+      expect(within(menu).getByText('PDF Compress')).toBeInTheDocument();
+      expect(within(menu).getByText('PDF Split & Extract Pages')).toBeInTheDocument();
+      expect(within(menu).queryByText('PDF Diff & Compare')).toBeNull();
+
+      // Swap regenerates using the swapped reference filename
+      fireEvent.click(screen.getByRole('button', { name: 'Swap Previous and Reference PDFs' }));
+      await waitFor(() => {
+        expect(screen.getByText('previous_diff.pdf')).toBeInTheDocument();
+      });
+      expect(genSpy).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  it('shows Extracted Text Diff summary below generated PDF, copies unified diff, and handles identical/no-text PDFs', async () => {
+    installMockMatchMedia(true);
+    const { diffSpy } = setupMockDocs();
+    const copySpy = vi.spyOn(platform, 'copyText').mockResolvedValue(true);
+
+    const { container } = render(
+      <ThemeProvider>
+        <MemoryRouter>
+          <PdfDiffTool />
+        </MemoryRouter>
+      </ThemeProvider>,
+    );
+
+    await uploadBoth(container);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('pdf-diff-text-summary')).toBeInTheDocument();
+    });
+    const summary = screen.getByTestId('pdf-diff-text-summary');
+    expect(within(summary).getByText('Extracted Text Diff')).toBeInTheDocument();
+    expect(within(summary).getByText('Old Line')).toBeInTheDocument();
+    expect(within(summary).getByText('New Line')).toBeInTheDocument();
+    expect(diffSpy).toHaveBeenCalledWith('Alpha\nOld Line', 'Alpha\nNew Line', false);
+
+    fireEvent.click(within(summary).getByRole('button', { name: 'Copy' }));
+    await waitFor(() => {
+      expect(copySpy).toHaveBeenCalledWith('--- a\n+++ b\n-Old Line\n+New Line');
+      expect(within(summary).getByText('Copied')).toBeInTheDocument();
+    });
+
+    // Identical extracted text state
+    cleanup();
+    setupMockDocs({ prevText: 'Same text', refText: 'Same text' });
+    const identicalView = render(
+      <ThemeProvider>
+        <MemoryRouter>
+          <PdfDiffTool />
+        </MemoryRouter>
+      </ThemeProvider>,
+    );
+    await uploadBoth(identicalView.container);
+    await waitFor(() => {
+      expect(
+        screen.getByText('Extracted text is identical between both PDFs.'),
+      ).toBeInTheDocument();
+    });
+
+    // No selectable text (scanned / image-only) state
+    cleanup();
+    setupMockDocs({ prevText: '', refText: '' });
+    const scannedView = render(
+      <ThemeProvider>
+        <MemoryRouter>
+          <PdfDiffTool />
+        </MemoryRouter>
+      </ThemeProvider>,
+    );
+    await uploadBoth(scannedView.container);
+    await waitFor(() => {
+      expect(
+        screen.getByText(/No selectable text detected in either PDF/),
+      ).toBeInTheDocument();
+    });
   });
 });

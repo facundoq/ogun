@@ -1,7 +1,14 @@
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { LoadedFile } from '../components/ui/FileDropzone';
-import { dispatchIncomingShare, inferMimeFromFilename } from './handoff';
+import {
+  dispatchIncomingShare,
+  inferMimeFromFilename,
+  readRawFilesToLoaded,
+  setPendingHandoff,
+  setSmartDropSnapshot,
+} from './handoff';
+import { isSinglePdfPayload } from './smartDetect';
 
 export interface NativeAndroidSharePayload {
   text?: string;
@@ -12,9 +19,18 @@ export interface NativeAndroidSharePayload {
   }[];
 }
 
+interface LaunchParamsLike {
+  files?: ReadonlyArray<{ getFile: () => Promise<File> }>;
+}
+
+interface LaunchQueueLike {
+  setConsumer: (consumer: (params: LaunchParamsLike) => void | Promise<void>) => void;
+}
+
 declare global {
   interface Window {
     __OGUN_PENDING_ANDROID_SHARE__?: NativeAndroidSharePayload | null;
+    launchQueue?: LaunchQueueLike;
   }
 }
 
@@ -56,24 +72,45 @@ export function decodeNativeSharePayload(payload: NativeAndroidSharePayload): {
 
 /**
  * Listens for Android SEND / SEND_MULTIPLE / VIEW intents bridged from MainActivity.java
- * and routes them into the Home Smart Drop Hub.
+ * and PWA File Handling launchQueue events. Single PDFs open directly in PDF Viewer;
+ * everything else routes into the Home Smart Drop Hub.
  */
 export function NativeShareListener() {
   const navigate = useNavigate();
   const location = useLocation();
 
   useEffect(() => {
-    const handlePayload = (raw: NativeAndroidSharePayload | null | undefined) => {
-      if (!raw) return;
-      const decoded = decodeNativeSharePayload(raw);
-      if (!decoded) return;
+    const routeIncoming = (
+      decoded: { text?: string; files?: LoadedFile[] },
+      source: 'android-share' | 'share-target',
+    ) => {
+      if (isSinglePdfPayload(decoded.files)) {
+        setSmartDropSnapshot({ text: '', files: decoded.files!, source });
+        setPendingHandoff({
+          targetToolId: 'pdf-viewer',
+          files: decoded.files!,
+          source,
+        });
+        if (location.pathname !== '/pdf-viewer') {
+          navigate('/pdf-viewer');
+        }
+        return;
+      }
+
       dispatchIncomingShare({
         ...decoded,
-        source: 'android-share',
+        source,
       });
       if (location.pathname !== '/') {
         navigate('/');
       }
+    };
+
+    const handlePayload = (raw: NativeAndroidSharePayload | null | undefined) => {
+      if (!raw) return;
+      const decoded = decodeNativeSharePayload(raw);
+      if (!decoded) return;
+      routeIncoming(decoded, 'android-share');
     };
 
     if (window.__OGUN_PENDING_ANDROID_SHARE__) {
@@ -89,6 +126,23 @@ export function NativeShareListener() {
     };
 
     window.addEventListener('ogun:android-share', onAndroidShare);
+
+    if (typeof window.launchQueue?.setConsumer === 'function') {
+      window.launchQueue.setConsumer((params) => {
+        if (!params.files || params.files.length === 0) return;
+        void Promise.all(params.files.map((handle) => handle.getFile()))
+          .then((rawFiles) => readRawFilesToLoaded(rawFiles))
+          .then((loaded) => {
+            if (loaded.length > 0) {
+              routeIncoming({ files: loaded }, 'share-target');
+            }
+          })
+          .catch(() => {
+            // Ignore unreadable launch handles gracefully
+          });
+      });
+    }
+
     return () => window.removeEventListener('ogun:android-share', onAndroidShare);
   }, [navigate, location.pathname]);
 

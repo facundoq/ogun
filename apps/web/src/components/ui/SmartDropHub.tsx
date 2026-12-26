@@ -12,6 +12,7 @@ import {
   getSmartDropSnapshot,
   INCOMING_SHARE_EVENT,
   inferMimeFromFilename,
+  isSinglePdfPayload,
   isZipFile,
   readRawFilesToLoaded,
   setPendingHandoff,
@@ -51,19 +52,33 @@ export function SmartDropHub() {
     setSmartDropSnapshot({ text, files, source });
   }, [text, files, source]);
 
-  const applyIncoming = useCallback((incoming: ToolHandoff) => {
-    if (incoming.files && incoming.files.length > 0) {
-      setFiles(incoming.files);
-      setText('');
-      setSource(incoming.source === 'android-share' ? 'android-share' : 'share-target');
-      setFocusIncomingSeq((n) => n + 1);
-    } else if (incoming.text && incoming.text.trim().length > 0) {
-      setText(incoming.text);
-      setFiles([]);
-      setSource(incoming.source === 'android-share' ? 'android-share' : 'share-target');
-      setFocusIncomingSeq((n) => n + 1);
-    }
-  }, []);
+  const applyIncoming = useCallback(
+    (incoming: ToolHandoff) => {
+      if (incoming.files && incoming.files.length > 0) {
+        const nextSource = incoming.source === 'android-share' ? 'android-share' : 'share-target';
+        if (isSinglePdfPayload(incoming.files)) {
+          setSmartDropSnapshot({ text: '', files: incoming.files, source: nextSource });
+          setPendingHandoff({
+            targetToolId: 'pdf-viewer',
+            files: incoming.files,
+            source: nextSource,
+          });
+          navigate('/pdf-viewer');
+          return;
+        }
+        setFiles(incoming.files);
+        setText('');
+        setSource(nextSource);
+        setFocusIncomingSeq((n) => n + 1);
+      } else if (incoming.text && incoming.text.trim().length > 0) {
+        setText(incoming.text);
+        setFiles([]);
+        setSource(incoming.source === 'android-share' ? 'android-share' : 'share-target');
+        setFocusIncomingSeq((n) => n + 1);
+      }
+    },
+    [navigate],
+  );
 
   // Consume any share-target or Android share intent queued before mount, and listen live
   useEffect(() => {
@@ -81,15 +96,28 @@ export function SmartDropHub() {
     return () => window.removeEventListener(INCOMING_SHARE_EVENT, onShare);
   }, [applyIncoming]);
 
-  const handleLoadedFiles = useCallback(async (raw: FileList | File[]) => {
-    if (!raw || raw.length === 0) return;
-    const loaded = await readRawFilesToLoaded(raw);
-    if (loaded.length === 0) return;
-    setFiles(loaded);
-    setText('');
-    setSource('smart-drop');
-    setPasteFeedback(null);
-  }, []);
+  const handleLoadedFiles = useCallback(
+    async (raw: FileList | File[]) => {
+      if (!raw || raw.length === 0) return;
+      const loaded = await readRawFilesToLoaded(raw);
+      if (loaded.length === 0) return;
+      if (isSinglePdfPayload(loaded)) {
+        setSmartDropSnapshot({ text: '', files: loaded, source: 'smart-drop' });
+        setPendingHandoff({
+          targetToolId: 'pdf-viewer',
+          files: loaded,
+          source: 'smart-drop',
+        });
+        navigate('/pdf-viewer');
+        return;
+      }
+      setFiles(loaded);
+      setText('');
+      setSource('smart-drop');
+      setPasteFeedback(null);
+    },
+    [navigate],
+  );
 
   // Global window paste on Home page when focus is outside inputs
   useEffect(() => {

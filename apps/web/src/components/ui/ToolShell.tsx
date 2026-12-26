@@ -147,6 +147,7 @@ export const ANDROID_APK_URL =
 export const APP_VERSION = __APP_VERSION__;
 export const APP_BUILD_TIME = __APP_BUILD_TIME__;
 export const APP_GIT_COMMIT = __APP_GIT_COMMIT__;
+const FORMATTED_BUILD_TIME = APP_BUILD_TIME.replace('T', ' ').replace(/(?:\.\d+)?Z$/, ' UTC');
 
 export function AppFooter({
   hasMobileActionBar = false,
@@ -154,7 +155,6 @@ export function AppFooter({
   hasMobileActionBar?: boolean;
 }) {
   const shortCommit = APP_GIT_COMMIT.slice(0, 7);
-  const formattedBuildTime = APP_BUILD_TIME.replace('T', ' ').replace(/\.\d+Z$/, ' UTC');
 
   return (
     <footer
@@ -173,7 +173,7 @@ export function AppFooter({
           >
             Privacy Policy
           </Link>
-          <span>Built: {formattedBuildTime}</span>
+          <span>Built: {FORMATTED_BUILD_TIME}</span>
           <span>
             Commit:{' '}
             {APP_GIT_COMMIT !== 'dev' ? (
@@ -530,7 +530,8 @@ export function GlobalAppBar({
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-mono text-xs tabular-nums text-text-muted">
-                    Ogun Tools <strong className="font-semibold text-text-primary">v{APP_VERSION}</strong>
+                    Ogun Tools <strong className="font-semibold text-text-primary">v{APP_VERSION}</strong> ·{' '}
+                    {FORMATTED_BUILD_TIME}
                   </span>
                   {updateState.supported && (
                     <button

@@ -1075,7 +1075,26 @@ export const TOOL_SPECS: Record<string, ToolIoSpec> = {
     executionMode: 'auto',
   },
 
-  // ── PDF (10) ──
+  // ── PDF (11) ──
+  'pdf-viewer': {
+    toolId: 'pdf-viewer',
+    inputs: [
+      {
+        id: 'pdf',
+        label: 'PDF Document',
+        type: 'pdf',
+        optional: true,
+        mimeTypes: ['application/pdf'],
+      },
+      INTERACT_PORT(
+        'View & Inspect PDF',
+        'Read, search, or inspect the PDF document, then click Continue Workflow to pass it to the next tool.',
+      ),
+    ],
+    outputs: [{ id: 'pdf', label: 'PDF Document', type: 'pdf', mimeTypes: ['application/pdf'] }],
+    params: [],
+    executionMode: 'interact',
+  },
   'pdf-merge': {
     toolId: 'pdf-merge',
     inputs: [{ id: 'pdfs', label: 'PDF Documents', type: 'pdf', multiple: true, mimeTypes: ['application/pdf'] }],
@@ -1169,10 +1188,10 @@ export const TOOL_SPECS: Record<string, ToolIoSpec> = {
       },
       INTERACT_PORT(
         'Review PDF Differences',
-        'Load the Previous and Reference PDFs to inspect visual and text differences, then click Continue Workflow.',
+        'Load the Previous and Reference PDFs to generate the highlighted diff PDF, then click Continue Workflow.',
       ),
     ],
-    outputs: [{ id: 'text', label: 'Unified Text Diff Summary', type: 'text', mimeTypes: ['text/plain'] }],
+    outputs: [{ id: 'pdf', label: 'Highlighted Diff PDF', type: 'pdf', mimeTypes: ['application/pdf'] }],
     params: [],
     executionMode: 'interact',
   },
@@ -1398,12 +1417,16 @@ export function getCompatibleTargetTools(
     const dataInputs = spec.inputs.filter((p) => p.type !== 'interact' && p.type !== 'none');
     if (dataInputs.length === 0) continue;
 
-    // Exact type match ranks highest (0), domain conversion match ranks 1, generic 'file' ranks 2
+    // Exact type match ranks highest (0), domain conversion match ranks 1, generic 'file' ranks 2; PDF Viewer leads for PDFs
     let bestRank = 99;
-    for (const port of dataInputs) {
-      if (!isDataTypeCompatible(outputType, port.type)) continue;
-      const rank = port.type === outputType ? 0 : port.type === 'file' ? 2 : 1;
-      if (rank < bestRank) bestRank = rank;
+    if (outputType === 'pdf' && tool.id === 'pdf-viewer') {
+      bestRank = -1;
+    } else {
+      for (const port of dataInputs) {
+        if (!isDataTypeCompatible(outputType, port.type)) continue;
+        const rank = port.type === outputType ? 0 : port.type === 'file' ? 2 : 1;
+        if (rank < bestRank) bestRank = rank;
+      }
     }
     if (bestRank < 99) {
       matches.push({ tool, rank: bestRank });

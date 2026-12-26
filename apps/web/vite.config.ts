@@ -443,6 +443,14 @@ export default defineConfig(({ mode }) => {
               ],
             },
           },
+          file_handlers: [
+            {
+              action: `${base}pdf-viewer`,
+              accept: {
+                'application/pdf': ['.pdf'],
+              },
+            },
+          ],
         },
         workbox: {
           importScripts: [`${base}share-target-sw.js`],

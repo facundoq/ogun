@@ -386,6 +386,10 @@ export function classifyFile(file: LoadedFile): FileCategory {
   return 'binary';
 }
 
+export function isSinglePdfPayload(files?: LoadedFile[]): boolean {
+  return Boolean(files && files.length === 1 && classifyFile(files[0]) === 'pdf');
+}
+
 export function detectFilesPayload(files: LoadedFile[]): SmartDetectionResult {
   const count = files.length;
   const totalBytes = files.reduce((sum, f) => sum + f.size, 0);
@@ -485,14 +489,15 @@ export function detectFilesPayload(files: LoadedFile[]): SmartDetectionResult {
       case 'pdf':
         detectedLabel = 'PDF Document';
         suggestions.push(
-          { toolId: 'pdf-sign', reason: 'Sign or stamp image on PDF', badge: 'Best Match', priority: 100 },
-          { toolId: 'pdf-compress', reason: 'Compress PDF size locally', priority: 94 },
-          { toolId: 'pdf-split', reason: 'Split or extract page ranges', priority: 90 },
-          { toolId: 'pdf-rotate', reason: 'Rotate PDF pages', priority: 86 },
-          { toolId: 'pdf-stamp', reason: 'Add watermark & page numbers', priority: 82 },
-          { toolId: 'pdf-images', reason: 'Extract embedded images', priority: 78 },
-          { toolId: 'pdf-diff', reason: 'Compare against another PDF', priority: 76 },
-          { toolId: 'pdf-unlock', reason: 'Unlock password-protected PDF', priority: 74 },
+          { toolId: 'pdf-viewer', reason: 'Read, zoom, search & open in other PDF tools', badge: 'Best Match', priority: 100 },
+          { toolId: 'pdf-sign', reason: 'Sign or stamp image on PDF', priority: 96 },
+          { toolId: 'pdf-compress', reason: 'Compress PDF size locally', priority: 92 },
+          { toolId: 'pdf-split', reason: 'Split or extract page ranges', priority: 88 },
+          { toolId: 'pdf-rotate', reason: 'Rotate PDF pages', priority: 84 },
+          { toolId: 'pdf-stamp', reason: 'Add watermark & page numbers', priority: 80 },
+          { toolId: 'pdf-images', reason: 'Extract embedded images', priority: 76 },
+          { toolId: 'pdf-diff', reason: 'Compare against another PDF', priority: 74 },
+          { toolId: 'pdf-unlock', reason: 'Unlock password-protected PDF', priority: 72 },
         );
         break;
       case 'video':

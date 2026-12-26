@@ -1132,7 +1132,21 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     cliTemplate: () => `ogun gif create --kind gradient --size 128 -o generated.gif`,
   },
 
-  // ── PDF (10) ──
+  // ── PDF (11) ──
+  {
+    id: 'pdf-viewer',
+    name: 'PDF Viewer',
+    category: 'pdf',
+    icon: 'file-pdf',
+    description:
+      'Read, zoom, search, and inspect PDF documents 100% locally — then open them in any other PDF tool.',
+    path: '/pdf-viewer',
+    aliases: ['/pdf', '/view-pdf', '/pdf-reader'],
+    engineDomain: 'pdf',
+    keywords: ['pdf', 'viewer', 'reader', 'open', 'read', 'view', 'preview', 'search', 'zoom', 'document'],
+    acceptedMimeTypes: ['application/pdf'],
+    cliTemplate: () => undefined,
+  },
   {
     id: 'pdf-merge',
     name: 'PDF Merge',
@@ -1140,7 +1154,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     icon: 'files',
     description: 'Combine multiple PDF documents into a single file 100% locally.',
     path: '/pdf-merge',
-    aliases: ['/pdf', '/merge-pdf'],
+    aliases: ['/merge-pdf'],
     engineDomain: 'pdf',
     keywords: ['pdf', 'merge', 'combine', 'join', 'concat'],
     acceptedMimeTypes: ['application/pdf'],
@@ -1270,7 +1284,7 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
     category: 'pdf',
     icon: 'git-compare',
     description:
-      'Compare two PDF documents visually and by extracted text 100% locally. Side-by-side on wide screens; single Reference PDF with overlaid changes on narrow screens.',
+      'Compare two PDF documents 100% locally, generate a highlighted diff PDF showing added and modified content, and review an extracted text diff summary.',
     path: '/pdf-diff',
     aliases: ['/compare-pdf', '/diff-pdf'],
     engineDomain: 'pdf',

@@ -173,7 +173,8 @@ const TOOL_COMPONENTS: Record<string, ComponentType> = {
     import('./tools/gif-studio').then((m) => ({ default: m.GifCreateTool })),
   ),
 
-  // PDF (10)
+  // PDF (11)
+  'pdf-viewer': lazy(() => import('./tools/pdf-viewer')),
   'pdf-merge': lazy(() =>
     import('./tools/pdf-studio').then((m) => ({ default: m.PdfMergeTool })),
   ),

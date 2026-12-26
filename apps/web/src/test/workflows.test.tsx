@@ -59,7 +59,7 @@ describe('Workflows, Tool Specs & Open With Tool', () => {
       const registryIds = TOOL_REGISTRY.map((t) => t.id).sort();
       const specIds = Object.keys(TOOL_SPECS).sort();
 
-      expect(registryIds).toHaveLength(75);
+      expect(registryIds).toHaveLength(76);
       expect(specIds).toEqual(registryIds);
 
       for (const tool of TOOL_REGISTRY) {
@@ -85,6 +85,7 @@ describe('Workflows, Tool Specs & Open With Tool', () => {
       const interactiveToolIds = [
         'img-paint',
         'img-obfuscate',
+        'pdf-viewer',
         'pdf-sign',
         'pdf-diff',
         'archive-extract',

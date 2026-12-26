@@ -18,6 +18,7 @@ export interface SmartDropSnapshot {
 
 const HANDOFF_TTL_MS = 60_000;
 export const INCOMING_SHARE_EVENT = 'ogun:incoming-share';
+export const TOOL_HANDOFF_EVENT = 'ogun:tool-handoff';
 
 let pendingToolHandoff: ToolHandoff | null = null;
 let pendingIncomingShare: ToolHandoff | null = null;
@@ -48,6 +49,11 @@ export function setPendingHandoff(handoff: Omit<ToolHandoff, 'createdAt'>): void
     ...handoff,
     createdAt: Date.now(),
   };
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent(TOOL_HANDOFF_EVENT, { detail: { targetToolId: handoff.targetToolId } }),
+    );
+  }
 }
 
 export function peekPendingHandoff(): ToolHandoff | null {
@@ -184,13 +190,30 @@ export function useToolHandoff(toolId: string, handlers: ToolHandoffHandlers): v
   handlersRef.current = handlers;
 
   useEffect(() => {
-    const handoff = consumePendingHandoff(toolId);
-    if (!handoff) return;
-    if (handoff.files && handoff.files.length > 0 && handlersRef.current.onFiles) {
-      handlersRef.current.onFiles(handoff.files);
-    }
-    if (typeof handoff.text === 'string' && handoff.text.length > 0 && handlersRef.current.onText) {
-      handlersRef.current.onText(handoff.text, handoff.formatHint);
-    }
+    const deliver = () => {
+      const handoff = consumePendingHandoff(toolId);
+      if (!handoff) return;
+      if (handoff.files && handoff.files.length > 0 && handlersRef.current.onFiles) {
+        handlersRef.current.onFiles(handoff.files);
+      }
+      if (
+        typeof handoff.text === 'string' &&
+        handoff.text.length > 0 &&
+        handlersRef.current.onText
+      ) {
+        handlersRef.current.onText(handoff.text, handoff.formatHint);
+      }
+    };
+
+    deliver();
+
+    const onHandoff = (e: Event) => {
+      const detail = (e as CustomEvent<{ targetToolId?: string }>).detail;
+      if (!detail?.targetToolId || detail.targetToolId === toolId) {
+        deliver();
+      }
+    };
+    window.addEventListener(TOOL_HANDOFF_EVENT, onHandoff);
+    return () => window.removeEventListener(TOOL_HANDOFF_EVENT, onHandoff);
   }, [toolId]);
 }

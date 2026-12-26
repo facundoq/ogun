@@ -144,7 +144,7 @@ describe('Highest-Leverage Upgrades: Smart Detection, Batch, Codecs, Share Targe
 
     const dropHub = screen.getByRole('region', { name: 'Drop or paste anything' });
     const categoriesHeading = screen.getByRole('heading', {
-      name: /Category \(\d+ tools? available\)/i,
+      name: /Category .+ \(\d+ tools? available\)/i,
     });
     expect(
       Boolean(dropHub.compareDocumentPosition(categoriesHeading) & Node.DOCUMENT_POSITION_FOLLOWING),

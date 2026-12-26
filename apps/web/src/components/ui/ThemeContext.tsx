@@ -15,7 +15,7 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 const STORAGE_KEY = 'ogun-theme';
-const SHOW_CLI_STORAGE_KEY = 'ogun-show-cli-command';
+const SHOW_CLI_STORAGE_KEY = 'ogun-show-cli-command-v2';
 const BG_PRELOAD_STORAGE_KEY = 'ogun-bg-preload';
 
 function getSystemDark(): boolean {
@@ -37,9 +37,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [systemDark, setSystemDark] = useState<boolean>(getSystemDark);
   const [showCliCommand, setShowCliCommandState] = useState<boolean>(() => {
     try {
-      return localStorage.getItem(SHOW_CLI_STORAGE_KEY) !== 'false';
+      return localStorage.getItem(SHOW_CLI_STORAGE_KEY) === 'true';
     } catch {
-      return true;
+      return false;
     }
   });
 

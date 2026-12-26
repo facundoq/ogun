@@ -50,6 +50,7 @@ export default function HomePage() {
   };
 
   const filtered = useMemo(() => searchTools(query, category), [query, category]);
+  const activeCategoryLabel = category === 'all' ? 'All' : CATEGORY_LABELS[category];
 
   return (
     <div className="min-h-dvh flex flex-col bg-surface-canvas text-text-primary">
@@ -165,7 +166,8 @@ export default function HomePage() {
                 className="inline-flex min-h-8 items-center gap-1.5 rounded-lg px-1 py-0.5 uppercase tracking-wider transition-colors hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <span>
-                  Category ({filtered.length} {filtered.length === 1 ? 'tool' : 'tools'} available)
+                  Category {activeCategoryLabel} ({filtered.length}{' '}
+                  {filtered.length === 1 ? 'tool' : 'tools'} available)
                 </span>
                 <ChevronDown
                   aria-hidden="true"

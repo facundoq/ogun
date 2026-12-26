@@ -54,6 +54,7 @@ describe('Tool Registry & Core UI Primitives', () => {
         tool.id === 'calc-stats' ||
         tool.id === 'calc-compound' ||
         tool.id === 'img-obfuscate' ||
+        tool.id === 'pdf-viewer' ||
         tool.id === 'pdf-diff'
       ) {
         expect(cli).toBeUndefined();
@@ -136,7 +137,9 @@ describe('Tool Registry & Core UI Primitives', () => {
     expect(githubLink).toHaveAttribute('href', GITHUB_REPO_URL);
     expect(within(configPanel).getByRole('link', { name: 'CLI' })).toBeInTheDocument();
     expect(configPanel).toHaveTextContent(/Powered by Rust WebAssembly/i);
-    expect(configPanel).toHaveTextContent(/Ogun Tools v\d+\.\d+\.\d+/);
+    expect(configPanel).toHaveTextContent(
+      /Ogun Tools v\d+\.\d+\.\d+ · \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC/,
+    );
     const wasmInfoBtn = within(configPanel).getByRole('button', {
       name: /What does Powered by Rust WebAssembly mean/i,
     });
@@ -161,7 +164,7 @@ describe('Tool Registry & Core UI Primitives', () => {
     );
 
     const categoriesHeading = screen.getByRole('heading', {
-      name: /Category \(\d+ tools? available\)/i,
+      name: /Category .+ \(\d+ tools? available\)/i,
     });
     const aboutHeading = screen.getByRole('heading', { name: 'Ogun Tools: Offline Tool Collection' });
     expect(
@@ -175,7 +178,7 @@ describe('Tool Registry & Core UI Primitives', () => {
 
     // Clear search, confirm category selector starts collapsed, expand and filter to PDF
     fireEvent.change(searchInput, { target: { value: '' } });
-    const categoryToggle = screen.getByRole('button', { name: /Category \(75 tools available\)/i });
+    const categoryToggle = screen.getByRole('button', { name: /Category All \(76 tools available\)/i });
     expect(categoryToggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('button', { name: /^PDF$/ })).toBeNull();
 
@@ -183,15 +186,15 @@ describe('Tool Registry & Core UI Primitives', () => {
     expect(categoryToggle).toHaveAttribute('aria-expanded', 'true');
     fireEvent.click(screen.getByRole('button', { name: /^PDF$/ }));
     expect(
-      screen.getByRole('heading', { name: 'Category (10 tools available)' }),
+      screen.getByRole('heading', { name: 'Category PDF (11 tools available)' }),
     ).toBeInTheDocument();
 
-    // Collapse selector and confirm active filter badge + Clear resets back to 75 tools
-    fireEvent.click(screen.getByRole('button', { name: /Category \(10 tools available\)/i }));
+    // Collapse selector and confirm active filter badge + Clear resets back to 76 tools
+    fireEvent.click(screen.getByRole('button', { name: /Category PDF \(11 tools available\)/i }));
     expect(screen.queryByRole('button', { name: /^PDF$/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
     expect(
-      screen.getByRole('heading', { name: 'Category (75 tools available)' }),
+      screen.getByRole('heading', { name: 'Category All (76 tools available)' }),
     ).toBeInTheDocument();
   });
 
@@ -213,7 +216,8 @@ describe('Tool Registry & Core UI Primitives', () => {
     expect(loaderImg.getAttribute('src')).toBe(OGUN_LOGO_MARK_SRC);
   });
 
-  it('shows CLI command at the end of ToolShell with an info disclosure and places actionBar between input and output', () => {
+  it('hides CLI command by default in ToolShell, shows it when toggled on with an info disclosure, and places actionBar between input and output', () => {
+    localStorage.clear();
     const hashTool = getToolById('crypto-hash');
     render(
       <ThemeProvider>
@@ -237,12 +241,29 @@ describe('Tool Registry & Core UI Primitives', () => {
     const inputEl = within(main).getByText('input-zone');
     const actionBtn = within(main).getByRole('button', { name: 'Run Action' });
     const outputEl = within(main).getByText('output-zone');
-    const cliRegion = within(main).getByRole('region', { name: 'CLI command' });
     expect(Boolean(inputEl.compareDocumentPosition(actionBtn) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
     expect(Boolean(actionBtn.compareDocumentPosition(outputEl) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
-    expect(Boolean(outputEl.compareDocumentPosition(cliRegion) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
 
-    // CLI command is visible immediately without clicking; info button explains terminal usage
+    // CLI command is hidden by default
+    expect(within(main).queryByRole('region', { name: 'CLI command' })).not.toBeInTheDocument();
+
+    // Local badge, Powered by Rust WebAssembly, version, and Show CLI toggle live inside the Config panel
+    fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: /Configuration/i }));
+    const configPanel = screen.getByRole('region', { name: 'Configuration' });
+    expect(within(configPanel).getByText('Local')).toBeInTheDocument();
+    expect(configPanel).toHaveTextContent(/Powered by Rust WebAssembly/i);
+    expect(configPanel).toHaveTextContent(
+      /Ogun Tools v\d+\.\d+\.\d+ · \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC/,
+    );
+
+    // Toggling Show CLI command on reveals the CLI command section after output with info disclosure
+    const cliToggle = within(configPanel).getByRole('switch', { name: /Show CLI command/i });
+    expect(cliToggle.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(cliToggle);
+    expect(cliToggle.getAttribute('aria-checked')).toBe('true');
+
+    const cliRegion = within(main).getByRole('region', { name: 'CLI command' });
+    expect(Boolean(outputEl.compareDocumentPosition(cliRegion) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
     expect(within(cliRegion).getByText('$ ogun crypto hash - --all')).toBeInTheDocument();
     expect(within(cliRegion).queryByText(/command-line app/i)).not.toBeInTheDocument();
     const infoBtn = within(cliRegion).getByRole('button', { name: 'About ogun CLI' });
@@ -251,23 +272,10 @@ describe('Tool Registry & Core UI Primitives', () => {
     expect(infoBtn.getAttribute('aria-expanded')).toBe('true');
     expect(within(cliRegion).getByText(/command-line app/i)).toBeInTheDocument();
 
-    // Local badge, Powered by Rust WebAssembly, version, and Show CLI toggle live inside the Config panel
-    fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: /Configuration/i }));
-    const configPanel = screen.getByRole('region', { name: 'Configuration' });
-    expect(within(configPanel).getByText('Local')).toBeInTheDocument();
-    expect(configPanel).toHaveTextContent(/Powered by Rust WebAssembly/i);
-    expect(configPanel).toHaveTextContent(/Ogun Tools v\d+\.\d+\.\d+/);
-
-    // Toggling Show CLI command off hides the CLI command section; toggling back on restores it
-    const cliToggle = within(configPanel).getByRole('switch', { name: /Show CLI command/i });
-    expect(cliToggle.getAttribute('aria-checked')).toBe('true');
+    // Toggling Show CLI command back off hides it again
     fireEvent.click(cliToggle);
     expect(cliToggle.getAttribute('aria-checked')).toBe('false');
     expect(within(main).queryByRole('region', { name: 'CLI command' })).not.toBeInTheDocument();
-
-    fireEvent.click(cliToggle);
-    expect(cliToggle.getAttribute('aria-checked')).toBe('true');
-    expect(within(main).getByRole('region', { name: 'CLI command' })).toBeInTheDocument();
     localStorage.clear();
   });
 
@@ -525,9 +533,9 @@ describe('Tool Registry & Core UI Primitives', () => {
     }
   });
 
-  it('covers all categories, 75 separated tools, native router threshold, and AI model catalog', () => {
+  it('covers all categories, 76 separated tools, native router threshold, and AI model catalog', () => {
     expect(TOOL_CATEGORIES).toHaveLength(15);
-    expect(TOOL_REGISTRY).toHaveLength(75);
+    expect(TOOL_REGISTRY).toHaveLength(76);
     expect(getToolById('img-paint').name).toBe('Pixel Image Editor & Drawing');
     expect(searchTools('sumopaint', 'image').map((t) => t.id)).toContain('img-paint');
     const categoryColorSet = new Set(

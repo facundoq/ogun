@@ -1664,40 +1664,86 @@ export async function canvasToImageBytes(canvas: HTMLCanvasElement): Promise<Uin
   return out;
 }
 
+export interface PageDiffSummary {
+  page: number;
+  status: PageChangeStatus;
+  changePercent: number;
+  regionCount: number;
+  prevText: string;
+  refText: string;
+}
+
+export interface HighlightedDiffResult {
+  pdfBytes: Uint8Array;
+  pageCount: number;
+  totalComparedPages: number;
+  changedPages: number;
+  pages: PageDiffSummary[];
+  prevFullText: string;
+  refFullText: string;
+}
+
 export interface BuildHighlightedDiffPdfOptions {
   prevHandle: LoadedPdfHandle;
   refHandle: LoadedPdfHandle;
   tolerance: number;
   targetWidth?: number;
+  signal?: AbortSignal;
   onProgress?: (progress: { current: number; total: number; stage: string }) => void;
   encodeCanvas?: (canvas: HTMLCanvasElement) => Promise<Uint8Array>;
   encodeImagesToPdf: (images: Uint8Array[]) => Promise<Uint8Array>;
 }
 
-export async function buildHighlightedDiffPdf({
+export function joinDiffPageTexts(
+  pages: PageDiffSummary[],
+  field: 'prevText' | 'refText',
+): string {
+  if (pages.length <= 1) {
+    return pages[0]?.[field] ?? '';
+  }
+  return pages
+    .filter((p) => p[field].trim().length > 0)
+    .map((p) => `--- Page ${p.page} ---\n${p[field]}`)
+    .join('\n\n');
+}
+
+export async function generateHighlightedDiffResult({
   prevHandle,
   refHandle,
   tolerance,
   targetWidth = 1200,
+  signal,
   onProgress,
   encodeCanvas = canvasToImageBytes,
   encodeImagesToPdf,
-}: BuildHighlightedDiffPdfOptions): Promise<Uint8Array> {
-  const totalPages = refHandle.numPages;
-  if (totalPages <= 0) {
+}: BuildHighlightedDiffPdfOptions): Promise<HighlightedDiffResult> {
+  const refPages = refHandle.numPages;
+  if (refPages <= 0) {
     throw new Error('Reference PDF has no pages to export.');
   }
 
+  const checkAborted = () => {
+    if (signal?.aborted) {
+      throw new DOMException('Aborted', 'AbortError');
+    }
+  };
+
+  const prevPages = prevHandle.numPages;
+  const totalComparedPages = Math.max(prevPages, refPages);
   const pageImages: Uint8Array[] = [];
-  for (let page = 1; page <= totalPages; page++) {
+  const pages: PageDiffSummary[] = [];
+
+  for (let page = 1; page <= refPages; page++) {
+    checkAborted();
     onProgress?.({
       current: page,
-      total: totalPages,
-      stage: `Rendering highlighted page ${page} of ${totalPages}...`,
+      total: refPages,
+      stage: `Rendering highlighted page ${page} of ${refPages}...`,
     });
     const refRes = await refHandle.renderPage(page, targetWidth);
     const prevRes =
-      page <= prevHandle.numPages ? await prevHandle.renderPage(page, targetWidth) : null;
+      page <= prevPages ? await prevHandle.renderPage(page, targetWidth) : null;
+    checkAborted();
     const normalized = normalizePageBuffers(prevRes?.buffer ?? null, refRes.buffer);
     const visualDiff = computePageVisualDiff(prevRes?.buffer ?? null, refRes.buffer, tolerance, {
       prevTokens: prevRes?.tokens,
@@ -1716,12 +1762,56 @@ export async function buildHighlightedDiffPdf({
       normalized.refData,
     );
     pageImages.push(await encodeCanvas(canvas));
+    pages.push({
+      page,
+      status: visualDiff.status,
+      changePercent: visualDiff.changePercent,
+      regionCount: visualDiff.regions.length,
+      prevText: prevRes?.text ?? '',
+      refText: refRes.text,
+    });
   }
 
+  for (let page = refPages + 1; page <= prevPages; page++) {
+    checkAborted();
+    onProgress?.({
+      current: page,
+      total: totalComparedPages,
+      stage: `Reading removed page ${page} of ${totalComparedPages}...`,
+    });
+    const prevRes = await prevHandle.renderPage(page, 320);
+    pages.push({
+      page,
+      status: 'removed',
+      changePercent: 100,
+      regionCount: 0,
+      prevText: prevRes.text,
+      refText: '',
+    });
+  }
+
+  checkAborted();
   onProgress?.({
-    current: totalPages,
-    total: totalPages,
+    current: refPages,
+    total: refPages,
     stage: 'Building highlighted PDF...',
   });
-  return encodeImagesToPdf(pageImages);
+  const pdfBytes = await encodeImagesToPdf(pageImages);
+
+  return {
+    pdfBytes,
+    pageCount: refPages,
+    totalComparedPages,
+    changedPages: pages.filter((p) => p.status !== 'identical').length,
+    pages,
+    prevFullText: joinDiffPageTexts(pages, 'prevText'),
+    refFullText: joinDiffPageTexts(pages, 'refText'),
+  };
+}
+
+export async function buildHighlightedDiffPdf(
+  options: BuildHighlightedDiffPdfOptions,
+): Promise<Uint8Array> {
+  const res = await generateHighlightedDiffResult(options);
+  return res.pdfBytes;
 }
