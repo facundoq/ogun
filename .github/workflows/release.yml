@@ -415,16 +415,52 @@ jobs:
         working-directory: apps/web/electron
         run: npm ci
 
+      - name: Install Flatpak build tools and runtimes (Linux)
+        if: matrix.platform == 'linux'
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder elfutils fuse3
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user --noninteractive --assumeyes flathub \
+            org.freedesktop.Platform//24.08 \
+            org.freedesktop.Sdk//24.08 \
+            org.electronjs.Electron2.BaseApp//24.08
+
       - name: Package desktop application
         working-directory: apps/web/electron
         run: npm run ${{ matrix.pack_script }}
+
+      - name: Verify Linux Flatpak has no network permission
+        if: matrix.platform == 'linux'
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          FLATPAK_FILES=(apps/web/electron/dist/*.flatpak)
+          if [ "${#FLATPAK_FILES[@]}" -ne 1 ] || [ ! -s "${FLATPAK_FILES[0]}" ]; then
+            echo "::error::Expected a single non-empty .flatpak bundle in apps/web/electron/dist/"
+            exit 1
+          fi
+          FLATPAK_FILE="${FLATPAK_FILES[0]}"
+          flatpak install --user --noninteractive --assumeyes --reinstall --bundle "$FLATPAK_FILE"
+          META_OUT="$(flatpak info --user --show-metadata com.facundoq.ogun)"
+          echo "$META_OUT"
+          if grep -Eq '^shared=.*network' <<< "$META_OUT"; then
+            echo "::error::Flatpak unexpectedly grants network access: ${FLATPAK_FILE}"
+            exit 1
+          fi
+          if ! grep -Eq '^runtime=org\.freedesktop\.Platform/x86_64/24\.08$' <<< "$META_OUT"; then
+            echo "::error::Flatpak runtime mismatch in metadata: ${FLATPAK_FILE}"
+            exit 1
+          fi
+          flatpak uninstall --user --noninteractive --assumeyes com.facundoq.ogun
 
       - name: Collect Linux desktop artifacts
         if: matrix.platform == 'linux'
         run: |
           mkdir -p dist
-          cp apps/web/electron/dist/*.AppImage apps/web/electron/dist/*.deb dist/
-          (cd dist && for f in *.AppImage *.deb; do sha256sum "$f" > "${f}.sha256"; done)
+          cp apps/web/electron/dist/*.AppImage apps/web/electron/dist/*.deb apps/web/electron/dist/*.flatpak dist/
+          (cd dist && for f in *.AppImage *.deb *.flatpak; do sha256sum "$f" > "${f}.sha256"; done)
 
       - name: Collect Windows desktop artifacts
         if: matrix.platform == 'windows'

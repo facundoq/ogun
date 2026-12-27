@@ -1,3 +1,15 @@
+//! Image format conversion, resizing, filtering, metadata inspection/stripping, color math, and favicon packs.
+//!
+//! # Examples
+//!
+//! ```
+//! use ogun_img::convert_color_hex;
+//!
+//! let color = convert_color_hex("#EA580C")?;
+//! assert_eq!(color.rgb, [234, 88, 12]);
+//! # Ok::<(), ogun_common::OgunError>(())
+//! ```
+
 use image::{DynamicImage, ImageFormat, codecs::jpeg::JpegEncoder};
 use ogun_common::{BinaryOutput, OgunError, Result};
 use ogun_media_core::{
@@ -18,18 +30,27 @@ use serde::{Deserialize, Serialize};
 use std::io::{Cursor, Write};
 use zip::{ZipWriter, write::SimpleFileOptions};
 
+/// Supported raster output image formats.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum OutputImageFormat {
+    /// Portable Network Graphics (`.png`).
     Png,
+    /// JPEG lossy image (`.jpg`).
     Jpeg,
+    /// WebP image (`.webp`).
     Webp,
+    /// Graphics Interchange Format (`.gif`).
     Gif,
+    /// Uncompressed bitmap image (`.bmp`).
     Bmp,
+    /// Windows icon format (`.ico`).
     Ico,
 }
 
 impl OutputImageFormat {
+    /// Returns the canonical `(mime_type, file_extension)` pair for this format.
+    #[must_use]
     pub fn mime_and_ext(&self) -> (&'static str, &'static str) {
         match self {
             Self::Png => ("image/png", "png"),
@@ -39,6 +60,20 @@ impl OutputImageFormat {
             Self::Bmp => ("image/bmp", "bmp"),
             Self::Ico => ("image/x-icon", "ico"),
         }
+    }
+}
+
+impl std::fmt::Display for OutputImageFormat {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let label = match self {
+            Self::Png => "png",
+            Self::Jpeg => "jpeg",
+            Self::Webp => "webp",
+            Self::Gif => "gif",
+            Self::Bmp => "bmp",
+            Self::Ico => "ico",
+        };
+        f.write_str(label)
     }
 }
 
@@ -98,35 +133,57 @@ fn encode_frame(frame: &RgbaFrame, format: OutputImageFormat, quality: u8) -> Re
     Ok(out.into_inner())
 }
 
+/// Combined conversion, transform, mask, chroma-key, filter, redaction, and watermark options.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ImageProcessOptions {
+    /// Target output format (defaults to PNG when omitted).
     pub format: Option<OutputImageFormat>,
+    /// Lossy encoder quality (10–100).
     #[serde(default = "default_quality")]
     pub quality: u8,
+    /// Optional target width in pixels.
     pub width: Option<u32>,
+    /// Optional target height in pixels.
     pub height: Option<u32>,
+    /// Optional crop rectangle applied before resizing.
     pub crop_rect: Option<RegionRect>,
+    /// Optional rotation angle in degrees.
     pub rotate_deg: Option<f64>,
+    /// Flip horizontally.
     #[serde(default)]
     pub flip_h: bool,
+    /// Flip vertically.
     #[serde(default)]
     pub flip_v: bool,
+    /// Optional solid border width in pixels.
     pub border_px: Option<u32>,
+    /// Border color in `#RRGGBB` format.
     pub border_color: Option<String>,
+    /// Optional geometric alpha mask.
     pub shape_mask: Option<ShapeMask>,
+    /// Corner radius for rounded masks.
     pub mask_radius: Option<u32>,
+    /// Optional chroma-key background color to make transparent.
     pub chroma_key_hex: Option<String>,
+    /// Color tolerance for chroma-key removal.
     #[serde(default = "default_tol")]
     pub chroma_tolerance: u8,
+    /// Optional background color used to flatten transparency.
     pub fill_bg_hex: Option<String>,
+    /// Remove semi-transparent fringe pixels along alpha edges.
     #[serde(default)]
     pub clean_edges: bool,
+    /// Optional pixel filter adjustments.
     pub filters: Option<FilterOptions>,
+    /// Optional rectangular region to redact.
     pub redact_rect: Option<RegionRect>,
+    /// Redaction style applied to `redact_rect`.
     pub redact_mode: Option<RedactionMode>,
+    /// Block size or blur radius for redaction.
     #[serde(default = "default_strength")]
     pub redact_strength: u32,
+    /// Optional bitmap watermark text overlay.
     pub watermark_text: Option<String>,
 }
 
@@ -140,6 +197,7 @@ fn default_strength() -> u32 {
     10
 }
 
+/// Applies the requested transforms and encodes the image into the target format.
 pub fn process_image(bytes: &[u8], opts: &ImageProcessOptions) -> Result<BinaryOutput> {
     let decoded = image::load_from_memory(bytes)
         .map_err(|e| OgunError::UnsupportedFormat(format!("Failed to decode image: {e}")))?;
@@ -228,16 +286,23 @@ pub fn process_image(bytes: &[u8], opts: &ImageProcessOptions) -> Result<BinaryO
 
 // ── Color Conversion (HEX / RGB / HSL / CMYK / OKLCH) & Palette Extraction ──
 
+/// Canonical representations of a color across HEX, RGB, HSL, CMYK, and OKLCH.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ColorModels {
+    /// Hexadecimal string representation.
     pub hex: String,
+    /// 8-bit sRGB channel triplet.
     pub rgb: [u8; 3],
+    /// CSS HSL color string.
     pub hsl: String,
+    /// CMYK percentage representation.
     pub cmyk: String,
+    /// Perceptual OKLCH color string.
     pub oklch: String,
 }
 
+/// Parses a hex color string and converts it into RGB, HSL, CMYK, and OKLCH strings.
 pub fn convert_color_hex(hex: &str) -> Result<ColorModels> {
     let [r, g, b, _] = parse_hex_color(hex)?;
     let rf = f64::from(r) / 255.0;
@@ -252,7 +317,7 @@ pub fn convert_color_hex(hex: &str) -> Result<ColorModels> {
     let (h, s) = if d < 1e-6 {
         (0.0, 0.0)
     } else {
-        let s = d / (1.0 - (2.0 * l - 1.0).abs());
+        let s = d / (1.0 - 2.0f64.mul_add(l, -1.0).abs());
         let h = if (max - rf).abs() < 1e-6 {
             ((gf - bf) / d + if gf < bf { 6.0 } else { 0.0 }) * 60.0
         } else if (max - gf).abs() < 1e-6 {
@@ -286,13 +351,19 @@ pub fn convert_color_hex(hex: &str) -> Result<ColorModels> {
     let lr = to_lin(rf);
     let lg = to_lin(gf);
     let lb = to_lin(bf);
-    let l_ = (0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb).cbrt();
-    let m_ = (0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb).cbrt();
-    let s_ = (0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb).cbrt();
-    let ok_l = 0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_;
-    let ok_a = 1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_;
-    let ok_b = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_;
-    let ok_c = (ok_a * ok_a + ok_b * ok_b).sqrt();
+    let l_ = 0.0514459929f64
+        .mul_add(lb, 0.4122214708f64.mul_add(lr, 0.5363325363 * lg))
+        .cbrt();
+    let m_ = 0.1073969566f64
+        .mul_add(lb, 0.2119034982f64.mul_add(lr, 0.6806995451 * lg))
+        .cbrt();
+    let s_ = 0.6299787005f64
+        .mul_add(lb, 0.0883024619f64.mul_add(lr, 0.2817188376 * lg))
+        .cbrt();
+    let ok_l = 0.0040720468f64.mul_add(-s_, 0.2104542553f64.mul_add(l_, 0.7936177850 * m_));
+    let ok_a = 0.4505937099f64.mul_add(s_, 1.9779984951f64.mul_add(l_, -(2.4285922050 * m_)));
+    let ok_b = 0.8086757660f64.mul_add(-s_, 0.0259040371f64.mul_add(l_, 0.7827717662 * m_));
+    let ok_c = ok_a.hypot(ok_b);
     let ok_h = (ok_b.atan2(ok_a).to_degrees() + 360.0) % 360.0;
 
     Ok(ColorModels {
@@ -306,10 +377,11 @@ pub fn convert_color_hex(hex: &str) -> Result<ColorModels> {
             y * 100.0,
             k * 100.0
         ),
-        oklch: format!("oklch({:.3} {:.3} {:.1})", ok_l, ok_c, ok_h),
+        oklch: format!("oklch({ok_l:.3} {ok_c:.3} {ok_h:.1})"),
     })
 }
 
+/// Extracts up to `count` dominant colors from an encoded image.
 pub fn extract_image_palette(bytes: &[u8], count: usize) -> Result<Vec<ColorModels>> {
     let decoded = image::load_from_memory(bytes)
         .map_err(|e| OgunError::UnsupportedFormat(format!("Failed to decode image: {e}")))?;
@@ -323,17 +395,25 @@ pub fn extract_image_palette(bytes: &[u8], count: usize) -> Result<Vec<ColorMode
 
 // ── EXIF / Metadata Viewer & Lossless Stripper ──
 
+/// Image dimensions, format, and detected metadata segment summary.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ImageMetadataReport {
+    /// Format identifier string.
     pub format: String,
+    /// Width in pixels.
     pub width: u32,
+    /// Height in pixels.
     pub height: u32,
+    /// Total input file size in bytes.
     pub file_size: usize,
+    /// Names or summaries of detected metadata segments.
     pub metadata_chunks: Vec<String>,
+    /// Whether EXIF, XMP, or PNG text metadata was found.
     pub has_exif_or_text_metadata: bool,
 }
 
+/// Inspects image dimensions and embedded EXIF/text metadata chunks.
 pub fn inspect_image_metadata(bytes: &[u8]) -> Result<ImageMetadataReport> {
     let fmt = image::guess_format(bytes)
         .map_err(|e| OgunError::UnsupportedFormat(format!("Unknown image format: {e}")))?;
@@ -457,6 +537,7 @@ pub fn strip_metadata_lossless(bytes: &[u8]) -> Result<BinaryOutput> {
 
 // ── Favicon & App Icon Pack Generator ──
 
+/// Builds a ZIP archive containing PNG favicons, `favicon.ico`, and `site.webmanifest`.
 pub fn generate_favicon_pack(bytes: &[u8], app_name: &str) -> Result<BinaryOutput> {
     let decoded = image::load_from_memory(bytes)
         .map_err(|e| OgunError::UnsupportedFormat(format!("Failed to decode source icon: {e}")))?;
@@ -502,7 +583,9 @@ pub fn generate_favicon_pack(bytes: &[u8], app_name: &str) -> Result<BinaryOutpu
         });
         zip.start_file("site.webmanifest", opts)
             .map_err(|e| OgunError::Processing(e.to_string()))?;
-        zip.write_all(serde_json::to_string_pretty(&manifest).unwrap().as_bytes())?;
+        let manifest_json = serde_json::to_string_pretty(&manifest)
+            .map_err(|e| OgunError::Processing(format!("Failed to serialize manifest: {e}")))?;
+        zip.write_all(manifest_json.as_bytes())?;
 
         zip.finish()
             .map_err(|e| OgunError::Processing(e.to_string()))?;

@@ -1,3 +1,7 @@
+//! Integration tests for the `ogun` CLI binary.
+
+#![expect(clippy::unwrap_used, reason = "CLI integration test assertions")]
+
 use assert_cmd::Command;
 use ogun_gif::{GifRepeat, analyze, build_test_gif};
 use predicates::prelude::*;
@@ -387,4 +391,105 @@ fn cli_phase2_and_phase3_img_pdf_archive_gif_and_help() {
     ogun().args(["video", "--help"]).assert().success();
     ogun().args(["audio", "--help"]).assert().success();
     ogun().args(["ocr", "--help"]).assert().success();
+}
+
+#[test]
+fn display_and_from_str_roundtrip_for_all_public_format_enums() {
+    use std::fmt::Display;
+    use std::str::FromStr;
+
+    fn assert_roundtrip<T>(values: &[T])
+    where
+        T: Display + FromStr + PartialEq + std::fmt::Debug,
+        T::Err: std::fmt::Debug,
+    {
+        for value in values {
+            let s = value.to_string();
+            let parsed = T::from_str(&s).unwrap();
+            assert_eq!(&parsed, value, "round-trip failed for '{s}'");
+        }
+    }
+
+    assert_roundtrip(&[
+        ogun_archive::ArchiveFormat::Zip,
+        ogun_archive::ArchiveFormat::Tar,
+        ogun_archive::ArchiveFormat::TarGz,
+        ogun_archive::ArchiveFormat::Gz,
+        ogun_archive::ArchiveFormat::SevenZ,
+    ]);
+    assert_roundtrip(&[
+        ogun_barcode::BarcodeKind::Qr,
+        ogun_barcode::BarcodeKind::Code128,
+        ogun_barcode::BarcodeKind::Ean13,
+        ogun_barcode::BarcodeKind::UpcA,
+        ogun_barcode::BarcodeKind::DataMatrix,
+    ]);
+    assert_roundtrip(&[
+        ogun_doc::DocumentFormat::Txt,
+        ogun_doc::DocumentFormat::Markdown,
+        ogun_doc::DocumentFormat::Html,
+        ogun_doc::DocumentFormat::Docx,
+        ogun_doc::DocumentFormat::Pdf,
+    ]);
+    assert_roundtrip(&[
+        ogun_doc::DataFormat::Csv,
+        ogun_doc::DataFormat::Tsv,
+        ogun_doc::DataFormat::Json,
+        ogun_doc::DataFormat::Yaml,
+        ogun_doc::DataFormat::Toml,
+        ogun_doc::DataFormat::Xml,
+        ogun_doc::DataFormat::Xlsx,
+    ]);
+    assert_roundtrip(&[
+        ogun_doc::CitationFormat::Bibtex,
+        ogun_doc::CitationFormat::Ris,
+        ogun_doc::CitationFormat::CslJson,
+    ]);
+    assert_roundtrip(&[
+        ogun_text::CaseStyle::Upper,
+        ogun_text::CaseStyle::Lower,
+        ogun_text::CaseStyle::Title,
+        ogun_text::CaseStyle::Sentence,
+        ogun_text::CaseStyle::Camel,
+        ogun_text::CaseStyle::Pascal,
+        ogun_text::CaseStyle::Snake,
+        ogun_text::CaseStyle::Kebab,
+        ogun_text::CaseStyle::Constant,
+        ogun_text::CaseStyle::Dot,
+    ]);
+    assert_roundtrip(&[
+        ogun_text::FormatLanguage::Json,
+        ogun_text::FormatLanguage::Yaml,
+        ogun_text::FormatLanguage::Xml,
+        ogun_text::FormatLanguage::Sql,
+        ogun_text::FormatLanguage::Csv,
+    ]);
+    assert_roundtrip(&[
+        ogun_crypto::EncryptionAlgorithm::Age,
+        ogun_crypto::EncryptionAlgorithm::AgeArmor,
+        ogun_crypto::EncryptionAlgorithm::Aes256Gcm,
+        ogun_crypto::EncryptionAlgorithm::Aes256GcmArmor,
+        ogun_crypto::EncryptionAlgorithm::XChaCha20Poly1305,
+        ogun_crypto::EncryptionAlgorithm::XChaCha20Poly1305Armor,
+        ogun_crypto::EncryptionAlgorithm::ChaCha20Poly1305,
+        ogun_crypto::EncryptionAlgorithm::ChaCha20Poly1305Armor,
+        ogun_crypto::EncryptionAlgorithm::OpensslAes256Cbc,
+        ogun_crypto::EncryptionAlgorithm::OpensslAes256CbcBase64,
+    ]);
+    assert_roundtrip(&[
+        ogun_crypto::EncodingFormat::Base64,
+        ogun_crypto::EncodingFormat::Base64Url,
+        ogun_crypto::EncodingFormat::Base58,
+        ogun_crypto::EncodingFormat::Hex,
+        ogun_crypto::EncodingFormat::Url,
+    ]);
+    assert_roundtrip(ogun_crypto::HashAlgorithm::all());
+    assert_roundtrip(&[
+        ogun_img::OutputImageFormat::Png,
+        ogun_img::OutputImageFormat::Jpeg,
+        ogun_img::OutputImageFormat::Webp,
+        ogun_img::OutputImageFormat::Gif,
+        ogun_img::OutputImageFormat::Bmp,
+        ogun_img::OutputImageFormat::Ico,
+    ]);
 }

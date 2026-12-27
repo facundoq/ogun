@@ -3,6 +3,8 @@ import {
   ChevronRight,
   Download,
   Eraser,
+  Maximize,
+  Minimize,
   Move,
   PenTool,
   Share2,
@@ -28,6 +30,7 @@ import {
   SegmentedControl,
   SliderField,
   ToolShell,
+  useTheme,
   type LoadedFile,
 } from '../../components/ui';
 import { engines, type PdfInfo } from '../../engines';
@@ -351,6 +354,7 @@ function SignaturePad({
 }
 
 export default function PdfSignTool() {
+  const { fullscreen, toggleFullscreen } = useTheme();
   const [pdfFile, setPdfFile] = useState<LoadedFile | null>(null);
   const [info, setInfo] = useState<PdfInfo | null>(null);
 
@@ -710,84 +714,158 @@ export default function PdfSignTool() {
               : 'Add a signature image on the left to position it on this page.'
           }
         >
-          {info && info.pageCount > 1 && (
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-border-default bg-surface-subtle px-3 py-2">
-              <span className="text-sm font-medium text-text-primary">Target Page</span>
-              <div className="inline-flex items-center gap-1.5">
-                <button
-                  type="button"
-                  aria-label="Previous page"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-border-default bg-surface-card text-text-primary hover:border-border-strong disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                >
-                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <span className="min-w-20 text-center font-mono text-xs font-semibold tabular-nums text-text-primary">
-                  Page {page} / {info.pageCount}
-                </span>
-                <button
-                  type="button"
-                  aria-label="Next page"
-                  disabled={page >= info.pageCount}
-                  onClick={() => setPage((p) => Math.min(info.pageCount, p + 1))}
-                  className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-border-default bg-surface-card text-text-primary hover:border-border-strong disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                >
-                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                </button>
+          <div
+            data-testid="pdf-sign-preview-shell"
+            className={
+              fullscreen
+                ? 'fixed inset-0 z-40 flex flex-col bg-surface-canvas pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]'
+                : 'flex flex-col gap-3'
+            }
+          >
+            <div
+              className={`flex flex-wrap items-center justify-between gap-2 ${
+                fullscreen
+                  ? 'shrink-0 border-b border-border-default bg-surface-card px-3 py-2'
+                  : 'rounded-xl border border-border-default bg-surface-subtle px-3 py-2'
+              }`}
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                {info && info.pageCount > 1 ? (
+                  <div className="inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      aria-label="Previous page"
+                      disabled={page <= 1}
+                      onClick={() => setPage((p) => Math.max(1, p - 1))}
+                      className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-border-default bg-surface-card text-text-primary hover:border-border-strong disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    >
+                      <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                    <span className="min-w-20 text-center font-mono text-xs font-semibold tabular-nums text-text-primary">
+                      Page {page} / {info.pageCount}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="Next page"
+                      disabled={page >= info.pageCount}
+                      onClick={() => setPage((p) => Math.min(info.pageCount, p + 1))}
+                      className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-border-default bg-surface-card text-text-primary hover:border-border-strong disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    >
+                      <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                ) : (
+                  <span className="font-mono text-xs font-semibold tabular-nums text-text-primary">
+                    Page {page}
+                  </span>
+                )}
+
+                {fullscreen && activeImageUrl && (
+                  <label className="inline-flex items-center gap-2 text-xs text-text-muted">
+                    <span>Size</span>
+                    <input
+                      type="range"
+                      aria-label="Signature width in fullscreen"
+                      min={5}
+                      max={90}
+                      step={1}
+                      value={Math.round(widthRatio * 100)}
+                      onChange={(e) => setWidthRatio(Number(e.target.value) / 100)}
+                      className="w-24 accent-accent"
+                    />
+                    <span className="w-9 font-mono text-text-primary">
+                      {Math.round(widthRatio * 100)}%
+                    </span>
+                  </label>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={toggleFullscreen}
+                aria-label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+                aria-pressed={fullscreen}
+                title={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+                className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                  fullscreen
+                    ? 'border-accent/50 bg-accent-soft text-accent'
+                    : 'border-border-default bg-surface-card text-text-primary hover:border-border-strong'
+                }`}
+              >
+                {fullscreen ? (
+                  <>
+                    <Minimize className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Exit fullscreen</span>
+                  </>
+                ) : (
+                  <>
+                    <Maximize className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Fullscreen</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+            <div
+              className={
+                fullscreen
+                  ? 'flex-1 min-h-0 overflow-auto bg-surface-subtle/50 p-3'
+                  : ''
+              }
+            >
+              <div
+                ref={stageRef}
+                onPointerDown={handleStagePointerDown}
+                onPointerMove={handleStagePointerMove}
+                onPointerUp={handleStagePointerUp}
+                onPointerCancel={handleStagePointerUp}
+                className={`relative mx-auto w-full ${
+                  fullscreen ? 'max-w-3xl' : 'max-w-xl'
+                } overflow-hidden rounded-xl border border-border-strong shadow-sm ${
+                  activeImageUrl ? 'cursor-crosshair touch-none' : ''
+                }`}
+              >
+                <PdfPageCanvas
+                  pdfBytes={pdfFile.bytes}
+                  pageNumber={page}
+                  fallbackAspect={pageAspect}
+                  label={`PDF page ${page} preview`}
+                />
+
+                {activeImageUrl && (
+                  <div
+                    role="slider"
+                    tabIndex={0}
+                    aria-label="Signature position on page (use arrow keys to nudge)"
+                    aria-valuetext={`X ${Math.round(clampedX * 100)}%, Y ${Math.round(clampedY * 100)}%, Width ${Math.round(widthRatio * 100)}%`}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={Math.round(clampedX * 100)}
+                    onKeyDown={handleOverlayKeyDown}
+                    style={{
+                      left: `${clampedX * 100}%`,
+                      top: `${clampedY * 100}%`,
+                      width: `${widthRatio * 100}%`,
+                    }}
+                    className="group absolute cursor-move select-none rounded border-2 border-dashed border-accent bg-accent/5 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    <img
+                      src={activeImageUrl}
+                      alt="Signature placement overlay"
+                      draggable={false}
+                      className="pointer-events-none block h-auto w-full"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -top-6 left-0 inline-flex items-center gap-1 whitespace-nowrap rounded bg-accent px-1.5 py-0.5 font-mono text-[10px] font-semibold text-accent-foreground shadow"
+                    >
+                      <Move className="h-2.5 w-2.5" />
+                      {Math.round(clampedX * 100)}%, {Math.round(clampedY * 100)}%
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
-          )}
-
-          <div
-            ref={stageRef}
-            onPointerDown={handleStagePointerDown}
-            onPointerMove={handleStagePointerMove}
-            onPointerUp={handleStagePointerUp}
-            onPointerCancel={handleStagePointerUp}
-            className={`relative mx-auto w-full max-w-xl overflow-hidden rounded-xl border border-border-strong shadow-sm ${
-              activeImageUrl ? 'cursor-crosshair touch-none' : ''
-            }`}
-          >
-            <PdfPageCanvas
-              pdfBytes={pdfFile.bytes}
-              pageNumber={page}
-              fallbackAspect={pageAspect}
-              label={`PDF page ${page} preview`}
-            />
-
-            {activeImageUrl && (
-              <div
-                role="slider"
-                tabIndex={0}
-                aria-label="Signature position on page (use arrow keys to nudge)"
-                aria-valuetext={`X ${Math.round(clampedX * 100)}%, Y ${Math.round(clampedY * 100)}%, Width ${Math.round(widthRatio * 100)}%`}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Math.round(clampedX * 100)}
-                onKeyDown={handleOverlayKeyDown}
-                style={{
-                  left: `${clampedX * 100}%`,
-                  top: `${clampedY * 100}%`,
-                  width: `${widthRatio * 100}%`,
-                }}
-                className="group absolute cursor-move select-none rounded border-2 border-dashed border-accent bg-accent/5 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                <img
-                  src={activeImageUrl}
-                  alt="Signature placement overlay"
-                  draggable={false}
-                  className="pointer-events-none block h-auto w-full"
-                />
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -top-6 left-0 inline-flex items-center gap-1 whitespace-nowrap rounded bg-accent px-1.5 py-0.5 font-mono text-[10px] font-semibold text-accent-foreground shadow"
-                >
-                  <Move className="h-2.5 w-2.5" />
-                  {Math.round(clampedX * 100)}%, {Math.round(clampedY * 100)}%
-                </span>
-              </div>
-            )}
           </div>
 
           {activeImageUrl ? (
@@ -847,6 +925,7 @@ export default function PdfSignTool() {
   return (
     <ToolShell
       tool={TOOL}
+      hideFloatingFullscreenExit={Boolean(pdfFile)}
       cliCommand={TOOL.cliTemplate({
         page,
         x: clampedX.toFixed(2),

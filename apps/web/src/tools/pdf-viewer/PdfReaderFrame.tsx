@@ -5,7 +5,9 @@ import {
   ChevronUp,
   List,
   Lock,
+  Maximize,
   Maximize2,
+  Minimize,
   MoveHorizontal,
   RectangleVertical,
   RotateCw,
@@ -26,9 +28,11 @@ import {
   type TouchEvent,
 } from 'react';
 import { ErrorBanner, OgunLoader } from '../../components/ui';
+import { useTheme } from '../../components/ui/ThemeContext';
 import './pdfViewer.css';
 import {
-  ZOOM_STEP,
+  ZOOM_MAX,
+  ZOOM_MIN,
   clampZoom,
   computeFitPageScale,
   computeFitWidthScale,
@@ -36,6 +40,8 @@ import {
   isPasswordRequiredError,
   openPdfDocument,
   searchPageTexts,
+  stepZoomIn,
+  stepZoomOut,
   type PdfOutlineItem,
   type PdfSearchMatch,
   type PdfViewerDocument,
@@ -57,6 +63,7 @@ export interface PdfReaderFrameProps {
   defaultFitMode?: PdfFitMode;
   heightClassName?: string;
   globalKeyboardShortcuts?: boolean;
+  showFullscreenToggle?: boolean;
   layoutTrigger?: unknown;
   testId?: string;
   testIdPrefix?: string;
@@ -92,7 +99,12 @@ function PdfPageView({
 }: PdfPageViewProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const textLayerRef = useRef<HTMLDivElement | null>(null);
-  const [renderedSize, setRenderedSize] = useState<{ width: number; height: number } | null>(null);
+  const renderKey = `${scale}:${rotation}`;
+  const [renderedSize, setRenderedSize] = useState<{
+    key: string;
+    width: number;
+    height: number;
+  } | null>(null);
   const [pageError, setPageError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -117,7 +129,7 @@ function PdfPageView({
       .then((size) => {
         if (cancelled) return;
         if (size.width > 0 && size.height > 0) {
-          setRenderedSize(size);
+          setRenderedSize({ key: renderKey, width: size.width, height: size.height });
         }
         highlightSearchMatchesInTextLayer(textLayerContainer, searchQuery);
       })
@@ -137,7 +149,7 @@ function PdfPageView({
       cancelled = true;
       handle.cancel();
     };
-  }, [doc, pageNumber, scale, rotation, shouldRender]);
+  }, [doc, pageNumber, scale, rotation, shouldRender, renderKey]);
 
   useEffect(() => {
     if (shouldRender) {
@@ -145,27 +157,29 @@ function PdfPageView({
     }
   }, [searchQuery, shouldRender]);
 
-  const width = renderedSize?.width ?? estimatedWidth;
-  const height = renderedSize?.height ?? estimatedHeight;
+  const activeRendered =
+    shouldRender && renderedSize && renderedSize.key === renderKey ? renderedSize : null;
+  const width = activeRendered?.width ?? estimatedWidth;
+  const height = activeRendered?.height ?? estimatedHeight;
 
   return (
     <div
       ref={(el) => registerRef(pageNumber, el)}
       data-page={pageNumber}
       data-testid={`${testIdPrefix}-page-${pageNumber}`}
-      className="m-auto flex flex-col items-center gap-1.5"
+      className="mx-auto flex w-fit flex-col items-center gap-1.5"
     >
       <div
         className="relative overflow-hidden rounded-lg border border-border-default bg-white shadow-sm"
         style={{
           width: `${Math.max(1, Math.round(width))}px`,
-          minHeight: `${Math.max(1, Math.round(height))}px`,
+          height: `${Math.max(1, Math.round(height))}px`,
         }}
       >
         <canvas
           ref={canvasRef}
           aria-label={`PDF page ${pageNumber}`}
-          className="block bg-white"
+          className="block h-full w-full bg-white"
         />
         <div ref={textLayerRef} className="ogun-pdf-text-layer" />
         {pageError && (
@@ -228,11 +242,13 @@ export function PdfReaderFrame({
   defaultFitMode = 'page',
   heightClassName = 'h-[68dvh] min-h-[420px] max-h-[800px]',
   globalKeyboardShortcuts,
+  showFullscreenToggle = false,
   layoutTrigger,
   testId,
   testIdPrefix = 'pdf-viewer',
   onDocumentChange,
 }: PdfReaderFrameProps) {
+  const { fullscreen, toggleFullscreen } = useTheme();
   const useGlobalShortcuts = globalKeyboardShortcuts ?? !embedded;
 
   const [doc, setDoc] = useState<PdfViewerDocument | null>(null);
@@ -407,12 +423,12 @@ export function PdfReaderFrame({
         effectiveBaseHeight,
         containerSize.width,
         containerSize.height,
-        16,
-        16,
+        24,
+        24,
       );
     }
     if (fitMode === 'width') {
-      return computeFitWidthScale(effectiveBaseWidth, containerSize.width, 16);
+      return computeFitWidthScale(effectiveBaseWidth, containerSize.width, 24);
     }
     return clampZoom(manualScale);
   }, [fitMode, effectiveBaseWidth, effectiveBaseHeight, containerSize, manualScale]);
@@ -559,12 +575,12 @@ export function PdfReaderFrame({
 
   const handleZoomIn = useCallback(() => {
     setFitMode('custom');
-    setManualScale((prev) => clampZoom((fitMode !== 'custom' ? activeScale : prev) + ZOOM_STEP));
+    setManualScale((prev) => stepZoomIn(fitMode !== 'custom' ? activeScale : prev));
   }, [fitMode, activeScale]);
 
   const handleZoomOut = useCallback(() => {
     setFitMode('custom');
-    setManualScale((prev) => clampZoom((fitMode !== 'custom' ? activeScale : prev) - ZOOM_STEP));
+    setManualScale((prev) => stepZoomOut(fitMode !== 'custom' ? activeScale : prev));
   }, [fitMode, activeScale]);
 
   const handleFitPage = useCallback(() => {
@@ -694,7 +710,9 @@ export function PdfReaderFrame({
       {doc && (
         <div
           data-testid={`${testIdPrefix}-toolbar`}
-          className="shrink-0 border-b border-border-default bg-surface-card px-2 py-1 sm:px-3"
+          className={`shrink-0 border-b border-border-default bg-surface-card px-2 pb-1 sm:px-3 ${
+            fullscreen && !embedded ? 'pt-[calc(env(safe-area-inset-top)+0.25rem)]' : 'pt-1'
+          }`}
         >
           <div className="mx-auto flex max-w-6xl flex-col gap-1">
             {/* Single-line reading controls row */}
@@ -754,13 +772,15 @@ export function PdfReaderFrame({
                   type="button"
                   aria-label="Zoom out"
                   title="Zoom out"
+                  disabled={activeScale <= ZOOM_MIN}
                   onClick={handleZoomOut}
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-default bg-surface-subtle text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-default bg-surface-subtle text-text-primary hover:border-border-strong disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   <ZoomOut className="h-4 w-4" aria-hidden="true" />
                 </button>
                 <span
                   data-testid={`${testIdPrefix}-zoom-readout`}
+                  title={`Zoom: ${Math.round(activeScale * 100)}%`}
                   className="min-w-10 shrink-0 text-center font-mono text-[11px] font-medium tabular-nums text-text-primary"
                 >
                   {zoomLabel}
@@ -769,8 +789,9 @@ export function PdfReaderFrame({
                   type="button"
                   aria-label="Zoom in"
                   title="Zoom in"
+                  disabled={activeScale >= ZOOM_MAX}
                   onClick={handleZoomIn}
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-default bg-surface-subtle text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-default bg-surface-subtle text-text-primary hover:border-border-strong disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   <ZoomIn className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -890,6 +911,30 @@ export function PdfReaderFrame({
                     <span className="hidden xl:inline">Outline</span>
                   </button>
                 )}
+
+                {showFullscreenToggle && (
+                  <button
+                    type="button"
+                    aria-label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+                    aria-pressed={fullscreen}
+                    title={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+                    onClick={toggleFullscreen}
+                    className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                      fullscreen
+                        ? 'border-accent/50 bg-accent-soft text-accent'
+                        : 'border-border-default bg-surface-subtle text-text-primary hover:border-border-strong'
+                    }`}
+                  >
+                    {fullscreen ? (
+                      <Minimize className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <Maximize className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    <span className="hidden xl:inline">
+                      {fullscreen ? 'Exit' : 'Fullscreen'}
+                    </span>
+                  </button>
+                )}
               </div>
             </div>
 
@@ -992,8 +1037,8 @@ export function PdfReaderFrame({
         <div
           className={
             viewMode === 'single'
-              ? 'flex min-h-full min-w-full flex-col gap-3'
-              : 'mx-auto max-w-6xl space-y-6'
+              ? 'flex min-h-full w-fit min-w-full flex-col justify-center gap-3'
+              : 'flex w-fit min-w-full flex-col gap-4'
           }
         >
           <ErrorBanner error={error} onDismiss={() => setError(null)} />

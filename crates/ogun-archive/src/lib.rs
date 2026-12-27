@@ -1,10 +1,26 @@
+//! Archive format detection, inspection, safe bounded extraction, and archive creation
+//! supporting ZIP, TAR, TAR.GZ, GZ, and 7Z formats.
+//!
+//! # Examples
+//!
+//! ```
+//! use ogun_archive::{ArchiveFormat, create_archive, inspect_archive};
+//!
+//! let archive = create_archive(&[("hello.txt", b"ogun")], ArchiveFormat::Zip)?;
+//! let report = inspect_archive(&archive.bytes, Some("bundle.zip"))?;
+//! assert_eq!(report.entry_count, 1);
+//! # Ok::<(), ogun_common::OgunError>(())
+//! ```
+
 use flate2::{Compression, read::GzDecoder, write::GzEncoder};
 use ogun_common::{BinaryOutput, OgunError, Result};
 use serde::{Deserialize, Serialize};
 use std::io::{Cursor, Read, Write};
 use zip::{ZipArchive, ZipWriter, write::SimpleFileOptions};
 
+/// Maximum decompressed byte limit enforced per extracted archive entry (512 MiB).
 pub const MAX_ARCHIVE_EXTRACT_BYTES: u64 = 512 * 1024 * 1024; // 512 MiB
+/// Maximum number of entries allowed when inspecting or extracting an archive.
 pub const MAX_ARCHIVE_ENTRIES: usize = 50_000;
 
 fn read_bounded<R: Read>(reader: R, max_bytes: u64) -> Result<Vec<u8>> {
@@ -20,14 +36,33 @@ fn read_bounded<R: Read>(reader: R, max_bytes: u64) -> Result<Vec<u8>> {
     Ok(buf)
 }
 
+/// Supported archive container and compression formats.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ArchiveFormat {
+    /// ZIP archive container.
     Zip,
+    /// Uncompressed TAR archive.
     Tar,
+    /// Gzip-compressed TAR archive (`.tar.gz` / `.tgz`).
     TarGz,
+    /// Single-stream Gzip file (`.gz`).
     Gz,
+    /// 7-Zip archive (`.7z`).
     SevenZ,
+}
+
+impl std::fmt::Display for ArchiveFormat {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let label = match self {
+            Self::Zip => "zip",
+            Self::Tar => "tar",
+            Self::TarGz => "tar.gz",
+            Self::Gz => "gz",
+            Self::SevenZ => "7z",
+        };
+        f.write_str(label)
+    }
 }
 
 impl std::str::FromStr for ArchiveFormat {
@@ -47,25 +82,37 @@ impl std::str::FromStr for ArchiveFormat {
     }
 }
 
+/// Metadata describing a single entry inside an archive.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveEntryInfo {
+    /// Entry path inside the archive.
     pub path: String,
+    /// Uncompressed size in bytes.
     pub size: u64,
+    /// Compressed size in bytes when reported by the container.
     pub compressed_size: Option<u64>,
+    /// Whether the entry represents a directory.
     pub is_dir: bool,
 }
 
+/// Summary report returned when inspecting an archive.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveReport {
+    /// Detected archive format.
     pub format: ArchiveFormat,
+    /// Total number of parsed entries.
     pub entry_count: usize,
+    /// Sum of uncompressed entry sizes in bytes.
     pub total_uncompressed_bytes: u64,
+    /// Total size of the archive buffer in bytes.
     pub archive_bytes: usize,
+    /// List of entries recorded in the archive.
     pub entries: Vec<ArchiveEntryInfo>,
 }
 
+/// Detects an archive format from magic bytes with an optional filename hint.
 pub fn detect_format(bytes: &[u8], filename_hint: Option<&str>) -> Result<ArchiveFormat> {
     if bytes.starts_with(&[0x50, 0x4B, 0x03, 0x04]) || bytes.starts_with(&[0x50, 0x4B, 0x05, 0x06])
     {
@@ -103,6 +150,7 @@ pub fn detect_format(bytes: &[u8], filename_hint: Option<&str>) -> Result<Archiv
     ))
 }
 
+/// Inspects an archive buffer and returns entry metadata without extracting payloads.
 pub fn inspect_archive(bytes: &[u8], filename_hint: Option<&str>) -> Result<ArchiveReport> {
     let format = detect_format(bytes, filename_hint)?;
     let mut entries = Vec::new();
@@ -272,10 +320,7 @@ pub fn extract_entry(
                 .map_err(|e| OgunError::InvalidInput(format!("Invalid TAR: {e}")))?
             {
                 let e = entry.map_err(|e| OgunError::Processing(e.to_string()))?;
-                if e.path()
-                    .map(|p| p.to_string_lossy() == target_path)
-                    .unwrap_or(false)
-                {
+                if e.path().is_ok_and(|p| p.to_string_lossy() == target_path) {
                     extracted = Some(read_bounded(e, MAX_ARCHIVE_EXTRACT_BYTES)?);
                     break;
                 }
@@ -289,10 +334,7 @@ pub fn extract_entry(
                 .map_err(|e| OgunError::InvalidInput(format!("Invalid TAR.GZ: {e}")))?
             {
                 let e = entry.map_err(|e| OgunError::Processing(e.to_string()))?;
-                if e.path()
-                    .map(|p| p.to_string_lossy() == target_path)
-                    .unwrap_or(false)
-                {
+                if e.path().is_ok_and(|p| p.to_string_lossy() == target_path) {
                     extracted = Some(read_bounded(e, MAX_ARCHIVE_EXTRACT_BYTES)?);
                     break;
                 }

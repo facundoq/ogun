@@ -67,10 +67,15 @@ test:
     pnpm --filter @ogun/web typecheck
     pnpm --filter @ogun/web test
 
-# Format and lint check
+# Format, clippy, rustdoc, doc-tests, and frontend typecheck
 lint:
     cargo fmt --all -- --check
+    cargo fmt --manifest-path packages/capacitor-ogun-native/rust/Cargo.toml -- --check
     cargo clippy --workspace --all-targets -- -D warnings
+    cargo clippy --manifest-path packages/capacitor-ogun-native/rust/Cargo.toml --all-targets -- -D warnings
+    RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
+    RUSTDOCFLAGS="-D warnings" cargo doc --manifest-path packages/capacitor-ogun-native/rust/Cargo.toml --no-deps
+    cargo test --workspace --doc
     pnpm --filter @ogun/web typecheck
 
 # Build offline web assets (with bundled FFmpeg & Tesseract) and sync Capacitor Android, iOS & Desktop shells
@@ -89,9 +94,13 @@ cap-sync-ios: build-web-offline
 cap-sync-desktop: build-web-offline
     cd apps/web && npx cap sync @capawesome/capacitor-electron
 
-# Package Linux desktop installers (.AppImage & .deb) with bundled FFmpeg & Tesseract
+# Package Linux desktop installers (.AppImage, .deb & .flatpak) with bundled FFmpeg & Tesseract
 pack-desktop-linux: cap-sync-desktop
     cd apps/web/electron && npm run pack:linux
+
+# Package Linux Flatpak bundle (.flatpak, zero network permissions)
+pack-desktop-flatpak: cap-sync-desktop
+    cd apps/web/electron && npm run pack:flatpak
 
 # Package Windows desktop installers (NSIS & portable .exe) with bundled FFmpeg & Tesseract
 pack-desktop-win: cap-sync-desktop

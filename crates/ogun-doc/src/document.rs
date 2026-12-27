@@ -7,14 +7,33 @@ use std::io::{Cursor, Read, Write};
 use unicode_normalization::UnicodeNormalization;
 use zip::{ZipArchive, ZipWriter, write::SimpleFileOptions};
 
+/// Supported document conversion formats.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum DocumentFormat {
+    /// Plain UTF-8 text.
     Txt,
+    /// Markdown markup.
     Markdown,
+    /// HTML markup.
     Html,
+    /// Word OOXML document (`.docx`).
     Docx,
+    /// Portable Document Format (`.pdf`).
     Pdf,
+}
+
+impl std::fmt::Display for DocumentFormat {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let label = match self {
+            Self::Txt => "txt",
+            Self::Markdown => "markdown",
+            Self::Html => "html",
+            Self::Docx => "docx",
+            Self::Pdf => "pdf",
+        };
+        f.write_str(label)
+    }
 }
 
 impl std::str::FromStr for DocumentFormat {
@@ -83,6 +102,8 @@ enum DocBlock {
     PageBreak,
 }
 
+/// Renders Markdown text to HTML using CommonMark extensions.
+#[must_use]
 pub fn markdown_to_html(md: &str) -> String {
     let mut opts = Options::empty();
     opts.insert(Options::ENABLE_TABLES);
@@ -94,6 +115,7 @@ pub fn markdown_to_html(md: &str) -> String {
     out
 }
 
+/// Converts HTML markup into normalized Markdown.
 pub fn html_to_markdown(html_str: &str) -> Result<String> {
     htmd::convert(html_str).map_err(|e| OgunError::Processing(format!("HTML->MD failed: {e}")))
 }
@@ -173,7 +195,7 @@ fn detect_heading_from_style_label(label: &str) -> Option<u8> {
         .replace(['é', 'è', 'ê', 'ë'], "e")
         .replace(['ó', 'ò', 'ô', 'ö'], "o")
         .replace(['ú', 'ù', 'û', 'ü'], "u");
-    let compact: String = norm.chars().filter(|c| c.is_ascii_alphanumeric()).collect();
+    let compact: String = norm.chars().filter(char::is_ascii_alphanumeric).collect();
     if compact == "title" || compact == "titulo" || compact == "ttulo" {
         return Some(1);
     }
@@ -305,8 +327,7 @@ fn parse_docx_styles(xml_str: &str) -> HashMap<String, DocxStyleDef> {
                     styles.insert(id, std::mem::take(&mut current));
                 }
             }
-            Ok(Event::Eof) => break,
-            Err(_) => break,
+            Ok(Event::Eof) | Err(_) => break,
             _ => {}
         }
     }
@@ -422,8 +443,7 @@ fn parse_docx_numbering(xml_str: &str) -> HashMap<(String, u8), bool> {
                 b"num" => cur_num_id = None,
                 _ => {}
             },
-            Ok(Event::Eof) => break,
-            Err(_) => break,
+            Ok(Event::Eof) | Err(_) => break,
             _ => {}
         }
     }
@@ -823,13 +843,10 @@ fn parse_docx_blocks(docx_bytes: &[u8]) -> Result<Vec<DocBlock>> {
                                         (ListKind::Bullet, p_ilvl)
                                     }
                                 });
-                                let is_quote = p_style_id
-                                    .as_deref()
-                                    .map(|s| {
-                                        let l = s.to_ascii_lowercase();
-                                        l.contains("quote") || l.contains("cita")
-                                    })
-                                    .unwrap_or(false);
+                                let is_quote = p_style_id.as_deref().is_some_and(|s| {
+                                    let l = s.to_ascii_lowercase();
+                                    l.contains("quote") || l.contains("cita")
+                                });
                                 blocks.push(DocBlock::Paragraph {
                                     runs: std::mem::take(&mut p_runs),
                                     heading,
@@ -1180,7 +1197,7 @@ fn parse_markdown_blocks(md: &str) -> Vec<DocBlock> {
                 _ => {}
             },
             MdEvent::End(end) => match end {
-                TagEnd::Heading(_) | TagEnd::Paragraph => {
+                TagEnd::Heading(_) | TagEnd::Paragraph | TagEnd::Item => {
                     flush_para(
                         &mut blocks,
                         &mut cur_runs,
@@ -1202,16 +1219,6 @@ fn parse_markdown_blocks(md: &str) -> Vec<DocBlock> {
                         quote_depth,
                     );
                     in_code_block = false;
-                }
-                TagEnd::Item => {
-                    flush_para(
-                        &mut blocks,
-                        &mut cur_runs,
-                        &mut cur_heading,
-                        &mut pending_list,
-                        quote_depth,
-                    );
-                    in_paragraph = false;
                 }
                 TagEnd::List(_) => {
                     list_stack.pop();
@@ -1458,9 +1465,8 @@ fn char_width_em(ch: char, font: PdfFont) -> f64 {
         return 0.60;
     }
     let base = match ch {
-        ' ' | '\u{00A0}' => 0.28,
-        'i' | 'l' | 'j' | '!' | '|' | '\'' | '.' | ',' | ':' | ';' | 'í' | 'ì' | 'î' | 'ï'
-        | '¡' => 0.28,
+        ' ' | '\u{00A0}' | 'i' | 'l' | 'j' | '!' | '|' | '\'' | '.' | ',' | ':' | ';' | 'í'
+        | 'ì' | 'î' | 'ï' | '¡' => 0.28,
         't' | 'f' | 'r' | '(' | ')' | '[' | ']' | '/' | '\\' | '-' => 0.34,
         'I' | 'Í' | 'Ì' | 'Î' | 'Ï' | '1' => 0.36,
         'm' | 'w' | 'M' | 'W' | 'Œ' | 'œ' | '—' | '…' | '%' | '@' => 0.84,
@@ -1536,11 +1542,7 @@ fn wrap_runs_into_lines(
 
     for run in runs {
         let font = PdfFont::from_style(&run.style, force_bold);
-        let size_pt = run
-            .style
-            .font_size_pt
-            .map(f64::from)
-            .unwrap_or(default_size_pt);
+        let size_pt = run.style.font_size_pt.map_or(default_size_pt, f64::from);
 
         for (line_idx, raw_line) in run.text.split('\n').enumerate() {
             if line_idx > 0 {
@@ -1748,13 +1750,12 @@ fn blocks_to_pdf(blocks: &[DocBlock]) -> Vec<u8> {
                     None => (11.0, false, 0.0, 6.0),
                 };
 
-                let before = space_before_pt.map(f64::from).unwrap_or(default_before);
-                let after = space_after_pt.map(f64::from).unwrap_or(default_after);
+                let before = space_before_pt.map_or(default_before, f64::from);
+                let after = space_after_pt.map_or(default_after, f64::from);
 
                 let list_indent = list
                     .as_ref()
-                    .map(|(_, lvl)| 18.0 + f64::from(*lvl) * 14.0)
-                    .unwrap_or(0.0);
+                    .map_or(0.0, |(_, lvl)| f64::from(*lvl).mul_add(14.0, 18.0));
                 let quote_indent = if *quote { 14.0 } else { 0.0 };
                 let left_x = MARGIN_X + list_indent + quote_indent;
                 let avail_w = (CONTENT_W - list_indent - quote_indent).max(120.0);
@@ -1817,7 +1818,9 @@ fn blocks_to_pdf(blocks: &[DocBlock]) -> Vec<u8> {
                     }
 
                     let draw_x = match align {
-                        TextAlign::Center => left_x + ((avail_w - line.width_pt).max(0.0) * 0.5),
+                        TextAlign::Center => {
+                            (avail_w - line.width_pt).max(0.0).mul_add(0.5, left_x)
+                        }
                         TextAlign::Right => left_x + (avail_w - line.width_pt).max(0.0),
                         TextAlign::Left | TextAlign::Justify => left_x,
                     };
@@ -1858,7 +1861,7 @@ fn blocks_to_pdf(blocks: &[DocBlock]) -> Vec<u8> {
                     let mut row_h = 18.0f64;
 
                     for c in 0..cols {
-                        let cell_runs = row.get(c).map(Vec::as_slice).unwrap_or(&[]);
+                        let cell_runs = row.get(c).map_or(&[][..], Vec::as_slice);
                         let lines = wrap_runs_into_lines(cell_runs, 9.5, is_header, cell_text_w);
                         let cell_h = lines
                             .iter()
@@ -1878,17 +1881,15 @@ fn blocks_to_pdf(blocks: &[DocBlock]) -> Vec<u8> {
                     // Header row background shading
                     if is_header {
                         cur_stream.push_str(&format!(
-                            "0.93 0.94 0.96 rg {:.2} {:.2} {:.2} {:.2} re f\n",
-                            MARGIN_X, row_bottom, CONTENT_W, row_h
+                            "0.93 0.94 0.96 rg {MARGIN_X:.2} {row_bottom:.2} {CONTENT_W:.2} {row_h:.2} re f\n"
                         ));
                     }
 
                     // Draw cells and borders
                     for (c, cell_lines) in wrapped_cells.iter().enumerate() {
-                        let cell_x = MARGIN_X + (c as f64) * col_w;
+                        let cell_x = (c as f64).mul_add(col_w, MARGIN_X);
                         cur_stream.push_str(&format!(
-                            "0.75 0.77 0.80 RG 0.5 w {:.2} {:.2} {:.2} {:.2} re S\n",
-                            cell_x, row_bottom, col_w, row_h
+                            "0.75 0.77 0.80 RG 0.5 w {cell_x:.2} {row_bottom:.2} {col_w:.2} {row_h:.2} re S\n"
                         ));
 
                         let mut cy = y - cell_pad_y;
@@ -1992,11 +1993,13 @@ fn blocks_to_pdf(blocks: &[DocBlock]) -> Vec<u8> {
 }
 
 /// Generate a formatted multi-page PDF 1.4 document from Markdown / plain text with full WinAnsi support.
+#[must_use]
 pub fn markdown_to_pdf(text: &str) -> Vec<u8> {
     let blocks = parse_markdown_blocks(text);
     blocks_to_pdf(&blocks)
 }
 
+/// Converts document bytes between supported text, Markdown, HTML, DOCX, and PDF formats.
 pub fn convert_document(
     input: &[u8],
     from: DocumentFormat,
@@ -2035,7 +2038,11 @@ pub fn convert_document(
                 blocks_to_markdown(&blocks)
             }
         }
-        DocumentFormat::Pdf => unreachable!(),
+        DocumentFormat::Pdf => {
+            return Err(OgunError::UnsupportedFormat(
+                "PDF text extraction is handled by the PDF tool suite".to_string(),
+            ));
+        }
     };
 
     let (bytes, mime, ext) = match to {

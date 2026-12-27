@@ -10,6 +10,11 @@ const config: CapacitorConfig = {
   ios: {
     contentInset: 'automatic',
   },
+  plugins: {
+    App: {
+      disableBackButtonHandler: true,
+    },
+  },
 };
 
 export default config;

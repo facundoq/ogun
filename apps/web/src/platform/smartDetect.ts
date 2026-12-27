@@ -363,6 +363,15 @@ export function classifyFile(file: LoadedFile): FileCategory {
   // Magic-byte sniffing first
   if (hasAsciiPrefix(b, '%PDF-')) return 'pdf';
   if (hasAsciiPrefix(b, 'GIF87a') || hasAsciiPrefix(b, 'GIF89a')) return 'gif';
+  if (b.byteLength >= 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) {
+    return 'image';
+  }
+  if (b.byteLength >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) {
+    return 'image';
+  }
+  if (hasAsciiPrefix(b, 'RIFF') && hasAsciiPrefix(b, 'WEBP', 8)) {
+    return 'image';
+  }
   if (hasAsciiPrefix(b, 'ftyp', 4)) {
     const brand = String.fromCharCode(b[8] ?? 0, b[9] ?? 0, b[10] ?? 0, b[11] ?? 0).toLowerCase();
     if (['heic', 'heix', 'hevc', 'hevx', 'mif1', 'msf1', 'heif'].includes(brand)) return 'heic';

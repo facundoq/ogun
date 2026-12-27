@@ -1,16 +1,24 @@
 use ogun_common::{OgunError, Result};
 use serde::{Deserialize, Serialize};
 
+/// Result of converting a scalar quantity between two units.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UnitConversionResult {
+    /// Unit measurement category.
     pub category: String,
+    /// Start date or source unit.
     pub from: String,
+    /// End date or target unit.
     pub to: String,
+    /// Original numeric input value.
     pub input: f64,
+    /// Converted numeric output value.
     pub output: f64,
 }
 
+/// Lists supported unit conversion categories and their unit abbreviations.
+#[must_use]
 pub fn list_unit_categories() -> Vec<(&'static str, &'static [&'static str])> {
     vec![
         (
@@ -114,6 +122,7 @@ fn linear_factor(category: &str, unit: &str) -> Option<f64> {
     }
 }
 
+/// Converts `value` from unit `from` to unit `to` within `category`.
 pub fn convert_unit(
     category: &str,
     value: f64,

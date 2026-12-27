@@ -5,36 +5,53 @@ use regex::RegexBuilder;
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 
+/// Ordering transformation applied by [`transform_lines`].
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum LineSortMode {
+    /// Preserve original line order.
     #[default]
     None,
+    /// Sort ascending lexicographically.
     Asc,
+    /// Sort descending lexicographically.
     Desc,
+    /// Sort by leading numeric value.
     Numeric,
+    /// Sort by character length.
     Length,
+    /// Reverse line order.
     Reverse,
+    /// Randomly shuffle line order.
     Shuffle,
 }
 
+/// Options controlling line filtering, deduplication, sorting, and numbering.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LineOptions {
+    /// Trim leading and trailing whitespace on each line.
     #[serde(default)]
     pub trim: bool,
+    /// Drop blank lines after optional trimming.
     #[serde(default)]
     pub remove_empty: bool,
+    /// Remove duplicate lines preserving first occurrence.
     #[serde(default)]
     pub deduplicate: bool,
+    /// Compare lines case-insensitively during deduplication.
     #[serde(default)]
     pub case_insensitive_dedupe: bool,
+    /// Line sorting strategy.
     #[serde(default)]
     pub sort: LineSortMode,
+    /// Prefix each output line with its 1-based line number.
     #[serde(default)]
     pub number_lines: bool,
 }
 
+/// Applies trimming, filtering, deduplication, sorting, and numbering to text lines.
+#[must_use]
 pub fn transform_lines(input: &str, opts: &LineOptions) -> String {
     let mut lines: Vec<String> = input.lines().map(ToString::to_string).collect();
 
@@ -96,24 +113,33 @@ pub fn transform_lines(input: &str, opts: &LineOptions) -> String {
     lines.join("\n")
 }
 
+/// Parameters for literal or regex search-and-replace.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FindReplaceOptions {
+    /// Literal search string or regex pattern.
     pub find: String,
+    /// Replacement text.
     pub replace: String,
+    /// Interpret `find` as a regular expression.
     #[serde(default)]
     pub is_regex: bool,
+    /// Perform case-insensitive matching.
     #[serde(default)]
     pub case_insensitive: bool,
 }
 
+/// Transformed output text and replacement count.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FindReplaceResult {
+    /// Resulting text after applying replacements.
     pub output: String,
+    /// Number of matches replaced.
     pub replacements: usize,
 }
 
+/// Replaces occurrences matching `opts` and returns the updated text and match count.
 pub fn find_and_replace(input: &str, opts: &FindReplaceOptions) -> Result<FindReplaceResult> {
     if opts.find.is_empty() {
         return Ok(FindReplaceResult {

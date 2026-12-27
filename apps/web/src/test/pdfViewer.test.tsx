@@ -17,12 +17,16 @@ import { getToolById } from '../registry/tools';
 import PdfViewerTool from '../tools/pdf-viewer';
 import * as pdfViewerEngine from '../tools/pdf-viewer/pdfViewerEngine';
 import {
+  ZOOM_MAX,
+  ZOOM_MIN,
   clampZoom,
   computeFitPageScale,
   computeFitWidthScale,
   highlightSearchMatchesInTextLayer,
   isPasswordRequiredError,
   searchPageTexts,
+  stepZoomIn,
+  stepZoomOut,
   type PdfOutlineItem,
   type PdfViewerDocument,
 } from '../tools/pdf-viewer/pdfViewerEngine';
@@ -104,22 +108,48 @@ function createMockViewerDoc(opts?: {
 }
 
 describe('pdfViewerEngine pure helpers', () => {
-  it('clamps zoom and computes Fit Width scale safely', () => {
-    expect(clampZoom(0.1)).toBe(0.5);
+  it('clamps zoom, steps cleanly below 100% down to 10%, and floors Fit scales to prevent overflow', () => {
+    expect(ZOOM_MIN).toBe(0.1);
+    expect(ZOOM_MAX).toBe(3);
+    expect(clampZoom(0.05)).toBe(0.1);
     expect(clampZoom(5)).toBe(3);
     expect(clampZoom(1.234)).toBe(1.23);
     expect(clampZoom(Number.NaN)).toBe(1);
 
+    // Zoom step ladder decreases smoothly from 100% all the way to 10% and back up
+    expect(stepZoomOut(1)).toBe(0.9);
+    expect(stepZoomOut(0.9)).toBe(0.75);
+    expect(stepZoomOut(0.5)).toBe(0.4);
+    expect(stepZoomOut(0.25)).toBe(0.2);
+    expect(stepZoomOut(0.15)).toBe(0.1);
+    expect(stepZoomOut(0.1)).toBe(0.1);
+    expect(stepZoomIn(0.1)).toBe(0.15);
+    expect(stepZoomIn(0.9)).toBe(1);
+    expect(stepZoomIn(1)).toBe(1.25);
+    expect(stepZoomIn(3)).toBe(3);
+
     expect(computeFitWidthScale(612, 800, 32)).toBe(1.25);
-    expect(computeFitWidthScale(612, 100, 32)).toBe(0.5);
+    expect(computeFitWidthScale(612, 100, 32)).toBe(0.11);
     expect(computeFitWidthScale(612, 4000, 32)).toBe(3);
     expect(computeFitWidthScale(0, 800)).toBe(1);
     expect(computeFitWidthScale(612, 0)).toBe(1);
 
-    // Fit Page picks the tighter of horizontal and vertical scale
-    expect(computeFitPageScale(612, 792, 824, 624, 24, 24)).toBe(0.76);
+    // Mobile Fit Width never exceeds available width even for high-resolution/wide PDFs
+    for (const [pageW, containerW, pad] of [
+      [612, 322, 24],
+      [612, 390, 24],
+      [1200, 322, 24],
+      [1200, 390, 24],
+      [2400, 322, 24],
+    ] as const) {
+      const s = computeFitWidthScale(pageW, containerW, pad);
+      expect(pageW * s).toBeLessThanOrEqual(containerW - pad + 0.01);
+    }
+
+    // Fit Page floors to pick a tight non-overflowing scale
+    expect(computeFitPageScale(612, 792, 824, 624, 24, 24)).toBe(0.75);
     expect(computeFitPageScale(612, 792, 424, 1200, 24, 24)).toBe(0.65);
-    expect(computeFitPageScale(612, 792, 100, 100, 24, 24)).toBe(0.5);
+    expect(computeFitPageScale(612, 792, 100, 100, 24, 24)).toBe(0.1);
     expect(computeFitPageScale(612, 792, 4000, 4000, 24, 24)).toBe(3);
     expect(computeFitPageScale(0, 792, 800, 600)).toBe(1);
     expect(computeFitPageScale(612, 792, 800, 0)).toBe(1);
@@ -522,14 +552,26 @@ describe('PdfViewerTool interactions', () => {
     );
     expect(screen.queryByTestId('pdf-viewer-page-2')).toBeNull();
 
-    // Zoom controls
+    // Zoom controls step cleanly below 100% down to 10% and shrink page box immediately
     const zoomReadout = screen.getByTestId('pdf-viewer-zoom-readout');
+    const zoomOutBtn = screen.getByRole('button', { name: 'Zoom out' });
     expect(zoomReadout).toHaveTextContent('Fit');
     fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
     expect(zoomReadout.textContent).toMatch(/%$/);
-    fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
+    const getPageBoxWidth = () => {
+      const box = screen.getByTestId('pdf-viewer-page-3').firstElementChild as HTMLElement;
+      return parseInt(box.style.width, 10);
+    };
+    const zoomedInWidth = getPageBoxWidth();
+    for (let i = 0; i < 12 && Number.parseInt(zoomReadout.textContent ?? '0', 10) > 10; i++) {
+      fireEvent.click(zoomOutBtn);
+    }
+    expect(zoomReadout).toHaveTextContent('10%');
+    expect(zoomOutBtn).toBeDisabled();
+    expect(getPageBoxWidth()).toBeLessThan(zoomedInWidth);
     fireEvent.click(screen.getByRole('button', { name: /Fit Width|Width/ }));
     expect(zoomReadout).toHaveTextContent('Fit W');
+    expect(zoomOutBtn).not.toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Fit Page' }));
     expect(zoomReadout).toHaveTextContent('Fit');
 

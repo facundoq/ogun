@@ -1,9 +1,33 @@
+//! Local offline cryptography, hashing, encoding, JWT, ID, password, and SSH keypair utilities.
+//!
+//! # Examples
+//!
+//! ```
+//! use ogun_common::NoopProgress;
+//! use ogun_crypto::{EncodingFormat, HashAlgorithm, decode_bytes, encode_bytes, hash_bytes};
+//!
+//! let mut progress = NoopProgress;
+//! let digest = hash_bytes(b"abc", HashAlgorithm::Sha256, &mut progress)?;
+//! assert_eq!(digest.hex.len(), 64);
+//!
+//! let encoded = encode_bytes(b"ogun", EncodingFormat::Base64);
+//! assert_eq!(decode_bytes(&encoded, EncodingFormat::Base64)?, b"ogun");
+//! # Ok::<(), ogun_common::OgunError>(())
+//! ```
+
+/// Base64, Base64URL, Base58, hexadecimal, and percent encoding/decoding.
 pub mod encode;
+/// Passphrase-based encryption and decryption (Age, AEAD, and OpenSSL CBC).
 pub mod encrypt;
+/// Streaming and one-shot cryptographic hashing and digest verification.
 pub mod hash;
+/// Bulk UUID v4/v7, ULID, and NanoID generation.
 pub mod id;
+/// JWT decoding and HMAC signature verification.
 pub mod jwt;
+/// Offline Ed25519 OpenSSH keypair generation.
 pub mod keygen;
+/// Cryptographically random passwords, passphrases, and numeric PINs.
 pub mod password;
 
 pub use encode::{EncodingFormat, decode_bytes, encode_bytes, encode_data_uri};

@@ -21,7 +21,9 @@ import {
   Lasso,
   Layers as LayersIcon,
   LayoutGrid,
+  Maximize,
   Maximize2,
+  Minimize,
   Minus,
   Move,
   PaintBucket,
@@ -53,7 +55,7 @@ import {
   type ComponentType,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
-import { ErrorBanner, OpenWithToolMenu, ToolShell } from '../../components/ui';
+import { ErrorBanner, OpenWithToolMenu, ToolShell, useTheme } from '../../components/ui';
 import { saveFile, shareFile, useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
 import { useWorkflowStepOutput } from '../../workflows';
@@ -277,6 +279,7 @@ function applyCanvasOntoLayerWithMask(
 
 export default function PixelEditorTool() {
   const tool = getToolById('img-paint');
+  const { fullscreen, toggleFullscreen } = useTheme();
 
   const [docSize, setDocSize] = useState({ width: INITIAL_W, height: INITIAL_H });
   const [layers, setLayers] = useState<Layer[]>(() =>
@@ -431,6 +434,11 @@ export default function PixelEditorTool() {
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => fitCanvasToViewport());
+    return () => cancelAnimationFrame(raf);
+  }, [fullscreen, fitCanvasToViewport]);
 
   const flashStatus = useCallback((msg: string) => {
     setStatusMessage(msg);
@@ -2027,7 +2035,14 @@ export default function PixelEditorTool() {
   );
 
   const studioContent = (
-    <div data-testid="pixel-studio-root" className="flex flex-col gap-0">
+    <div
+      data-testid="pixel-studio-root"
+      className={
+        fullscreen
+          ? 'flex flex-1 min-h-0 flex-col gap-0 overflow-hidden'
+          : 'flex flex-col gap-0'
+      }
+    >
       <ErrorBanner error={error} onDismiss={() => setError(null)} />
 
       {/* Single Unified Borderless Top Panel: Undo/Redo + Color Choice + LRU Tools (+ collapsible Tool Options) */}
@@ -2036,7 +2051,9 @@ export default function PixelEditorTool() {
         data-testid="pixel-top-panel"
         role="toolbar"
         aria-label="Drawing toolbar"
-        className="relative flex flex-col bg-surface-card"
+        className={`relative flex flex-col bg-surface-card ${
+          fullscreen ? 'shrink-0 pt-[env(safe-area-inset-top)]' : ''
+        }`}
       >
         <div className="flex items-center gap-1.5 px-2 py-1.5">
           {/* Undo / Redo */}
@@ -2196,6 +2213,25 @@ export default function PixelEditorTool() {
               <Settings2 className="h-4 w-4" />
               {isDrawingTool(activeTool) && (
                 <span className="hidden font-mono text-[11px] sm:inline">{settings.size}px</span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleFullscreen}
+              aria-label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+              aria-pressed={fullscreen}
+              title={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+              className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                fullscreen
+                  ? 'bg-accent-soft text-accent'
+                  : 'bg-surface-subtle/70 text-text-primary hover:bg-surface-subtle'
+              }`}
+            >
+              {fullscreen ? (
+                <Minimize className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Maximize className="h-4 w-4" aria-hidden="true" />
               )}
             </button>
           </div>
@@ -2708,12 +2744,20 @@ export default function PixelEditorTool() {
       {/* Borderless Drawing Pane: Canvas Stage + Docked Layers Panel */}
       <div
         data-testid="pixel-drawing-pane"
-        className="relative flex flex-col gap-0 lg:flex-row"
+        className={
+          fullscreen
+            ? 'relative flex flex-1 min-h-0 flex-col gap-0 overflow-hidden lg:flex-row'
+            : 'relative flex flex-col gap-0 lg:flex-row'
+        }
       >
         {/* Interactive Pixel Canvas Viewport */}
         <div
           data-testid="pixel-canvas-stage"
-          className="relative flex min-h-[55vh] flex-1 flex-col overflow-hidden bg-zinc-900/95 lg:min-h-[66vh]"
+          className={
+            fullscreen
+              ? 'relative flex flex-1 min-h-0 flex-col overflow-hidden bg-zinc-900/95'
+              : 'relative flex min-h-[55vh] flex-1 flex-col overflow-hidden bg-zinc-900/95 lg:min-h-[66vh]'
+          }
         >
           <div
             ref={viewportRef}
@@ -2913,7 +2957,9 @@ export default function PixelEditorTool() {
       {/* Bottom Action Panel below the image: Save, Export, Open with Tool + File/Image Actions */}
       <div
         data-testid="pixel-bottom-panel"
-        className="relative flex flex-wrap items-center justify-between gap-2 bg-surface-card px-2.5 py-2"
+        className={`relative flex flex-wrap items-center justify-between gap-2 bg-surface-card px-2.5 py-2 ${
+          fullscreen ? 'shrink-0 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]' : ''
+        }`}
       >
         {/* Primary Output Actions */}
         <div className="flex flex-wrap items-center gap-1.5">
@@ -3120,6 +3166,8 @@ export default function PixelEditorTool() {
     <ToolShell
       tool={tool}
       layout="studio"
+      fixedViewport={fullscreen}
+      hideFloatingFullscreenExit
       inputPanel={studioContent}
       outputPanel={null}
     />

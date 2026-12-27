@@ -2,7 +2,10 @@
 name = "ogun-cli"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+description = "Standalone command-line interface for Ogun Tools"
 
 [[bin]]
 name = "ogun"
@@ -28,3 +31,6 @@ serde_json.workspace = true
 assert_cmd.workspace = true
 predicates.workspace = true
 tempfile.workspace = true
+
+[lints]
+workspace = true

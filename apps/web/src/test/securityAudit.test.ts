@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -458,6 +459,62 @@ describe('Security Audit Regressions', () => {
       const compose = readFileSync(resolve(REPO_ROOT, 'docker-compose.yml'), 'utf8');
       expect(compose).toContain('cap_drop:');
       expect(compose).toContain('- ALL');
+    });
+
+    it('configures Linux Flatpak with zero network access, portal-only files, <=512px icon, and CI metadata guard', () => {
+      const req = createRequire(import.meta.url);
+      const builderConfig = req(
+        resolve(REPO_ROOT, 'apps/web/electron/electron-builder.config.js'),
+      ) as {
+        appId: string;
+        linux: { target: string[]; icon: string };
+        flatpak: {
+          runtime: string;
+          runtimeVersion: string;
+          base: string;
+          baseVersion: string;
+          finishArgs: string[];
+        };
+      };
+
+      expect(builderConfig.appId).toBe('com.facundoq.ogun');
+      expect(builderConfig.linux.target).toContain('flatpak');
+      expect(builderConfig.linux.icon).toBe('assets/icon-512.png');
+
+      const iconBytes = readFileSync(resolve(REPO_ROOT, 'apps/web/electron/assets/icon-512.png'));
+      expect(Array.from(iconBytes.subarray(0, 8))).toEqual([
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+      ]);
+      const iconWidth = iconBytes.readUInt32BE(16);
+      const iconHeight = iconBytes.readUInt32BE(20);
+      expect(iconWidth).toBeGreaterThan(0);
+      expect(iconHeight).toBeGreaterThan(0);
+      expect(iconWidth).toBeLessThanOrEqual(512);
+      expect(iconHeight).toBeLessThanOrEqual(512);
+
+      expect(builderConfig.flatpak.runtime).toBe('org.freedesktop.Platform');
+      expect(builderConfig.flatpak.runtimeVersion).toBe('24.08');
+      expect(builderConfig.flatpak.base).toBe('org.electronjs.Electron2.BaseApp');
+      expect(builderConfig.flatpak.baseVersion).toBe('24.08');
+
+      const { finishArgs } = builderConfig.flatpak;
+      expect(Array.isArray(finishArgs)).toBe(true);
+      expect(finishArgs.length).toBeGreaterThan(0);
+      for (const arg of finishArgs) {
+        expect(arg).not.toMatch(/^--share=network\b/);
+        expect(arg).not.toMatch(/^--filesystem=host\b/);
+        expect(arg).not.toMatch(/^--filesystem=home\b/);
+      }
+
+      const releaseWorkflow = readFileSync(
+        resolve(REPO_ROOT, '.github/workflows/release.yml'),
+        'utf8',
+      );
+      expect(releaseWorkflow).toContain('flatpak-builder');
+      expect(releaseWorkflow).toContain('org.freedesktop.Platform//24.08');
+      expect(releaseWorkflow).toContain('org.electronjs.Electron2.BaseApp//24.08');
+      expect(releaseWorkflow).toContain('^shared=.*network');
+      expect(releaseWorkflow).toContain('*.flatpak');
     });
   });
 });

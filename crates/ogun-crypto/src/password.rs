@@ -2,6 +2,7 @@ use ogun_common::{OgunError, Result};
 use rand::Rng;
 use rand::rngs::OsRng;
 use serde::{Deserialize, Serialize};
+use std::fmt;
 
 const LOWERCASE: &str = "abcdefghijklmnopqrstuvwxyz";
 const UPPERCASE: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -9,20 +10,31 @@ const DIGITS: &str = "0123456789";
 const SYMBOLS: &str = "!@#$%^&*()-_=+[]{};:,.<>/?";
 const AMBIGUOUS: &str = "Il1O0o|`'\"";
 
+/// Minimum allowed generated password length.
 pub const MIN_PASSWORD_LENGTH: usize = 4;
+/// Maximum allowed generated password length.
 pub const MAX_PASSWORD_LENGTH: usize = 256;
+/// Maximum number of passwords generated in a single batch.
 pub const MAX_PASSWORD_COUNT: usize = 1000;
 
+/// Character-class and count options for random password generation.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PasswordOptions {
+    /// Target length in characters or digits.
     pub length: usize,
+    /// Include uppercase ASCII letters.
     pub uppercase: bool,
+    /// Include lowercase ASCII letters.
     pub lowercase: bool,
+    /// Include ASCII digits (`0-9`).
     pub digits: bool,
+    /// Include punctuation/symbol characters.
     pub symbols: bool,
+    /// Omit visually ambiguous characters (`Il1O0o...`).
     #[serde(default)]
     pub exclude_ambiguous: bool,
+    /// Number of items to generate.
     #[serde(default = "default_count")]
     pub count: usize,
 }
@@ -45,22 +57,43 @@ impl Default for PasswordOptions {
     }
 }
 
+/// Qualitative strength classification derived from estimated entropy bits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum PasswordStrength {
+    /// Low entropy (under 40 bits).
     Weak,
+    /// Moderate entropy (40–60 bits).
     Fair,
+    /// Strong entropy (60–90 bits).
     Strong,
+    /// Very strong entropy (90+ bits).
     VeryStrong,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+/// Generated passwords (redacted in `Debug`) and entropy metrics.
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PasswordResult {
+    /// Generated password strings (redacted in `Debug` output).
     pub passwords: Vec<String>,
+    /// Estimated Shannon entropy in bits.
     pub entropy_bits: f64,
+    /// Effective character pool size.
     pub charset_size: usize,
+    /// Qualitative strength classification.
     pub strength: PasswordStrength,
+}
+
+impl fmt::Debug for PasswordResult {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("PasswordResult")
+            .field("passwords", &format!("[{} REDACTED]", self.passwords.len()))
+            .field("entropy_bits", &self.entropy_bits)
+            .field("charset_size", &self.charset_size)
+            .field("strength", &self.strength)
+            .finish()
+    }
 }
 
 fn filter_ambiguous(chars: &str, exclude: bool) -> Vec<char> {
@@ -71,6 +104,8 @@ fn filter_ambiguous(chars: &str, exclude: bool) -> Vec<char> {
     }
 }
 
+/// Maps estimated entropy in bits to a qualitative [`PasswordStrength`] bucket.
+#[must_use]
 pub fn classify_entropy(bits: f64) -> PasswordStrength {
     if bits < 40.0 {
         PasswordStrength::Weak
@@ -191,17 +226,23 @@ const WORDLIST: &[&str] = &[
     "pillar", "pine", "pirate", "plaza",
 ];
 
+/// Options controlling Diceware-style passphrase generation.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PassphraseOptions {
+    /// Word count using Unicode word boundaries.
     #[serde(default = "default_word_count")]
     pub words: usize,
+    /// Delimiter placed between passphrase words.
     #[serde(default = "default_separator")]
     pub separator: String,
+    /// Capitalize the first letter of each word.
     #[serde(default)]
     pub capitalize: bool,
+    /// Append a random digit to the passphrase.
     #[serde(default)]
     pub include_number: bool,
+    /// Number of items to generate.
     #[serde(default = "default_count")]
     pub count: usize,
 }
@@ -226,15 +267,21 @@ impl Default for PassphraseOptions {
     }
 }
 
+/// Generated passphrases and associated entropy metrics.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PassphraseResult {
+    /// Generated passphrase strings.
     pub passphrases: Vec<String>,
+    /// Estimated Shannon entropy in bits.
     pub entropy_bits: f64,
+    /// Number of words in the built-in wordlist.
     pub wordlist_size: usize,
+    /// Qualitative strength classification.
     pub strength: PasswordStrength,
 }
 
+/// Generates cryptographically random word-based passphrases.
 pub fn generate_passphrases(opts: &PassphraseOptions) -> Result<PassphraseResult> {
     if opts.words < 2 || opts.words > 24 {
         return Err(OgunError::InvalidInput(format!(
@@ -262,7 +309,7 @@ pub fn generate_passphrases(opts: &PassphraseOptions) -> Result<PassphraseResult
     } else {
         0.0
     };
-    let entropy_bits = (opts.words as f64) * (wordlist_size as f64).log2() + extra_bits;
+    let entropy_bits = (opts.words as f64).mul_add((wordlist_size as f64).log2(), extra_bits);
     let strength = classify_entropy(entropy_bits);
 
     for _ in 0..opts.count {
@@ -296,11 +343,14 @@ pub fn generate_passphrases(opts: &PassphraseOptions) -> Result<PassphraseResult
     })
 }
 
+/// Length and count options for numeric PIN generation.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PinOptions {
+    /// Target length in characters or digits.
     #[serde(default = "default_pin_len")]
     pub length: usize,
+    /// Number of items to generate.
     #[serde(default = "default_count")]
     pub count: usize,
 }
@@ -309,6 +359,7 @@ fn default_pin_len() -> usize {
     6
 }
 
+/// Generates cryptographically random numeric PIN strings.
 pub fn generate_pins(opts: &PinOptions) -> Result<Vec<String>> {
     if opts.length < 3 || opts.length > 32 {
         return Err(OgunError::InvalidInput(format!(
@@ -385,5 +436,20 @@ mod tests {
             ..Default::default()
         };
         assert!(generate_passphrases(&huge_sep).is_err());
+    }
+
+    #[test]
+    fn password_result_debug_redacts_passwords() {
+        let res = generate_passwords(&PasswordOptions {
+            length: 20,
+            count: 2,
+            ..Default::default()
+        })
+        .unwrap();
+        let dbg = format!("{res:?}");
+        assert!(dbg.contains("REDACTED"));
+        for pw in &res.passwords {
+            assert!(!dbg.contains(pw));
+        }
     }
 }

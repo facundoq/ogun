@@ -13,7 +13,7 @@ use rand::{RngCore, rngs::OsRng};
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
 use std::io::{Read, Write};
-use zeroize::Zeroize;
+use zeroize::Zeroizing;
 
 type Aes256CbcEnc = cbc::Encryptor<Aes256>;
 type Aes256CbcDec = cbc::Decryptor<Aes256>;
@@ -36,25 +36,54 @@ const PBKDF2_ITERATIONS: u32 = 100_000;
 const OPENSSL_SALT_LEN: usize = 8;
 const OPENSSL_PBKDF2_ITERATIONS: u32 = 10_000;
 
+/// Supported offline encryption formats and ASCII-armored variants.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum EncryptionAlgorithm {
+    /// Binary `age` passphrase-encrypted format.
     Age,
+    /// ASCII-armored `age` passphrase-encrypted format.
     AgeArmor,
+    /// Binary Ogun AES-256-GCM encrypted format.
     Aes256Gcm,
+    /// ASCII-armored Ogun AES-256-GCM encrypted format.
     Aes256GcmArmor,
+    /// Binary Ogun XChaCha20-Poly1305 encrypted format.
     #[serde(rename = "xchacha20poly1305")]
     XChaCha20Poly1305,
+    /// ASCII-armored Ogun XChaCha20-Poly1305 encrypted format.
     #[serde(rename = "xchacha20poly1305-armor")]
     XChaCha20Poly1305Armor,
+    /// Binary Ogun ChaCha20-Poly1305 encrypted format.
     #[serde(rename = "chacha20poly1305")]
     ChaCha20Poly1305,
+    /// ASCII-armored Ogun ChaCha20-Poly1305 encrypted format.
     #[serde(rename = "chacha20poly1305-armor")]
     ChaCha20Poly1305Armor,
+    /// Binary OpenSSL-compatible AES-256-CBC format.
     #[serde(rename = "openssl-aes256cbc")]
     OpensslAes256Cbc,
+    /// Base64-wrapped OpenSSL-compatible AES-256-CBC format.
     #[serde(rename = "openssl-aes256cbc-base64")]
     OpensslAes256CbcBase64,
+}
+
+impl std::fmt::Display for EncryptionAlgorithm {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let label = match self {
+            Self::Age => "age",
+            Self::AgeArmor => "age-armor",
+            Self::Aes256Gcm => "aes256gcm",
+            Self::Aes256GcmArmor => "aes256gcm-armor",
+            Self::XChaCha20Poly1305 => "xchacha20poly1305",
+            Self::XChaCha20Poly1305Armor => "xchacha20poly1305-armor",
+            Self::ChaCha20Poly1305 => "chacha20poly1305",
+            Self::ChaCha20Poly1305Armor => "chacha20poly1305-armor",
+            Self::OpensslAes256Cbc => "openssl-aes256cbc",
+            Self::OpensslAes256CbcBase64 => "openssl-aes256cbc-base64",
+        };
+        f.write_str(label)
+    }
 }
 
 impl std::str::FromStr for EncryptionAlgorithm {
@@ -179,6 +208,7 @@ fn finish_ogun_output(
     }
 }
 
+/// Encrypts `plaintext` with `passphrase` using `algorithm`.
 pub fn encrypt_bytes(
     plaintext: &[u8],
     passphrase: &str,
@@ -201,13 +231,13 @@ pub fn encrypt_bytes(
             OsRng.fill_bytes(&mut salt);
             OsRng.fill_bytes(&mut nonce_bytes);
 
-            let mut key = [0u8; 32];
-            pbkdf2_hmac::<Sha256>(passphrase.as_bytes(), &salt, PBKDF2_ITERATIONS, &mut key);
+            let mut key = Zeroizing::new([0u8; 32]);
+            pbkdf2_hmac::<Sha256>(passphrase.as_bytes(), &salt, PBKDF2_ITERATIONS, &mut *key);
             progress.check(1, Some(2), "Encrypting (AES-256-GCM)")?;
 
-            let cipher = Aes256Gcm::new_from_slice(&key)
+            let cipher = Aes256Gcm::new_from_slice(&*key)
                 .map_err(|e| OgunError::Processing(format!("AES key init failed: {e}")))?;
-            key.zeroize();
+            drop(key);
 
             let ciphertext = cipher
                 .encrypt(AesNonce::from_slice(&nonce_bytes), plaintext)
@@ -240,13 +270,13 @@ pub fn encrypt_bytes(
             OsRng.fill_bytes(&mut salt);
             OsRng.fill_bytes(&mut nonce_bytes);
 
-            let mut key = [0u8; 32];
-            pbkdf2_hmac::<Sha256>(passphrase.as_bytes(), &salt, PBKDF2_ITERATIONS, &mut key);
+            let mut key = Zeroizing::new([0u8; 32]);
+            pbkdf2_hmac::<Sha256>(passphrase.as_bytes(), &salt, PBKDF2_ITERATIONS, &mut *key);
             progress.check(1, Some(2), "Encrypting (XChaCha20-Poly1305)")?;
 
-            let cipher = XChaCha20Poly1305::new_from_slice(&key)
+            let cipher = XChaCha20Poly1305::new_from_slice(&*key)
                 .map_err(|e| OgunError::Processing(format!("XChaCha20 key init failed: {e}")))?;
-            key.zeroize();
+            drop(key);
 
             let ciphertext = cipher
                 .encrypt(XNonce::from_slice(&nonce_bytes), plaintext)
@@ -279,13 +309,13 @@ pub fn encrypt_bytes(
             OsRng.fill_bytes(&mut salt);
             OsRng.fill_bytes(&mut nonce_bytes);
 
-            let mut key = [0u8; 32];
-            pbkdf2_hmac::<Sha256>(passphrase.as_bytes(), &salt, PBKDF2_ITERATIONS, &mut key);
+            let mut key = Zeroizing::new([0u8; 32]);
+            pbkdf2_hmac::<Sha256>(passphrase.as_bytes(), &salt, PBKDF2_ITERATIONS, &mut *key);
             progress.check(1, Some(2), "Encrypting (ChaCha20-Poly1305)")?;
 
-            let cipher = ChaCha20Poly1305::new_from_slice(&key)
+            let cipher = ChaCha20Poly1305::new_from_slice(&*key)
                 .map_err(|e| OgunError::Processing(format!("ChaCha20 key init failed: {e}")))?;
-            key.zeroize();
+            drop(key);
 
             let ciphertext = cipher
                 .encrypt(ChaChaNonce::from_slice(&nonce_bytes), plaintext)
@@ -316,18 +346,18 @@ pub fn encrypt_bytes(
             let mut salt = [0u8; OPENSSL_SALT_LEN];
             OsRng.fill_bytes(&mut salt);
 
-            let mut key_iv = [0u8; 48];
+            let mut key_iv = Zeroizing::new([0u8; 48]);
             pbkdf2_hmac::<Sha256>(
                 passphrase.as_bytes(),
                 &salt,
                 OPENSSL_PBKDF2_ITERATIONS,
-                &mut key_iv,
+                &mut *key_iv,
             );
             progress.check(1, Some(2), "Encrypting (OpenSSL AES-256-CBC)")?;
 
             let cipher = Aes256CbcEnc::new_from_slices(&key_iv[..32], &key_iv[32..48])
                 .map_err(|e| OgunError::Processing(format!("OpenSSL AES key init failed: {e}")))?;
-            key_iv.zeroize();
+            drop(key_iv);
 
             let ciphertext = cipher.encrypt_padded_vec_mut::<Pkcs7>(plaintext);
             let mut raw = Vec::with_capacity(
@@ -418,13 +448,13 @@ fn decrypt_ogun_binary(
         let nonce_bytes = &payload[AES_GCM_MAGIC.len() + OGUN_SALT_LEN..header_len];
         let body = &payload[header_len..];
 
-        let mut key = [0u8; 32];
-        pbkdf2_hmac::<Sha256>(passphrase.as_bytes(), salt, PBKDF2_ITERATIONS, &mut key);
+        let mut key = Zeroizing::new([0u8; 32]);
+        pbkdf2_hmac::<Sha256>(passphrase.as_bytes(), salt, PBKDF2_ITERATIONS, &mut *key);
         progress.check(1, Some(2), "Decrypting (AES-256-GCM)")?;
 
-        let cipher = Aes256Gcm::new_from_slice(&key)
+        let cipher = Aes256Gcm::new_from_slice(&*key)
             .map_err(|e| OgunError::Processing(format!("AES key init failed: {e}")))?;
-        key.zeroize();
+        drop(key);
 
         let plaintext = cipher
             .decrypt(AesNonce::from_slice(nonce_bytes), body)
@@ -453,13 +483,13 @@ fn decrypt_ogun_binary(
         let nonce_bytes = &payload[XCHACHA_MAGIC.len() + OGUN_SALT_LEN..header_len];
         let body = &payload[header_len..];
 
-        let mut key = [0u8; 32];
-        pbkdf2_hmac::<Sha256>(passphrase.as_bytes(), salt, PBKDF2_ITERATIONS, &mut key);
+        let mut key = Zeroizing::new([0u8; 32]);
+        pbkdf2_hmac::<Sha256>(passphrase.as_bytes(), salt, PBKDF2_ITERATIONS, &mut *key);
         progress.check(1, Some(2), "Decrypting (XChaCha20-Poly1305)")?;
 
-        let cipher = XChaCha20Poly1305::new_from_slice(&key)
+        let cipher = XChaCha20Poly1305::new_from_slice(&*key)
             .map_err(|e| OgunError::Processing(format!("XChaCha20 key init failed: {e}")))?;
-        key.zeroize();
+        drop(key);
 
         let plaintext = cipher
             .decrypt(XNonce::from_slice(nonce_bytes), body)
@@ -488,13 +518,13 @@ fn decrypt_ogun_binary(
         let nonce_bytes = &payload[CHACHA_MAGIC.len() + OGUN_SALT_LEN..header_len];
         let body = &payload[header_len..];
 
-        let mut key = [0u8; 32];
-        pbkdf2_hmac::<Sha256>(passphrase.as_bytes(), salt, PBKDF2_ITERATIONS, &mut key);
+        let mut key = Zeroizing::new([0u8; 32]);
+        pbkdf2_hmac::<Sha256>(passphrase.as_bytes(), salt, PBKDF2_ITERATIONS, &mut *key);
         progress.check(1, Some(2), "Decrypting (ChaCha20-Poly1305)")?;
 
-        let cipher = ChaCha20Poly1305::new_from_slice(&key)
+        let cipher = ChaCha20Poly1305::new_from_slice(&*key)
             .map_err(|e| OgunError::Processing(format!("ChaCha20 key init failed: {e}")))?;
-        key.zeroize();
+        drop(key);
 
         let plaintext = cipher
             .decrypt(ChaChaNonce::from_slice(nonce_bytes), body)
@@ -530,18 +560,18 @@ fn decrypt_openssl_binary(
     let salt = &payload[OPENSSL_SALTED_MAGIC.len()..header_len];
     let body = &payload[header_len..];
 
-    let mut key_iv = [0u8; 48];
+    let mut key_iv = Zeroizing::new([0u8; 48]);
     pbkdf2_hmac::<Sha256>(
         passphrase.as_bytes(),
         salt,
         OPENSSL_PBKDF2_ITERATIONS,
-        &mut key_iv,
+        &mut *key_iv,
     );
     progress.check(1, Some(2), "Decrypting (OpenSSL AES-256-CBC)")?;
 
     let cipher = Aes256CbcDec::new_from_slices(&key_iv[..32], &key_iv[32..48])
         .map_err(|e| OgunError::Processing(format!("OpenSSL AES key init failed: {e}")))?;
-    key_iv.zeroize();
+    drop(key_iv);
 
     let plaintext = cipher.decrypt_padded_vec_mut::<Pkcs7>(body).map_err(|_| {
         OgunError::InvalidInput(

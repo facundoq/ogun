@@ -1,21 +1,34 @@
 use serde::{Deserialize, Serialize};
 use unicode_segmentation::UnicodeSegmentation;
 
+/// Length, grapheme, word, sentence, paragraph, line, byte, and timing statistics.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TextStats {
+    /// Total Unicode scalar values.
     pub characters: usize,
+    /// Unicode scalar values excluding whitespace.
     pub characters_no_spaces: usize,
+    /// Extended grapheme cluster count.
     pub graphemes: usize,
+    /// Word count using Unicode word boundaries.
     pub words: usize,
+    /// Estimated sentence count.
     pub sentences: usize,
+    /// Non-empty paragraph block count.
     pub paragraphs: usize,
+    /// Total line count.
     pub lines: usize,
+    /// UTF-8 byte length.
     pub bytes: usize,
+    /// Estimated reading time in seconds (200 wpm).
     pub reading_time_seconds: u64,
+    /// Estimated speaking time in seconds (130 wpm).
     pub speaking_time_seconds: u64,
 }
 
+/// Computes Unicode-aware text metrics and estimated reading/speaking times.
+#[must_use]
 pub fn analyze_text(text: &str) -> TextStats {
     let characters = text.chars().count();
     let characters_no_spaces = text.chars().filter(|c| !c.is_whitespace()).count();

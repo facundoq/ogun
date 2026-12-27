@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { applyFullscreenMode } from '../../platform/ogunSystem';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 
@@ -11,6 +12,9 @@ interface ThemeContextValue {
   setShowCliCommand: (show: boolean) => void;
   backgroundPreload: boolean;
   setBackgroundPreload: (enabled: boolean) => void;
+  fullscreen: boolean;
+  setFullscreen: (enabled: boolean) => void;
+  toggleFullscreen: () => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -50,6 +54,52 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       return true;
     }
   });
+
+  const [fullscreen, setFullscreenState] = useState<boolean>(false);
+  const hasEnteredFullscreenRef = useRef(false);
+  const browserFullscreenActiveRef = useRef(false);
+
+  useEffect(() => {
+    if (fullscreen) {
+      hasEnteredFullscreenRef.current = true;
+    }
+    if (!hasEnteredFullscreenRef.current && !fullscreen) return;
+    void applyFullscreenMode(fullscreen);
+  }, [fullscreen]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const onFullscreenChange = () => {
+      if (document.fullscreenElement) {
+        browserFullscreenActiveRef.current = true;
+      } else if (browserFullscreenActiveRef.current) {
+        browserFullscreenActiveRef.current = false;
+        setFullscreenState(false);
+      }
+    };
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
+  }, []);
+
+  useEffect(() => {
+    if (!fullscreen || typeof window === 'undefined') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      setFullscreenState(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [fullscreen]);
 
   useEffect(() => {
     try {
@@ -98,6 +148,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   };
   const setShowCliCommand = (show: boolean) => setShowCliCommandState(show);
   const setBackgroundPreload = (enabled: boolean) => setBackgroundPreloadState(enabled);
+  const setFullscreen = (enabled: boolean) => setFullscreenState(enabled);
+  const toggleFullscreen = () => setFullscreenState((prev) => !prev);
 
   return (
     <ThemeContext.Provider
@@ -110,6 +162,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         setShowCliCommand,
         backgroundPreload,
         setBackgroundPreload,
+        fullscreen,
+        setFullscreen,
+        toggleFullscreen,
       }}
     >
       {children}

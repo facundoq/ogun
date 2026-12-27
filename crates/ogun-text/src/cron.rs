@@ -3,11 +3,15 @@ use croner::Cron;
 use ogun_common::{OgunError, Result};
 use serde::{Deserialize, Serialize};
 
+/// Human-readable description and upcoming execution timestamps for a cron expression.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CronResult {
+    /// Normalized cron expression string.
     pub expression: String,
+    /// Human-readable schedule summary.
     pub description: String,
+    /// Upcoming ISO-8601 execution timestamps.
     pub next_runs: Vec<String>,
 }
 
@@ -50,6 +54,7 @@ fn describe_cron(expr: &str) -> String {
     }
 }
 
+/// Parses a 5-field cron expression and computes the next `count` run timestamps.
 pub fn inspect_cron(expr: &str, count: usize, from_iso: Option<&str>) -> Result<CronResult> {
     let trimmed = expr.trim();
     if trimmed.is_empty() {

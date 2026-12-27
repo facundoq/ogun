@@ -4,14 +4,33 @@ use serde::{Deserialize, Serialize};
 use sqlparser::{dialect::GenericDialect, parser::Parser};
 use std::io::Cursor;
 
+/// Supported structured text formatting languages.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum FormatLanguage {
+    /// JavaScript Object Notation.
     Json,
+    /// YAML Ain't Markup Language.
     Yaml,
+    /// Extensible Markup Language.
     Xml,
+    /// Structured Query Language.
     Sql,
+    /// Comma-separated values.
     Csv,
+}
+
+impl std::fmt::Display for FormatLanguage {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let label = match self {
+            Self::Json => "json",
+            Self::Yaml => "yaml",
+            Self::Xml => "xml",
+            Self::Sql => "sql",
+            Self::Csv => "csv",
+        };
+        f.write_str(label)
+    }
 }
 
 impl std::str::FromStr for FormatLanguage {
@@ -31,12 +50,16 @@ impl std::str::FromStr for FormatLanguage {
     }
 }
 
+/// Language, minification, and indentation options for [`format_text`].
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FormatOptions {
+    /// Input syntax language.
     pub language: FormatLanguage,
+    /// Emit compact minified output when true.
     #[serde(default)]
     pub minify: bool,
+    /// Spaces per indentation level (clamped to 1–8).
     #[serde(default = "default_indent")]
     pub indent: usize,
 }
@@ -45,6 +68,7 @@ fn default_indent() -> usize {
     2
 }
 
+/// Pretty-prints or minifies JSON, YAML, XML, SQL, or CSV input.
 pub fn format_text(input: &str, opts: &FormatOptions) -> Result<String> {
     let indent = opts.indent.clamp(1, 8);
     match opts.language {
@@ -219,7 +243,7 @@ fn format_csv(input: &str) -> Result<String> {
     for rec in rdr.records() {
         let r = rec.map_err(|e| OgunError::InvalidInput(format!("Invalid CSV: {e}")))?;
         record_count += 1;
-        wtr.write_record(r.iter().map(|s| s.trim()))
+        wtr.write_record(r.iter().map(str::trim))
             .map_err(|e| OgunError::Processing(e.to_string()))?;
     }
     if record_count == 0 {

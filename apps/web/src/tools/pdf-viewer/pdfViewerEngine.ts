@@ -7,9 +7,12 @@ import {
 } from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 
-export const ZOOM_MIN = 0.5;
+export const ZOOM_MIN = 0.1;
 export const ZOOM_MAX = 3;
 export const ZOOM_STEP = 0.25;
+export const ZOOM_LEVELS = [
+  0.1, 0.15, 0.2, 0.25, 0.33, 0.4, 0.5, 0.67, 0.75, 0.9, 1, 1.25, 1.5, 1.75, 2, 2.5, 3,
+] as const;
 
 export interface PdfMetadata {
   title?: string;
@@ -61,6 +64,22 @@ export function clampZoom(scale: number): number {
   return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(scale * 100) / 100));
 }
 
+export function stepZoomIn(scale: number): number {
+  const current = clampZoom(scale);
+  for (const level of ZOOM_LEVELS) {
+    if (level > current + 0.005) return level;
+  }
+  return ZOOM_MAX;
+}
+
+export function stepZoomOut(scale: number): number {
+  const current = clampZoom(scale);
+  for (let i = ZOOM_LEVELS.length - 1; i >= 0; i--) {
+    if (ZOOM_LEVELS[i] < current - 0.005) return ZOOM_LEVELS[i];
+  }
+  return ZOOM_MIN;
+}
+
 export function computeFitWidthScale(
   pageWidthPt: number,
   containerWidthPx: number,
@@ -74,8 +93,9 @@ export function computeFitWidthScale(
   ) {
     return 1;
   }
-  const available = Math.max(120, containerWidthPx - paddingPx);
-  return clampZoom(available / pageWidthPt);
+  const available = Math.max(64, containerWidthPx - paddingPx);
+  const floored = Math.floor((available / pageWidthPt) * 100) / 100;
+  return clampZoom(floored);
 }
 
 export function computeFitPageScale(
@@ -98,9 +118,10 @@ export function computeFitPageScale(
   ) {
     return 1;
   }
-  const availW = Math.max(120, containerWidthPx - paddingX);
-  const availH = Math.max(120, containerHeightPx - paddingY);
-  return clampZoom(Math.min(availW / pageWidthPt, availH / pageHeightPt));
+  const availW = Math.max(64, containerWidthPx - paddingX);
+  const availH = Math.max(64, containerHeightPx - paddingY);
+  const floored = Math.floor(Math.min(availW / pageWidthPt, availH / pageHeightPt) * 100) / 100;
+  return clampZoom(floored);
 }
 
 export function isPasswordRequiredError(err: unknown): 'needed' | 'incorrect' | null {
@@ -317,7 +338,8 @@ export async function openPdfDocument(
         const page = await pdfDoc.getPage(safePage);
         if (cancelled) return { width: 0, height: 0 };
 
-        const viewport = page.getViewport({ scale, rotation });
+        const totalRotation = (((page.rotate ?? 0) + rotation) % 360 + 360) % 360;
+        const viewport = page.getViewport({ scale, rotation: totalRotation });
         const rawDpr =
           dpr ?? (typeof window !== 'undefined' && window.devicePixelRatio ? window.devicePixelRatio : 1);
         let outputScale = Math.min(Math.max(rawDpr || 1, 1), 2.5);

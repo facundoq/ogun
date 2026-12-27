@@ -47,3 +47,48 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 
 }
+
+@objc(OgunBridgeViewController)
+class OgunBridgeViewController: CAPBridgeViewController {
+    private var isFullscreenEnabled = false
+
+    override open func capacitorDidLoad() {
+        super.capacitorDidLoad()
+        bridge?.registerPluginInstance(OgunSystemPlugin())
+    }
+
+    override open var prefersHomeIndicatorAutoHidden: Bool {
+        return isFullscreenEnabled
+    }
+
+    override open var preferredScreenEdgesDeferringSystemGestures: UIRectEdge {
+        return isFullscreenEnabled ? [.bottom, .top] : []
+    }
+
+    func setFullscreen(_ enabled: Bool) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            self.isFullscreenEnabled = enabled
+            self.setStatusBarVisible(!enabled)
+            self.setNeedsUpdateOfHomeIndicatorAutoHidden()
+            self.setNeedsUpdateOfScreenEdgesDeferringSystemGestures()
+        }
+    }
+}
+
+@objc(OgunSystemPlugin)
+public class OgunSystemPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "OgunSystemPlugin"
+    public let jsName = "OgunSystem"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "setFullscreen", returnType: CAPPluginReturnPromise)
+    ]
+
+    @objc func setFullscreen(_ call: CAPPluginCall) {
+        let enabled = call.getBool("enabled") ?? false
+        if let vc = self.bridge?.viewController as? OgunBridgeViewController {
+            vc.setFullscreen(enabled)
+        }
+        call.resolve(["fullscreen": enabled])
+    }
+}

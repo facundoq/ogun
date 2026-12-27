@@ -4,16 +4,22 @@ use ogun_common::{OgunError, Result};
 use serde::{Deserialize, Serialize};
 use std::f64::consts::PI;
 
+/// Resampling kernel used when resizing RGBA frames.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ResizeFilter {
+    /// High-quality Lanczos-3 resampling.
     #[default]
     Lanczos3,
+    /// Sharp cubic Catmull-Rom resampling.
     CatmullRom,
+    /// Bilinear triangle resampling.
     Triangle,
+    /// Nearest-neighbor pixel-art resampling.
     Nearest,
 }
 
+/// Resizes `frame` to `new_width` by `new_height` using `filter`.
 pub fn resize(
     frame: &RgbaFrame,
     width: u32,
@@ -36,6 +42,7 @@ pub fn resize(
     Ok(RgbaFrame::from_image_buffer(out))
 }
 
+/// Crops a validated sub-rectangle from `frame`.
 pub fn crop(frame: &RgbaFrame, x: u32, y: u32, width: u32, height: u32) -> Result<RgbaFrame> {
     if width == 0 || height == 0 || x >= frame.width || y >= frame.height {
         return Err(OgunError::InvalidInput(
@@ -53,6 +60,8 @@ pub fn crop(frame: &RgbaFrame, x: u32, y: u32, width: u32, height: u32) -> Resul
     Ok(out)
 }
 
+/// Mirrors `frame` horizontally left-to-right.
+#[must_use]
 pub fn flip_horizontal(frame: &RgbaFrame) -> RgbaFrame {
     let mut out = RgbaFrame::filled(frame.width, frame.height, [0, 0, 0, 0]);
     for y in 0..frame.height {
@@ -63,6 +72,8 @@ pub fn flip_horizontal(frame: &RgbaFrame) -> RgbaFrame {
     out
 }
 
+/// Mirrors `frame` vertically top-to-bottom.
+#[must_use]
 pub fn flip_vertical(frame: &RgbaFrame) -> RgbaFrame {
     let mut out = RgbaFrame::filled(frame.width, frame.height, [0, 0, 0, 0]);
     for y in 0..frame.height {
@@ -74,6 +85,7 @@ pub fn flip_vertical(frame: &RgbaFrame) -> RgbaFrame {
 }
 
 /// Rotate by any angle in degrees clockwise using bilinear interpolation (exact fast paths for 90/180/270).
+#[must_use]
 pub fn rotate_degrees(frame: &RgbaFrame, degrees: f64) -> RgbaFrame {
     let norm = ((degrees % 360.0) + 360.0) % 360.0;
     if (norm - 0.0).abs() < 1e-4 {
@@ -114,33 +126,35 @@ pub fn rotate_degrees(frame: &RgbaFrame, degrees: f64) -> RgbaFrame {
     let rad = norm.to_radians();
     let cos_a = rad.cos();
     let sin_a = rad.sin();
-    let w = frame.width as f64;
-    let h = frame.height as f64;
-    let new_w = (w * cos_a.abs() + h * sin_a.abs())
+    let w = f64::from(frame.width);
+    let h = f64::from(frame.height);
+    let new_w = w
+        .mul_add(cos_a.abs(), h * sin_a.abs())
         .ceil()
         .clamp(1.0, 16384.0) as u32;
-    let new_h = (w * sin_a.abs() + h * cos_a.abs())
+    let new_h = w
+        .mul_add(sin_a.abs(), h * cos_a.abs())
         .ceil()
         .clamp(1.0, 16384.0) as u32;
     let cx = (w - 1.0) * 0.5;
     let cy = (h - 1.0) * 0.5;
-    let ncx = (new_w as f64 - 1.0) * 0.5;
-    let ncy = (new_h as f64 - 1.0) * 0.5;
+    let ncx = (f64::from(new_w) - 1.0) * 0.5;
+    let ncy = (f64::from(new_h) - 1.0) * 0.5;
 
     let mut out = RgbaFrame::filled(new_w, new_h, [0, 0, 0, 0]);
     for y in 0..new_h {
-        let dy = y as f64 - ncy;
+        let dy = f64::from(y) - ncy;
         for x in 0..new_w {
-            let dx = x as f64 - ncx;
+            let dx = f64::from(x) - ncx;
             let sx = dx * cos_a + dy * sin_a + cx;
-            let sy = -dx * sin_a + dy * cos_a + cy;
+            let sy = (-dx).mul_add(sin_a, dy * cos_a) + cy;
             if sx >= 0.0 && sy >= 0.0 && sx <= w - 1.0 && sy <= h - 1.0 {
                 let x0 = sx.floor() as u32;
                 let y0 = sy.floor() as u32;
                 let x1 = (x0 + 1).min(frame.width - 1);
                 let y1 = (y0 + 1).min(frame.height - 1);
-                let fx = sx - x0 as f64;
-                let fy = sy - y0 as f64;
+                let fx = sx - f64::from(x0);
+                let fy = sy - f64::from(y0);
 
                 let p00 = frame.get_pixel(x0, y0);
                 let p10 = frame.get_pixel(x1, y0);
@@ -149,8 +163,8 @@ pub fn rotate_degrees(frame: &RgbaFrame, degrees: f64) -> RgbaFrame {
 
                 let mut px = [0u8; 4];
                 for c in 0..4 {
-                    let top = p00[c] as f64 * (1.0 - fx) + p10[c] as f64 * fx;
-                    let bot = p01[c] as f64 * (1.0 - fx) + p11[c] as f64 * fx;
+                    let top = f64::from(p00[c]) * (1.0 - fx) + f64::from(p10[c]) * fx;
+                    let bot = f64::from(p01[c]) * (1.0 - fx) + f64::from(p11[c]) * fx;
                     px[c] = (top * (1.0 - fy) + bot * fy).round().clamp(0.0, 255.0) as u8;
                 }
                 out.set_pixel(x, y, px);
@@ -160,6 +174,8 @@ pub fn rotate_degrees(frame: &RgbaFrame, degrees: f64) -> RgbaFrame {
     out
 }
 
+/// Adds a solid-color border of `border_px` pixels around `frame`.
+#[must_use]
 pub fn add_border_padding(
     frame: &RgbaFrame,
     top: u32,
@@ -193,17 +209,24 @@ pub fn add_border_padding(
     out
 }
 
+/// Geometric alpha-mask shape applied to an RGBA frame.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ShapeMask {
+    /// Rounded-rectangle corner mask.
     Rounded,
+    /// Circular/elliptical mask.
     Circle,
+    /// Star polygon mask.
     Star,
+    /// Wavy scalloped-edge mask.
     Wavy,
+    /// Polaroid frame border mask.
     Polaroid,
 }
 
 /// Apply anti-aliased shape masks (rounded corners, circle/oval, 5-point star, wavy edge, or Polaroid frame).
+#[must_use]
 pub fn apply_shape_mask(frame: &RgbaFrame, mask: ShapeMask, radius_px: u32) -> RgbaFrame {
     if matches!(mask, ShapeMask::Polaroid) {
         let pad = (frame.width.min(frame.height) / 14).max(6);
@@ -212,42 +235,42 @@ pub fn apply_shape_mask(frame: &RgbaFrame, mask: ShapeMask, radius_px: u32) -> R
     }
 
     let mut out = frame.clone();
-    let w = frame.width as f64;
-    let h = frame.height as f64;
+    let w = f64::from(frame.width);
+    let h = f64::from(frame.height);
     let cx = (w - 1.0) * 0.5;
     let cy = (h - 1.0) * 0.5;
     let rx = (w * 0.5).max(1.0);
     let ry = (h * 0.5).max(1.0);
-    let r = (radius_px as f64).min(rx).min(ry);
+    let r = f64::from(radius_px).min(rx).min(ry);
 
     for y in 0..frame.height {
         for x in 0..frame.width {
             let mut px = out.get_pixel(x, y);
             let inside = match mask {
                 ShapeMask::Circle => {
-                    let nx = (x as f64 - cx) / rx;
-                    let ny = (y as f64 - cy) / ry;
+                    let nx = (f64::from(x) - cx) / rx;
+                    let ny = (f64::from(y) - cy) / ry;
                     nx * nx + ny * ny <= 1.0
                 }
                 ShapeMask::Rounded => {
-                    let dx = ((x as f64 - cx).abs() - (rx - r)).max(0.0);
-                    let dy = ((y as f64 - cy).abs() - (ry - r)).max(0.0);
+                    let dx = ((f64::from(x) - cx).abs() - (rx - r)).max(0.0);
+                    let dy = ((f64::from(y) - cy).abs() - (ry - r)).max(0.0);
                     dx * dx + dy * dy <= r * r
                 }
                 ShapeMask::Star => {
-                    let dx = (x as f64 - cx) / rx;
-                    let dy = (y as f64 - cy) / ry;
-                    let dist = (dx * dx + dy * dy).sqrt();
-                    let angle = dy.atan2(dx) + PI * 0.5;
-                    let star_r = 0.68 + 0.30 * (5.0 * angle).cos();
+                    let dx = (f64::from(x) - cx) / rx;
+                    let dy = (f64::from(y) - cy) / ry;
+                    let dist = dx.hypot(dy);
+                    let angle = PI.mul_add(0.5, dy.atan2(dx));
+                    let star_r = 0.30f64.mul_add((5.0 * angle).cos(), 0.68);
                     dist <= star_r
                 }
                 ShapeMask::Wavy => {
-                    let dx = (x as f64 - cx) / rx;
-                    let dy = (y as f64 - cy) / ry;
-                    let dist = (dx * dx + dy * dy).sqrt();
+                    let dx = (f64::from(x) - cx) / rx;
+                    let dy = (f64::from(y) - cy) / ry;
+                    let dist = dx.hypot(dy);
                     let angle = dy.atan2(dx);
-                    let wave_r = 0.88 + 0.08 * (12.0 * angle).sin();
+                    let wave_r = 0.08f64.mul_add((12.0 * angle).sin(), 0.88);
                     dist <= wave_r
                 }
                 ShapeMask::Polaroid => true,

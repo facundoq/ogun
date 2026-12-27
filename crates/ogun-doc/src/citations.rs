@@ -4,12 +4,27 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashSet};
 
+/// Supported bibliographic citation formats.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum CitationFormat {
+    /// BibTeX bibliography format.
     Bibtex,
+    /// Research Information Systems citation format.
     Ris,
+    /// Citation Style Language JSON format.
     CslJson,
+}
+
+impl std::fmt::Display for CitationFormat {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let label = match self {
+            Self::Bibtex => "bibtex",
+            Self::Ris => "ris",
+            Self::CslJson => "csljson",
+        };
+        f.write_str(label)
+    }
 }
 
 impl std::str::FromStr for CitationFormat {
@@ -27,20 +42,29 @@ impl std::str::FromStr for CitationFormat {
     }
 }
 
+/// Single validation warning or error detected while cleaning BibTeX input.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BibValidationIssue {
+    /// BibTeX citation entry key.
     pub key: String,
+    /// Issue severity level (`warning` or `error`).
     pub severity: String,
+    /// Human-readable verification or diagnostic message.
     pub message: String,
 }
 
+/// Normalized BibTeX output, counts, and validation diagnostics.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BibtexCleanResult {
+    /// Human-readable formatted output.
     pub formatted: String,
+    /// Total number of parsed entries.
     pub entry_count: usize,
+    /// Number of duplicate entries removed.
     pub duplicates_removed: usize,
+    /// Validation findings emitted during cleanup.
     pub issues: Vec<BibValidationIssue>,
 }
 
@@ -303,8 +327,7 @@ fn parse_csl_refs(input: &str) -> Result<Vec<CanonicalRef>> {
             id: item
                 .get("id")
                 .and_then(Value::as_str)
-                .map(ToString::to_string)
-                .unwrap_or_else(|| format!("ref{}", idx + 1)),
+                .map_or_else(|| format!("ref{}", idx + 1), ToString::to_string),
             kind: match item.get("type").and_then(Value::as_str).unwrap_or("misc") {
                 "article-journal" => "article".to_string(),
                 "book" => "book".to_string(),
@@ -463,9 +486,10 @@ fn emit_csl(refs: &[CanonicalRef]) -> String {
                         json!({ "family": fam.trim(), "given": giv.trim() })
                     } else {
                         let parts: Vec<&str> = a.split_whitespace().collect();
-                        if parts.len() >= 2 {
-                            let fam = parts.last().unwrap();
-                            let giv = parts[..parts.len() - 1].join(" ");
+                        if let Some((fam, given_parts)) = parts.split_last()
+                            && !given_parts.is_empty()
+                        {
+                            let giv = given_parts.join(" ");
                             json!({ "family": fam, "given": giv })
                         } else {
                             json!({ "literal": a })
@@ -510,6 +534,7 @@ fn emit_csl(refs: &[CanonicalRef]) -> String {
     serde_json::to_string_pretty(&items).unwrap_or_else(|_| "[]".to_string())
 }
 
+/// Converts bibliographic citations between BibTeX, RIS, and CSL-JSON.
 pub fn convert_citations(input: &str, from: CitationFormat, to: CitationFormat) -> Result<String> {
     let refs = match from {
         CitationFormat::Bibtex => parse_bibtex_refs(input)?,

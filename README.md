@@ -43,7 +43,7 @@ Ogun Tools also includes archive tools (`.zip`, `.7z`, `.tar`, `.tar.gz`, `.gz`)
 | **iOS** | [Unsigned IPA (GitHub Releases)](https://github.com/facundoq/ogun/releases/latest) |
 | **Windows** | [Installer & Portable `.exe` (GitHub Releases)](https://github.com/facundoq/ogun/releases/latest) |
 | **macOS** | [`.dmg` (GitHub Releases)](https://github.com/facundoq/ogun/releases/latest) |
-| **Linux** | [`.AppImage` & `.deb` (GitHub Releases)](https://github.com/facundoq/ogun/releases/latest) |
+| **Linux** | [`.AppImage`, `.deb` & `.flatpak` (GitHub Releases)](https://github.com/facundoq/ogun/releases/latest) |
 | **Command Line (`ogun`)** | [Linux, macOS & Windows binaries (GitHub Releases)](https://github.com/facundoq/ogun/releases/latest) |
 | **Self-Hosted (Docker)** | [Docker setup guide in `technical.md`](technical.md#self-hosting-with-docker) |
 

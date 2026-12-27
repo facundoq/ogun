@@ -4,24 +4,35 @@ use serde::{Deserialize, Serialize};
 use ulid::Ulid;
 use uuid::Uuid;
 
+/// Maximum number of identifiers generated in a single batch call.
 pub const MAX_ID_COUNT: usize = 10_000;
+/// Default URL-safe alphabet used for NanoID generation.
 pub const DEFAULT_NANOID_ALPHABET: &str =
     "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz-";
 
+/// Supported unique identifier formats.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum IdFormat {
+    /// Random UUID version 4.
     UuidV4,
+    /// Time-ordered UUID version 7.
     UuidV7,
+    /// Universally Unique Lexicographically Sortable Identifier.
     Ulid,
+    /// Customizable compact NanoID string.
     NanoId,
 }
 
+/// Options controlling batch identifier generation.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct IdOptions {
+    /// Identifier format to generate.
     pub format: IdFormat,
+    /// Number of items to generate.
     pub count: usize,
+    /// Include uppercase ASCII letters.
     #[serde(default)]
     pub uppercase: bool,
     /// NanoID length (default 21).
@@ -54,8 +65,7 @@ fn now_unix_ms() -> u64 {
         use std::time::{SystemTime, UNIX_EPOCH};
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
-            .map(|d| d.as_millis() as u64)
-            .unwrap_or(0)
+            .map_or(0, |d| d.as_millis() as u64)
     }
 }
 

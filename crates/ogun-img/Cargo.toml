@@ -2,7 +2,10 @@
 name = "ogun-img"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+description = "Image conversion, compression, transformation, metadata stripping, and favicon generation"
 
 [dependencies]
 ogun-common.workspace = true
@@ -11,3 +14,6 @@ serde.workspace = true
 serde_json.workspace = true
 image.workspace = true
 zip.workspace = true
+
+[lints]
+workspace = true

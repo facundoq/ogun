@@ -2102,7 +2102,6 @@ dependencies = [
  "ogun-common",
  "ogun-media-core",
  "serde",
- "serde_json",
  "zip 2.6.1",
 ]
 

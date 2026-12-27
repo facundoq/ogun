@@ -1,17 +1,50 @@
+//! Offline QR code, Data Matrix, and 1D barcode generation and decoding.
+//!
+//! # Examples
+//!
+//! ```
+//! use ogun_barcode::{BarcodeKind, BarcodeOptions, format_wifi_qr_payload, generate_barcode};
+//!
+//! let payload = format_wifi_qr_payload("Home", "secret", "WPA", false);
+//! let opts = BarcodeOptions { format: BarcodeKind::Qr, ..Default::default() };
+//! let out = generate_barcode(&payload, &opts)?;
+//! assert!(out.svg.starts_with("<svg"));
+//! # Ok::<(), ogun_common::OgunError>(())
+//! ```
+
 use ogun_common::{OgunError, Result};
 use qrcode::{EcLevel, QrCode};
 use rxing::{BarcodeFormat, MultiFormatWriter, Writer};
 use serde::{Deserialize, Serialize};
 use std::io::Cursor;
 
+/// Supported 1D and 2D barcode symbologies.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum BarcodeKind {
+    /// QR code 2D matrix.
     Qr,
+    /// Code 128 linear barcode.
     Code128,
+    /// EAN-13 retail linear barcode.
     Ean13,
+    /// UPC-A retail linear barcode.
     UpcA,
+    /// Data Matrix 2D barcode.
     DataMatrix,
+}
+
+impl std::fmt::Display for BarcodeKind {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let label = match self {
+            Self::Qr => "qr",
+            Self::Code128 => "code128",
+            Self::Ean13 => "ean13",
+            Self::UpcA => "upca",
+            Self::DataMatrix => "datamatrix",
+        };
+        f.write_str(label)
+    }
 }
 
 impl std::str::FromStr for BarcodeKind {
@@ -31,16 +64,22 @@ impl std::str::FromStr for BarcodeKind {
     }
 }
 
+/// Rendering options for barcode and QR code generation.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BarcodeOptions {
+    /// Barcode symbology to encode or produced.
     pub format: BarcodeKind,
+    /// Pixel multiplier per module/bar.
     #[serde(default = "default_scale")]
     pub scale: u32,
+    /// Quiet-zone border width in modules.
     #[serde(default = "default_margin")]
     pub margin: u32,
+    /// Foreground module color in `#RRGGBB` format.
     #[serde(default = "default_fg")]
     pub fg_color: String,
+    /// Background color in `#RRGGBB` format.
     #[serde(default = "default_bg")]
     pub bg_color: String,
 }
@@ -70,24 +109,35 @@ impl Default for BarcodeOptions {
     }
 }
 
+/// Generated barcode output containing SVG markup and raster PNG bytes.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BarcodeGenerated {
+    /// Barcode symbology to encode or produced.
     pub format: BarcodeKind,
+    /// Rendered SVG markup.
     pub svg: String,
+    /// Rendered PNG image bytes.
     #[serde(skip_serializing)]
     pub png_bytes: Vec<u8>,
+    /// Width in pixels.
     pub width: u32,
+    /// Height in pixels.
     pub height: u32,
 }
 
+/// Decoded payload text and format label from a scanned barcode image.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DecodedBarcode {
+    /// Text payload.
     pub text: String,
+    /// Format identifier string.
     pub format: String,
 }
 
+/// Formats an escaped `WIFI:` QR payload string.
+#[must_use]
 pub fn format_wifi_qr_payload(ssid: &str, password: &str, security: &str, hidden: bool) -> String {
     let esc = |s: &str| {
         s.replace('\\', "\\\\")
@@ -139,7 +189,7 @@ fn render_matrix(
     is_1d: bool,
 ) -> Result<(String, Vec<u8>, u32, u32)> {
     let rows = modules.len() as u32;
-    let cols = modules.first().map(|r| r.len() as u32).unwrap_or(0);
+    let cols = modules.first().map_or(0, |r| r.len() as u32);
     if rows == 0 || cols == 0 {
         return Err(OgunError::Processing("Empty barcode matrix".to_string()));
     }
@@ -231,6 +281,27 @@ fn render_matrix(
     Ok((svg, png_bytes, width, height))
 }
 
+fn encode_rxing_barcode(
+    content: &str,
+    rx_fmt: BarcodeFormat,
+    is_1d: bool,
+) -> Result<(Vec<Vec<bool>>, bool)> {
+    let writer = MultiFormatWriter;
+    let bit_matrix = writer
+        .encode(content, &rx_fmt, 0, 0)
+        .map_err(|e| OgunError::InvalidInput(format!("Barcode encode failed: {e}")))?;
+    let w = bit_matrix.getWidth() as usize;
+    let h = bit_matrix.getHeight() as usize;
+    let mut mat = vec![vec![false; w]; h];
+    for (y, row) in mat.iter_mut().enumerate() {
+        for (x, cell) in row.iter_mut().enumerate() {
+            *cell = bit_matrix.get(x as u32, y as u32);
+        }
+    }
+    Ok((mat, is_1d))
+}
+
+/// Encodes `content` into SVG and PNG barcode output using `opts`.
 pub fn generate_barcode(content: &str, opts: &BarcodeOptions) -> Result<BarcodeGenerated> {
     if content.is_empty() {
         return Err(OgunError::InvalidInput(
@@ -251,28 +322,11 @@ pub fn generate_barcode(content: &str, opts: &BarcodeOptions) -> Result<BarcodeG
             }
             (mat, false)
         }
-        other => {
-            let rx_fmt = match other {
-                BarcodeKind::Code128 => BarcodeFormat::CODE_128,
-                BarcodeKind::Ean13 => BarcodeFormat::EAN_13,
-                BarcodeKind::UpcA => BarcodeFormat::UPC_A,
-                BarcodeKind::DataMatrix => BarcodeFormat::DATA_MATRIX,
-                BarcodeKind::Qr => unreachable!(),
-            };
-            let is_1d = !matches!(other, BarcodeKind::DataMatrix);
-            let writer = MultiFormatWriter;
-            let bit_matrix = writer
-                .encode(content, &rx_fmt, 0, 0)
-                .map_err(|e| OgunError::InvalidInput(format!("Barcode encode failed: {e}")))?;
-            let w = bit_matrix.getWidth() as usize;
-            let h = bit_matrix.getHeight() as usize;
-            let mut mat = vec![vec![false; w]; h];
-            for (y, row) in mat.iter_mut().enumerate() {
-                for (x, cell) in row.iter_mut().enumerate() {
-                    *cell = bit_matrix.get(x as u32, y as u32);
-                }
-            }
-            (mat, is_1d)
+        BarcodeKind::Code128 => encode_rxing_barcode(content, BarcodeFormat::CODE_128, true)?,
+        BarcodeKind::Ean13 => encode_rxing_barcode(content, BarcodeFormat::EAN_13, true)?,
+        BarcodeKind::UpcA => encode_rxing_barcode(content, BarcodeFormat::UPC_A, true)?,
+        BarcodeKind::DataMatrix => {
+            encode_rxing_barcode(content, BarcodeFormat::DATA_MATRIX, false)?
         }
     };
 

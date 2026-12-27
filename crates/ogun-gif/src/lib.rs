@@ -1,3 +1,26 @@
+//! Animated GIF metadata inspection, composited RGBA frame decoding, reversal, speed editing, and studio pipelines.
+//!
+//! # Examples
+//!
+//! ```
+//! use ogun_common::NoopProgress;
+//! use ogun_gif::{GifRepeat, analyze, build_test_gif, reverse};
+//!
+//! let gif = build_test_gif(
+//!     4,
+//!     4,
+//!     &[([255, 0, 0, 255], 10), ([0, 0, 255, 255], 10)],
+//!     GifRepeat::Infinite,
+//! )?;
+//! let meta = analyze(&gif)?;
+//! assert_eq!(meta.frame_count, 2);
+//! let mut progress = NoopProgress;
+//! let reversed = reverse(&gif, &mut progress)?;
+//! assert!(!reversed.bytes.is_empty());
+//! # Ok::<(), ogun_common::OgunError>(())
+//! ```
+
+/// GIF frame editing, palette optimization, spritesheet conversion, studio pipeline, and utility generators.
 pub mod studio;
 
 use gif::{ColorOutput, DecodeOptions, DisposalMethod, Encoder, Frame, Repeat};
@@ -6,10 +29,13 @@ use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 use std::io::Cursor;
 
+/// GIF animation looping directive.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "mode", content = "count", rename_all = "lowercase")]
 pub enum GifRepeat {
+    /// Loop animation indefinitely.
     Infinite,
+    /// Repeat animation a fixed number of times.
     Finite(u16),
 }
 
@@ -31,44 +57,70 @@ impl From<GifRepeat> for Repeat {
     }
 }
 
+/// Timing, geometry, disposal, and transparency metadata for a single GIF frame.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GifFrameInfo {
+    /// Zero-based index of the item.
     pub index: usize,
+    /// Frame display delay in centiseconds (`1/100` s).
     pub delay_cs: u16,
+    /// Frame display delay in milliseconds.
     pub delay_ms: u32,
+    /// Horizontal frame offset within the logical canvas.
     pub left: u16,
+    /// Vertical frame offset within the logical canvas.
     pub top: u16,
+    /// Width in pixels.
     pub width: u16,
+    /// Height in pixels.
     pub height: u16,
+    /// GIF frame disposal method label.
     pub disposal: String,
+    /// Transparent palette index if defined.
     pub transparent_index: Option<u8>,
 }
 
+/// Global metadata and frame inventory for an animated GIF.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GifMetadata {
+    /// Width in pixels.
     pub width: u16,
+    /// Height in pixels.
     pub height: u16,
+    /// Total input file size in bytes.
     pub file_size: usize,
+    /// Total number of animation frames.
     pub frame_count: usize,
+    /// Sum of all frame delays in milliseconds.
     pub total_duration_ms: u64,
+    /// Average playback rate in frames per second.
     pub average_fps: f64,
+    /// Animation looping policy.
     pub repeat: GifRepeat,
+    /// Whether any frame uses transparency.
     pub has_transparency: bool,
+    /// Global color table entries formatted as `#RRGGBB`.
     pub global_palette: Vec<String>,
+    /// Per-frame metadata entries.
     pub frames: Vec<GifFrameInfo>,
 }
 
 /// Fully composited RGBA frame on the logical screen canvas.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CompositedFrame {
+    /// Width in pixels.
     pub width: u16,
+    /// Height in pixels.
     pub height: u16,
+    /// Frame display delay in centiseconds (`1/100` s).
     pub delay_cs: u16,
+    /// Packed row-major RGBA pixel data.
     pub rgba: Vec<u8>,
 }
 
+/// Options controlling GIF frame delay scaling or target FPS.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SpeedOptions {
@@ -440,7 +492,7 @@ pub fn change_speed(
     let width = decoder.width();
     let height = decoder.height();
     let repeat = decoder.repeat();
-    let global_palette = decoder.global_palette().map(|p| p.to_vec());
+    let global_palette = decoder.global_palette().map(<[u8]>::to_vec);
 
     let mut output = Vec::new();
     let mut new_total_duration_ms: u64 = 0;

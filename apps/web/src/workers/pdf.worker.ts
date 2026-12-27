@@ -11,7 +11,11 @@ interface WasmPdfModule {
   compress_pdf: (bytes: Uint8Array) => BinaryResult;
   stamp_pdf: (bytes: Uint8Array, watermark: string | undefined, pageNumbers: boolean) => BinaryResult;
   extract_pdf_images: (bytes: Uint8Array, prefix?: string) => BinaryResult;
-  images_to_pdf: (images: Uint8Array[], fitPage: boolean) => BinaryResult;
+  images_to_pdf: (
+    images: Uint8Array[],
+    fitPage: boolean,
+    pageSizes?: Array<[number, number]>,
+  ) => BinaryResult;
   unlock_pdf: (bytes: Uint8Array, password: string) => BinaryResult;
   stamp_image_on_pdf: (
     pdfBytes: Uint8Array,
@@ -89,7 +93,15 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
         );
         break;
       case 'imagesToPdf':
-        result = collectBinary(wasm.images_to_pdf(p.images as Uint8Array[], Boolean(p.fitPage)));
+        result = collectBinary(
+          wasm.images_to_pdf(
+            p.images as Uint8Array[],
+            Boolean(p.fitPage),
+            Array.isArray(p.pageSizesPt)
+              ? (p.pageSizesPt as Array<[number, number]>)
+              : undefined,
+          ),
+        );
         break;
       case 'unlock':
         result = collectBinary(wasm.unlock_pdf(p.bytes as Uint8Array, String(p.password ?? '')));

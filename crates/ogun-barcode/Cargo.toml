@@ -2,7 +2,10 @@
 name = "ogun-barcode"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+description = "QR code, Data Matrix, and 1D barcode generation and scanning"
 
 [dependencies]
 ogun-common.workspace = true
@@ -11,3 +14,6 @@ qrcode.workspace = true
 rxing.workspace = true
 png.workspace = true
 image.workspace = true
+
+[lints]
+workspace = true

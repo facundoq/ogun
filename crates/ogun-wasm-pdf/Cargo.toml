@@ -2,7 +2,10 @@
 name = "ogun-wasm-pdf"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+description = "WebAssembly bindings for ogun-pdf"
 
 [lib]
 crate-type = ["cdylib", "rlib"]
@@ -21,3 +24,6 @@ console_error_panic_hook = { workspace = true, optional = true }
 
 [package.metadata.wasm-pack.profile.release]
 wasm-opt = false
+
+[lints]
+workspace = true

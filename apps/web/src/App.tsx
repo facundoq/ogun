@@ -10,6 +10,7 @@ import {
 } from './components/ui';
 import HomePage from './pages/HomePage';
 import { isNativePlatform } from './platform';
+import { AndroidBackButtonHandler } from './platform/androidBackButton';
 import { HAS_BUNDLED_OFFLINE_ASSETS, preloadAllInBackground } from './platform/modelCache';
 import { NativeShareListener } from './platform/nativeShareBridge';
 import { TOOL_REGISTRY } from './registry/tools';
@@ -291,6 +292,7 @@ export default function App() {
       <AppUpdateOverlay />
       <SaveFeedbackToast />
       <BrowserRouter basename={import.meta.env.BASE_URL}>
+        <AndroidBackButtonHandler />
         <NativeShareListener />
         <Suspense fallback={<LoadingFallback />}>
           <Routes>

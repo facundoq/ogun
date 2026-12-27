@@ -1,5 +1,6 @@
 package com.facundoq.ogun;
 
+import android.content.ClipData;
 import android.content.ContentResolver;
 import android.content.Intent;
 import android.database.Cursor;
@@ -7,25 +8,37 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
 import android.util.Base64;
+import android.view.Window;
 import android.webkit.WebView;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginHandle;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.List;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class MainActivity extends BridgeActivity {
-    private static final int MAX_SHARED_FILE_BYTES = 25 * 1024 * 1024;
-    private static final int MAX_TOTAL_SHARED_BYTES = 50 * 1024 * 1024;
+    private static final int MAX_SHARED_FILE_BYTES = 50 * 1024 * 1024;
+    private static final int MAX_TOTAL_SHARED_BYTES = 64 * 1024 * 1024;
     private static final int MAX_SHARED_FILES = 20;
     private static final int MAX_SHARED_TEXT_CHARS = 1_000_000;
+    private final Object shareLock = new Object();
+    private long nextShareId = 1L;
     private String pendingShareJson = null;
+    private Intent lastHandledIntent = null;
+    private volatile boolean fullscreenEnabled = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(OgunFileSaverPlugin.class);
+        registerPlugin(OgunSystemPlugin.class);
         super.onCreate(savedInstanceState);
         handleIncomingIntent(getIntent());
     }
@@ -40,13 +53,60 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onResume() {
         super.onResume();
-        if (pendingShareJson != null) {
-            dispatchShareToWebView(pendingShareJson);
+        if (fullscreenEnabled) {
+            applyFullscreenInsets(true);
+        }
+        String pending;
+        synchronized (shareLock) {
+            pending = pendingShareJson;
+        }
+        if (pending != null) {
+            notifyShareAvailable();
+            dispatchShareToWebView(pending);
+        }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus && fullscreenEnabled) {
+            applyFullscreenInsets(true);
+        }
+    }
+
+    public String consumePendingShareJson() {
+        synchronized (shareLock) {
+            String json = pendingShareJson;
+            pendingShareJson = null;
+            return json;
+        }
+    }
+
+    public void setFullscreenMode(boolean enabled) {
+        fullscreenEnabled = enabled;
+        runOnUiThread(() -> applyFullscreenInsets(enabled));
+    }
+
+    private void applyFullscreenInsets(boolean enabled) {
+        Window window = getWindow();
+        if (window == null) return;
+        WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(
+            window,
+            window.getDecorView()
+        );
+        if (controller == null) return;
+        if (enabled) {
+            controller.setSystemBarsBehavior(
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            );
+            controller.hide(WindowInsetsCompat.Type.systemBars());
+        } else {
+            controller.show(WindowInsetsCompat.Type.systemBars());
         }
     }
 
     private void handleIncomingIntent(Intent intent) {
-        if (intent == null) return;
+        if (intent == null || intent == lastHandledIntent) return;
         String action = intent.getAction();
         if (action == null) return;
 
@@ -56,6 +116,12 @@ public class MainActivity extends BridgeActivity {
             if (Intent.ACTION_SEND.equals(action)) {
                 String sharedText = intent.getStringExtra(Intent.EXTRA_TEXT);
                 Uri streamUri = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+                if (streamUri == null) {
+                    ClipData clip = intent.getClipData();
+                    if (clip != null && clip.getItemCount() > 0) {
+                        streamUri = clip.getItemAt(0).getUri();
+                    }
+                }
                 if (streamUri != null) {
                     JSONArray files = new JSONArray();
                     JSONObject item = readUriAsJson(streamUri, intent.getType(), MAX_SHARED_FILE_BYTES);
@@ -74,23 +140,20 @@ public class MainActivity extends BridgeActivity {
                 }
             } else if (Intent.ACTION_SEND_MULTIPLE.equals(action)) {
                 List<Uri> uris = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
-                if (uris != null && !uris.isEmpty()) {
-                    JSONArray files = new JSONArray();
-                    int remainingBytes = MAX_TOTAL_SHARED_BYTES;
-                    int count = 0;
-                    for (Uri uri : uris) {
-                        if (count >= MAX_SHARED_FILES || remainingBytes <= 0) {
-                            break;
-                        }
-                        JSONObject item = readUriAsJson(uri, intent.getType(), remainingBytes);
-                        if (item != null) {
-                            int byteCount = item.optInt("_byteCount", 0);
-                            item.remove("_byteCount");
-                            remainingBytes -= byteCount;
-                            files.put(item);
-                            count += 1;
+                if (uris == null || uris.isEmpty()) {
+                    ClipData clip = intent.getClipData();
+                    if (clip != null && clip.getItemCount() > 0) {
+                        uris = new ArrayList<>();
+                        for (int i = 0; i < clip.getItemCount(); i++) {
+                            Uri clipUri = clip.getItemAt(i).getUri();
+                            if (clipUri != null) {
+                                uris.add(clipUri);
+                            }
                         }
                     }
+                }
+                if (uris != null && !uris.isEmpty()) {
+                    JSONArray files = readUrisAsJsonArray(uris, intent.getType());
                     if (files.length() > 0) {
                         payload.put("files", files);
                     }
@@ -107,16 +170,68 @@ public class MainActivity extends BridgeActivity {
                     if (files.length() > 0) {
                         payload.put("files", files);
                     }
+                } else {
+                    ClipData clip = intent.getClipData();
+                    if (clip != null && clip.getItemCount() > 0) {
+                        List<Uri> uris = new ArrayList<>();
+                        for (int i = 0; i < clip.getItemCount(); i++) {
+                            Uri clipUri = clip.getItemAt(i).getUri();
+                            if (clipUri != null) {
+                                uris.add(clipUri);
+                            }
+                        }
+                        JSONArray files = readUrisAsJsonArray(uris, intent.getType());
+                        if (files.length() > 0) {
+                            payload.put("files", files);
+                        }
+                    }
                 }
             } else {
                 return;
             }
 
+            lastHandledIntent = intent;
             if (payload.length() == 0) return;
-            pendingShareJson = payload.toString();
-            dispatchShareToWebView(pendingShareJson);
+            String jsonToDispatch;
+            synchronized (shareLock) {
+                payload.put("id", nextShareId++);
+                pendingShareJson = payload.toString();
+                jsonToDispatch = pendingShareJson;
+            }
+            notifyShareAvailable();
+            dispatchShareToWebView(jsonToDispatch);
         } catch (Exception ignored) {
             // Keep app resilient even on unreadable external URIs
+        }
+    }
+
+    private JSONArray readUrisAsJsonArray(List<Uri> uris, String fallbackMime) {
+        JSONArray files = new JSONArray();
+        int remainingBytes = MAX_TOTAL_SHARED_BYTES;
+        int count = 0;
+        for (Uri uri : uris) {
+            if (count >= MAX_SHARED_FILES || remainingBytes <= 0) {
+                break;
+            }
+            JSONObject item = readUriAsJson(uri, fallbackMime, remainingBytes);
+            if (item != null) {
+                int byteCount = item.optInt("_byteCount", 0);
+                item.remove("_byteCount");
+                remainingBytes -= byteCount;
+                files.put(item);
+                count += 1;
+            }
+        }
+        return files;
+    }
+
+    private void notifyShareAvailable() {
+        if (getBridge() == null) return;
+        PluginHandle handle = getBridge().getPlugin("OgunSystem");
+        if (handle == null) return;
+        Plugin instance = handle.getInstance();
+        if (instance instanceof OgunSystemPlugin) {
+            ((OgunSystemPlugin) instance).notifyShareAvailable();
         }
     }
 
@@ -252,11 +367,6 @@ public class MainActivity extends BridgeActivity {
             "(function(){ var payload = JSON.parse("
                 + quotedJson
                 + "); window.__OGUN_PENDING_ANDROID_SHARE__ = payload; window.dispatchEvent(new CustomEvent('ogun:android-share', { detail: payload })); })();";
-        webView.post(
-            () -> {
-                webView.evaluateJavascript(js, null);
-                pendingShareJson = null;
-            }
-        );
+        webView.post(() -> webView.evaluateJavascript(js, null));
     }
 }

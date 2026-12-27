@@ -5,6 +5,7 @@ import {
   FileDropzone,
   OptionGroup,
   ToolShell,
+  useTheme,
   type LoadedFile,
 } from '../../components/ui';
 import { formatBytes, readRawFilesToLoaded, useToolHandoff } from '../../platform';
@@ -16,6 +17,7 @@ import type { PdfViewerDocument } from './pdfViewerEngine';
 const TOOL = getToolById('pdf-viewer');
 
 export default function PdfViewerTool() {
+  const { fullscreen } = useTheme();
   const [file, setFile] = useState<LoadedFile | null>(null);
   const [doc, setDoc] = useState<PdfViewerDocument | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -104,7 +106,8 @@ export default function PdfViewerTool() {
         defaultViewMode="single"
         defaultFitMode="page"
         globalKeyboardShortcuts
-        layoutTrigger={detailsOpen}
+        showFullscreenToggle
+        layoutTrigger={`${detailsOpen}:${fullscreen}`}
         testIdPrefix="pdf-viewer"
         onDocumentChange={setDoc}
       />
@@ -248,6 +251,7 @@ export default function PdfViewerTool() {
       tool={TOOL}
       layout="studio"
       fixedViewport={Boolean(file)}
+      hideFloatingFullscreenExit={Boolean(doc)}
       inputPanel={body}
       outputPanel={null}
     />

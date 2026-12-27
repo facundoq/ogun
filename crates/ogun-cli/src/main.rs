@@ -1,3 +1,11 @@
+//! Standalone command-line interface for Ogun Tools.
+
+#![expect(
+    clippy::print_stdout,
+    clippy::print_stderr,
+    reason = "CLI binary writes user output and diagnostics to stdio"
+)]
+
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use indicatif::{ProgressBar, ProgressDrawTarget, ProgressStyle};
 use ogun_archive::{ArchiveFormat, create_archive, extract_entry, inspect_archive};
@@ -928,12 +936,9 @@ fn run(cli: Cli) -> Result<()> {
                     let res = verify_hash(&bytes, &expected, None, &mut progress)?;
                     progress.finish();
                     if args.json {
-                        println!("{}", serde_json::to_string_pretty(&res).unwrap());
+                        print_json(&res)?;
                     } else if res.matched {
-                        println!(
-                            "OK ({})",
-                            res.algorithm.map(|a| a.as_str()).unwrap_or("unknown")
-                        );
+                        println!("OK ({})", res.algorithm.map_or("unknown", |a| a.as_str()));
                     } else {
                         return Err(OgunError::InvalidInput("Checksum mismatch".to_string()));
                     }
@@ -942,7 +947,7 @@ fn run(cli: Cli) -> Result<()> {
                     let results = hash_all_bytes(&bytes, &mut progress)?;
                     progress.finish();
                     if args.json {
-                        println!("{}", serde_json::to_string_pretty(&results).unwrap());
+                        print_json(&results)?;
                     } else {
                         for r in results {
                             println!("{:<8} {}", r.algorithm, r.hex);
@@ -960,7 +965,7 @@ fn run(cli: Cli) -> Result<()> {
                     };
                     progress.finish();
                     if args.json {
-                        println!("{}", serde_json::to_string_pretty(&result).unwrap());
+                        print_json(&result)?;
                     } else {
                         println!("{}", result.hex);
                     }
@@ -985,12 +990,11 @@ fn run(cli: Cli) -> Result<()> {
                 if args.json {
                     println!(
                         "{}",
-                        serde_json::to_string_pretty(&serde_json::json!({
+                        format_json(&serde_json::json!({
                             "format": format,
                             "count": ids.len(),
                             "ids": ids,
-                        }))
-                        .unwrap()
+                        }))?
                     );
                 } else {
                     for id in ids {
@@ -1008,12 +1012,11 @@ fn run(cli: Cli) -> Result<()> {
                 if args.json {
                     println!(
                         "{}",
-                        serde_json::to_string_pretty(&serde_json::json!({
+                        format_json(&serde_json::json!({
                             "format": "ulid",
                             "count": ids.len(),
                             "ids": ids,
-                        }))
-                        .unwrap()
+                        }))?
                     );
                 } else {
                     for id in ids {
@@ -1030,7 +1033,7 @@ fn run(cli: Cli) -> Result<()> {
                     ..Default::default()
                 })?;
                 if args.json {
-                    println!("{}", serde_json::to_string_pretty(&ids).unwrap());
+                    print_json(&ids)?;
                 } else {
                     for id in ids {
                         println!("{id}");
@@ -1048,7 +1051,7 @@ fn run(cli: Cli) -> Result<()> {
                     count: args.count,
                 })?;
                 if args.json {
-                    println!("{}", serde_json::to_string_pretty(&result).unwrap());
+                    print_json(&result)?;
                 } else {
                     for pw in result.passwords {
                         println!("{pw}");
@@ -1064,7 +1067,7 @@ fn run(cli: Cli) -> Result<()> {
                     count: args.count,
                 })?;
                 if args.json {
-                    println!("{}", serde_json::to_string_pretty(&result).unwrap());
+                    print_json(&result)?;
                 } else {
                     for pp in result.passphrases {
                         println!("{pp}");
@@ -1104,21 +1107,14 @@ fn run(cli: Cli) -> Result<()> {
                 if json {
                     println!(
                         "{}",
-                        serde_json::to_string_pretty(&serde_json::json!({
+                        format_json(&serde_json::json!({
                             "decoded": decoded,
                             "verified": verified,
-                        }))
-                        .unwrap()
+                        }))?
                     );
                 } else {
-                    println!(
-                        "Header: {}",
-                        serde_json::to_string_pretty(&decoded.header).unwrap()
-                    );
-                    println!(
-                        "Payload: {}",
-                        serde_json::to_string_pretty(&decoded.payload).unwrap()
-                    );
+                    println!("Header: {}", format_json(&decoded.header)?);
+                    println!("Payload: {}", format_json(&decoded.payload)?);
                     if let Some(v) = verified {
                         println!("Signature ({}): {}", v.algorithm, v.message);
                     }
@@ -1158,7 +1154,7 @@ fn run(cli: Cli) -> Result<()> {
                     passphrase,
                 })?;
                 if json {
-                    println!("{}", serde_json::to_string_pretty(&kp).unwrap());
+                    print_json(&kp)?;
                 } else {
                     println!("Fingerprint: {}", kp.fingerprint_sha256);
                     println!("\nPublic Key:\n{}", kp.public_key_openssh);
@@ -1171,7 +1167,7 @@ fn run(cli: Cli) -> Result<()> {
                 let bytes = read_all_input(&input)?;
                 let meta = analyze(&bytes)?;
                 if json {
-                    println!("{}", serde_json::to_string_pretty(&meta).unwrap());
+                    print_json(&meta)?;
                 } else {
                     println!(
                         "{}x{} | {} frames | {} ms ({:.2} fps) | {} bytes | transparency: {}",
@@ -1196,7 +1192,7 @@ fn run(cli: Cli) -> Result<()> {
                 progress.finish();
                 write_all_output(&output, &out.bytes)?;
                 if json && output != "-" {
-                    println!("{}", serde_json::to_string_pretty(&out).unwrap());
+                    print_json(&out)?;
                 }
             }
             GifCommands::Speed {
@@ -1226,7 +1222,7 @@ fn run(cli: Cli) -> Result<()> {
                 progress.finish();
                 write_all_output(&output, &out.bytes)?;
                 if json && output != "-" {
-                    println!("{}", serde_json::to_string_pretty(&out).unwrap());
+                    print_json(&out)?;
                 }
             }
             GifCommands::Boomerang { input, output } => {
@@ -1260,7 +1256,7 @@ fn run(cli: Cli) -> Result<()> {
                 let text = read_text_input(&input)?;
                 let stats = analyze_text(&text);
                 if json {
-                    println!("{}", serde_json::to_string_pretty(&stats).unwrap());
+                    print_json(&stats)?;
                 } else {
                     println!(
                         "{} words | {} chars | {} sentences | {} lines | ~{}s read",
@@ -1292,7 +1288,7 @@ fn run(cli: Cli) -> Result<()> {
                 };
                 let res = diff_texts(&l, &r, algo);
                 if json {
-                    println!("{}", serde_json::to_string_pretty(&res).unwrap());
+                    print_json(&res)?;
                 } else {
                     print!("{}", res.unified);
                 }
@@ -1307,7 +1303,7 @@ fn run(cli: Cli) -> Result<()> {
                 let text = read_text_input(&input)?;
                 let res = test_regex(&pattern, &flags, &text, replace.as_deref())?;
                 if json {
-                    println!("{}", serde_json::to_string_pretty(&res).unwrap());
+                    print_json(&res)?;
                 } else if let Some(rep) = res.replaced {
                     println!("{rep}");
                 } else {
@@ -1324,7 +1320,7 @@ fn run(cli: Cli) -> Result<()> {
             } => {
                 let res = inspect_cron(&expression, count, None)?;
                 if json {
-                    println!("{}", serde_json::to_string_pretty(&res).unwrap());
+                    print_json(&res)?;
                 } else {
                     println!("{}", res.description);
                     for run in res.next_runs {
@@ -1432,7 +1428,7 @@ fn run(cli: Cli) -> Result<()> {
             CalcCommands::Prog { value, json } => {
                 let res = programmer_convert(&value)?;
                 if json {
-                    println!("{}", serde_json::to_string_pretty(&res).unwrap());
+                    print_json(&res)?;
                 } else {
                     println!(
                         "DEC: {}\nHEX: {}\nBIN: {}\nOCT: {}",
@@ -1449,7 +1445,7 @@ fn run(cli: Cli) -> Result<()> {
             } => {
                 let res = convert_unit(&category, value, &from, &to)?;
                 if json {
-                    println!("{}", serde_json::to_string_pretty(&res).unwrap());
+                    print_json(&res)?;
                 } else {
                     println!("{} {} = {} {}", res.input, res.from, res.output, res.to);
                 }
@@ -1457,7 +1453,7 @@ fn run(cli: Cli) -> Result<()> {
             CalcCommands::DateDiff { from, to, json } => {
                 let res = date_diff(&from, &to)?;
                 if json {
-                    println!("{}", serde_json::to_string_pretty(&res).unwrap());
+                    print_json(&res)?;
                 } else {
                     println!(
                         "{} days ({} weeks, {} days)",
@@ -1468,7 +1464,7 @@ fn run(cli: Cli) -> Result<()> {
             CalcCommands::Timestamp { input, json } => {
                 let res = inspect_timestamp(&input)?;
                 if json {
-                    println!("{}", serde_json::to_string_pretty(&res).unwrap());
+                    print_json(&res)?;
                 } else {
                     println!(
                         "{} | unix={} | week {}",
@@ -1479,7 +1475,7 @@ fn run(cli: Cli) -> Result<()> {
             CalcCommands::WorldClock { tz, json } => {
                 let entries = world_clock(None, &tz)?;
                 if json {
-                    println!("{}", serde_json::to_string_pretty(&entries).unwrap());
+                    print_json(&entries)?;
                 } else {
                     for e in entries {
                         println!("{:<24} {} ({})", e.timezone, e.formatted, e.offset);
@@ -1493,7 +1489,7 @@ fn run(cli: Cli) -> Result<()> {
                     parse_chmod_symbolic(&mode)?
                 };
                 if json {
-                    println!("{}", serde_json::to_string_pretty(&res).unwrap());
+                    print_json(&res)?;
                 } else {
                     println!("{}  {}  ({})", res.octal, res.symbolic, res.command);
                 }
@@ -1501,7 +1497,7 @@ fn run(cli: Cli) -> Result<()> {
             CalcCommands::Subnet { cidr, json } => {
                 let res = calculate_subnet(&cidr)?;
                 if json {
-                    println!("{}", serde_json::to_string_pretty(&res).unwrap());
+                    print_json(&res)?;
                 } else {
                     println!(
                         "{} | network={} | broadcast={} | range={}..{} | total={}",
@@ -1517,7 +1513,7 @@ fn run(cli: Cli) -> Result<()> {
             CalcCommands::Wcag { fg, bg, json } => {
                 let res = check_wcag_contrast(&fg, &bg)?;
                 if json {
-                    println!("{}", serde_json::to_string_pretty(&res).unwrap());
+                    print_json(&res)?;
                 } else {
                     println!(
                         "Ratio {:.2}:1 | AA: {} | AAA: {}",
@@ -1533,7 +1529,7 @@ fn run(cli: Cli) -> Result<()> {
             } => {
                 let res = compute_aspect_ratio(width, height, diagonal)?;
                 if json {
-                    println!("{}", serde_json::to_string_pretty(&res).unwrap());
+                    print_json(&res)?;
                 } else {
                     println!(
                         "{}x{} -> {}:{} ({:.3}){}",
@@ -1562,7 +1558,7 @@ fn run(cli: Cli) -> Result<()> {
                     people,
                 })?;
                 if json {
-                    println!("{}", serde_json::to_string_pretty(&res).unwrap());
+                    print_json(&res)?;
                 } else {
                     println!(
                         "Total: {:.2} | Per person: {:.2}",
@@ -1592,7 +1588,7 @@ fn run(cli: Cli) -> Result<()> {
                 )?;
                 match output {
                     Some(path) if path.ends_with(".png") => {
-                        write_all_output(&path, &generated.png_bytes)?
+                        write_all_output(&path, &generated.png_bytes)?;
                     }
                     Some(path) => write_all_output(&path, generated.svg.as_bytes())?,
                     None => println!("{}", generated.svg),
@@ -1602,7 +1598,7 @@ fn run(cli: Cli) -> Result<()> {
                 let bytes = read_all_input(&input)?;
                 let res = decode_barcode_image(&bytes)?;
                 if json {
-                    println!("{}", serde_json::to_string_pretty(&res).unwrap());
+                    print_json(&res)?;
                 } else {
                     println!("[{}] {}", res.format, res.text);
                 }
@@ -1632,7 +1628,7 @@ fn run(cli: Cli) -> Result<()> {
                 let text = read_text_input(&input)?;
                 let res = clean_bibtex(&text, sort, dedupe)?;
                 if json {
-                    println!("{}", serde_json::to_string_pretty(&res).unwrap());
+                    print_json(&res)?;
                 } else {
                     println!("{}", res.formatted);
                 }
@@ -1687,7 +1683,7 @@ fn run(cli: Cli) -> Result<()> {
                 let bytes = read_all_input(&input)?;
                 let report = inspect_image_metadata(&bytes)?;
                 if json {
-                    println!("{}", serde_json::to_string_pretty(&report).unwrap());
+                    print_json(&report)?;
                 } else {
                     println!(
                         "{} {}x{} | {} bytes | metadata chunks: {}",
@@ -1716,7 +1712,7 @@ fn run(cli: Cli) -> Result<()> {
             ImgCommands::Color { hex, json } => {
                 let res = convert_color_hex(&hex)?;
                 if json {
-                    println!("{}", serde_json::to_string_pretty(&res).unwrap());
+                    print_json(&res)?;
                 } else {
                     println!(
                         "{} | rgb({},{},{}) | {} | {} | {}",
@@ -1749,7 +1745,7 @@ fn run(cli: Cli) -> Result<()> {
                 let bytes = read_all_input(&input)?;
                 let info = inspect_pdf(&bytes)?;
                 if json {
-                    println!("{}", serde_json::to_string_pretty(&info).unwrap());
+                    print_json(&info)?;
                 } else {
                     println!(
                         "PDF {} | {} pages | encrypted: {} | {} bytes",
@@ -1854,7 +1850,7 @@ fn run(cli: Cli) -> Result<()> {
                 let bytes = read_all_input(&input)?;
                 let report = inspect_archive(&bytes, Some(&input))?;
                 if json {
-                    println!("{}", serde_json::to_string_pretty(&report).unwrap());
+                    print_json(&report)?;
                 } else {
                     println!(
                         "{:?} | {} entries | {} bytes uncompressed",
@@ -1883,10 +1879,10 @@ fn run(cli: Cli) -> Result<()> {
                 let mut pairs_owned: Vec<(String, Vec<u8>)> = Vec::new();
                 for path in inputs {
                     let data = read_all_input(&path)?;
-                    let name = PathBuf::from(&path)
-                        .file_name()
-                        .map(|n| n.to_string_lossy().into_owned())
-                        .unwrap_or_else(|| "file.bin".to_string());
+                    let name = PathBuf::from(&path).file_name().map_or_else(
+                        || "file.bin".to_string(),
+                        |n| n.to_string_lossy().into_owned(),
+                    );
                     pairs_owned.push((name, data));
                 }
                 let slices: Vec<(&str, &[u8])> = pairs_owned
@@ -2032,6 +2028,16 @@ fn run(cli: Cli) -> Result<()> {
             print!("{text}");
         }
     }
+    Ok(())
+}
+
+fn format_json<T: serde::Serialize>(value: &T) -> Result<String> {
+    serde_json::to_string_pretty(value)
+        .map_err(|e| OgunError::Processing(format!("JSON serialization failed: {e}")))
+}
+
+fn print_json<T: serde::Serialize>(value: &T) -> Result<()> {
+    println!("{}", format_json(value)?);
     Ok(())
 }
 

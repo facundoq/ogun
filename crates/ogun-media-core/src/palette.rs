@@ -1,12 +1,17 @@
 use crate::RgbaFrame;
 use serde::{Deserialize, Serialize};
 
+/// Built-in retro and web-safe palette presets.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum PalettePreset {
+    /// 4-color classic Game Boy palette.
     Gameboy,
+    /// 16-color PICO-8 fantasy console palette.
     Pico8,
+    /// 16-color classic CGA palette.
     Cga,
+    /// 216-color web-safe palette.
     Websafe,
 }
 
@@ -33,6 +38,8 @@ const PICO8: &[[u8; 3]] = &[
 
 const CGA: &[[u8; 3]] = &[[0, 0, 0], [85, 255, 255], [255, 85, 255], [255, 255, 255]];
 
+/// Returns RGB palette entries for the given preset.
+#[must_use]
 pub fn preset_palette(preset: PalettePreset) -> Vec<[u8; 3]> {
     match preset {
         PalettePreset::Gameboy => GAMEBOY.to_vec(),
@@ -70,6 +77,7 @@ fn nearest_color(rgb: [u8; 3], palette: &[[u8; 3]]) -> [u8; 3] {
 }
 
 /// Extract K dominant colors via deterministic k-means clustering over sampled opaque pixels.
+#[must_use]
 pub fn extract_dominant_palette(frame: &RgbaFrame, k: usize) -> Vec<[u8; 3]> {
     let k = k.clamp(2, 64);
     let mut samples: Vec<[u8; 3]> = Vec::new();
@@ -100,7 +108,7 @@ pub fn extract_dominant_palette(frame: &RgbaFrame, k: usize) -> Vec<[u8; 3]> {
                 let dr = f32::from(s[0]) - c[0];
                 let dg = f32::from(s[1]) - c[1];
                 let db = f32::from(s[2]) - c[2];
-                let d = dr * dr + dg * dg + db * db;
+                let d = db.mul_add(db, dr.mul_add(dr, dg * dg));
                 if d < best_d {
                     best_d = d;
                     best_i = i;
@@ -131,6 +139,7 @@ pub fn extract_dominant_palette(frame: &RgbaFrame, k: usize) -> Vec<[u8; 3]> {
 }
 
 /// Quantize frame colors to `palette` with optional Floyd-Steinberg error diffusion dithering.
+#[must_use]
 pub fn quantize_to_palette(frame: &RgbaFrame, palette: &[[u8; 3]], dither: bool) -> RgbaFrame {
     if palette.is_empty() {
         return frame.clone();

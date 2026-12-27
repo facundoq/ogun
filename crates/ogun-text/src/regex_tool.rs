@@ -3,31 +3,47 @@ use regex::RegexBuilder;
 use regex_syntax::ast::{Ast, parse::Parser};
 use serde::{Deserialize, Serialize};
 
+/// Single numbered or named capture group span within a regex match.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RegexCapture {
+    /// Zero-based index of the item.
     pub index: usize,
+    /// Named capture group label if present.
     pub name: Option<String>,
+    /// Matched substring text.
     pub value: String,
+    /// Inclusive byte start offset in the input.
     pub start: usize,
+    /// Exclusive byte end offset in the input.
     pub end: usize,
 }
 
+/// Matched substring span and capture groups from a regex evaluation.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RegexMatch {
+    /// Matched substring text.
     pub value: String,
+    /// Inclusive byte start offset in the input.
     pub start: usize,
+    /// Exclusive byte end offset in the input.
     pub end: usize,
+    /// Capture groups recorded for this match.
     pub captures: Vec<RegexCapture>,
 }
 
+/// Match list, optional replacement output, and regex syntax explanation.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RegexResult {
+    /// Total number of regex matches found.
     pub match_count: usize,
+    /// Detailed match entries and captures.
     pub matches: Vec<RegexMatch>,
+    /// Result text when a replacement template was supplied.
     pub replaced: Option<String>,
+    /// Token-by-token human-readable pattern explanation.
     pub explanation: Vec<String>,
 }
 
@@ -77,6 +93,7 @@ fn explain_ast(ast: &Ast, out: &mut Vec<String>, depth: usize) {
     }
 }
 
+/// Evaluates `pattern` with `flags` against `text` and optionally applies `replacement`.
 pub fn test_regex(
     pattern: &str,
     flags: &str,

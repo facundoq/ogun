@@ -7,6 +7,8 @@ import {
   HardDrive,
   Info,
   Lock,
+  Maximize,
+  Minimize,
   Monitor,
   Moon,
   RefreshCw,
@@ -199,6 +201,7 @@ interface AppBarProps {
   showBack?: boolean;
   showLocalBadge?: boolean;
   compact?: boolean;
+  hideFloatingFullscreenExit?: boolean;
   searchQuery?: string;
   onSearchChange?: (value: string) => void;
 }
@@ -213,6 +216,7 @@ export function GlobalAppBar({
   showBack = false,
   showLocalBadge = false,
   compact = false,
+  hideFloatingFullscreenExit = false,
   searchQuery,
   onSearchChange,
 }: AppBarProps) {
@@ -226,9 +230,17 @@ export function GlobalAppBar({
     setShowCliCommand,
     backgroundPreload,
     setBackgroundPreload,
+    fullscreen,
+    setFullscreen,
   } = useTheme();
   const showAndroidApk = isAndroidPlatform();
   const updateState = useAppUpdateState();
+
+  useEffect(() => {
+    if (fullscreen) {
+      setConfigOpen(false);
+    }
+  }, [fullscreen]);
 
   useEffect(() => {
     if (!configOpen) return;
@@ -248,6 +260,23 @@ export function GlobalAppBar({
       return next;
     });
   };
+
+  if (fullscreen) {
+    if (hideFloatingFullscreenExit) return null;
+    return (
+      <button
+        type="button"
+        data-testid="floating-fullscreen-exit"
+        aria-label="Exit fullscreen"
+        title="Exit fullscreen (Esc)"
+        onClick={() => setFullscreen(false)}
+        className="fixed right-3 top-[calc(env(safe-area-inset-top)+0.75rem)] z-50 inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border-strong bg-surface-card/90 px-3 text-xs font-semibold text-text-primary shadow-lg backdrop-blur-sm transition-colors hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      >
+        <Minimize className="h-4 w-4" aria-hidden="true" />
+        <span>Exit fullscreen</span>
+      </button>
+    );
+  }
 
   return (
     <>
@@ -406,6 +435,42 @@ export function GlobalAppBar({
                     <span
                       className={`inline-block h-3.5 w-3.5 rounded-full transition-transform ${
                         showCliCommand
+                          ? 'translate-x-4 bg-accent-foreground'
+                          : 'translate-x-0.5 bg-text-muted'
+                      }`}
+                    />
+                  </button>
+                </label>
+
+                <label
+                  htmlFor="ogun-fullscreen-toggle"
+                  className="inline-flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border border-border-default bg-surface-card px-3.5 text-xs font-medium text-text-primary hover:border-border-strong"
+                >
+                  {fullscreen ? (
+                    <Minimize className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+                  ) : (
+                    <Maximize className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+                  )}
+                  <span>Fullscreen mode</span>
+                  <button
+                    id="ogun-fullscreen-toggle"
+                    type="button"
+                    role="switch"
+                    aria-checked={fullscreen}
+                    onClick={() => {
+                      const next = !fullscreen;
+                      if (next) setConfigOpen(false);
+                      setFullscreen(next);
+                    }}
+                    className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card ${
+                      fullscreen
+                        ? 'border-accent bg-accent'
+                        : 'border-border-strong bg-surface-subtle'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-3.5 w-3.5 rounded-full transition-transform ${
+                        fullscreen
                           ? 'translate-x-4 bg-accent-foreground'
                           : 'translate-x-0.5 bg-text-muted'
                       }`}
@@ -622,6 +687,7 @@ interface ToolShellProps {
   mobileActionBar?: ReactNode;
   layout?: 'split' | 'stacked' | 'studio';
   fixedViewport?: boolean;
+  hideFloatingFullscreenExit?: boolean;
 }
 
 export function ToolShell({
@@ -633,8 +699,10 @@ export function ToolShell({
   mobileActionBar,
   layout = 'split',
   fixedViewport = false,
+  hideFloatingFullscreenExit = false,
 }: ToolShellProps) {
-  const { showCliCommand } = useTheme();
+  const { showCliCommand, fullscreen } = useTheme();
+  const hideChrome = fixedViewport || fullscreen;
   const [favorite, setFavorite] = useState(() => isFavoriteTool(tool.id));
   const [cliCopied, setCliCopied] = useState(false);
   const [cliInfoOpen, setCliInfoOpen] = useState(false);
@@ -672,7 +740,12 @@ export function ToolShell({
           : 'min-h-dvh flex flex-col bg-surface-canvas text-text-primary'
       }
     >
-      <GlobalAppBar showBack showLocalBadge compact={fixedViewport} />
+      <GlobalAppBar
+        showBack
+        showLocalBadge
+        compact={fixedViewport}
+        hideFloatingFullscreenExit={hideFloatingFullscreenExit}
+      />
 
       <main
         id="main-content"
@@ -686,7 +759,7 @@ export function ToolShell({
         }`}
       >
         {/* Tool Header */}
-        {fixedViewport ? (
+        {hideChrome ? (
           <h1 className="sr-only">{tool.name}</h1>
         ) : (
           <div className={layout === 'studio' ? 'px-3 py-2' : 'mb-5'}>
@@ -846,7 +919,7 @@ export function ToolShell({
         )}
       </main>
 
-      {!fixedViewport && <AppFooter />}
+      {!hideChrome && <AppFooter />}
     </div>
   );
 }

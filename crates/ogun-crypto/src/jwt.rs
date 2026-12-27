@@ -5,25 +5,39 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Sha256, Sha384, Sha512};
 
+/// Decoded JWT header, payload claims, signature segment, and expiration metadata.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct JwtDecodeResult {
+    /// Decoded JWT JSON header object.
     pub header: Value,
+    /// Decoded JWT JSON claims payload.
     pub payload: Value,
+    /// Raw Base64URL-encoded signature segment.
     pub signature_b64: String,
+    /// Declared JWT `alg` header claim.
     pub algorithm: Option<String>,
+    /// JWT `iat` Unix timestamp if present.
     pub issued_at: Option<i64>,
+    /// JWT `nbf` Unix timestamp if present.
     pub not_before: Option<i64>,
+    /// JWT `exp` Unix timestamp if present.
     pub expires_at: Option<i64>,
+    /// Whether `exp` is in the past relative to the check timestamp.
     pub is_expired: Option<bool>,
+    /// Seconds until expiration (negative if already expired).
     pub expires_in_seconds: Option<i64>,
 }
 
+/// Result of HMAC signature verification on a JWT token.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct JwtVerifyResult {
+    /// Whether the signature verification succeeded.
     pub valid: bool,
+    /// Algorithm identifier used for verification.
     pub algorithm: String,
+    /// Human-readable verification or diagnostic message.
     pub message: String,
 }
 
@@ -37,8 +51,7 @@ fn now_unix_secs() -> i64 {
         use std::time::{SystemTime, UNIX_EPOCH};
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
-            .map(|d| d.as_secs() as i64)
-            .unwrap_or(0)
+            .map_or(0, |d| d.as_secs() as i64)
     }
 }
 
@@ -54,6 +67,7 @@ fn split_jwt(token: &str) -> Result<(&str, &str, &str)> {
     Ok((parts[0], parts[1], parts[2]))
 }
 
+/// Decodes a JWT without verifying its signature, optionally using `now_override` for expiry checks.
 pub fn decode_jwt(token: &str, now_override: Option<i64>) -> Result<JwtDecodeResult> {
     let (h_b64, p_b64, sig_b64) = split_jwt(token)?;
 
@@ -71,11 +85,11 @@ pub fn decode_jwt(token: &str, now_override: Option<i64>) -> Result<JwtDecodeRes
 
     let algorithm = header
         .get("alg")
-        .and_then(|v| v.as_str())
+        .and_then(Value::as_str)
         .map(ToString::to_string);
-    let issued_at = payload.get("iat").and_then(|v| v.as_i64());
-    let not_before = payload.get("nbf").and_then(|v| v.as_i64());
-    let expires_at = payload.get("exp").and_then(|v| v.as_i64());
+    let issued_at = payload.get("iat").and_then(Value::as_i64);
+    let not_before = payload.get("nbf").and_then(Value::as_i64);
+    let expires_at = payload.get("exp").and_then(Value::as_i64);
 
     let now = now_override.unwrap_or_else(now_unix_secs);
     let (is_expired, expires_in_seconds) = match expires_at {

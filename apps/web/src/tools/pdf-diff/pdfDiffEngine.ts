@@ -70,12 +70,17 @@ export interface PageTextItem {
   height: number;
 }
 
+export interface RenderedPdfPage {
+  buffer: RgbaPageBuffer;
+  text: string;
+  tokens?: PageWordToken[];
+  pageWidthPt?: number;
+  pageHeightPt?: number;
+}
+
 export interface LoadedPdfHandle {
   numPages: number;
-  renderPage: (
-    pageNumber: number,
-    targetWidth: number,
-  ) => Promise<{ buffer: RgbaPageBuffer; text: string; tokens?: PageWordToken[] }>;
+  renderPage: (pageNumber: number, targetWidth: number) => Promise<RenderedPdfPage>;
   destroy: () => Promise<void>;
 }
 
@@ -1631,6 +1636,8 @@ export async function loadPdfDocument(bytes: Uint8Array): Promise<LoadedPdfHandl
         buffer: { width, height, data: imgData.data },
         text: extractLinesFromTextItems(textItems),
         tokens,
+        pageWidthPt: baseViewport.width,
+        pageHeightPt: baseViewport.height,
       };
     },
     async destroy() {
@@ -1699,7 +1706,10 @@ export interface BuildHighlightedDiffPdfOptions {
   signal?: AbortSignal;
   onProgress?: (progress: { current: number; total: number; stage: string }) => void;
   encodeCanvas?: (canvas: HTMLCanvasElement) => Promise<Uint8Array>;
-  encodeImagesToPdf: (images: Uint8Array[]) => Promise<Uint8Array>;
+  encodeImagesToPdf: (
+    images: Uint8Array[],
+    pageSizesPt?: Array<[number, number]>,
+  ) => Promise<Uint8Array>;
 }
 
 export function joinDiffPageTexts(
@@ -1739,6 +1749,8 @@ export async function generateHighlightedDiffResult({
   const prevPages = prevHandle.numPages;
   const totalComparedPages = Math.max(prevPages, refPages);
   const pageImages: Uint8Array[] = [];
+  const pageSizesPt: Array<[number, number]> = [];
+  let hasAllPageSizes = true;
   const pages: PageDiffSummary[] = [];
 
   for (let page = 1; page <= refPages; page++) {
@@ -1749,6 +1761,18 @@ export async function generateHighlightedDiffResult({
       stage: `Rendering highlighted page ${page} of ${refPages}...`,
     });
     const refRes = await refHandle.renderPage(page, targetWidth);
+    if (
+      typeof refRes.pageWidthPt === 'number' &&
+      Number.isFinite(refRes.pageWidthPt) &&
+      refRes.pageWidthPt > 0 &&
+      typeof refRes.pageHeightPt === 'number' &&
+      Number.isFinite(refRes.pageHeightPt) &&
+      refRes.pageHeightPt > 0
+    ) {
+      pageSizesPt.push([refRes.pageWidthPt, refRes.pageHeightPt]);
+    } else {
+      hasAllPageSizes = false;
+    }
     const prevRes =
       page <= prevPages ? await prevHandle.renderPage(page, targetWidth) : null;
     checkAborted();
@@ -1804,7 +1828,10 @@ export async function generateHighlightedDiffResult({
     total: refPages,
     stage: 'Building highlighted PDF...',
   });
-  const pdfBytes = await encodeImagesToPdf(pageImages);
+  const pdfBytes = await encodeImagesToPdf(
+    pageImages,
+    hasAllPageSizes && pageSizesPt.length === pageImages.length ? pageSizesPt : undefined,
+  );
 
   return {
     pdfBytes,

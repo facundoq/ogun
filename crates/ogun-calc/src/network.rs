@@ -3,31 +3,49 @@ use ogun_common::{OgunError, Result};
 use serde::{Deserialize, Serialize};
 use std::str::FromStr;
 
+/// Computed network, broadcast, mask, and host range details for a CIDR prefix.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SubnetInfo {
+    /// Canonical CIDR notation.
     pub cidr: String,
+    /// Format or protocol version string.
     pub version: String,
+    /// Parsed IP address.
     pub address: String,
+    /// Network base address.
     pub network: String,
+    /// Broadcast address (or end address for IPv6).
     pub broadcast: String,
+    /// Subnet mask.
     pub netmask: String,
+    /// Inverse wildcard host mask.
     pub hostmask: String,
+    /// Network prefix length in bits.
     pub prefix_len: u8,
+    /// First usable host address.
     pub first_host: String,
+    /// Last usable host address.
     pub last_host: String,
+    /// Total addresses in the subnet (formatted for arbitrary width).
     pub total_addresses: String,
 }
 
+/// Heuristic browser, operating system, and device-type summary for a User-Agent header.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UserAgentInfo {
+    /// Original input string.
     pub raw: String,
+    /// Detected browser name.
     pub browser: String,
+    /// Detected operating system.
     pub os: String,
+    /// Detected device category (desktop, mobile, tablet, or bot).
     pub device_type: String,
 }
 
+/// Calculates subnet details for an IPv4 or IPv6 CIDR string.
 pub fn calculate_subnet(cidr_input: &str) -> Result<SubnetInfo> {
     let net = IpNet::from_str(cidr_input.trim()).map_err(|e| {
         OgunError::InvalidInput(format!("Invalid CIDR notation '{cidr_input}': {e}"))
@@ -88,6 +106,8 @@ pub fn calculate_subnet(cidr_input: &str) -> Result<SubnetInfo> {
     }
 }
 
+/// Extracts browser, OS, and device-type labels from a User-Agent string.
+#[must_use]
 pub fn parse_user_agent(ua: &str) -> UserAgentInfo {
     let lower = ua.to_ascii_lowercase();
     let browser = if lower.contains("edg/") {

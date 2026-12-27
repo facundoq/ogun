@@ -1,19 +1,45 @@
+//! Shared error types, cooperative progress reporting, and structured outputs used across
+//! all pure-Rust Ogun crates, the CLI, WASM bindings, and the mobile native FFI bridge.
+
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+use std::fmt;
 use thiserror::Error;
 
 /// Unified error type shared across all pure-Rust core crates, CLI, and WASM bindings.
+///
+/// # Examples
+///
+/// ```
+/// use ogun_common::{OgunError, Result};
+///
+/// fn parse_non_empty(input: &str) -> Result<&str> {
+///     if input.is_empty() {
+///         return Err(OgunError::InvalidInput("empty input".to_string()));
+///     }
+///     Ok(input)
+/// }
+///
+/// assert_eq!(parse_non_empty("ogun")?, "ogun");
+/// # Ok::<(), OgunError>(())
+/// ```
 #[derive(Debug, Error, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "code", content = "message")]
+#[non_exhaustive]
 pub enum OgunError {
+    /// Caller supplied invalid or malformed input.
     #[error("Invalid input: {0}")]
     InvalidInput(String),
+    /// Requested input or output format is not supported by this operation.
     #[error("Unsupported format: {0}")]
     UnsupportedFormat(String),
+    /// Operation was cancelled cooperatively via [`ProgressSink`].
     #[error("Operation cancelled")]
     Cancelled,
+    /// Processing failed after input validation succeeded.
     #[error("Processing failed: {0}")]
     Processing(String),
+    /// Underlying filesystem or stream I/O error.
     #[error("I/O error: {0}")]
     Io(String),
 }
@@ -24,17 +50,23 @@ impl From<std::io::Error> for OgunError {
     }
 }
 
+/// Convenience result alias returning [`OgunError`] on failure.
 pub type Result<T> = std::result::Result<T, OgunError>;
 
 /// Structured progress update emitted by long-running operations.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Progress {
+    /// Completed work units so far.
     pub current: u64,
+    /// Total work units expected, when known.
     pub total: Option<u64>,
+    /// Human-readable label for the active processing stage.
     pub stage: String,
 }
 
 impl Progress {
+    /// Creates a new progress update snapshot.
+    #[must_use]
     pub fn new(current: u64, total: Option<u64>, stage: impl Into<String>) -> Self {
         Self {
             current,
@@ -43,6 +75,8 @@ impl Progress {
         }
     }
 
+    /// Returns completion ratio clamped to `0.0..=1.0`, or `None` when total is unknown.
+    #[must_use]
     pub fn fraction(&self) -> Option<f64> {
         let total = self.total?;
         if total == 0 {
@@ -55,6 +89,7 @@ impl Progress {
 /// Sink for reporting progress and polling cooperative cancellation.
 /// Return `false` to cancel an in-flight operation cleanly.
 pub trait ProgressSink {
+    /// Reports a progress update and returns `false` if the caller requests cancellation.
     fn report(&mut self, progress: Progress) -> bool;
 
     /// Helper that reports progress and returns `Err(OgunError::Cancelled)` if cancelled.
@@ -80,6 +115,12 @@ impl ProgressSink for NoopProgress {
 /// Closure adapter implementing [`ProgressSink`].
 pub struct FnProgress<F>(pub F);
 
+impl<F> fmt::Debug for FnProgress<F> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_tuple("FnProgress").field(&"<closure>").finish()
+    }
+}
+
 impl<F> ProgressSink for FnProgress<F>
 where
     F: FnMut(Progress) -> bool,
@@ -92,12 +133,16 @@ where
 /// Standard wrapper for structured tool results with arbitrary stats metadata.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ToolOutput<T> {
+    /// Primary typed result payload.
     pub data: T,
+    /// Additional structured metrics and metadata emitted by the tool.
     #[serde(default)]
     pub stats: BTreeMap<String, serde_json::Value>,
 }
 
 impl<T> ToolOutput<T> {
+    /// Wraps a result payload with an empty statistics map.
+    #[must_use]
     pub fn new(data: T) -> Self {
         Self {
             data,
@@ -105,6 +150,8 @@ impl<T> ToolOutput<T> {
         }
     }
 
+    /// Inserts a named statistic entry and returns the updated output.
+    #[must_use]
     pub fn with_stat(
         mut self,
         key: impl Into<String>,
@@ -118,15 +165,21 @@ impl<T> ToolOutput<T> {
 /// Standard binary artifact returned by media, archive, document, and encryption tools.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct BinaryOutput {
+    /// Raw encoded output bytes (skipped during JSON metadata serialization).
     #[serde(skip_serializing)]
     pub bytes: Vec<u8>,
+    /// MIME media type describing `bytes`.
     pub mime_type: String,
+    /// Recommended file extension without a leading dot.
     pub suggested_ext: String,
+    /// Additional structured metrics and metadata emitted by the tool.
     #[serde(default)]
     pub stats: BTreeMap<String, serde_json::Value>,
 }
 
 impl BinaryOutput {
+    /// Creates a new binary output artifact and records `outputBytes` in `stats`.
+    #[must_use]
     pub fn new(
         bytes: Vec<u8>,
         mime_type: impl Into<String>,
@@ -143,6 +196,8 @@ impl BinaryOutput {
         }
     }
 
+    /// Inserts a named statistic entry and returns the updated artifact.
+    #[must_use]
     pub fn with_stat(
         mut self,
         key: impl Into<String>,
@@ -209,5 +264,15 @@ mod tests {
         assert_eq!(bin.bytes.len(), 3);
         assert_eq!(bin.stats["outputBytes"], serde_json::json!(3));
         assert_eq!(bin.stats["frames"], serde_json::json!(12));
+    }
+
+    #[test]
+    fn core_types_are_send_and_sync() {
+        fn assert_send_sync<T: Send + Sync>() {}
+        assert_send_sync::<OgunError>();
+        assert_send_sync::<Progress>();
+        assert_send_sync::<NoopProgress>();
+        assert_send_sync::<ToolOutput<String>>();
+        assert_send_sync::<BinaryOutput>();
     }
 }

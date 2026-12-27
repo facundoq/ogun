@@ -7,17 +7,25 @@ use std::io::Read;
 
 const CHUNK_SIZE: usize = 64 * 1024;
 
+/// Supported cryptographic and checksum digest algorithms.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum HashAlgorithm {
+    /// BLAKE3 cryptographic hash.
     Blake3,
+    /// SHA-256 cryptographic hash.
     Sha256,
+    /// SHA-512 cryptographic hash.
     Sha512,
+    /// Legacy SHA-1 hash (for checksum compatibility).
     Sha1,
+    /// Legacy MD5 hash (for checksum compatibility).
     Md5,
 }
 
 impl HashAlgorithm {
+    /// Returns the canonical lowercase identifier for this hash algorithm.
+    #[must_use]
     pub fn as_str(&self) -> &'static str {
         match self {
             Self::Blake3 => "blake3",
@@ -28,7 +36,9 @@ impl HashAlgorithm {
         }
     }
 
-    pub fn all() -> &'static [HashAlgorithm] {
+    /// Returns every supported hash algorithm in canonical order.
+    #[must_use]
+    pub fn all() -> &'static [Self] {
         &[
             Self::Blake3,
             Self::Sha256,
@@ -62,20 +72,29 @@ impl std::str::FromStr for HashAlgorithm {
     }
 }
 
+/// Computed digest output and byte count for a single algorithm.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct HashResult {
+    /// Hash algorithm used.
     pub algorithm: HashAlgorithm,
+    /// Hexadecimal string representation.
     pub hex: String,
+    /// Total bytes read from the input stream.
     pub bytes_processed: u64,
 }
 
+/// Outcome of verifying data against an expected hexadecimal digest.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct HashVerifyResult {
+    /// Whether the computed digest matched `expected_hex`.
     pub matched: bool,
+    /// Matched or requested hash algorithm.
     pub algorithm: Option<HashAlgorithm>,
+    /// Expected hexadecimal digest string.
     pub expected_hex: String,
+    /// Computed digest hex when comparison ran.
     pub computed_hex: Option<String>,
 }
 

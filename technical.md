@@ -14,7 +14,7 @@ This document covers Ogun Tools' architecture, packaging, offline asset strategy
 | **Docker (Self-Hosted)** | Official `Dockerfile` + `docker-compose.yml` (`ghcr.io/facundoq/ogun:latest`, `linux/amd64` & `linux/arm64`) | **Fully bundled offline:** air-gapped Nginx static image with bundled Rust WASM, FFmpeg WASM, all 5 Tesseract OCR packs, and the AI background-removal model |
 | **Android** | Capacitor 7 APK / AAB (`com.facundoq.ogun`, GitHub Releases) with Share Sheet & Open-With intents and `android.permission.INTERNET` explicitly removed (`tools:node="remove"`) | **Fully bundled offline:** ships all 8 Rust WASM packs, FFmpeg WASM core, all 5 Tesseract OCR language packs, and the AI background-removal model |
 | **iOS** | Capacitor 7 iOS app (`apps/web/ios`, unsigned `.ipa` in CI) | **Fully bundled offline:** ships all 8 Rust WASM packs, FFmpeg WASM core, all 5 Tesseract OCR language packs, and the AI background-removal model |
-| **Linux Desktop** | Capacitor + `@capawesome/capacitor-electron` (`.AppImage` & `.deb`) | **Native FFmpeg bridge + bundled offline:** automatically uses native multi-threaded FFmpeg (unlocking H.265/VP9/AV1) when available, with bundled FFmpeg WASM, Tesseract, and AI background-removal fallback |
+| **Linux Desktop** | Capacitor + `@capawesome/capacitor-electron` (`.AppImage`, `.deb` & `.flatpak`, sandboxed without `--share=network` and enforced in CI via `flatpak info --show-metadata`) | **Native FFmpeg bridge + bundled offline:** automatically uses native multi-threaded FFmpeg (unlocking H.265/VP9/AV1) when available, with bundled FFmpeg WASM, Tesseract, and AI background-removal fallback |
 | **Windows Desktop** | Capacitor + `@capawesome/capacitor-electron` (NSIS installer & portable `.exe`) | **Native FFmpeg bridge + bundled offline:** automatically uses native multi-threaded FFmpeg (H.265/VP9/AV1) when available, with bundled FFmpeg WASM, Tesseract, and AI background-removal fallback |
 | **macOS Desktop** | Capacitor + `@capawesome/capacitor-electron` (`.dmg` & `.zip`) | **Native FFmpeg bridge + bundled offline:** automatically uses native multi-threaded FFmpeg (H.265/VP9/AV1) when available, with bundled FFmpeg WASM, Tesseract, and AI background-removal fallback |
 | **Command Line (`ogun`)** | Native Rust binaries for Linux (`x86_64`, `aarch64`), macOS (`x86_64`, `aarch64`), and Windows (`x86_64`) | Uses system `ffmpeg` and `tesseract` when invoking `ogun video`, `ogun audio`, or `ogun ocr`; all other domains are compiled natively into the single binary |
@@ -123,7 +123,7 @@ Measured directly from the published `ogun-android-0.4.31.apk` (**77.21 MiB** on
 
 ### Cross-Platform Mobile & Desktop Shells
 - **Capacitor 7 (`@capacitor/core`, `@capacitor/android`, `@capacitor/ios`):** Packages the offline web bundle for Android and iOS using native plugins for filesystem, sharing, clipboard, and haptics.
-- **Desktop (`@capawesome/capacitor-electron`, Electron, `electron-builder`):** Wraps the exact same Capacitor offline build into Linux (`.AppImage`, `.deb`), Windows (NSIS installer & portable `.exe`), and macOS (`.dmg`, `.zip`) desktop apps with a hardened sandbox, live FFmpeg progress/ETA streaming over IPC, and a WASM-compatible CSP.
+- **Desktop (`@capawesome/capacitor-electron`, Electron, `electron-builder`):** Wraps the exact same Capacitor offline build into Linux (`.AppImage`, `.deb`, and offline-sandboxed `.flatpak` without `--share=network`), Windows (NSIS installer & portable `.exe`), and macOS (`.dmg`, `.zip`) desktop apps with a hardened sandbox, live FFmpeg progress/ETA streaming over IPC, and a WASM-compatible CSP.
 
 ### Media, Codecs, OCR, AI, PDF & Format Libraries
 - **Video & Audio:** [`@ffmpeg/ffmpeg`](https://github.com/ffmpegwasm/ffmpeg.wasm) + `@ffmpeg/core` (single-threaded FFmpeg WASM, zero COOP/COEP headers required), `mediabunny` (WebCodecs fallback for AV1 decoding & frame preview), and a sandboxed Electron native FFmpeg IPC bridge unlocking H.265, VP9, and AV1 on desktop.
@@ -203,8 +203,13 @@ just cap-sync-desktop
 
 # Package Linux, Windows, or macOS desktop apps
 just pack-desktop-linux
+just pack-desktop-flatpak
 just pack-desktop-win
 just pack-desktop-mac
+
+# Install and run the Linux Flatpak bundle (zero runtime network access; uses org.freedesktop.Platform//24.08)
+flatpak install --user ogun-desktop-linux-x86_64.flatpak
+flatpak run com.facundoq.ogun
 
 # Build the native Rust CLI
 just build-cli

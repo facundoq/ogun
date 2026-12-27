@@ -1,4 +1,13 @@
-import { Download, RotateCcw, Share2, ShieldAlert, Trash2, Undo2 } from 'lucide-react';
+import {
+  Download,
+  Maximize,
+  Minimize,
+  RotateCcw,
+  Share2,
+  ShieldAlert,
+  Trash2,
+  Undo2,
+} from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ErrorBanner,
@@ -10,6 +19,7 @@ import {
   SliderField,
   ToggleField,
   ToolShell,
+  useTheme,
   type LoadedFile,
 } from '../../components/ui';
 import { normalizeImageInput } from '../../engines/imageCodecs';
@@ -62,6 +72,7 @@ function cursorForHandle(handle: ResizeHandle): string {
 }
 
 export default function ImgObfuscateTool() {
+  const { fullscreen, toggleFullscreen } = useTheme();
   const [file, setFile] = useState<LoadedFile | null>(null);
   const [loadedImg, setLoadedImg] = useState<HTMLImageElement | null>(null);
   const [regions, setRegions] = useState<RedactionRegion[]>([]);
@@ -438,6 +449,7 @@ export default function ImgObfuscateTool() {
     <ToolShell
       tool={TOOL}
       layout="stacked"
+      hideFloatingFullscreenExit={Boolean(loadedImg)}
       cliCommand={TOOL.cliTemplate()}
       inputPanel={
         <>
@@ -584,18 +596,125 @@ export default function ImgObfuscateTool() {
               title="Interactive Preview & Redaction Canvas"
               description="Drag on empty space to draw a new redaction rectangle, or drag an existing rectangle or its handles to move and resize it."
             >
-              <div className="flex items-center justify-center overflow-hidden rounded-xl border border-border-default bg-surface-subtle/50 p-2">
-                <canvas
-                  ref={canvasRef}
-                  role="img"
-                  aria-label="Interactive ID obfuscation canvas"
-                  onPointerDown={handlePointerDown}
-                  onPointerMove={handlePointerMove}
-                  onPointerUp={handlePointerUp}
-                  onPointerCancel={handlePointerUp}
-                  style={{ cursor: hoverCursor }}
-                  className="max-h-[65vh] max-w-full touch-none rounded-lg shadow-xs"
-                />
+              <div
+                data-testid="img-obfuscate-preview-shell"
+                className={
+                  fullscreen
+                    ? 'fixed inset-0 z-40 flex flex-col bg-surface-canvas pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]'
+                    : 'flex flex-col gap-2'
+                }
+              >
+                <div
+                  className={`flex flex-wrap items-center justify-between gap-2 ${
+                    fullscreen
+                      ? 'shrink-0 border-b border-border-default bg-surface-card px-3 py-2'
+                      : 'justify-end'
+                  }`}
+                >
+                  {fullscreen && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {(
+                        [
+                          ['pixelate', 'Pixelate'],
+                          ['blur', 'Blur'],
+                          ['solid', 'Black Bar'],
+                        ] as const
+                      ).map(([value, label]) => (
+                        <button
+                          key={value}
+                          type="button"
+                          aria-pressed={activeStyle === value}
+                          onClick={() => handleStyleChange(value)}
+                          className={`inline-flex min-h-8 items-center rounded-lg border px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                            activeStyle === value
+                              ? 'border-accent/50 bg-accent-soft text-accent'
+                              : 'border-border-default bg-surface-subtle text-text-primary hover:border-border-strong'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                      {regions.length > 0 && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRegions((prev) => {
+                                const removed = prev[prev.length - 1];
+                                if (removed && removed.id === selectedRegionId) {
+                                  setSelectedRegionId(null);
+                                }
+                                return prev.slice(0, -1);
+                              });
+                            }}
+                            className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                          >
+                            <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            Undo
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRegions([]);
+                              setSelectedRegionId(null);
+                            }}
+                            className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-muted hover:text-status-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                          >
+                            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                            Clear All
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={toggleFullscreen}
+                    aria-label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+                    aria-pressed={fullscreen}
+                    title={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+                    className={`inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                      fullscreen
+                        ? 'border-accent/50 bg-accent-soft text-accent'
+                        : 'border-border-default bg-surface-subtle text-text-primary hover:border-border-strong'
+                    }`}
+                  >
+                    {fullscreen ? (
+                      <>
+                        <Minimize className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Exit fullscreen</span>
+                      </>
+                    ) : (
+                      <>
+                        <Maximize className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Fullscreen</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                <div
+                  className={
+                    fullscreen
+                      ? 'flex flex-1 min-h-0 items-center justify-center overflow-auto bg-surface-subtle/50 p-2'
+                      : 'flex items-center justify-center overflow-hidden rounded-xl border border-border-default bg-surface-subtle/50 p-2'
+                  }
+                >
+                  <canvas
+                    ref={canvasRef}
+                    role="img"
+                    aria-label="Interactive ID obfuscation canvas"
+                    onPointerDown={handlePointerDown}
+                    onPointerMove={handlePointerMove}
+                    onPointerUp={handlePointerUp}
+                    onPointerCancel={handlePointerUp}
+                    style={{ cursor: hoverCursor }}
+                    className={`touch-none rounded-lg shadow-xs ${
+                      fullscreen ? 'max-h-full max-w-full' : 'max-h-[65vh] max-w-full'
+                    }`}
+                  />
+                </div>
               </div>
             </OptionGroup>
           )}

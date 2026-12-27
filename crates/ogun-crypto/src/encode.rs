@@ -5,14 +5,33 @@ use base64::{
 use ogun_common::{OgunError, Result};
 use serde::{Deserialize, Serialize};
 
+/// Supported binary-to-text encoding schemes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum EncodingFormat {
+    /// Standard Base64 encoding.
     Base64,
+    /// URL-safe Base64 encoding without padding.
     Base64Url,
+    /// Bitcoin-style Base58 encoding.
     Base58,
+    /// Lowercase hexadecimal encoding.
     Hex,
+    /// Percent URL encoding.
     Url,
+}
+
+impl std::fmt::Display for EncodingFormat {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let label = match self {
+            Self::Base64 => "base64",
+            Self::Base64Url => "base64url",
+            Self::Base58 => "base58",
+            Self::Hex => "hex",
+            Self::Url => "url",
+        };
+        f.write_str(label)
+    }
 }
 
 impl std::str::FromStr for EncodingFormat {
@@ -32,6 +51,8 @@ impl std::str::FromStr for EncodingFormat {
     }
 }
 
+/// Encodes raw bytes into the selected text representation.
+#[must_use]
 pub fn encode_bytes(bytes: &[u8], format: EncodingFormat) -> String {
     match format {
         EncodingFormat::Base64 => STANDARD.encode(bytes),
@@ -42,6 +63,7 @@ pub fn encode_bytes(bytes: &[u8], format: EncodingFormat) -> String {
     }
 }
 
+/// Decodes a text string from the selected encoding back into raw bytes.
 pub fn decode_bytes(input: &str, format: EncodingFormat) -> Result<Vec<u8>> {
     let trimmed = input.trim();
     match format {
@@ -100,6 +122,8 @@ fn is_safe_mime_type(mime: &str) -> bool {
     valid_part(top) && valid_part(sub)
 }
 
+/// Formats raw bytes as a Base64 `data:` URI with the given MIME type.
+#[must_use]
 pub fn encode_data_uri(bytes: &[u8], mime_type: &str) -> String {
     let trimmed = mime_type.trim();
     let mime = if is_safe_mime_type(trimmed) {

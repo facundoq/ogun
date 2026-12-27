@@ -1,3 +1,5 @@
+//! Offline Ed25519 OpenSSH keypair generation.
+
 use ed25519_dalek::SigningKey;
 use ogun_common::{OgunError, Result};
 use rand::rngs::OsRng;
@@ -6,23 +8,55 @@ use ssh_key::{
     HashAlg, LineEnding, PrivateKey,
     private::{Ed25519Keypair, KeypairData},
 };
+use std::fmt;
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+/// Options for generating an OpenSSH Ed25519 keypair.
+#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct KeypairOptions {
+    /// Key comment appended to the OpenSSH public key line.
     #[serde(default)]
     pub comment: String,
+    /// Optional passphrase used to encrypt the private key.
     #[serde(default)]
     pub passphrase: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+impl fmt::Debug for KeypairOptions {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("KeypairOptions")
+            .field("comment", &self.comment)
+            .field(
+                "passphrase",
+                &self.passphrase.as_ref().map(|_| "[REDACTED]"),
+            )
+            .finish()
+    }
+}
+
+/// Generated OpenSSH Ed25519 keypair and fingerprint.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SshKeypairResult {
+    /// Key algorithm identifier (`"ssh-ed25519"`).
     pub algorithm: String,
+    /// OpenSSH single-line public key.
     pub public_key_openssh: String,
+    /// OpenSSH armored private key (redacted in `Debug` output).
     pub private_key_openssh: String,
+    /// SHA-256 fingerprint string for the public key.
     pub fingerprint_sha256: String,
+}
+
+impl fmt::Debug for SshKeypairResult {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("SshKeypairResult")
+            .field("algorithm", &self.algorithm)
+            .field("public_key_openssh", &self.public_key_openssh)
+            .field("private_key_openssh", &"[REDACTED]")
+            .field("fingerprint_sha256", &self.fingerprint_sha256)
+            .finish()
+    }
 }
 
 /// Generate a local Ed25519 OpenSSH keypair completely offline.
@@ -85,5 +119,21 @@ mod tests {
             parsed.public_key().to_openssh().unwrap(),
             kp.public_key_openssh
         );
+    }
+
+    #[test]
+    fn debug_output_redacts_secrets() {
+        let opts = KeypairOptions {
+            comment: "audit@ogun.local".to_string(),
+            passphrase: Some("super-secret-passphrase".to_string()),
+        };
+        let opts_dbg = format!("{opts:?}");
+        assert!(!opts_dbg.contains("super-secret-passphrase"));
+        assert!(opts_dbg.contains("[REDACTED]"));
+
+        let kp = generate_ssh_keypair(&opts).unwrap();
+        let kp_dbg = format!("{kp:?}");
+        assert!(!kp_dbg.contains("BEGIN OPENSSH PRIVATE KEY"));
+        assert!(kp_dbg.contains("[REDACTED]"));
     }
 }

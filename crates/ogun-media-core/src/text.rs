@@ -75,9 +75,15 @@ pub fn draw_text_overlay(
             px as u32,
             py as u32,
             [
-                (f32::from(color[0]) * a + f32::from(dst[0]) * inv).round() as u8,
-                (f32::from(color[1]) * a + f32::from(dst[1]) * inv).round() as u8,
-                (f32::from(color[2]) * a + f32::from(dst[2]) * inv).round() as u8,
+                f32::from(color[0])
+                    .mul_add(a, f32::from(dst[0]) * inv)
+                    .round() as u8,
+                f32::from(color[1])
+                    .mul_add(a, f32::from(dst[1]) * inv)
+                    .round() as u8,
+                f32::from(color[2])
+                    .mul_add(a, f32::from(dst[2]) * inv)
+                    .round() as u8,
                 dst[3].max(color[3]),
             ],
         );

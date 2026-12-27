@@ -272,15 +272,23 @@ describe('pdfDiffEngine pure helpers', () => {
       renderPage: vi.fn(async (page: number) => ({
         buffer: createSolidBuffer(4, 4, [255, 255, 255, 255], page === 2 ? block : []),
         text: `Ref page ${page}`,
+        pageWidthPt: 612,
+        pageHeightPt: 792,
       })),
       destroy: vi.fn(async () => {}),
     };
 
     const fakePdf = new Uint8Array([0x25, 0x50, 0x44, 0x46]);
-    const encodeImagesToPdf = vi.fn(async (images: Uint8Array[]) => {
-      expect(images).toHaveLength(2);
-      return fakePdf;
-    });
+    const encodeImagesToPdf = vi.fn(
+      async (images: Uint8Array[], pageSizesPt?: Array<[number, number]>) => {
+        expect(images).toHaveLength(2);
+        expect(pageSizesPt).toEqual([
+          [612, 792],
+          [612, 792],
+        ]);
+        return fakePdf;
+      },
+    );
 
     const result = await generateHighlightedDiffResult({
       prevHandle,
@@ -502,11 +510,26 @@ describe('PdfDiffTool direct generation & text summary', () => {
         'true',
       );
 
-      // In-frame controls operate strictly inside the mini-app viewer
+      // In-frame controls operate strictly inside the mini-app viewer and zoom down below 50% to 10%
       const zoomReadout = within(embeddedViewer).getByTestId('pdf-diff-viewer-zoom-readout');
+      const zoomOutBtn = within(embeddedViewer).getByRole('button', { name: 'Zoom out' });
       expect(zoomReadout).toHaveTextContent('Fit W');
       fireEvent.click(within(embeddedViewer).getByRole('button', { name: 'Zoom in' }));
       expect(zoomReadout.textContent).toMatch(/%$/);
+      const getDiffPageWidth = () => {
+        const box = within(embeddedViewer).getByTestId('pdf-diff-viewer-page-1')
+          .firstElementChild as HTMLElement;
+        return parseInt(box.style.width, 10);
+      };
+      const zoomedWidth = getDiffPageWidth();
+      for (let i = 0; i < 16 && Number.parseInt(zoomReadout.textContent ?? '0', 10) > 10; i++) {
+        fireEvent.click(zoomOutBtn);
+      }
+      expect(zoomReadout).toHaveTextContent('10%');
+      expect(zoomOutBtn).toBeDisabled();
+      expect(getDiffPageWidth()).toBeLessThan(zoomedWidth);
+      fireEvent.click(within(embeddedViewer).getByRole('button', { name: 'Fit Width' }));
+      expect(zoomReadout).toHaveTextContent('Fit W');
       fireEvent.click(within(embeddedViewer).getByRole('button', { name: 'Single Page' }));
       expect(within(embeddedViewer).queryByTestId('pdf-diff-viewer-page-2')).toBeNull();
       fireEvent.click(within(embeddedViewer).getByRole('button', { name: 'Continuous' }));

@@ -1,20 +1,29 @@
 use crate::RgbaFrame;
 use serde::{Deserialize, Serialize};
 
+/// Axis-aligned rectangular region in pixel coordinates.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RegionRect {
+    /// Left edge X coordinate in pixels.
     pub x: u32,
+    /// Top edge Y coordinate in pixels.
     pub y: u32,
+    /// Width in pixels.
     pub width: u32,
+    /// Height in pixels.
     pub height: u32,
 }
 
+/// Visual redaction style applied to a [`RegionRect`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum RedactionMode {
+    /// Mosaic pixelation blocks.
     Pixelate,
+    /// Box blur smoothing.
     Blur,
+    /// Solid black fill or solid-color frame.
     Solid,
 }
 
@@ -114,6 +123,7 @@ pub fn redact_region(
     out
 }
 
+/// Pixel adjustment and stylization options for RGBA frames.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FilterOptions {
@@ -123,14 +133,19 @@ pub struct FilterOptions {
     /// Contrast factor (-100..=100)
     #[serde(default)]
     pub contrast: i32,
+    /// Convert pixels to luminance grayscale.
     #[serde(default)]
     pub grayscale: bool,
+    /// Invert RGB color channels.
     #[serde(default)]
     pub invert: bool,
+    /// Apply a 3x3 sharpening convolution kernel.
     #[serde(default)]
     pub sharpen: bool,
+    /// Render opaque pixels as a flat black silhouette.
     #[serde(default)]
     pub silhouette: bool,
+    /// Apply high-contrast two-tone thresholding.
     #[serde(default)]
     pub stencil: bool,
     /// Horizontal RGB channel shift in pixels (0 = off)
@@ -141,6 +156,8 @@ pub struct FilterOptions {
     pub noise: u32,
 }
 
+/// Applies color adjustments and stylization filters to `frame`.
+#[must_use]
 pub fn apply_filters(frame: &RgbaFrame, opts: &FilterOptions, frame_seed: u32) -> RgbaFrame {
     let mut out = frame.clone();
     let b_delta = (opts.brightness.clamp(-100, 100) as f32) * 2.55;
@@ -172,15 +189,17 @@ pub fn apply_filters(frame: &RgbaFrame, opts: &FilterOptions, frame_seed: u32) -
 
             // Brightness + contrast
             for ch in &mut px[0..3] {
-                let v = (f32::from(*ch) - 128.0) * c_factor + 128.0 + b_delta;
+                let v = (f32::from(*ch) - 128.0).mul_add(c_factor, 128.0) + b_delta;
                 *ch = v.round().clamp(0.0, 255.0) as u8;
             }
 
             if opts.grayscale {
-                let lum = (0.299 * f32::from(px[0])
-                    + 0.587 * f32::from(px[1])
-                    + 0.114 * f32::from(px[2]))
-                .round() as u8;
+                let lum = 0.114f32
+                    .mul_add(
+                        f32::from(px[2]),
+                        0.299f32.mul_add(f32::from(px[0]), 0.587 * f32::from(px[1])),
+                    )
+                    .round() as u8;
                 px[0] = lum;
                 px[1] = lum;
                 px[2] = lum;
@@ -245,6 +264,7 @@ pub fn apply_filters(frame: &RgbaFrame, opts: &FilterOptions, frame_seed: u32) -
 }
 
 /// Remove a target color (chroma key / green screen / color-to-alpha) with Euclidean tolerance and edge feathering.
+#[must_use]
 pub fn chroma_key(frame: &RgbaFrame, key_rgb: [u8; 3], tolerance: u8, feather: u8) -> RgbaFrame {
     let mut out = frame.clone();
     let tol = f32::from(tolerance);
@@ -254,7 +274,7 @@ pub fn chroma_key(frame: &RgbaFrame, key_rgb: [u8; 3], tolerance: u8, feather: u
         let dr = f32::from(px[0]) - f32::from(key_rgb[0]);
         let dg = f32::from(px[1]) - f32::from(key_rgb[1]);
         let db = f32::from(px[2]) - f32::from(key_rgb[2]);
-        let dist = (dr * dr + dg * dg + db * db).sqrt();
+        let dist = db.mul_add(db, dr.mul_add(dr, dg * dg)).sqrt();
         if dist <= tol {
             px[3] = 0;
         } else if dist < tol + fea {
@@ -266,20 +286,22 @@ pub fn chroma_key(frame: &RgbaFrame, key_rgb: [u8; 3], tolerance: u8, feather: u
 }
 
 /// Replace/composite transparent pixels over a solid background color.
+#[must_use]
 pub fn fill_transparent(frame: &RgbaFrame, bg: [u8; 4]) -> RgbaFrame {
     let mut out = frame.clone();
     for px in out.rgba.as_chunks_mut::<4>().0 {
         let a = f32::from(px[3]) / 255.0;
         let inv = 1.0 - a;
-        px[0] = (f32::from(px[0]) * a + f32::from(bg[0]) * inv).round() as u8;
-        px[1] = (f32::from(px[1]) * a + f32::from(bg[1]) * inv).round() as u8;
-        px[2] = (f32::from(px[2]) * a + f32::from(bg[2]) * inv).round() as u8;
+        px[0] = f32::from(px[0]).mul_add(a, f32::from(bg[0]) * inv).round() as u8;
+        px[1] = f32::from(px[1]).mul_add(a, f32::from(bg[1]) * inv).round() as u8;
+        px[2] = f32::from(px[2]).mul_add(a, f32::from(bg[2]) * inv).round() as u8;
         px[3] = 255;
     }
     out
 }
 
 /// Clean jagged semi-transparent alpha edges via threshold snapping.
+#[must_use]
 pub fn clean_alpha_edges(frame: &RgbaFrame, alpha_cutoff: u8) -> RgbaFrame {
     let mut out = frame.clone();
     for px in out.rgba.as_chunks_mut::<4>().0 {

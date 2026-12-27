@@ -274,11 +274,15 @@ export const pdfEngine = {
     const { bytes: copy, transfer } = cloneBufferForTransfer(bytes);
     return pdfClient.call<BinaryResult>('extractImages', { bytes: copy, prefix }, transfer);
   },
-  imagesToPdf: (images: Uint8Array[], fitPage = false) => {
+  imagesToPdf: (
+    images: Uint8Array[],
+    fitPage = false,
+    pageSizesPt?: Array<[number, number]>,
+  ) => {
     const copies = images.map((f) => cloneBufferForTransfer(f));
     return pdfClient.call<BinaryResult>(
       'imagesToPdf',
-      { images: copies.map((c) => c.bytes), fitPage },
+      { images: copies.map((c) => c.bytes), fitPage, pageSizesPt },
       copies.flatMap((c) => c.transfer),
     );
   },

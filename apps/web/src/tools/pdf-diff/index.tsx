@@ -124,8 +124,8 @@ export default function PdfDiffTool() {
           onProgress: (p) => {
             if (!cancelled) setProgress(p);
           },
-          encodeImagesToPdf: async (imgs) => {
-            const out = await engines.pdf.imagesToPdf(imgs, true);
+          encodeImagesToPdf: async (imgs, pageSizesPt) => {
+            const out = await engines.pdf.imagesToPdf(imgs, true, pageSizesPt);
             return out.bytes;
           },
         });

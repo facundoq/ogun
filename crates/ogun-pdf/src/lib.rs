@@ -1,3 +1,15 @@
+//! Local PDF inspection, merging, splitting, rotation, compression, stamping, image extraction, and unlocking.
+//!
+//! # Examples
+//!
+//! ```
+//! use ogun_pdf::inspect_pdf;
+//!
+//! let err = inspect_pdf(b"not a pdf");
+//! assert!(err.is_err());
+//! # Ok::<(), ogun_common::OgunError>(())
+//! ```
+
 use image::{DynamicImage, codecs::jpeg::JpegEncoder};
 use lopdf::{Document, Object, ObjectId, Stream, dictionary};
 use ogun_common::{BinaryOutput, OgunError, Result};
@@ -6,23 +18,33 @@ use std::collections::{BTreeMap, HashSet};
 use std::io::{Cursor, Write};
 use zip::{ZipWriter, write::SimpleFileOptions};
 
+/// Dimensions of a single PDF page in PostScript points (`1/72` in).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PdfPageSize {
+    /// Page width in PostScript points (`1/72` in).
     pub width: f64,
+    /// Page height in PostScript points (`1/72` in).
     pub height: f64,
 }
 
+/// Version, page count, encryption flag, byte size, and page dimensions for a PDF.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PdfInfo {
+    /// Format or protocol version string.
     pub version: String,
+    /// Total number of pages in the PDF.
     pub page_count: usize,
+    /// Whether the PDF contains an `/Encrypt` dictionary.
     pub encrypted: bool,
+    /// Total input file size in bytes.
     pub file_size: usize,
+    /// Dimensions of each page in points.
     pub page_sizes: Vec<PdfPageSize>,
 }
 
+/// Normalized page placement options for stamping an image onto a PDF page.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PdfImageStampOptions {
@@ -51,6 +73,7 @@ fn save_doc(doc: &mut Document) -> Result<Vec<u8>> {
     Ok(buf)
 }
 
+/// Parses a PDF buffer and returns version, page count, encryption status, and page sizes.
 pub fn inspect_pdf(bytes: &[u8]) -> Result<PdfInfo> {
     let doc = Document::load_mem(bytes)
         .map_err(|e| OgunError::UnsupportedFormat(format!("Failed to parse PDF: {e}")))?;
@@ -122,10 +145,7 @@ pub fn merge_pdfs(inputs: &[&[u8]]) -> Result<BinaryOutput> {
                         dict.extend(prev);
                     }
                     pages_object = Some((
-                        pages_object
-                            .as_ref()
-                            .map(|(id, _)| *id)
-                            .unwrap_or(object_id),
+                        pages_object.as_ref().map_or(object_id, |(id, _)| *id),
                         Object::Dictionary(dict),
                     ));
                 }
@@ -467,6 +487,7 @@ fn register_font_in_dict(fonts: &mut lopdf::Dictionary, font_id: ObjectId) -> St
     }
 }
 
+#[derive(Clone, Copy)]
 enum ResourceTarget {
     Indirect(ObjectId),
     DirectOnNode(ObjectId),
@@ -646,8 +667,8 @@ pub fn stamp_pdf(
             let font_size = (width.min(height) * 0.06).clamp(18.0, 48.0);
             let approx_w = (clean.len() as f64) * font_size * 0.55;
             let cos45 = std::f64::consts::FRAC_1_SQRT_2;
-            let cx = x0 + width * 0.5 - (approx_w * 0.5 * cos45);
-            let cy = y0 + height * 0.5 - (approx_w * 0.5 * cos45);
+            let cx = (approx_w * 0.5).mul_add(-cos45, x0 + width * 0.5);
+            let cy = (approx_w * 0.5).mul_add(-cos45, y0 + height * 0.5);
             ops.push_str(&format!(
                 "0.75 0.75 0.75 rg BT /{font_name} {font_size:.1} Tf {cos45:.4} {cos45:.4} -{cos45:.4} {cos45:.4} {cx:.2} {cy:.2} Tm ({clean}) Tj ET\n"
             ));
@@ -655,7 +676,10 @@ pub fn stamp_pdf(
 
         if page_numbers {
             let label = format!("Page {page_num} / {total}");
-            let px = x0 + (width - (label.len() as f64) * 5.2).max(16.0) * 0.5;
+            let px = (label.len() as f64)
+                .mul_add(-5.2, width)
+                .max(16.0)
+                .mul_add(0.5, x0);
             let py = y0 + 24.0;
             ops.push_str(&format!(
                 "0.3 0.3 0.3 rg BT /{font_name} 10 Tf 1 0 0 1 {px:.2} {py:.2} Tm ({label}) Tj ET\n"
@@ -731,8 +755,7 @@ pub fn extract_pdf_images_with_prefix(bytes: &[u8], prefix: Option<&str>) -> Res
                 .get(b"Subtype")
                 .ok()
                 .and_then(|o| o.as_name().ok())
-                .map(|n| n == b"Image")
-                .unwrap_or(false);
+                .is_some_and(|n| n == b"Image");
             if !is_img {
                 continue;
             }
@@ -789,6 +812,16 @@ pub fn extract_pdf_images(bytes: &[u8]) -> Result<BinaryOutput> {
 
 /// Bundle 1..N PNG/JPEG/WebP/GIF images into a single multi-page PDF document (A4 portrait or Fit).
 pub fn images_to_pdf(images: &[&[u8]], fit_page: bool) -> Result<BinaryOutput> {
+    images_to_pdf_with_page_sizes(images, fit_page, None)
+}
+
+/// Bundle 1..N PNG/JPEG/WebP/GIF images into a multi-page PDF, optionally specifying each page's
+/// physical `(width_pt, height_pt)` MediaBox so high-DPI rasterized pages preserve true print size.
+pub fn images_to_pdf_with_page_sizes(
+    images: &[&[u8]],
+    fit_page: bool,
+    page_sizes_pt: Option<&[(f64, f64)]>,
+) -> Result<BinaryOutput> {
     if images.is_empty() {
         return Err(OgunError::InvalidInput(
             "Provide at least one image".to_string(),
@@ -816,8 +849,8 @@ pub fn images_to_pdf(images: &[&[u8]], fit_page: bool) -> Result<BinaryOutput> {
             dictionary! {
                 "Type" => "XObject",
                 "Subtype" => "Image",
-                "Width" => iw as i64,
-                "Height" => ih as i64,
+                "Width" => i64::from(iw),
+                "Height" => i64::from(ih),
                 "ColorSpace" => "DeviceRGB",
                 "BitsPerComponent" => 8,
                 "Filter" => "DCTDecode",
@@ -825,7 +858,13 @@ pub fn images_to_pdf(images: &[&[u8]], fit_page: bool) -> Result<BinaryOutput> {
             jpg_bytes,
         ));
 
-        let (page_w, page_h, draw_w, draw_h, ox, oy) = if fit_page {
+        let custom_size = page_sizes_pt
+            .and_then(|sizes| sizes.get(idx).copied())
+            .filter(|(pw, ph)| pw.is_finite() && ph.is_finite() && *pw > 0.0 && *ph > 0.0);
+
+        let (page_w, page_h, draw_w, draw_h, ox, oy) = if let Some((pw, ph)) = custom_size {
+            (pw, ph, pw, ph, 0.0, 0.0)
+        } else if fit_page {
             (
                 f64::from(iw),
                 f64::from(ih),
@@ -852,7 +891,12 @@ pub fn images_to_pdf(images: &[&[u8]], fit_page: bool) -> Result<BinaryOutput> {
         let page_id = doc.add_object(dictionary! {
             "Type" => "Page",
             "Parent" => pages_id,
-            "MediaBox" => vec![0.into(), 0.into(), (page_w as i64).into(), (page_h as i64).into()],
+            "MediaBox" => vec![
+                0.into(),
+                0.into(),
+                (page_w.round().max(1.0) as i64).into(),
+                (page_h.round().max(1.0) as i64).into(),
+            ],
             "Resources" => dictionary! {
                 "XObject" => dictionary! { "Im0" => img_id },
             },
@@ -942,8 +986,8 @@ pub fn stamp_image_on_pdf(
             dictionary! {
                 "Type" => "XObject",
                 "Subtype" => "Image",
-                "Width" => iw as i64,
-                "Height" => ih as i64,
+                "Width" => i64::from(iw),
+                "Height" => i64::from(ih),
                 "ColorSpace" => "DeviceGray",
                 "BitsPerComponent" => 8,
             },
@@ -956,8 +1000,8 @@ pub fn stamp_image_on_pdf(
             dictionary! {
                 "Type" => "XObject",
                 "Subtype" => "Image",
-                "Width" => iw as i64,
-                "Height" => ih as i64,
+                "Width" => i64::from(iw),
+                "Height" => i64::from(ih),
                 "ColorSpace" => "DeviceRGB",
                 "BitsPerComponent" => 8,
                 "SMask" => smask_id,
@@ -976,8 +1020,8 @@ pub fn stamp_image_on_pdf(
             dictionary! {
                 "Type" => "XObject",
                 "Subtype" => "Image",
-                "Width" => iw as i64,
-                "Height" => ih as i64,
+                "Width" => i64::from(iw),
+                "Height" => i64::from(ih),
                 "ColorSpace" => "DeviceRGB",
                 "BitsPerComponent" => 8,
                 "Filter" => "DCTDecode",
@@ -1117,6 +1161,35 @@ mod tests {
         assert_eq!(multi_zip.by_index(1).unwrap().name(), "catalog_2.jpg");
     }
 
+    #[test]
+    fn images_to_pdf_with_page_sizes_preserves_custom_mediabox() {
+        let png = sample_png();
+        let pdf = images_to_pdf_with_page_sizes(&[&png], true, Some(&[(612.0, 792.0)])).unwrap();
+        let loaded = Document::load_mem(&pdf.bytes).unwrap();
+        let page_id = loaded.page_iter().next().unwrap();
+        let page_dict = loaded.get_dictionary(page_id).unwrap();
+        let mediabox = page_dict.get(b"MediaBox").unwrap().as_array().unwrap();
+        assert_eq!(mediabox[0].as_i64().unwrap(), 0);
+        assert_eq!(mediabox[1].as_i64().unwrap(), 0);
+        assert_eq!(mediabox[2].as_i64().unwrap(), 612);
+        assert_eq!(mediabox[3].as_i64().unwrap(), 792);
+
+        // Default images_to_pdf still sizes MediaBox to image pixels when fit_page is true
+        let default_pdf = images_to_pdf(&[&png], true).unwrap();
+        let default_doc = Document::load_mem(&default_pdf.bytes).unwrap();
+        let default_page = default_doc.page_iter().next().unwrap();
+        let default_mb = default_doc
+            .get_dictionary(default_page)
+            .unwrap()
+            .get(b"MediaBox")
+            .unwrap()
+            .as_array()
+            .unwrap();
+        assert_eq!(default_mb[2].as_i64().unwrap(), 24);
+        assert_eq!(default_mb[3].as_i64().unwrap(), 24);
+    }
+
+    #[derive(Clone, Copy)]
     enum ResourceLayout {
         Direct,
         IndirectResourcesAndFont,
@@ -1351,7 +1424,7 @@ mod tests {
         let valid_pdf = build_text_pdf(&["Notas del curso"], ResourceLayout::Direct);
         // Replace the 4-byte high-bit binary mark on line 2 in-place (preserving xref offsets)
         // with ASCII bytes (< 128), which real-world PDFs sometimes emit and lopdf rejects on save.
-        let mut malformed = valid_pdf.clone();
+        let mut malformed = valid_pdf;
         let first_nl = malformed.iter().position(|&b| b == b'\n').unwrap();
         assert_eq!(malformed[first_nl + 1], b'%');
         malformed[first_nl + 2..first_nl + 6].copy_from_slice(b"ABCD");

@@ -2,13 +2,19 @@ use ogun_common::{OgunError, Result};
 use serde::{Deserialize, Serialize};
 use std::f64::consts::{E, PI, TAU};
 
+/// Integer value rendered across decimal, unsigned, hex, binary, and octal bases.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProgrammerBases {
+    /// Signed decimal representation.
     pub decimal: String,
+    /// Unsigned 64-bit decimal representation.
     pub unsigned: String,
+    /// Hexadecimal string representation.
     pub hex: String,
+    /// Binary string representation.
     pub binary: String,
+    /// Octal string representation.
     pub octal: String,
 }
 
@@ -38,6 +44,7 @@ pub fn parse_programmer_int(input: &str) -> Result<i64> {
     Ok(if neg { signed.wrapping_neg() } else { signed })
 }
 
+/// Parses a decimal, `0x` hex, `0b` binary, or `0o` octal integer and formats all bases.
 pub fn programmer_convert(input: &str) -> Result<ProgrammerBases> {
     let v = parse_programmer_int(input)?;
     let u = v as u64;
@@ -50,6 +57,7 @@ pub fn programmer_convert(input: &str) -> Result<ProgrammerBases> {
     })
 }
 
+/// Applies a bitwise operation (`and`, `or`, `xor`, `not`, `shl`, `shr`) and returns all bases.
 pub fn programmer_bitwise(a: &str, op: &str, b: Option<&str>) -> Result<ProgrammerBases> {
     let lhs = parse_programmer_int(a)?;
     let res = match op.trim().to_ascii_lowercase().as_str() {
@@ -388,6 +396,7 @@ fn eval_func(name: &str, args: &[f64]) -> Result<f64> {
     }
 }
 
+/// Evaluates an arithmetic/scientific expression string safely without code execution.
 pub fn eval_expression(expr: &str) -> Result<f64> {
     let tokens = tokenize(expr)?;
     if tokens.is_empty() {

@@ -1401,6 +1401,7 @@ dependencies = [
  "ogun-crypto",
  "thiserror 2.0.21",
  "uniffi",
+ "zeroize",
 ]
 
 [[package]]

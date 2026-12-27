@@ -2,9 +2,15 @@
 name = "ogun-media-core"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+description = "Shared RGBA frame buffers, filters, transforms, palette quantization, and text overlays"
 
 [dependencies]
 ogun-common.workspace = true
 serde.workspace = true
 image.workspace = true
+
+[lints]
+workspace = true

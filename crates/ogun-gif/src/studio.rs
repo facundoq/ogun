@@ -39,18 +39,23 @@ fn from_media(f: RgbaFrame, delay_cs: u16) -> Result<CompositedFrame> {
 
 // ── Tool 2: Frame Editor & Sequence ZIP Exporter ──
 
+/// Options for trimming, decimating, freezing, or changing loop settings on GIF frames.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FrameEditOptions {
+    /// Optional inclusive 0-based start frame index.
     pub start_frame: Option<usize>,
+    /// Optional inclusive 0-based end frame index.
     pub end_frame: Option<usize>,
     /// Keep every Nth frame (default 1 = keep all).
     #[serde(default = "default_step")]
     pub step: usize,
     /// Optional 0-based frame index to freeze/duplicate extra times.
     pub freeze_frame: Option<usize>,
+    /// Additional repeats to hold the final frame.
     #[serde(default)]
     pub freeze_repeats: usize,
+    /// Optional loop-count override.
     pub repeat: Option<GifRepeat>,
 }
 
@@ -58,6 +63,7 @@ fn default_step() -> usize {
     1
 }
 
+/// Applies frame selection, reversal, freeze, and loop edits to a GIF.
 pub fn edit_frames(
     bytes: &[u8],
     opts: &FrameEditOptions,
@@ -98,6 +104,7 @@ pub fn edit_frames(
         .with_stat("frameCount", edited.len()))
 }
 
+/// Exports every composited GIF frame as a PNG inside a ZIP archive.
 pub fn extract_frames_zip(bytes: &[u8], progress: &mut dyn ProgressSink) -> Result<BinaryOutput> {
     let (meta, frames) = decode_composited_frames(bytes, progress)?;
     let total = frames.len() as u64;
@@ -134,6 +141,7 @@ pub fn extract_frames_zip(bytes: &[u8], progress: &mut dyn ProgressSink) -> Resu
 
 // ── Tool 3: GIF Maker & Sprite Sheet Studio ──
 
+/// Packs composited GIF frames into a tiled PNG spritesheet.
 pub fn gif_to_spritesheet(
     bytes: &[u8],
     columns: u32,
@@ -184,6 +192,7 @@ pub fn gif_to_spritesheet(
         .with_stat("frameCount", frames.len()))
 }
 
+/// Slices a tiled spritesheet image into an animated GIF.
 pub fn spritesheet_to_gif(
     image_bytes: &[u8],
     columns: u32,
@@ -226,6 +235,7 @@ pub fn spritesheet_to_gif(
 
 // ── Tool 4: Boomerang, Loop Count & Fade Transitions ──
 
+/// Appends reversed intermediate frames to form a seamless back-and-forth loop.
 pub fn boomerang(bytes: &[u8], progress: &mut dyn ProgressSink) -> Result<BinaryOutput> {
     let (meta, mut frames) = decode_composited_frames(bytes, progress)?;
     if frames.len() > 2 {
@@ -241,16 +251,22 @@ pub fn boomerang(bytes: &[u8], progress: &mut dyn ProgressSink) -> Result<Binary
 
 // ── Tool 5: Optimizer, Quantizer & Palette Studio ──
 
+/// Palette quantization, dithering, and color-replacement settings for GIF optimization.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OptimizeOptions {
     /// Target max palette colors (2..=256). Default 64.
     pub max_colors: Option<usize>,
+    /// Enable Floyd-Steinberg dithering during quantization.
     #[serde(default = "default_true")]
     pub dither: bool,
+    /// Optional fixed retro/web palette preset.
     pub preset: Option<PalettePreset>,
+    /// Source hex color to replace.
     pub replace_from: Option<String>,
+    /// Replacement hex color.
     pub replace_to: Option<String>,
+    /// RGB distance tolerance for color replacement.
     #[serde(default = "default_tol")]
     pub replace_tolerance: u8,
 }
@@ -262,6 +278,7 @@ fn default_tol() -> u8 {
     32
 }
 
+/// Reduces and optimizes a GIF palette according to `opts`.
 pub fn optimize_palette(
     bytes: &[u8],
     opts: &OptimizeOptions,
@@ -303,38 +320,61 @@ pub fn optimize_palette(
 
 // ── Tool 6, 7, 8, 9: Unified Frame Transform / Chroma / Filters / Text Overlay ──
 
+/// Combined resize, transform, mask, filter, redaction, and caption pipeline for GIFs.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GifStudioPipeline {
+    /// Optional target width in pixels.
     pub width: Option<u32>,
+    /// Optional target height in pixels.
     pub height: Option<u32>,
+    /// Optional rotation angle in degrees.
     pub rotate_deg: Option<f64>,
+    /// Flip horizontally.
     #[serde(default)]
     pub flip_h: bool,
+    /// Flip vertically.
     #[serde(default)]
     pub flip_v: bool,
+    /// Optional solid border width in pixels.
     pub border_px: Option<u32>,
+    /// Border color in `#RRGGBB` format.
     pub border_color: Option<String>,
+    /// Optional geometric alpha mask.
     pub shape_mask: Option<ShapeMask>,
+    /// Corner radius for rounded masks.
     pub mask_radius: Option<u32>,
+    /// Optional chroma-key background color to make transparent.
     pub chroma_key_hex: Option<String>,
+    /// Color tolerance for chroma-key removal.
     #[serde(default = "default_tol")]
     pub chroma_tolerance: u8,
+    /// Optional background color used to flatten transparency.
     pub fill_bg_hex: Option<String>,
+    /// Remove semi-transparent fringe pixels along alpha edges.
     #[serde(default)]
     pub clean_edges: bool,
+    /// Optional pixel filter adjustments.
     pub filters: Option<FilterOptions>,
+    /// Optional rectangular region to redact.
     pub redact_rect: Option<RegionRect>,
+    /// Redaction style applied to `redact_rect`.
     pub redact_mode: Option<RedactionMode>,
+    /// Block size or blur radius for redaction.
     #[serde(default = "default_redact_strength")]
     pub redact_strength: u32,
+    /// Optional text overlay caption.
     pub caption: Option<String>,
+    /// Animate caption horizontally across frames.
     #[serde(default)]
     pub marquee: bool,
+    /// Overlay elapsed playback timer.
     #[serde(default)]
     pub show_timer: bool,
+    /// Overlay frame index counter.
     #[serde(default)]
     pub show_frame_counter: bool,
+    /// Integer pixel scale for bitmap overlay text.
     #[serde(default = "default_text_scale")]
     pub text_scale: u32,
 }
@@ -346,6 +386,7 @@ fn default_text_scale() -> u32 {
     2
 }
 
+/// Runs the full GIF studio processing pipeline on every composited frame.
 pub fn process_studio_pipeline(
     bytes: &[u8],
     pipe: &GifStudioPipeline,
@@ -491,32 +532,47 @@ pub fn process_studio_pipeline(
 
 // ── Tool 10: Utility & Placeholder GIF Generator ──
 
+/// Procedural GIF template kind.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum UtilityGifKind {
+    /// Solid black fill or solid-color frame.
     Solid,
+    /// Animated color gradient sweep.
     Gradient,
+    /// Animated pseudo-random pixel noise.
     Noise,
+    /// Labeled dimension placeholder graphic.
     Placeholder,
+    /// 1x1 transparent spacer GIF.
     Spacer,
 }
 
+/// Parameters for generating synthetic utility GIFs.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UtilityGifOptions {
+    /// Synthetic GIF generator variant.
     pub kind: UtilityGifKind,
+    /// Width in pixels.
     #[serde(default = "default_dim")]
     pub width: u16,
+    /// Height in pixels.
     #[serde(default = "default_dim")]
     pub height: u16,
+    /// Number of frames to generate.
     #[serde(default = "default_frames")]
     pub frames: usize,
+    /// Frame display delay in centiseconds (`1/100` s).
     #[serde(default = "default_delay")]
     pub delay_cs: u16,
+    /// Primary hex color.
     #[serde(default = "default_color_a")]
     pub color_a: String,
+    /// Secondary hex color.
     #[serde(default = "default_color_b")]
     pub color_b: String,
+    /// Optional placeholder text label.
     #[serde(default)]
     pub label: Option<String>,
 }
@@ -537,6 +593,7 @@ fn default_color_b() -> String {
     "#0F172A".to_string()
 }
 
+/// Generates a solid, gradient, noise, placeholder, or transparent spacer GIF.
 pub fn generate_utility_gif(
     opts: &UtilityGifOptions,
     progress: &mut dyn ProgressSink,
@@ -574,9 +631,9 @@ pub fn generate_utility_gif(
                     for x in 0..u32::from(w) {
                         let t = ((x as f32 / f32::from(w)) + phase) % 1.0;
                         let px = [
-                            (f32::from(col_a[0]) * (1.0 - t) + f32::from(col_b[0]) * t) as u8,
-                            (f32::from(col_a[1]) * (1.0 - t) + f32::from(col_b[1]) * t) as u8,
-                            (f32::from(col_a[2]) * (1.0 - t) + f32::from(col_b[2]) * t) as u8,
+                            f32::from(col_a[0]).mul_add(1.0 - t, f32::from(col_b[0]) * t) as u8,
+                            f32::from(col_a[1]).mul_add(1.0 - t, f32::from(col_b[1]) * t) as u8,
+                            f32::from(col_a[2]).mul_add(1.0 - t, f32::from(col_b[2]) * t) as u8,
                             255,
                         ];
                         rf.set_pixel(x, y, px);
@@ -602,7 +659,11 @@ pub fn generate_utility_gif(
                 let ty = (i32::from(h) - 7 * scale as i32) / 2;
                 draw_text_overlay(&mut rf, &text, tx.max(2), ty.max(2), scale, col_a, None);
             }
-            UtilityGifKind::Spacer => unreachable!(),
+            UtilityGifKind::Spacer => {
+                return Err(OgunError::InvalidInput(
+                    "Spacer GIF generation should be handled before frame loop".to_string(),
+                ));
+            }
         }
         out_frames.push(from_media(rf, opts.delay_cs.max(2))?);
     }

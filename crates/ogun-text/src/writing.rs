@@ -4,11 +4,15 @@ use rand::{Rng, SeedableRng, rngs::StdRng};
 use serde::{Deserialize, Serialize};
 use unicode_normalization::UnicodeNormalization;
 
+/// Unit of generated Lorem Ipsum placeholder output.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum LoremUnit {
+    /// Generate whole paragraphs.
     Paragraphs,
+    /// Generate individual sentences.
     Sentences,
+    /// Generate individual words.
     Words,
 }
 
@@ -77,6 +81,8 @@ const LOREM_WORDS: &[&str] = &[
     "laborum",
 ];
 
+/// Generates `count` units of Lorem Ipsum placeholder text.
+#[must_use]
 pub fn generate_lorem(count: usize, unit: LoremUnit) -> String {
     let count = count.clamp(1, 500);
     match unit {
@@ -130,6 +136,8 @@ const CITIES: &[&str] = &[
 ];
 const DOMAINS: &[&str] = &["example.org", "ogun.dev", "local.test", "forge.io"];
 
+/// Generates deterministic synthetic JSON user records using an optional seed.
+#[must_use]
 pub fn generate_fake_json(rows: usize, seed: Option<u64>) -> String {
     let rows = rows.clamp(1, 500);
     let mut rng = match seed {
@@ -160,6 +168,8 @@ pub fn generate_fake_json(rows: usize, seed: Option<u64>) -> String {
     serde_json::to_string_pretty(&records).unwrap_or_else(|_| "[]".to_string())
 }
 
+/// Normalizes text into a lowercase URL slug.
+#[must_use]
 pub fn sanitize_slug(input: &str, separator: Option<&str>) -> String {
     let base = slug::slugify(input);
     match separator {
@@ -171,6 +181,8 @@ pub fn sanitize_slug(input: &str, separator: Option<&str>) -> String {
     }
 }
 
+/// Sanitizes text into a safe single-segment filename.
+#[must_use]
 pub fn sanitize_filename(input: &str) -> String {
     let ascii = deunicode(input);
     let mut out = String::with_capacity(ascii.len());
@@ -189,17 +201,25 @@ pub fn sanitize_filename(input: &str) -> String {
     }
 }
 
+/// Unicode normalization or ASCII folding mode.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum NormalizationForm {
+    /// Strip diacritics and transliterate to ASCII.
     #[default]
     Ascii,
+    /// Canonical Composition (NFC).
     Nfc,
+    /// Canonical Decomposition (NFD).
     Nfd,
+    /// Compatibility Composition (NFKC).
     Nfkc,
+    /// Compatibility Decomposition (NFKD).
     Nfkd,
 }
 
+/// Applies ASCII folding or the selected Unicode normalization form to `input`.
+#[must_use]
 pub fn strip_diacritics(input: &str, form: NormalizationForm) -> String {
     match form {
         NormalizationForm::Ascii => deunicode(input),
@@ -210,6 +230,7 @@ pub fn strip_diacritics(input: &str, form: NormalizationForm) -> String {
     }
 }
 
+/// Converts delimited tabular text into an aligned Markdown table.
 pub fn csv_to_markdown_table(input: &str, delimiter: u8) -> Result<String> {
     let mut rdr = csv::ReaderBuilder::new()
         .has_headers(false)
@@ -225,6 +246,7 @@ pub fn csv_to_markdown_table(input: &str, delimiter: u8) -> Result<String> {
     format_rows_as_markdown(&rows)
 }
 
+/// Re-aligns columns and separators in an existing Markdown table.
 pub fn format_markdown_table(input: &str) -> Result<String> {
     let mut rows: Vec<Vec<String>> = Vec::new();
     for line in input.lines() {
@@ -269,7 +291,7 @@ fn format_rows_as_markdown(rows: &[Vec<String>]) -> Result<String> {
     let format_row = |row: &[String]| -> String {
         let mut line = String::from("|");
         for (c, w) in widths.iter().enumerate() {
-            let val = row.get(c).map(String::as_str).unwrap_or("");
+            let val = row.get(c).map_or("", String::as_str);
             let pad = w.saturating_sub(val.chars().count());
             line.push(' ');
             line.push_str(val);

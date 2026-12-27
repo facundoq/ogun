@@ -1,15 +1,23 @@
 use ogun_common::{OgunError, Result};
 use serde::{Deserialize, Serialize};
 
+/// WCAG 2.1 luminance contrast ratio and AA/AAA pass flags.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ContrastResult {
+    /// Normalized foreground hex color.
     pub foreground: String,
+    /// Normalized background hex color.
     pub background: String,
+    /// Computed numeric ratio.
     pub ratio: f64,
+    /// Passes WCAG AA for normal text (>= 4.5:1).
     pub aa_normal: bool,
+    /// Passes WCAG AA for large text (>= 3.0:1).
     pub aa_large: bool,
+    /// Passes WCAG AAA for normal text (>= 7.0:1).
     pub aaa_normal: bool,
+    /// Passes WCAG AAA for large text (>= 4.5:1).
     pub aaa_large: bool,
 }
 
@@ -47,9 +55,10 @@ fn relative_luminance(r: u8, g: u8, b: u8) -> f64 {
             ((s + 0.055) / 1.055).powf(2.4)
         }
     };
-    0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+    0.0722f64.mul_add(lin(b), 0.2126f64.mul_add(lin(r), 0.7152 * lin(g)))
 }
 
+/// Computes the WCAG contrast ratio between foreground and background hex colors.
 pub fn check_wcag_contrast(fg: &str, bg: &str) -> Result<ContrastResult> {
     let (fr, fg_c, fb) = parse_hex_rgb(fg)?;
     let (br, bg_c, bb) = parse_hex_rgb(bg)?;
@@ -69,14 +78,21 @@ pub fn check_wcag_contrast(fg: &str, bg: &str) -> Result<ContrastResult> {
     })
 }
 
+/// Simplified aspect ratio, decimal ratio, and optional pixel density metrics.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AspectRatioResult {
+    /// Width in pixels.
     pub width: u32,
+    /// Height in pixels.
     pub height: u32,
+    /// Simplified aspect-ratio width term.
     pub ratio_w: u32,
+    /// Simplified aspect-ratio height term.
     pub ratio_h: u32,
+    /// Width divided by height as a floating-point value.
     pub decimal: f64,
+    /// Calculated pixels per inch when diagonal size is supplied.
     pub ppi: Option<f64>,
 }
 
@@ -89,6 +105,7 @@ fn gcd(mut a: u32, mut b: u32) -> u32 {
     a.max(1)
 }
 
+/// Simplifies pixel dimensions to an aspect ratio and optionally computes PPI from diagonal inches.
 pub fn compute_aspect_ratio(
     width: u32,
     height: u32,
@@ -103,7 +120,7 @@ pub fn compute_aspect_ratio(
     let ppi = diagonal_inches
         .filter(|d| *d > 0.0 && d.is_finite())
         .map(|diag| {
-            let px_diag = (f64::from(width).powi(2) + f64::from(height).powi(2)).sqrt();
+            let px_diag = f64::from(width).hypot(f64::from(height));
             ((px_diag / diag) * 100.0).round() / 100.0
         });
     Ok(AspectRatioResult {
@@ -116,23 +133,35 @@ pub fn compute_aspect_ratio(
     })
 }
 
+/// Input parameters for splitting a restaurant or group bill.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SplitBillInput {
+    /// Pre-tax, pre-discount bill subtotal.
     pub subtotal: f64,
+    /// Tax rate percentage applied after discount.
     pub tax_percent: f64,
+    /// Tip percentage applied to discounted subtotal.
     pub tip_percent: f64,
+    /// Discount percentage subtracted from subtotal.
     pub discount_percent: f64,
+    /// Number of people splitting the bill.
     pub people: u32,
 }
 
+/// Calculated discount, tax, tip, grand total, and per-person share.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SplitBillResult {
+    /// Subtotal after applying discount.
     pub discounted_subtotal: f64,
+    /// Computed tax amount.
     pub tax_amount: f64,
+    /// Computed tip amount.
     pub tip_amount: f64,
+    /// Final total including discount, tax, and tip.
     pub grand_total: f64,
+    /// Equal share per person.
     pub per_person: f64,
 }
 
@@ -140,6 +169,7 @@ fn round2(v: f64) -> f64 {
     (v * 100.0).round() / 100.0
 }
 
+/// Calculates itemized totals and per-person cost for a shared bill.
 pub fn compute_split_bill(input: &SplitBillInput) -> Result<SplitBillResult> {
     if input.people == 0 {
         return Err(OgunError::InvalidInput(
@@ -159,6 +189,7 @@ pub fn compute_split_bill(input: &SplitBillInput) -> Result<SplitBillResult> {
     })
 }
 
+/// Computes relative percentage change from `from` to `to`.
 pub fn compute_percentage_change(from: f64, to: f64) -> Result<f64> {
     if from == 0.0 {
         return Err(OgunError::InvalidInput(

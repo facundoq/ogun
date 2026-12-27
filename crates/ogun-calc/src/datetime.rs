@@ -4,39 +4,61 @@ use ogun_common::{OgunError, Result};
 use serde::{Deserialize, Serialize};
 use std::str::FromStr;
 
+/// Calendar difference breakdown between two ISO dates.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DateDiffResult {
+    /// Start date or source unit.
     pub from: String,
+    /// End date or target unit.
     pub to: String,
+    /// Signed total difference in days.
     pub total_days: i64,
+    /// Whole weeks component of the difference.
     pub weeks: i64,
+    /// Remainder days after subtracting whole weeks.
     pub remaining_days: i64,
+    /// Total difference expressed in hours.
     pub hours: i64,
+    /// ISO week number of the start date.
     pub from_iso_week: u32,
+    /// ISO week number of the end date.
     pub to_iso_week: u32,
 }
 
+/// Expanded UTC/RFC2822/ISO-week view of a parsed timestamp.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TimestampInfo {
+    /// Unix epoch time in whole seconds.
     pub unix_seconds: i64,
+    /// Unix epoch time in milliseconds.
     pub unix_millis: i64,
+    /// ISO-8601 UTC timestamp string.
     pub iso_utc: String,
+    /// RFC 2822 formatted UTC timestamp.
     pub rfc2822: String,
+    /// ISO-8601 week number.
     pub iso_week: u32,
+    /// Full English weekday name in UTC.
     pub weekday: String,
 }
 
+/// Formatted local time and UTC offset for a single IANA timezone.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WorldClockEntry {
+    /// IANA timezone identifier.
     pub timezone: String,
+    /// Human-readable formatted output.
     pub formatted: String,
+    /// ISO-8601 local timestamp with offset.
     pub iso: String,
+    /// UTC offset string (e.g. `-03:00`).
     pub offset: String,
 }
 
+/// Computes elapsed days, weeks, hours, and ISO week numbers between two `YYYY-MM-DD` dates.
 pub fn date_diff(from_ymd: &str, to_ymd: &str) -> Result<DateDiffResult> {
     let a = NaiveDate::parse_from_str(from_ymd.trim(), "%Y-%m-%d").map_err(|e| {
         OgunError::InvalidInput(format!("Invalid start date (use YYYY-MM-DD): {e}"))
@@ -58,6 +80,7 @@ pub fn date_diff(from_ymd: &str, to_ymd: &str) -> Result<DateDiffResult> {
     })
 }
 
+/// Shifts a `YYYY-MM-DD` date forward or backward by `days`.
 pub fn add_days_to_date(from_ymd: &str, days: i64) -> Result<String> {
     let d = NaiveDate::parse_from_str(from_ymd.trim(), "%Y-%m-%d")
         .map_err(|e| OgunError::InvalidInput(format!("Invalid date (use YYYY-MM-DD): {e}")))?;
@@ -69,6 +92,7 @@ pub fn add_days_to_date(from_ymd: &str, days: i64) -> Result<String> {
     Ok(next.format("%Y-%m-%d").to_string())
 }
 
+/// Parses a Unix timestamp (seconds/millis) or ISO-8601 string into structured time formats.
 pub fn inspect_timestamp(input: &str) -> Result<TimestampInfo> {
     let s = input.trim();
     let dt: DateTime<Utc> = if s.is_empty() || s.eq_ignore_ascii_case("now") {
@@ -102,6 +126,7 @@ pub fn inspect_timestamp(input: &str) -> Result<TimestampInfo> {
     })
 }
 
+/// Formats an optional Unix timestamp (or current UTC time) across the given IANA timezones.
 pub fn world_clock(
     unix_seconds: Option<i64>,
     timezones: &[String],

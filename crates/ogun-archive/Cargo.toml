@@ -2,7 +2,10 @@
 name = "ogun-archive"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+description = "Archive inspection, safe extraction, and creation (ZIP, TAR, TAR.GZ, GZ, 7Z)"
 
 [dependencies]
 ogun-common.workspace = true
@@ -11,3 +14,6 @@ zip.workspace = true
 tar.workspace = true
 flate2.workspace = true
 sevenz-rust.workspace = true
+
+[lints]
+workspace = true

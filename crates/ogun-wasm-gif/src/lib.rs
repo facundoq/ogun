@@ -1,3 +1,5 @@
+//! WebAssembly bindings for `ogun-gif`.
+
 use js_sys::{Array, Function, Object, Reflect, Uint8Array};
 use ogun_common::{FnProgress, OgunError, Progress};
 use ogun_gif::{
@@ -13,14 +15,15 @@ use ogun_gif::{
 };
 use wasm_bindgen::prelude::*;
 
+/// Initializes WASM dev diagnostics when the `dev` feature is enabled.
 #[wasm_bindgen(start)]
 pub fn init_wasm() {
     #[cfg(feature = "dev")]
     console_error_panic_hook::set_once();
 }
 
-fn to_js_err(err: OgunError) -> JsValue {
-    serde_wasm_bindgen::to_value(&err).unwrap_or_else(|_| JsValue::from_str(&err.to_string()))
+fn to_js_err(err: &OgunError) -> JsValue {
+    serde_wasm_bindgen::to_value(err).unwrap_or_else(|_| JsValue::from_str(&err.to_string()))
 }
 
 fn make_progress(callback: Option<Function>) -> FnProgress<impl FnMut(Progress) -> bool> {
@@ -44,7 +47,7 @@ fn make_progress(callback: Option<Function>) -> FnProgress<impl FnMut(Progress) 
     })
 }
 
-fn binary_output_to_js(out: ogun_common::BinaryOutput) -> Result<JsValue, JsValue> {
+fn binary_output_to_js(out: &ogun_common::BinaryOutput) -> Result<JsValue, JsValue> {
     let obj = Object::new();
     let bytes = Uint8Array::from(out.bytes.as_slice());
     let stats =
@@ -65,16 +68,18 @@ fn binary_output_to_js(out: ogun_common::BinaryOutput) -> Result<JsValue, JsValu
     Ok(obj.into())
 }
 
+/// Inspects GIF metadata (dimensions, frame count, timing, loop count, and color depth).
 #[wasm_bindgen]
 pub fn analyze_gif(bytes: &[u8]) -> Result<JsValue, JsValue> {
-    let meta = core_analyze(bytes).map_err(to_js_err)?;
+    let meta = core_analyze(bytes).map_err(|e| to_js_err(&e))?;
     serde_wasm_bindgen::to_value(&meta).map_err(|e| JsValue::from_str(&e.to_string()))
 }
 
+/// Decodes a GIF into composited RGBA frames and metadata.
 #[wasm_bindgen]
 pub fn decode_gif_frames(bytes: &[u8], on_progress: Option<Function>) -> Result<JsValue, JsValue> {
     let mut progress = make_progress(on_progress);
-    let (meta, frames) = core_decode_frames(bytes, &mut progress).map_err(to_js_err)?;
+    let (meta, frames) = core_decode_frames(bytes, &mut progress).map_err(|e| to_js_err(&e))?;
 
     let obj = Object::new();
     let meta_js =
@@ -108,13 +113,15 @@ pub fn decode_gif_frames(bytes: &[u8], on_progress: Option<Function>) -> Result<
     Ok(obj.into())
 }
 
+/// Reverses the frame order of an animated GIF.
 #[wasm_bindgen]
 pub fn reverse_gif(bytes: &[u8], on_progress: Option<Function>) -> Result<JsValue, JsValue> {
     let mut progress = make_progress(on_progress);
-    let out = core_reverse(bytes, &mut progress).map_err(to_js_err)?;
-    binary_output_to_js(out)
+    let out = core_reverse(bytes, &mut progress).map_err(|e| to_js_err(&e))?;
+    binary_output_to_js(&out)
 }
 
+/// Changes GIF playback speed or frame delays according to `options`.
 #[wasm_bindgen]
 pub fn change_gif_speed(
     bytes: &[u8],
@@ -122,18 +129,21 @@ pub fn change_gif_speed(
     on_progress: Option<Function>,
 ) -> Result<JsValue, JsValue> {
     let opts: SpeedOptions = serde_wasm_bindgen::from_value(options)
-        .map_err(|e| to_js_err(OgunError::InvalidInput(e.to_string())))?;
+        .map_err(|e| to_js_err(&OgunError::InvalidInput(e.to_string())))?;
     let mut progress = make_progress(on_progress);
-    let out = core_change_speed(bytes, opts, &mut progress).map_err(to_js_err)?;
-    binary_output_to_js(out)
+    let out = core_change_speed(bytes, opts, &mut progress).map_err(|e| to_js_err(&e))?;
+    binary_output_to_js(&out)
 }
 
+/// Appends reversed frames to create a seamless boomerang loop.
 #[wasm_bindgen]
 pub fn boomerang_gif(bytes: &[u8], on_progress: Option<Function>) -> Result<JsValue, JsValue> {
     let mut progress = make_progress(on_progress);
-    binary_output_to_js(core_boomerang(bytes, &mut progress).map_err(to_js_err)?)
+    let out = core_boomerang(bytes, &mut progress).map_err(|e| to_js_err(&e))?;
+    binary_output_to_js(&out)
 }
 
+/// Applies trimming, frame-skipping, or deduplication edits to a GIF.
 #[wasm_bindgen]
 pub fn edit_gif_frames(
     bytes: &[u8],
@@ -141,20 +151,24 @@ pub fn edit_gif_frames(
     on_progress: Option<Function>,
 ) -> Result<JsValue, JsValue> {
     let opts: FrameEditOptions = serde_wasm_bindgen::from_value(options)
-        .map_err(|e| to_js_err(OgunError::InvalidInput(e.to_string())))?;
+        .map_err(|e| to_js_err(&OgunError::InvalidInput(e.to_string())))?;
     let mut progress = make_progress(on_progress);
-    binary_output_to_js(core_edit_frames(bytes, &opts, &mut progress).map_err(to_js_err)?)
+    let out = core_edit_frames(bytes, &opts, &mut progress).map_err(|e| to_js_err(&e))?;
+    binary_output_to_js(&out)
 }
 
+/// Extracts every composited GIF frame as a PNG inside a ZIP archive.
 #[wasm_bindgen]
 pub fn extract_gif_frames_zip(
     bytes: &[u8],
     on_progress: Option<Function>,
 ) -> Result<JsValue, JsValue> {
     let mut progress = make_progress(on_progress);
-    binary_output_to_js(core_extract_zip(bytes, &mut progress).map_err(to_js_err)?)
+    let out = core_extract_zip(bytes, &mut progress).map_err(|e| to_js_err(&e))?;
+    binary_output_to_js(&out)
 }
 
+/// Packs composited GIF frames into a PNG spritesheet grid.
 #[wasm_bindgen]
 pub fn gif_to_spritesheet(
     bytes: &[u8],
@@ -162,9 +176,11 @@ pub fn gif_to_spritesheet(
     on_progress: Option<Function>,
 ) -> Result<JsValue, JsValue> {
     let mut progress = make_progress(on_progress);
-    binary_output_to_js(core_to_sheet(bytes, columns, &mut progress).map_err(to_js_err)?)
+    let out = core_to_sheet(bytes, columns, &mut progress).map_err(|e| to_js_err(&e))?;
+    binary_output_to_js(&out)
 }
 
+/// Slices a spritesheet image back into an animated GIF.
 #[wasm_bindgen]
 pub fn spritesheet_to_gif(
     bytes: &[u8],
@@ -174,11 +190,12 @@ pub fn spritesheet_to_gif(
     on_progress: Option<Function>,
 ) -> Result<JsValue, JsValue> {
     let mut progress = make_progress(on_progress);
-    binary_output_to_js(
-        core_sheet_to_gif(bytes, columns, rows, delay_cs, &mut progress).map_err(to_js_err)?,
-    )
+    let out = core_sheet_to_gif(bytes, columns, rows, delay_cs, &mut progress)
+        .map_err(|e| to_js_err(&e))?;
+    binary_output_to_js(&out)
 }
 
+/// Quantizes and optimizes a GIF palette to shrink output size.
 #[wasm_bindgen]
 pub fn optimize_gif_palette(
     bytes: &[u8],
@@ -186,11 +203,13 @@ pub fn optimize_gif_palette(
     on_progress: Option<Function>,
 ) -> Result<JsValue, JsValue> {
     let opts: OptimizeOptions = serde_wasm_bindgen::from_value(options)
-        .map_err(|e| to_js_err(OgunError::InvalidInput(e.to_string())))?;
+        .map_err(|e| to_js_err(&OgunError::InvalidInput(e.to_string())))?;
     let mut progress = make_progress(on_progress);
-    binary_output_to_js(core_optimize(bytes, &opts, &mut progress).map_err(to_js_err)?)
+    let out = core_optimize(bytes, &opts, &mut progress).map_err(|e| to_js_err(&e))?;
+    binary_output_to_js(&out)
 }
 
+/// Executes the combined GIF studio editing pipeline.
 #[wasm_bindgen]
 pub fn process_gif_studio(
     bytes: &[u8],
@@ -198,18 +217,21 @@ pub fn process_gif_studio(
     on_progress: Option<Function>,
 ) -> Result<JsValue, JsValue> {
     let opts: GifStudioPipeline = serde_wasm_bindgen::from_value(options)
-        .map_err(|e| to_js_err(OgunError::InvalidInput(e.to_string())))?;
+        .map_err(|e| to_js_err(&OgunError::InvalidInput(e.to_string())))?;
     let mut progress = make_progress(on_progress);
-    binary_output_to_js(core_studio(bytes, &opts, &mut progress).map_err(to_js_err)?)
+    let out = core_studio(bytes, &opts, &mut progress).map_err(|e| to_js_err(&e))?;
+    binary_output_to_js(&out)
 }
 
+/// Generates a synthetic utility GIF (solid, gradient, noise, placeholder, or spacer).
 #[wasm_bindgen]
 pub fn generate_utility_gif(
     options: JsValue,
     on_progress: Option<Function>,
 ) -> Result<JsValue, JsValue> {
     let opts: UtilityGifOptions = serde_wasm_bindgen::from_value(options)
-        .map_err(|e| to_js_err(OgunError::InvalidInput(e.to_string())))?;
+        .map_err(|e| to_js_err(&OgunError::InvalidInput(e.to_string())))?;
     let mut progress = make_progress(on_progress);
-    binary_output_to_js(core_utility_gif(&opts, &mut progress).map_err(to_js_err)?)
+    let out = core_utility_gif(&opts, &mut progress).map_err(|e| to_js_err(&e))?;
+    binary_output_to_js(&out)
 }

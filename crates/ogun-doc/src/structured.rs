@@ -10,19 +10,29 @@ use serde_json::{Map, Value};
 use std::collections::BTreeSet;
 use std::io::Cursor;
 
+/// Supported structured tabular and hierarchical data formats.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum DataFormat {
+    /// Comma-separated values.
     Csv,
+    /// Tab-separated values.
     Tsv,
+    /// JavaScript Object Notation.
     Json,
+    /// YAML Ain't Markup Language.
     Yaml,
+    /// Tom's Obvious Minimal Language.
     Toml,
+    /// Extensible Markup Language.
     Xml,
+    /// Excel OOXML spreadsheet (`.xlsx`).
     Xlsx,
 }
 
 impl DataFormat {
+    /// Returns the canonical `(mime_type, file_extension)` pair for this format.
+    #[must_use]
     pub fn mime_and_ext(&self) -> (&'static str, &'static str) {
         match self {
             Self::Csv => ("text/csv;charset=utf-8", "csv"),
@@ -36,6 +46,21 @@ impl DataFormat {
                 "xlsx",
             ),
         }
+    }
+}
+
+impl std::fmt::Display for DataFormat {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let label = match self {
+            Self::Csv => "csv",
+            Self::Tsv => "tsv",
+            Self::Json => "json",
+            Self::Yaml => "yaml",
+            Self::Toml => "toml",
+            Self::Xml => "xml",
+            Self::Xlsx => "xlsx",
+        };
+        f.write_str(label)
     }
 }
 
@@ -140,9 +165,9 @@ fn parse_xlsx(bytes: &[u8]) -> Result<Value> {
         for (i, h) in headers.iter().enumerate() {
             let val = match row.get(i) {
                 Some(Data::Int(v)) => Value::Number((*v).into()),
-                Some(Data::Float(v)) => serde_json::Number::from_f64(*v)
-                    .map(Value::Number)
-                    .unwrap_or(Value::Null),
+                Some(Data::Float(v)) => {
+                    serde_json::Number::from_f64(*v).map_or(Value::Null, Value::Number)
+                }
                 Some(Data::Bool(b)) => Value::Bool(*b),
                 Some(Data::String(s)) => Value::String(s.clone()),
                 Some(Data::Empty) | None => Value::String(String::new()),
@@ -335,6 +360,7 @@ fn write_xml_value(
     Ok(())
 }
 
+/// Converts structured data bytes between CSV, TSV, JSON, YAML, TOML, XML, and XLSX.
 pub fn convert_structured_data(
     input: &[u8],
     from: DataFormat,

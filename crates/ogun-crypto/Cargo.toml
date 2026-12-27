@@ -2,7 +2,10 @@
 name = "ogun-crypto"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+description = "Local hashing, encoding, encryption, JWT decoding, ID, password, and SSH keygen tools"
 
 [dependencies]
 ogun-common.workspace = true
@@ -36,3 +39,6 @@ getrandom_03 = { package = "getrandom", version = "0.3", features = ["wasm_js"] 
 getrandom_04 = { package = "getrandom", version = "0.4", features = ["wasm_js"] }
 uuid = { version = "1", features = ["v4", "v7", "js", "serde"] }
 js-sys.workspace = true
+
+[lints]
+workspace = true

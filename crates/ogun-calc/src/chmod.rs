@@ -1,25 +1,39 @@
 use ogun_common::{OgunError, Result};
 use serde::{Deserialize, Serialize};
 
+/// Read, write, and execute permission bits for a Unix principal class.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PermissionTriad {
+    /// Read permission (`r`).
     pub read: bool,
+    /// Write permission (`w`).
     pub write: bool,
+    /// Execute/search permission (`x`).
     pub execute: bool,
 }
 
+/// Parsed Unix file mode in octal, symbolic, command, and structured bit forms.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ChmodResult {
+    /// Octal string representation.
     pub octal: String,
+    /// Symbolic representation (e.g. `rwxr-xr-x`).
     pub symbolic: String,
+    /// Equivalent `chmod` command string.
     pub command: String,
+    /// Set-user-ID bit (`4000`).
     pub setuid: bool,
+    /// Set-group-ID bit (`2000`).
     pub setgid: bool,
+    /// Sticky bit (`1000`).
     pub sticky: bool,
+    /// Owner (user) permission bits.
     pub owner: PermissionTriad,
+    /// Group permission bits.
     pub group: PermissionTriad,
+    /// Other (world) permission bits.
     pub other: PermissionTriad,
 }
 
@@ -77,6 +91,7 @@ fn build_from_bits(mode: u16) -> ChmodResult {
     }
 }
 
+/// Parses a 3- or 4-digit octal Unix permission mode (e.g. `0755`).
 pub fn parse_chmod_octal(input: &str) -> Result<ChmodResult> {
     let trimmed = input.trim();
     if trimmed.is_empty() || trimmed.len() > 4 || !trimmed.chars().all(|c| ('0'..='7').contains(&c))
@@ -90,6 +105,7 @@ pub fn parse_chmod_octal(input: &str) -> Result<ChmodResult> {
     Ok(build_from_bits(mode))
 }
 
+/// Parses a 9-character symbolic Unix permission string (e.g. `rwxr-xr-x`).
 pub fn parse_chmod_symbolic(input: &str) -> Result<ChmodResult> {
     let s = input.trim();
     let mut chars: Vec<char> = s.chars().collect();
