@@ -4,15 +4,16 @@ use js_sys::{Function, Object, Reflect, Uint8Array};
 use ogun_common::{BinaryOutput, FnProgress, OgunError, Progress};
 use ogun_crypto::{
     EncodingFormat, EncryptionAlgorithm, HashAlgorithm, IdOptions, KeypairOptions,
-    PassphraseOptions, PasswordOptions, PinOptions, decode_bytes as core_decode_bytes,
+    PassphraseOptions, PasswordOptions, PinOptions, TotpOptions, decode_bytes as core_decode_bytes,
     decode_jwt as core_decode_jwt, decrypt_bytes as core_decrypt_bytes,
     encode_bytes as core_encode_bytes, encode_data_uri as core_encode_data_uri,
     encrypt_bytes as core_encrypt_bytes, generate_ids as core_generate_ids,
     generate_passphrases as core_generate_passphrases,
     generate_passwords as core_generate_passwords, generate_pins as core_generate_pins,
-    generate_ssh_keypair as core_generate_ssh_keypair, hash_all_bytes as core_hash_all_bytes,
-    hash_bytes as core_hash_bytes, verify_hash as core_verify_hash,
-    verify_jwt_hmac as core_verify_jwt_hmac,
+    generate_ssh_keypair as core_generate_ssh_keypair, generate_totp as core_generate_totp,
+    hash_all_bytes as core_hash_all_bytes, hash_bytes as core_hash_bytes,
+    inspect_certificates as core_inspect_certs, parse_otpauth_uri as core_parse_otpauth,
+    verify_hash as core_verify_hash, verify_jwt_hmac as core_verify_jwt_hmac,
 };
 use std::str::FromStr;
 use wasm_bindgen::prelude::*;
@@ -217,5 +218,29 @@ pub fn generate_ssh_keypair(options: JsValue) -> Result<JsValue, JsValue> {
     let opts: KeypairOptions = serde_wasm_bindgen::from_value(options)
         .map_err(|e| to_js_err(&OgunError::InvalidInput(e.to_string())))?;
     let res = core_generate_ssh_keypair(&opts).map_err(|e| to_js_err(&e))?;
+    serde_wasm_bindgen::to_value(&res).map_err(|e| JsValue::from_str(&e.to_string()))
+}
+
+/// Computes an RFC 6238 TOTP code and countdown metadata at `unix_seconds`.
+#[wasm_bindgen]
+pub fn generate_totp(options: JsValue, unix_seconds: f64) -> Result<JsValue, JsValue> {
+    let opts: TotpOptions = serde_wasm_bindgen::from_value(options)
+        .map_err(|e| to_js_err(&OgunError::InvalidInput(e.to_string())))?;
+    let res = core_generate_totp(&opts, unix_seconds.max(0.0) as u64).map_err(|e| to_js_err(&e))?;
+    serde_wasm_bindgen::to_value(&res).map_err(|e| JsValue::from_str(&e.to_string()))
+}
+
+/// Parses an `otpauth://totp/...` or `otpauth://hotp/...` URI into structured fields.
+#[wasm_bindgen]
+pub fn parse_otpauth_uri(uri: &str) -> Result<JsValue, JsValue> {
+    let res = core_parse_otpauth(uri).map_err(|e| to_js_err(&e))?;
+    serde_wasm_bindgen::to_value(&res).map_err(|e| JsValue::from_str(&e.to_string()))
+}
+
+/// Inspects a PEM certificate chain or DER-encoded X.509 certificate.
+#[wasm_bindgen]
+pub fn inspect_certificates(input: &[u8], now_unix: Option<f64>) -> Result<JsValue, JsValue> {
+    let res = core_inspect_certs(input, now_unix.map(|v| v.max(0.0) as u64))
+        .map_err(|e| to_js_err(&e))?;
     serde_wasm_bindgen::to_value(&res).map_err(|e| JsValue::from_str(&e.to_string()))
 }

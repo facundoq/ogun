@@ -594,6 +594,144 @@ pub fn generate_favicon_pack(bytes: &[u8], app_name: &str) -> Result<BinaryOutpu
     Ok(BinaryOutput::new(cursor.into_inner(), "application/zip", "zip").with_stat("files", 8))
 }
 
+// ── Lossless PNG RGB-LSB Steganography ──
+
+const STEGO_MAGIC: &[u8; 8] = b"OGUNSTEG";
+const STEGO_HEADER_LEN: usize = 13; // 8 magic + 1 flags + 4 BE length
+
+/// Extracted payload and metadata returned by [`extract_stego_png`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StegoExtractResult {
+    /// Raw hidden payload bytes.
+    pub payload: Vec<u8>,
+    /// Whether the embedded payload was flagged as encrypted.
+    pub encrypted: bool,
+    /// Total carrier capacity in bytes for the source PNG.
+    pub capacity_bytes: usize,
+}
+
+/// Computes the maximum hidden payload size (in bytes) for an image using RGB-LSB steganography.
+pub fn stego_capacity_bytes(image_bytes: &[u8]) -> Result<usize> {
+    let decoded = image::load_from_memory(image_bytes)
+        .map_err(|e| OgunError::UnsupportedFormat(format!("Failed to decode image: {e}")))?;
+    let total_bits = (decoded.width() as usize)
+        .saturating_mul(decoded.height() as usize)
+        .saturating_mul(3);
+    Ok((total_bits / 8).saturating_sub(STEGO_HEADER_LEN))
+}
+
+/// Embeds `payload` into the least significant bits of the R, G, and B channels of a lossless PNG.
+pub fn embed_stego_png(
+    image_bytes: &[u8],
+    payload: &[u8],
+    encrypted: bool,
+) -> Result<BinaryOutput> {
+    let decoded = image::load_from_memory(image_bytes).map_err(|e| {
+        OgunError::UnsupportedFormat(format!("Failed to decode carrier image: {e}"))
+    })?;
+    let mut rgba = decoded.to_rgba8();
+    let total_bits = (rgba.width() as usize)
+        .saturating_mul(rgba.height() as usize)
+        .saturating_mul(3);
+    let capacity = (total_bits / 8).saturating_sub(STEGO_HEADER_LEN);
+    if payload.len() > capacity {
+        return Err(OgunError::InvalidInput(format!(
+            "Payload ({} bytes) exceeds image LSB capacity ({capacity} bytes). Use a larger image or shorter message.",
+            payload.len()
+        )));
+    }
+    let len_u32 = u32::try_from(payload.len())
+        .map_err(|_| OgunError::InvalidInput("Payload exceeds 4 GiB header limit".to_string()))?;
+
+    let mut packet = Vec::with_capacity(STEGO_HEADER_LEN + payload.len());
+    packet.extend_from_slice(STEGO_MAGIC);
+    packet.push(u8::from(encrypted));
+    packet.extend_from_slice(&len_u32.to_be_bytes());
+    packet.extend_from_slice(payload);
+
+    let mut bit_idx = 0usize;
+    let total_packet_bits = packet.len() * 8;
+    'outer: for pixel in rgba.pixels_mut() {
+        for channel in 0..3 {
+            if bit_idx >= total_packet_bits {
+                break 'outer;
+            }
+            let byte = packet[bit_idx / 8];
+            let shift = 7 - (bit_idx % 8);
+            let bit = (byte >> shift) & 1;
+            pixel.0[channel] = (pixel.0[channel] & 0xFE) | bit;
+            bit_idx += 1;
+        }
+    }
+
+    let frame = RgbaFrame::from_image_buffer(rgba);
+    let png = encode_frame(&frame, OutputImageFormat::Png, 100)?;
+    Ok(BinaryOutput::new(png, "image/png", "png")
+        .with_stat("payloadBytes", payload.len())
+        .with_stat("capacityBytes", capacity)
+        .with_stat("encrypted", encrypted))
+}
+
+/// Extracts an Ogun RGB-LSB hidden payload from a lossless PNG image.
+pub fn extract_stego_png(png_bytes: &[u8]) -> Result<StegoExtractResult> {
+    let decoded = image::load_from_memory(png_bytes)
+        .map_err(|e| OgunError::UnsupportedFormat(format!("Failed to decode PNG image: {e}")))?;
+    let rgba = decoded.to_rgba8();
+    let total_bits = (rgba.width() as usize)
+        .saturating_mul(rgba.height() as usize)
+        .saturating_mul(3);
+    let total_bytes = total_bits / 8;
+    let capacity_bytes = total_bytes.saturating_sub(STEGO_HEADER_LEN);
+    if total_bytes < STEGO_HEADER_LEN {
+        return Err(OgunError::InvalidInput(
+            "Image is too small to contain an Ogun steganography header".to_string(),
+        ));
+    }
+
+    let mut read_bit = {
+        let mut iter = rgba
+            .pixels()
+            .flat_map(|p| [p.0[0] & 1, p.0[1] & 1, p.0[2] & 1]);
+        move || iter.next()
+    };
+
+    let mut read_bytes = |count: usize| -> Result<Vec<u8>> {
+        let mut out = Vec::with_capacity(count);
+        for _ in 0..count {
+            let mut val = 0u8;
+            for _ in 0..8 {
+                let bit = read_bit().ok_or_else(|| {
+                    OgunError::InvalidInput("Unexpected end of carrier pixel stream".to_string())
+                })?;
+                val = (val << 1) | bit;
+            }
+            out.push(val);
+        }
+        Ok(out)
+    };
+
+    let header = read_bytes(STEGO_HEADER_LEN)?;
+    if &header[0..8] != STEGO_MAGIC {
+        return Err(OgunError::InvalidInput(
+            "No hidden Ogun steganography payload found in this PNG (ensure the file was not recompressed as JPEG/WebP)".to_string(),
+        ));
+    }
+    let encrypted = (header[8] & 1) == 1;
+    let payload_len = u32::from_be_bytes([header[9], header[10], header[11], header[12]]) as usize;
+    if payload_len > capacity_bytes {
+        return Err(OgunError::InvalidInput(format!(
+            "Corrupt steganography header: declared length {payload_len} exceeds capacity {capacity_bytes}"
+        )));
+    }
+    let payload = read_bytes(payload_len)?;
+    Ok(StegoExtractResult {
+        payload,
+        encrypted,
+        capacity_bytes,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -637,5 +775,19 @@ mod tests {
         png.extend_from_slice(&[0u8; 4]);
         let stripped = strip_metadata_lossless(&png).unwrap();
         assert!(stripped.bytes.starts_with(b"\x89PNG"));
+    }
+
+    #[test]
+    fn embeds_and_extracts_stego_png_payload_losslessly() {
+        let base = RgbaFrame::filled(32, 32, [120, 140, 160, 255]);
+        let png = encode_frame(&base, OutputImageFormat::Png, 100).unwrap();
+        let cap = stego_capacity_bytes(&png).unwrap();
+        assert!(cap > 300);
+
+        let secret = b"Ogun offline steganography payload!";
+        let embedded = embed_stego_png(&png, secret, false).unwrap();
+        let extracted = extract_stego_png(&embedded.bytes).unwrap();
+        assert_eq!(extracted.payload, secret);
+        assert!(!extracted.encrypted);
     }
 }

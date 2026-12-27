@@ -485,6 +485,19 @@ fn display_and_from_str_roundtrip_for_all_public_format_enums() {
     ]);
     assert_roundtrip(ogun_crypto::HashAlgorithm::all());
     assert_roundtrip(&[
+        ogun_crypto::TotpAlgorithm::Sha1,
+        ogun_crypto::TotpAlgorithm::Sha256,
+        ogun_crypto::TotpAlgorithm::Sha512,
+    ]);
+    assert_roundtrip(&[
+        ogun_doc::CodegenTarget::TypeScript,
+        ogun_doc::CodegenTarget::Zod,
+        ogun_doc::CodegenTarget::Rust,
+        ogun_doc::CodegenTarget::Go,
+        ogun_doc::CodegenTarget::Python,
+        ogun_doc::CodegenTarget::JsonSchema,
+    ]);
+    assert_roundtrip(&[
         ogun_img::OutputImageFormat::Png,
         ogun_img::OutputImageFormat::Jpeg,
         ogun_img::OutputImageFormat::Webp,

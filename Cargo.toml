@@ -97,6 +97,8 @@ chacha20poly1305 = "0.10"
 age = { version = "0.11", features = ["armor"] }
 ed25519-dalek = { version = "2", features = ["rand_core"] }
 ssh-key = { version = "0.6", features = ["ed25519", "encryption", "rand_core"] }
+der = { version = "0.7.10", default-features = false, features = ["alloc", "oid"] }
+pem-rfc7468 = { version = "0.7.0", default-features = false, features = ["alloc"] }
 zeroize = "1"
 uuid = { version = "1", features = ["v4", "v7", "serde"] }
 ulid = { version = "1", features = ["serde"] }
@@ -117,6 +119,7 @@ chrono-tz = "0.10"
 ipnet = "2"
 slug = "0.1"
 serde_yaml_ng = "0.10"
+serde_json_path = { version = "0.7.2", default-features = false, features = ["functions"] }
 toml = "0.8"
 quick-xml = "0.37"
 sqlformat = "0.3"

@@ -1112,6 +1112,629 @@ pub fn unlock_pdf(bytes: &[u8], password: &str) -> Result<BinaryOutput> {
         .with_stat("pageCount", doc.get_pages().len()))
 }
 
+// ── Page Organizer (Reorder, Delete, Duplicate, Rotate, Insert Blank) ──
+
+/// Single page entry instruction for [`organize_pdf`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PdfPageOp {
+    /// 1-based source page number, or `None` to insert a blank A4 page.
+    pub page: Option<u32>,
+    /// Additional rotation in degrees (multiple of 90) applied to this output page.
+    #[serde(default)]
+    pub rotate_deg: i64,
+}
+
+/// Reorders, deletes, duplicates, rotates individual pages, or inserts blank A4 pages in a PDF.
+pub fn organize_pdf(bytes: &[u8], ops: &[PdfPageOp]) -> Result<BinaryOutput> {
+    if ops.is_empty() {
+        return Err(OgunError::InvalidInput(
+            "Provide at least one page operation to organize the PDF".to_string(),
+        ));
+    }
+    let mut doc = Document::load_mem(bytes)
+        .map_err(|e| OgunError::UnsupportedFormat(format!("Failed to parse PDF: {e}")))?;
+    let pages = doc.get_pages();
+    let total = pages.len();
+    if total == 0 {
+        return Err(OgunError::InvalidInput("PDF contains no pages".to_string()));
+    }
+
+    let mut out_doc = Document::with_version(doc.version.clone());
+    let pages_root_id = out_doc.new_object_id();
+    let mut kids: Vec<Object> = Vec::with_capacity(ops.len());
+    let mut max_id = pages_root_id.0;
+
+    // Clone source pages selectively by cloning the doc objects per unique referenced page,
+    // simpler and safer: duplicate via merge_pdfs-style object remapping.
+    for op in ops {
+        out_doc.max_id = max_id;
+        match op.page {
+            None => {
+                let content_id = out_doc.add_object(Stream::new(dictionary! {}, Vec::new()));
+                let page_id = out_doc.add_object(dictionary! {
+                    "Type" => "Page",
+                    "Parent" => pages_root_id,
+                    "MediaBox" => vec![0.into(), 0.into(), 595.into(), 842.into()],
+                    "Rotate" => op.rotate_deg.rem_euclid(360),
+                    "Resources" => dictionary! {},
+                    "Contents" => content_id,
+                });
+                max_id = max_id.max(page_id.0);
+                kids.push(Object::Reference(page_id));
+            }
+            Some(page_num) => {
+                let Some(&src_id) = pages.get(&page_num) else {
+                    return Err(OgunError::InvalidInput(format!(
+                        "Page {page_num} out of range (1..={total})"
+                    )));
+                };
+                // Extract single page cleanly via split_pdf-compatible clone.
+                let mut single = doc.clone();
+                let keep_nums: Vec<u32> = (1..=total as u32).filter(|&n| n != page_num).collect();
+                single.delete_pages(&keep_nums);
+                single.prune_objects();
+                single.renumber_objects_with(max_id + 1);
+                let single_pages = single.get_pages();
+                let Some(&cloned_page_id) = single_pages.values().next() else {
+                    return Err(OgunError::Processing(format!(
+                        "Failed to clone source page {page_num}"
+                    )));
+                };
+                let (x0, y0, x1, y1) = get_page_box(&doc, src_id);
+                let base_rot = get_page_rotation(&doc, src_id);
+                let new_rot = (base_rot + op.rotate_deg).rem_euclid(360);
+
+                for (obj_id, obj) in single.objects {
+                    max_id = max_id.max(obj_id.0);
+                    out_doc.objects.insert(obj_id, obj);
+                }
+                out_doc.max_id = max_id;
+                if let Ok(dict) = out_doc.get_dictionary_mut(cloned_page_id) {
+                    dict.set("Parent", Object::Reference(pages_root_id));
+                    dict.set(
+                        "MediaBox",
+                        vec![
+                            Object::Real(x0 as f32),
+                            Object::Real(y0 as f32),
+                            Object::Real(x1 as f32),
+                            Object::Real(y1 as f32),
+                        ],
+                    );
+                    dict.set("Rotate", Object::Integer(new_rot));
+                }
+                kids.push(Object::Reference(cloned_page_id));
+            }
+        }
+    }
+
+    out_doc.max_id = max_id;
+    let pages_dict = dictionary! {
+        "Type" => "Pages",
+        "Kids" => kids.clone(),
+        "Count" => kids.len() as i64,
+    };
+    out_doc
+        .objects
+        .insert(pages_root_id, Object::Dictionary(pages_dict));
+    let catalog_id = out_doc.add_object(dictionary! {
+        "Type" => "Catalog",
+        "Pages" => pages_root_id,
+    });
+    out_doc.trailer.set("Root", catalog_id);
+    // Drop unused intermediate source document borrow lints.
+    doc.trailer.remove(b"Encrypt");
+    out_doc.compress();
+    let out = save_doc(&mut out_doc)?;
+    Ok(BinaryOutput::new(out, "application/pdf", "pdf")
+        .with_stat("sourcePages", total)
+        .with_stat("outputPages", kids.len()))
+}
+
+// ── Metadata Inspector, Editor & Privacy Stripper ──
+
+/// Metadata and security/privacy indicators extracted from a PDF.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PdfMetadataReport {
+    /// Document `/Info` Title field.
+    pub title: Option<String>,
+    /// Document `/Info` Author field.
+    pub author: Option<String>,
+    /// Document `/Info` Subject field.
+    pub subject: Option<String>,
+    /// Document `/Info` Keywords field.
+    pub keywords: Option<String>,
+    /// Document `/Info` Creator application field.
+    pub creator: Option<String>,
+    /// Document `/Info` Producer field.
+    pub producer: Option<String>,
+    /// Raw PDF `/CreationDate` string.
+    pub creation_date: Option<String>,
+    /// Raw PDF `/ModDate` string.
+    pub mod_date: Option<String>,
+    /// Whether the catalog contains an XMP `/Metadata` stream.
+    pub has_xmp_metadata: bool,
+    /// Whether the PDF appears to contain JavaScript actions (`/JS` or `/JavaScript`).
+    pub has_javascript: bool,
+    /// Count of embedded file specifications (`/Filespec` / `/EmbeddedFile`).
+    pub embedded_file_count: usize,
+    /// Total count of `/Annot` objects across pages.
+    pub annotation_count: usize,
+    /// Total page count.
+    pub page_count: usize,
+    /// Whether the PDF contains an `/Encrypt` dictionary.
+    pub encrypted: bool,
+}
+
+/// Editable fields for [`update_pdf_metadata`].
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PdfMetadataUpdate {
+    /// Replacement Title (`None` leaves unchanged, `Some("")` clears).
+    pub title: Option<String>,
+    /// Replacement Author.
+    pub author: Option<String>,
+    /// Replacement Subject.
+    pub subject: Option<String>,
+    /// Replacement Keywords.
+    pub keywords: Option<String>,
+    /// Replacement Creator.
+    pub creator: Option<String>,
+    /// Replacement Producer.
+    pub producer: Option<String>,
+    /// Whether to also remove catalog XMP `/Metadata`.
+    #[serde(default)]
+    pub strip_xmp: bool,
+}
+
+fn pdf_string_to_rust(obj: &Object) -> Option<String> {
+    match obj {
+        Object::String(bytes, _) => {
+            if bytes.len() >= 2 && bytes[0] == 0xFE && bytes[1] == 0xFF {
+                let u16s: Vec<u16> = bytes[2..]
+                    .chunks_exact(2)
+                    .map(|c| u16::from_be_bytes([c[0], c[1]]))
+                    .collect();
+                Some(String::from_utf16_lossy(&u16s))
+            } else {
+                Some(String::from_utf8_lossy(bytes).into_owned())
+            }
+        }
+        _ => None,
+    }
+}
+
+fn get_info_field(doc: &Document, info: Option<&lopdf::Dictionary>, key: &[u8]) -> Option<String> {
+    let dict = info?;
+    let val = dict.get(key).ok()?;
+    let resolved = match val {
+        Object::Reference(id) => doc.get_object(*id).ok()?,
+        other => other,
+    };
+    pdf_string_to_rust(resolved).filter(|s| !s.is_empty())
+}
+
+/// Inspects `/Info`, XMP `/Metadata`, JavaScript, attachments, and annotation counts in a PDF.
+pub fn inspect_pdf_metadata(bytes: &[u8]) -> Result<PdfMetadataReport> {
+    let doc = Document::load_mem(bytes)
+        .map_err(|e| OgunError::UnsupportedFormat(format!("Failed to parse PDF: {e}")))?;
+    let info_dict = doc.trailer.get(b"Info").ok().and_then(|o| match o {
+        Object::Reference(id) => doc.get_dictionary(*id).ok(),
+        Object::Dictionary(d) => Some(d),
+        _ => None,
+    });
+    let has_xmp_metadata = doc.catalog().is_ok_and(|cat| cat.has(b"Metadata"));
+
+    let mut has_javascript = false;
+    let mut embedded_file_count = 0usize;
+    let mut annotation_count = 0usize;
+    for obj in doc.objects.values() {
+        let dict = match obj {
+            Object::Dictionary(d) => Some(d),
+            Object::Stream(s) => Some(&s.dict),
+            _ => None,
+        };
+        let Some(d) = dict else { continue };
+        if d.has(b"JS") || d.has(b"JavaScript") {
+            has_javascript = true;
+        }
+        if let Ok(t) = d.get(b"Type").and_then(Object::as_name) {
+            if t == b"Filespec" {
+                embedded_file_count += 1;
+            } else if t == b"Annot" {
+                annotation_count += 1;
+            }
+        }
+        if d.has(b"Subtype")
+            && let Ok(st) = d.get(b"Subtype").and_then(Object::as_name)
+            && st == b"EmbeddedFile"
+        {
+            embedded_file_count += 1;
+        }
+    }
+
+    Ok(PdfMetadataReport {
+        title: get_info_field(&doc, info_dict, b"Title"),
+        author: get_info_field(&doc, info_dict, b"Author"),
+        subject: get_info_field(&doc, info_dict, b"Subject"),
+        keywords: get_info_field(&doc, info_dict, b"Keywords"),
+        creator: get_info_field(&doc, info_dict, b"Creator"),
+        producer: get_info_field(&doc, info_dict, b"Producer"),
+        creation_date: get_info_field(&doc, info_dict, b"CreationDate"),
+        mod_date: get_info_field(&doc, info_dict, b"ModDate"),
+        has_xmp_metadata,
+        has_javascript,
+        embedded_file_count,
+        annotation_count,
+        page_count: doc.get_pages().len(),
+        encrypted: doc.is_encrypted(),
+    })
+}
+
+fn apply_info_update(dict: &mut lopdf::Dictionary, key: &str, value: Option<&String>) {
+    let Some(v) = value else { return };
+    if v.trim().is_empty() {
+        dict.remove(key.as_bytes());
+    } else {
+        dict.set(key, Object::string_literal(v.trim()));
+    }
+}
+
+/// Updates selected `/Info` metadata fields and optionally strips catalog XMP `/Metadata`.
+pub fn update_pdf_metadata(bytes: &[u8], update: &PdfMetadataUpdate) -> Result<BinaryOutput> {
+    let mut doc = Document::load_mem(bytes)
+        .map_err(|e| OgunError::UnsupportedFormat(format!("Failed to parse PDF: {e}")))?;
+    let info_id = match doc.trailer.get(b"Info").ok() {
+        Some(Object::Reference(id)) if doc.get_dictionary(*id).is_ok() => *id,
+        Some(Object::Dictionary(d)) => {
+            let cloned = d.clone();
+            let id = doc.add_object(Object::Dictionary(cloned));
+            doc.trailer.set("Info", Object::Reference(id));
+            id
+        }
+        _ => {
+            let id = doc.add_object(dictionary! {});
+            doc.trailer.set("Info", Object::Reference(id));
+            id
+        }
+    };
+    if let Ok(dict) = doc.get_dictionary_mut(info_id) {
+        apply_info_update(dict, "Title", update.title.as_ref());
+        apply_info_update(dict, "Author", update.author.as_ref());
+        apply_info_update(dict, "Subject", update.subject.as_ref());
+        apply_info_update(dict, "Keywords", update.keywords.as_ref());
+        apply_info_update(dict, "Creator", update.creator.as_ref());
+        apply_info_update(dict, "Producer", update.producer.as_ref());
+    }
+    if update.strip_xmp
+        && let Ok(cat_id) = doc.trailer.get(b"Root").and_then(Object::as_reference)
+        && let Ok(cat) = doc.get_dictionary_mut(cat_id)
+    {
+        cat.remove(b"Metadata");
+    }
+    let out = save_doc(&mut doc)?;
+    Ok(BinaryOutput::new(out, "application/pdf", "pdf")
+        .with_stat("pageCount", doc.get_pages().len()))
+}
+
+/// Strips `/Info`, catalog XMP `/Metadata`, and `/CreationDate`/`/ModDate` privacy metadata from a PDF.
+pub fn strip_pdf_metadata(bytes: &[u8]) -> Result<BinaryOutput> {
+    let mut doc = Document::load_mem(bytes)
+        .map_err(|e| OgunError::UnsupportedFormat(format!("Failed to parse PDF: {e}")))?;
+    let mut removed_info = false;
+    if let Some(Object::Reference(id)) = doc.trailer.remove(b"Info") {
+        doc.objects.remove(&id);
+        removed_info = true;
+    } else if doc.trailer.has(b"Info") {
+        doc.trailer.remove(b"Info");
+        removed_info = true;
+    }
+    let mut removed_xmp = false;
+    if let Ok(cat_id) = doc.trailer.get(b"Root").and_then(Object::as_reference)
+        && let Ok(cat) = doc.get_dictionary_mut(cat_id)
+        && let Some(meta_obj) = cat.remove(b"Metadata")
+    {
+        if let Object::Reference(mid) = meta_obj {
+            doc.objects.remove(&mid);
+        }
+        removed_xmp = true;
+    }
+    doc.prune_objects();
+    let out = save_doc(&mut doc)?;
+    Ok(BinaryOutput::new(out, "application/pdf", "pdf")
+        .with_stat("pageCount", doc.get_pages().len())
+        .with_stat("removedInfo", removed_info)
+        .with_stat("removedXmp", removed_xmp))
+}
+
+// ── Crop Margins & N-Up Sheet Imposition ──
+
+/// Percentage margins trimmed from each edge of every PDF page.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PdfCropMargins {
+    /// Percentage trimmed from the top edge (`0.0..45.0`).
+    pub top_pct: f64,
+    /// Percentage trimmed from the right edge (`0.0..45.0`).
+    pub right_pct: f64,
+    /// Percentage trimmed from the bottom edge (`0.0..45.0`).
+    pub bottom_pct: f64,
+    /// Percentage trimmed from the left edge (`0.0..45.0`).
+    pub left_pct: f64,
+}
+
+/// Crops every page of a PDF by adjusting `/CropBox` and `/MediaBox` using percentage margins.
+pub fn crop_pdf(bytes: &[u8], margins: &PdfCropMargins) -> Result<BinaryOutput> {
+    let top = margins.top_pct.clamp(0.0, 45.0) / 100.0;
+    let right = margins.right_pct.clamp(0.0, 45.0) / 100.0;
+    let bottom = margins.bottom_pct.clamp(0.0, 45.0) / 100.0;
+    let left = margins.left_pct.clamp(0.0, 45.0) / 100.0;
+    if left + right >= 0.9 || top + bottom >= 0.9 {
+        return Err(OgunError::InvalidInput(
+            "Combined horizontal or vertical crop margins must be less than 90%".to_string(),
+        ));
+    }
+    let mut doc = Document::load_mem(bytes)
+        .map_err(|e| OgunError::UnsupportedFormat(format!("Failed to parse PDF: {e}")))?;
+    let pages = doc.get_pages();
+    let count = pages.len();
+    for page_id in pages.values().copied() {
+        let (x0, y0, x1, y1) = get_page_box(&doc, page_id);
+        let w = (x1 - x0).max(1.0);
+        let h = (y1 - y0).max(1.0);
+        let nx0 = w.mul_add(left, x0);
+        let nx1 = w.mul_add(-right, x1);
+        let ny0 = h.mul_add(bottom, y0);
+        let ny1 = h.mul_add(-top, y1);
+        let rect = vec![
+            Object::Real(nx0 as f32),
+            Object::Real(ny0 as f32),
+            Object::Real(nx1 as f32),
+            Object::Real(ny1 as f32),
+        ];
+        if let Ok(dict) = doc.get_dictionary_mut(page_id) {
+            dict.set("CropBox", rect.clone());
+            dict.set("MediaBox", rect);
+        }
+    }
+    let out = save_doc(&mut doc)?;
+    Ok(BinaryOutput::new(out, "application/pdf", "pdf").with_stat("pageCount", count))
+}
+
+fn collect_page_content_bytes(doc: &Document, page_id: ObjectId) -> Vec<u8> {
+    let Ok(page_dict) = doc.get_dictionary(page_id) else {
+        return Vec::new();
+    };
+    let Ok(contents) = page_dict.get(b"Contents") else {
+        return Vec::new();
+    };
+    let mut combined = Vec::new();
+    let push_stream = |buf: &mut Vec<u8>, id: ObjectId| {
+        if let Ok(stream) = doc.get_object(id).and_then(Object::as_stream) {
+            let mut decoded = stream.clone();
+            if decoded.decompress().is_ok() {
+                buf.extend_from_slice(&decoded.content);
+            } else {
+                buf.extend_from_slice(&stream.content);
+            }
+            buf.push(b'\n');
+        }
+    };
+    match contents {
+        Object::Reference(id) => match doc.get_object(*id) {
+            Ok(Object::Array(arr)) => {
+                for item in arr {
+                    if let Ok(sid) = item.as_reference() {
+                        push_stream(&mut combined, sid);
+                    }
+                }
+            }
+            Ok(Object::Stream(_)) => push_stream(&mut combined, *id),
+            _ => {}
+        },
+        Object::Array(arr) => {
+            for item in arr {
+                if let Ok(sid) = item.as_reference() {
+                    push_stream(&mut combined, sid);
+                }
+            }
+        }
+        _ => {}
+    }
+    combined
+}
+
+/// Arranges `cols * rows` PDF pages onto each output sheet (e.g. 2-up or 4-up) using Form XObjects.
+pub fn nup_pdf(bytes: &[u8], cols: u32, rows: u32, landscape: bool) -> Result<BinaryOutput> {
+    let cols = cols.clamp(1, 4);
+    let rows = rows.clamp(1, 4);
+    let per_sheet = (cols * rows) as usize;
+    let doc = Document::load_mem(bytes)
+        .map_err(|e| OgunError::UnsupportedFormat(format!("Failed to parse PDF: {e}")))?;
+    let pages: Vec<(u32, ObjectId)> = doc.get_pages().into_iter().collect();
+    if pages.is_empty() {
+        return Err(OgunError::InvalidInput("PDF contains no pages".to_string()));
+    }
+
+    let (sheet_w, sheet_h) = if landscape {
+        (842.0_f64, 595.0_f64)
+    } else {
+        (595.0_f64, 842.0_f64)
+    };
+    let margin = 18.0_f64;
+    let gap = 10.0_f64;
+    let cell_w = gap.mul_add(-f64::from(cols - 1), margin.mul_add(-2.0, sheet_w)) / f64::from(cols);
+    let cell_h = gap.mul_add(-f64::from(rows - 1), margin.mul_add(-2.0, sheet_h)) / f64::from(rows);
+
+    let mut out_doc = doc;
+    let new_pages_id = out_doc.new_object_id();
+    let mut form_ids: Vec<(ObjectId, (f64, f64, f64, f64))> = Vec::with_capacity(pages.len());
+
+    for &(_, page_id) in &pages {
+        let (x0, y0, x1, y1) = get_page_box(&out_doc, page_id);
+        let content = collect_page_content_bytes(&out_doc, page_id);
+        let resources = out_doc
+            .get_page_resources(page_id)
+            .ok()
+            .and_then(|(opt_dict, opt_id)| {
+                if let Some(d) = opt_dict {
+                    Some(Object::Dictionary(d.clone()))
+                } else {
+                    opt_id.into_iter().next().map(Object::Reference)
+                }
+            })
+            .unwrap_or_else(|| Object::Dictionary(dictionary! {}));
+
+        let form_dict = dictionary! {
+            "Type" => "XObject",
+            "Subtype" => "Form",
+            "FormType" => 1,
+            "BBox" => vec![
+                Object::Real(x0 as f32),
+                Object::Real(y0 as f32),
+                Object::Real(x1 as f32),
+                Object::Real(y1 as f32),
+            ],
+            "Resources" => resources,
+        };
+        let mut form_stream = Stream::new(form_dict, content);
+        let _ = form_stream.compress();
+        let form_id = out_doc.add_object(Object::Stream(form_stream));
+        form_ids.push((form_id, (x0, y0, x1, y1)));
+    }
+
+    let mut sheet_kids: Vec<Object> = Vec::new();
+    for chunk in form_ids.chunks(per_sheet) {
+        let mut xobjs = lopdf::Dictionary::new();
+        let mut stream_ops = String::new();
+        for (idx, &(form_id, (x0, y0, x1, y1))) in chunk.iter().enumerate() {
+            let name = format!("Fm{idx}");
+            xobjs.set(name.as_str(), Object::Reference(form_id));
+            let col = (idx as u32) % cols;
+            let row = (idx as u32) / cols;
+            let src_w = (x1 - x0).max(1.0);
+            let src_h = (y1 - y0).max(1.0);
+            let scale = (cell_w / src_w).min(cell_h / src_h);
+            let draw_w = src_w * scale;
+            let draw_h = src_h * scale;
+            let cell_x = margin + f64::from(col) * (cell_w + gap);
+            let cell_y = sheet_h - margin - f64::from(row + 1) * cell_h - f64::from(row) * gap;
+            let tx = x0.mul_add(-scale, (cell_w - draw_w).mul_add(0.5, cell_x));
+            let ty = y0.mul_add(-scale, (cell_h - draw_h).mul_add(0.5, cell_y));
+            use std::fmt::Write as _;
+            let _ = writeln!(
+                stream_ops,
+                "q {scale:.4} 0 0 {scale:.4} {tx:.2} {ty:.2} cm /{name} Do Q"
+            );
+        }
+        let content_id = out_doc.add_object(Stream::new(dictionary! {}, stream_ops.into_bytes()));
+        let sheet_id = out_doc.add_object(dictionary! {
+            "Type" => "Page",
+            "Parent" => new_pages_id,
+            "MediaBox" => vec![0.into(), 0.into(), Object::Real(sheet_w as f32), Object::Real(sheet_h as f32)],
+            "Resources" => dictionary! { "XObject" => xobjs },
+            "Contents" => content_id,
+        });
+        sheet_kids.push(Object::Reference(sheet_id));
+    }
+
+    let pages_dict = dictionary! {
+        "Type" => "Pages",
+        "Kids" => sheet_kids.clone(),
+        "Count" => sheet_kids.len() as i64,
+    };
+    out_doc
+        .objects
+        .insert(new_pages_id, Object::Dictionary(pages_dict));
+    if let Ok(cat_id) = out_doc.trailer.get(b"Root").and_then(Object::as_reference)
+        && let Ok(cat) = out_doc.get_dictionary_mut(cat_id)
+    {
+        cat.set("Pages", Object::Reference(new_pages_id));
+    }
+    out_doc.prune_objects();
+    let out = save_doc(&mut out_doc)?;
+    Ok(BinaryOutput::new(out, "application/pdf", "pdf")
+        .with_stat("sourcePages", pages.len())
+        .with_stat("outputSheets", sheet_kids.len()))
+}
+
+// ── Searchable Invisible OCR Text Layer ──
+
+/// Appends an invisible selectable/searchable text layer (`3 Tr`) onto each PDF page from OCR output.
+pub fn embed_ocr_text_layer(bytes: &[u8], page_texts: &[String]) -> Result<BinaryOutput> {
+    let mut doc = Document::load_mem(bytes)
+        .map_err(|e| OgunError::UnsupportedFormat(format!("Failed to parse PDF: {e}")))?;
+    let pages: Vec<(u32, ObjectId)> = doc.get_pages().into_iter().collect();
+    let font_id = doc.add_object(dictionary! {
+        "Type" => "Font",
+        "Subtype" => "Type1",
+        "BaseFont" => "Helvetica",
+    });
+
+    let mut embedded_pages = 0usize;
+    for (idx, &(_, page_id)) in pages.iter().enumerate() {
+        let Some(text) = page_texts.get(idx) else {
+            continue;
+        };
+        let cleaned_lines: Vec<String> = text
+            .lines()
+            .map(escape_pdf_literal)
+            .filter(|l| !l.trim().is_empty())
+            .collect();
+        if cleaned_lines.is_empty() {
+            continue;
+        }
+        let (x0, y0, x1, y1) = get_page_box(&doc, page_id);
+        let top_y = (y1 - 14.0).max(y0 + 10.0);
+        let font_size =
+            (((y1 - y0) / (cleaned_lines.len().max(1) as f64)).clamp(4.0, 10.0)).min(10.0);
+        // Attach font to page resources via existing helper.
+        let res_target = find_page_resource_target(&doc, page_id);
+        let font_name = attach_font_to_resources_dict(&mut doc, res_target, page_id, font_id);
+        let mut ops = String::new();
+        use std::fmt::Write as _;
+        let _ = writeln!(
+            ops,
+            "q BT 3 Tr /{font_name} {font_size:.1} Tf {:.1} {top_y:.1} Td {font_size:.1} TL",
+            (x0 + 8.0).min(x1)
+        );
+        for line in &cleaned_lines {
+            let _ = writeln!(ops, "({line}) Tj T*");
+        }
+        ops.push_str("ET Q\n");
+        let stream_id = doc.add_object(Stream::new(dictionary! {}, ops.into_bytes()));
+
+        // Append stream to Contents.
+        if let Ok(page_dict) = doc.get_dictionary_mut(page_id) {
+            match page_dict.get(b"Contents").ok().cloned() {
+                Some(Object::Array(mut arr)) => {
+                    arr.push(Object::Reference(stream_id));
+                    page_dict.set("Contents", Object::Array(arr));
+                }
+                Some(Object::Reference(existing_id)) => {
+                    page_dict.set(
+                        "Contents",
+                        Object::Array(vec![
+                            Object::Reference(existing_id),
+                            Object::Reference(stream_id),
+                        ]),
+                    );
+                }
+                _ => {
+                    page_dict.set("Contents", Object::Reference(stream_id));
+                }
+            }
+        }
+        embedded_pages += 1;
+    }
+
+    let out = save_doc(&mut doc)?;
+    Ok(BinaryOutput::new(out, "application/pdf", "pdf")
+        .with_stat("pageCount", pages.len())
+        .with_stat("ocrPages", embedded_pages))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1159,6 +1782,78 @@ mod tests {
         assert_eq!(multi_zip.len(), 2);
         assert_eq!(multi_zip.by_index(0).unwrap().name(), "catalog_1.jpg");
         assert_eq!(multi_zip.by_index(1).unwrap().name(), "catalog_2.jpg");
+    }
+
+    #[test]
+    fn organizes_metadata_crops_nups_and_embeds_ocr_layer() {
+        let png = sample_png();
+        let pdf = images_to_pdf(&[&png, &png, &png], false).unwrap();
+
+        let organized = organize_pdf(
+            &pdf.bytes,
+            &[
+                PdfPageOp {
+                    page: Some(3),
+                    rotate_deg: 90,
+                },
+                PdfPageOp {
+                    page: None,
+                    rotate_deg: 0,
+                },
+                PdfPageOp {
+                    page: Some(1),
+                    rotate_deg: 0,
+                },
+                PdfPageOp {
+                    page: Some(1),
+                    rotate_deg: 180,
+                },
+            ],
+        )
+        .unwrap();
+        assert_eq!(inspect_pdf(&organized.bytes).unwrap().page_count, 4);
+
+        let updated = update_pdf_metadata(
+            &pdf.bytes,
+            &PdfMetadataUpdate {
+                title: Some("Quarterly Report".to_string()),
+                author: Some("Ada Lovelace".to_string()),
+                strip_xmp: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let meta = inspect_pdf_metadata(&updated.bytes).unwrap();
+        assert_eq!(meta.title.as_deref(), Some("Quarterly Report"));
+        assert_eq!(meta.author.as_deref(), Some("Ada Lovelace"));
+
+        let stripped = strip_pdf_metadata(&updated.bytes).unwrap();
+        let meta_after = inspect_pdf_metadata(&stripped.bytes).unwrap();
+        assert!(meta_after.title.is_none());
+        assert!(meta_after.author.is_none());
+
+        let cropped = crop_pdf(
+            &pdf.bytes,
+            &PdfCropMargins {
+                top_pct: 10.0,
+                right_pct: 10.0,
+                bottom_pct: 10.0,
+                left_pct: 10.0,
+            },
+        )
+        .unwrap();
+        assert_eq!(inspect_pdf(&cropped.bytes).unwrap().page_count, 3);
+
+        let nup = nup_pdf(&pdf.bytes, 2, 1, true).unwrap();
+        assert_eq!(inspect_pdf(&nup.bytes).unwrap().page_count, 2);
+
+        let ocr = embed_ocr_text_layer(
+            &pdf.bytes,
+            &["Invoice Total 42.00".to_string(), String::new()],
+        )
+        .unwrap();
+        assert_eq!(ocr.stats["ocrPages"], serde_json::json!(1));
+        assert_eq!(inspect_pdf(&ocr.bytes).unwrap().page_count, 3);
     }
 
     #[test]

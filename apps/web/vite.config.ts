@@ -2,7 +2,6 @@ import { execSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
@@ -33,13 +32,6 @@ const rawBase = process.env.VITE_BASE_PATH || '/';
 const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
 
 const TESSERACT_BUNDLED_LANGS = ['eng', 'spa', 'fra', 'deu', 'por'] as const;
-const AI_BG_CACHE_DIR = fileURLToPath(new URL('./.cache/ai-bg-1.7.0', import.meta.url));
-
-function contentTypeForAiBgFile(filename: string): string {
-  if (filename.endsWith('.json')) return 'application/json; charset=utf-8';
-  if (filename.endsWith('.md')) return 'text/markdown; charset=utf-8';
-  return 'application/octet-stream';
-}
 
 interface SelfHostedAsset {
   srcPath: string;
@@ -89,47 +81,6 @@ function resolveSelfHostedAssets(_bundleOfflineAssets: boolean): Record<string, 
     contentType: 'application/wasm',
   };
 
-  const aiBgManifestPath = join(AI_BG_CACHE_DIR, 'resources.json');
-  if (existsSync(aiBgManifestPath)) {
-    const manifest = JSON.parse(readFileSync(aiBgManifestPath, 'utf8')) as Record<
-      string,
-      { chunks?: Array<{ name: string }> }
-    >;
-    assets['ai-bg/resources.json'] = {
-      srcPath: aiBgManifestPath,
-      contentType: contentTypeForAiBgFile('resources.json'),
-    };
-    for (const [key, entry] of Object.entries(manifest)) {
-      for (const chunk of entry.chunks ?? []) {
-        const lastSeg = chunk.name.split('/').pop() ?? '';
-        if (!lastSeg.includes('.') || lastSeg.startsWith('.') || lastSeg.endsWith('.')) {
-          throw new Error(
-            `AI background removal chunk "${chunk.name}" (${key}) has no file extension, which breaks Capacitor Android WebViewLocalServer (SPA fallback serves index.html). Run "pnpm --filter @ogun/web prepare:ai-bg" to regenerate .bin-suffixed assets.`,
-          );
-        }
-        const srcPath = join(AI_BG_CACHE_DIR, chunk.name);
-        if (!existsSync(srcPath)) {
-          throw new Error(
-            `Missing staged AI background removal chunk "${chunk.name}" (${key}) in ${AI_BG_CACHE_DIR}. Run "pnpm --filter @ogun/web prepare:ai-bg" first.`,
-          );
-        }
-        assets[`ai-bg/${chunk.name}`] = {
-          srcPath,
-          contentType: contentTypeForAiBgFile(chunk.name),
-        };
-      }
-    }
-    for (const licenseFile of ['LICENSE.md', 'ThirdPartyLicenses.json']) {
-      const srcPath = join(AI_BG_CACHE_DIR, licenseFile);
-      if (existsSync(srcPath)) {
-        assets[`ai-bg/${licenseFile}`] = {
-          srcPath,
-          contentType: contentTypeForAiBgFile(licenseFile),
-        };
-      }
-    }
-  }
-
   return assets;
 }
 
@@ -151,12 +102,6 @@ function selfHostOfflineAssetsPlugin(basePath: string, bundleOfflineAssets: bool
     },
     writeBundle(options) {
       const baseOutDir = options.dir ?? 'dist';
-      const hasAiBg = Boolean(assets['ai-bg/resources.json']);
-      if (!hasAiBg && process.env.OGUN_ALLOW_MISSING_AI_BG !== 'true') {
-        throw new Error(
-          'Missing staged AI background removal assets in apps/web/.cache/ai-bg-1.7.0/. Run "pnpm --filter @ogun/web prepare:ai-bg" first.',
-        );
-      }
       for (const [relPath, asset] of Object.entries(assets)) {
         const destPath = join(baseOutDir, relPath);
         mkdirSync(dirname(destPath), { recursive: true });
@@ -260,7 +205,7 @@ function seoStaticAssetsPlugin(): Plugin {
           path: '/offline',
           name: 'Tool Plugins & Offline AI Models',
           description:
-            'Manage cached per-domain Rust WebAssembly tool plugins, Tesseract OCR language packs, FFmpeg WASM, and local ONNX AI models for 100% offline use.',
+            'Manage cached per-domain Rust WebAssembly tool plugins, Tesseract OCR language packs, and FFmpeg WASM for 100% offline use.',
         },
         {
           path: '/workflows',
@@ -466,7 +411,7 @@ export default defineConfig(({ mode }) => {
             'fonts/*.woff2',
             'assets/index-*.{js,css}',
           ],
-          globIgnores: ['tesseract/**', 'ffmpeg/**', 'wasm/**', 'ai-bg/**'],
+          globIgnores: ['tesseract/**', 'ffmpeg/**', 'wasm/**'],
           navigateFallback: `${base}index.html`,
           maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
           runtimeCaching: [
@@ -519,35 +464,6 @@ export default defineConfig(({ mode }) => {
                 cacheName: 'ogun-ai-models',
                 expiration: {
                   maxEntries: 8,
-                  maxAgeSeconds: 60 * 60 * 24 * 365,
-                },
-                cacheableResponse: {
-                  statuses: [0, 200],
-                },
-              },
-            },
-            {
-              urlPattern: /\/ai-bg\/resources\.json$/i,
-              handler: 'NetworkFirst',
-              options: {
-                networkTimeoutSeconds: 5,
-                cacheName: 'ogun-ai-models',
-                expiration: {
-                  maxEntries: 4,
-                  maxAgeSeconds: 60 * 60 * 24 * 365,
-                },
-                cacheableResponse: {
-                  statuses: [0, 200],
-                },
-              },
-            },
-            {
-              urlPattern: /\/ai-bg\/.*\.bin$/i,
-              handler: 'CacheFirst',
-              options: {
-                cacheName: 'ogun-ai-models',
-                expiration: {
-                  maxEntries: 32,
                   maxAgeSeconds: 60 * 60 * 24 * 365,
                 },
                 cacheableResponse: {
@@ -609,7 +525,6 @@ export default defineConfig(({ mode }) => {
         '@jsquash/jxl',
         '@jsquash/jpeg',
         '@jsquash/oxipng',
-        '@imgly/background-removal',
         'heic-to',
       ],
     },

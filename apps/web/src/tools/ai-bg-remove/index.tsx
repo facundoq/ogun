@@ -1,4 +1,4 @@
-import { Pipette, Sparkles } from 'lucide-react';
+import { Pipette } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActionBar,
@@ -6,21 +6,15 @@ import {
   FileDropzone,
   OptionGroup,
   PreviewCanvas,
-  ProgressOverlay,
   ResultStatBar,
-  SegmentedControl,
   SliderField,
   ToggleField,
   ToolShell,
   type LoadedFile,
 } from '../../components/ui';
-import { engines, type BinaryResult, type ToolProgress } from '../../engines';
+import { engines, type BinaryResult } from '../../engines';
 import { normalizeImageInput } from '../../engines/imageCodecs';
 import { useToolHandoff } from '../../platform';
-import {
-  buildAiBgRemovalOptions,
-  HAS_BUNDLED_OFFLINE_ASSETS,
-} from '../../platform/modelCache';
 import { getToolById } from '../../registry/tools';
 import {
   decodeImageUrlToPixels,
@@ -32,11 +26,8 @@ import { PixelSamplerStage } from './PixelSamplerStage';
 
 const TOOL = getToolById('ai-bg-remove');
 
-type BgRemoveMode = 'chroma' | 'ai';
-
 export default function AiBgRemoveTool() {
   const [file, setFile] = useState<LoadedFile | null>(null);
-  const [mode, setMode] = useState<BgRemoveMode>('chroma');
   const [keyColor, setKeyColor] = useState('#00FF00');
   const [tolerance, setTolerance] = useState(55);
   const [cleanEdges, setCleanEdges] = useState(true);
@@ -45,8 +36,6 @@ export default function AiBgRemoveTool() {
   const [pickingPixel, setPickingPixel] = useState(false);
   const [afterUrl, setAfterUrl] = useState<string | null>(null);
   const [result, setResult] = useState<BinaryResult | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [progress, setProgress] = useState<ToolProgress | null>(null);
   const [durationMs, setDurationMs] = useState<number | undefined>(undefined);
   const [error, setError] = useState<unknown>(null);
   const runIdRef = useRef(0);
@@ -130,7 +119,6 @@ export default function AiBgRemoveTool() {
 
   // Live instant execution in Chroma Key mode
   useEffect(() => {
-    if (mode !== 'chroma') return;
     const id = ++runIdRef.current;
     if (!file) {
       setResult(null);
@@ -157,113 +145,23 @@ export default function AiBgRemoveTool() {
       }
     }, 150);
     return () => clearTimeout(timer);
-  }, [mode, file, keyColor, tolerance, cleanEdges]);
-
-  const handleRunNeuralAi = async () => {
-    if (!file) return;
-    const id = ++runIdRef.current;
-    setBusy(true);
-    setError(null);
-    setProgress({ current: 5, total: 100, stage: 'Loading local ONNX background model...' });
-    const start = performance.now();
-    try {
-      const normalized = await normalizeImageInput(file.bytes, file.name, file.type);
-      const copy = new Uint8Array(normalized.bytes.byteLength);
-      copy.set(normalized.bytes);
-      const inputBlob = new Blob([copy.buffer], { type: normalized.mimeType });
-
-      const { removeBackground } = await import('@imgly/background-removal');
-      const aiOpts = buildAiBgRemovalOptions();
-      const outBlob = await removeBackground(inputBlob, {
-        ...aiOpts,
-        output: { format: 'image/png', quality: 0.95 },
-        progress: (key, current, total) => {
-          if (runIdRef.current !== id) return;
-          const pct = total > 0 ? Math.min(99, Math.round((current / total) * 100)) : 50;
-          const stage = key.includes('fetch')
-            ? 'Loading self-hosted AI model (cached after first use)...'
-            : 'Running local neural subject segmentation...';
-          setProgress({ current: pct, total: 100, stage });
-        },
-      });
-      if (runIdRef.current !== id) return;
-      const outBytes = new Uint8Array(await outBlob.arrayBuffer());
-      setResult({
-        bytes: outBytes,
-        mimeType: 'image/png',
-        suggestedExt: 'png',
-        stats: {
-          inputBytes: file.size,
-          mode: aiOpts.model,
-        },
-      });
-      setDurationMs(performance.now() - start);
-    } catch (err) {
-      if (runIdRef.current !== id) return;
-      setError(err);
-    } finally {
-      if (runIdRef.current === id) {
-        setBusy(false);
-        setProgress(null);
-      }
-    }
-  };
+  }, [file, keyColor, tolerance, cleanEdges]);
 
   const sourceStem =
     file?.name.replace(/^.*[\\/]/, '').replace(/\.[^./\\]+$/, '') || 'ogun-cutout';
   const outName = `${sourceStem}_cutout.png`;
   const canPickFromImage = Boolean(beforeUrl && sourcePixels);
 
-  const actionBar =
-    mode === 'ai' ? (
-      <ActionBar
-        verticalOnDesktop
-        primaryLabel="Remove Background (AI)"
-        primaryIcon={<Sparkles className="h-4 w-4" />}
-        onPrimary={() => void handleRunNeuralAi()}
-        primaryDisabled={!file}
-        primaryBusy={busy}
-      />
-    ) : undefined;
-
   return (
     <ToolShell
       tool={TOOL}
-      cliCommand={mode === 'chroma' ? TOOL.cliTemplate({ keyColor }) : undefined}
-      actionBar={actionBar}
+      cliCommand={TOOL.cliTemplate({ keyColor })}
       inputPanel={
         <OptionGroup
-          title="Background & Chroma Key Remover"
-          description={
-            mode === 'ai'
-              ? 'Segments people, products, and objects from any photo locally using an on-device neural network.'
-              : 'Removes solid or green/blue-screen backgrounds live as you pick a color and tune tolerance.'
-          }
-          info={
-            mode === 'ai'
-              ? HAS_BUNDLED_OFFLINE_ASSETS
-                ? 'Powered by @imgly/background-removal (ONNX Runtime Web ISNet quantized). The model is bundled locally inside this app for 100% offline use with zero third-party CDNs.'
-                : 'Powered by @imgly/background-removal (ONNX Runtime Web ISNet quantized). The model is self-hosted by ogun (zero third-party CDNs) and cached locally after first run.'
-              : 'Runs instantaneously in Rust WASM with zero downloads. Supports PNG, JPG, WebP, HEIC/HEIF, and JXL inputs.'
-          }
+          title="Chroma Key Background Remover"
+          description="Removes solid or green/blue-screen backgrounds live as you pick a color and tune tolerance."
+          info="Runs instantaneously in Rust WASM with zero downloads. Supports PNG, JPG, WebP, HEIC/HEIF, and JXL inputs."
         >
-          <SegmentedControl
-            label="Removal Engine"
-            options={[
-              { value: 'chroma', label: 'Chroma Key (Instant)' },
-              { value: 'ai', label: 'AI Neural (Any Photo)' },
-            ]}
-            value={mode}
-            onChange={(next) => {
-              setMode(next);
-              setResult(null);
-              setError(null);
-              if (next === 'ai') {
-                setPickingPixel(false);
-              }
-            }}
-          />
-
           <FileDropzone
             accept="image/*,.heic,.heif,.jxl"
             label="Drop an image (PNG, JPG, WebP, HEIC, JXL)"
@@ -282,40 +180,35 @@ export default function AiBgRemoveTool() {
             }}
           />
 
-          {mode === 'chroma' ? (
-            <>
-              <ChromaColorPicker
-                value={keyColor}
-                onChange={setKeyColor}
-                canPickFromImage={canPickFromImage}
-                pickingPixel={pickingPixel}
-                onTogglePickPixel={() => setPickingPixel((prev) => !prev)}
-                cornerColors={cornerColors}
-              />
+          <ChromaColorPicker
+            value={keyColor}
+            onChange={setKeyColor}
+            canPickFromImage={canPickFromImage}
+            pickingPixel={pickingPixel}
+            onTogglePickPixel={() => setPickingPixel((prev) => !prev)}
+            cornerColors={cornerColors}
+          />
 
-              <SliderField
-                label="Color Tolerance"
-                value={tolerance}
-                min={5}
-                max={180}
-                defaultValue={55}
-                onChange={setTolerance}
-              />
+          <SliderField
+            label="Color Tolerance"
+            value={tolerance}
+            min={5}
+            max={180}
+            defaultValue={55}
+            onChange={setTolerance}
+          />
 
-              <ToggleField
-                label="Feather & clean alpha edges"
-                checked={cleanEdges}
-                onChange={setCleanEdges}
-              />
-            </>
-          ) : null}
+          <ToggleField
+            label="Feather & clean alpha edges"
+            checked={cleanEdges}
+            onChange={setCleanEdges}
+          />
         </OptionGroup>
       }
       outputPanel={
         <>
           <ErrorBanner error={error} onDismiss={() => setError(null)} />
-          <ProgressOverlay visible={busy} progress={progress} />
-          {mode === 'chroma' && pickingPixel && beforeUrl && sourcePixels ? (
+          {pickingPixel && beforeUrl && sourcePixels ? (
             <div ref={samplerSectionRef}>
               <PixelSamplerStage
                 imageUrl={beforeUrl}
@@ -331,7 +224,7 @@ export default function AiBgRemoveTool() {
             </div>
           ) : result ? (
             <>
-              {mode === 'chroma' && canPickFromImage && (
+              {canPickFromImage && (
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-default bg-surface-card px-3 py-2">
                   <div className="inline-flex items-center gap-2 text-xs text-text-secondary">
                     <span
@@ -360,14 +253,8 @@ export default function AiBgRemoveTool() {
                 afterBytes={result.bytes.byteLength}
                 durationMs={durationMs}
                 items={[
-                  {
-                    label: 'Engine',
-                    value: mode === 'ai' ? 'AI Neural' : 'Chroma Key',
-                    tone: 'success',
-                  },
-                  ...(mode === 'chroma'
-                    ? [{ label: 'Key Color', value: keyColor.toUpperCase() }]
-                    : []),
+                  { label: 'Engine', value: 'Chroma Key', tone: 'success' },
+                  { label: 'Key Color', value: keyColor.toUpperCase() },
                   { label: 'Output', value: 'PNG (Alpha)' },
                 ]}
               />

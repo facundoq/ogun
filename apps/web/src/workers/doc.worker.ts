@@ -8,6 +8,9 @@ interface WasmDocModule {
   clean_bibtex: (input: string, sort: boolean, deduplicate: boolean) => unknown;
   convert_citations: (input: string, from: string, to: string) => string;
   convert_document: (bytes: Uint8Array, from: string, to: string) => BinaryResult;
+  json_to_types: (jsonInput: string, target: string, rootName: string) => string;
+  query_jsonpath: (jsonInput: string, query: string) => unknown;
+  flatten_json_to_csv: (jsonInput: string) => string;
 }
 
 let wasmPromise: Promise<WasmDocModule> | null = null;
@@ -71,6 +74,19 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
         result = out;
         break;
       }
+      case 'jsonToTypes':
+        result = wasm.json_to_types(
+          String(p.jsonInput ?? '{}'),
+          String(p.target ?? 'typescript'),
+          String(p.rootName ?? 'Root'),
+        );
+        break;
+      case 'queryJsonpath':
+        result = wasm.query_jsonpath(String(p.jsonInput ?? '{}'), String(p.query ?? '$'));
+        break;
+      case 'flattenJsonToCsv':
+        result = wasm.flatten_json_to_csv(String(p.jsonInput ?? '[]'));
+        break;
       default:
         throw { code: 'InvalidInput', message: `Unknown doc method: ${method}` };
     }

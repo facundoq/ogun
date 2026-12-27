@@ -25,6 +25,7 @@ interface WasmUtilModule {
     options: unknown,
   ) => { svg: string; pngBytes: Uint8Array; width: number; height: number };
   decode_barcode_image: (bytes: Uint8Array) => unknown;
+  inspect_binary: (bytes: Uint8Array, minStringLen: number, maxStrings: number) => unknown;
 }
 
 let wasmPromise: Promise<WasmUtilModule> | null = null;
@@ -133,6 +134,15 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
       case 'decodeBarcode': {
         const { bytes } = payload as { bytes: Uint8Array };
         result = wasm.decode_barcode_image(bytes);
+        break;
+      }
+      case 'inspectBinary': {
+        const { bytes, minStringLen, maxStrings } = payload as {
+          bytes: Uint8Array;
+          minStringLen: number;
+          maxStrings: number;
+        };
+        result = wasm.inspect_binary(bytes, minStringLen, maxStrings);
         break;
       }
       default:

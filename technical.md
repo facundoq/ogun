@@ -10,13 +10,13 @@ This document covers Ogun Tools' architecture, packaging, offline asset strategy
 
 | Platform | Packaging / Distribution | Offline Media, OCR & AI Assets |
 | :--- | :--- | :--- |
-| **Web (PWA)** | Hosted at [ogun.download](https://ogun.download) — installs as a PWA with Web Share Target support | **Self-hosted & cached locally:** Rust WASM packs, FFmpeg WASM core, Tesseract OCR language packs (`eng`, `spa`, `fra`, `deu`, `por`), and the `isnet_quint8` ONNX background-removal model are served from the same origin (zero third-party CDNs) and cached via Workbox |
-| **Docker (Self-Hosted)** | Official `Dockerfile` + `docker-compose.yml` (`ghcr.io/facundoq/ogun:latest`, `linux/amd64` & `linux/arm64`) | **Fully bundled offline:** air-gapped Nginx static image with bundled Rust WASM, FFmpeg WASM, all 5 Tesseract OCR packs, and the AI background-removal model |
-| **Android** | Capacitor 7 APK / AAB (`com.facundoq.ogun`, GitHub Releases) with Share Sheet & Open-With intents and `android.permission.INTERNET` explicitly removed (`tools:node="remove"`) | **Fully bundled offline:** ships all 8 Rust WASM packs, FFmpeg WASM core, all 5 Tesseract OCR language packs, and the AI background-removal model |
-| **iOS** | Capacitor 7 iOS app (`apps/web/ios`, unsigned `.ipa` in CI) | **Fully bundled offline:** ships all 8 Rust WASM packs, FFmpeg WASM core, all 5 Tesseract OCR language packs, and the AI background-removal model |
-| **Linux Desktop** | Capacitor + `@capawesome/capacitor-electron` (`.AppImage`, `.deb` & `.flatpak`, sandboxed without `--share=network` and enforced in CI via `flatpak info --show-metadata`) | **Native FFmpeg bridge + bundled offline:** automatically uses native multi-threaded FFmpeg (unlocking H.265/VP9/AV1) when available, with bundled FFmpeg WASM, Tesseract, and AI background-removal fallback |
-| **Windows Desktop** | Capacitor + `@capawesome/capacitor-electron` (NSIS installer & portable `.exe`) | **Native FFmpeg bridge + bundled offline:** automatically uses native multi-threaded FFmpeg (H.265/VP9/AV1) when available, with bundled FFmpeg WASM, Tesseract, and AI background-removal fallback |
-| **macOS Desktop** | Capacitor + `@capawesome/capacitor-electron` (`.dmg` & `.zip`) | **Native FFmpeg bridge + bundled offline:** automatically uses native multi-threaded FFmpeg (H.265/VP9/AV1) when available, with bundled FFmpeg WASM, Tesseract, and AI background-removal fallback |
+| **Web (PWA)** | Hosted at [ogun.download](https://ogun.download) — installs as a PWA with Web Share Target support | **Self-hosted & cached locally:** Rust WASM packs, FFmpeg WASM core, and Tesseract OCR language packs (`eng`, `spa`, `fra`, `deu`, `por`) are served from the same origin (zero third-party CDNs) and cached via Workbox |
+| **Docker (Self-Hosted)** | Official `Dockerfile` + `docker-compose.yml` (`ghcr.io/facundoq/ogun:latest`, `linux/amd64` & `linux/arm64`) | **Fully bundled offline:** air-gapped Nginx static image with bundled Rust WASM, FFmpeg WASM, and all 5 Tesseract OCR packs |
+| **Android** | Capacitor 7 APK / AAB (`com.facundoq.ogun`, GitHub Releases) with Share Sheet & Open-With intents and `android.permission.INTERNET` explicitly removed (`tools:node="remove"`) | **Fully bundled offline:** ships all 8 Rust WASM packs, FFmpeg WASM core, and all 5 Tesseract OCR language packs |
+| **iOS** | Capacitor 7 iOS app (`apps/web/ios`, unsigned `.ipa` in CI) | **Fully bundled offline:** ships all 8 Rust WASM packs, FFmpeg WASM core, and all 5 Tesseract OCR language packs |
+| **Linux Desktop** | Capacitor + `@capawesome/capacitor-electron` (`.AppImage`, `.deb` & `.flatpak`, sandboxed without `--share=network` and enforced in CI via `flatpak info --show-metadata`) | **Native FFmpeg bridge + bundled offline:** automatically uses native multi-threaded FFmpeg (unlocking H.265/VP9/AV1) when available, with bundled FFmpeg WASM and Tesseract fallback |
+| **Windows Desktop** | Capacitor + `@capawesome/capacitor-electron` (NSIS installer & portable `.exe`) | **Native FFmpeg bridge + bundled offline:** automatically uses native multi-threaded FFmpeg (H.265/VP9/AV1) when available, with bundled FFmpeg WASM and Tesseract fallback |
+| **macOS Desktop** | Capacitor + `@capawesome/capacitor-electron` (`.dmg` & `.zip`) | **Native FFmpeg bridge + bundled offline:** automatically uses native multi-threaded FFmpeg (H.265/VP9/AV1) when available, with bundled FFmpeg WASM and Tesseract fallback |
 | **Command Line (`ogun`)** | Native Rust binaries for Linux (`x86_64`, `aarch64`), macOS (`x86_64`, `aarch64`), and Windows (`x86_64`) | Uses system `ffmpeg` and `tesseract` when invoking `ogun video`, `ogun audio`, or `ogun ocr`; all other domains are compiled natively into the single binary |
 
 ---
@@ -45,6 +45,8 @@ Measured directly from the published `v0.4.31` GitHub Release assets and local `
 | **CLI — Linux `x86_64` / `aarch64`** (`.tar.gz`) | **9.3 MiB** | Native Rust binary |
 
 > Mobile packages (~75–77 MiB) match the compressed offline web bundle because they reuse the OS WebView. Desktop packages (~155–198 MiB) add ~80–120 MiB for the bundled Electron (Chromium + Node.js) runtime.
+
+> **Update (post AI background-removal engine removal, 96 tools):** Removing `@imgly/background-removal`, `onnxruntime-web`, and `dist/ai-bg/` reduced the local offline web bundle (`apps/web/dist/`, 320 files including 20+ new tools & unoptimized local WASM) from **170.00 MiB raw / 74.32 MiB gzip** (`v0.4.31`) down to **93.48 MiB raw / 36.29 MiB gzip** — saving **~76.5 MiB raw / ~38.0 MiB gzip (~51%)** and cutting expected Android APK/AAB size from ~77 MiB to ~39 MiB.
 
 ### Offline Web Bundle Breakdown (`apps/web/dist/`, 295 files)
 
@@ -128,30 +130,30 @@ Measured directly from the published `ogun-android-0.4.31.apk` (**77.21 MiB** on
 ### Media, Codecs, OCR, AI, PDF & Format Libraries
 - **Video & Audio:** [`@ffmpeg/ffmpeg`](https://github.com/ffmpegwasm/ffmpeg.wasm) + `@ffmpeg/core` (single-threaded FFmpeg WASM, zero COOP/COEP headers required), `mediabunny` (WebCodecs fallback for AV1 decoding & frame preview), and a sandboxed Electron native FFmpeg IPC bridge unlocking H.265, VP9, and AV1 on desktop.
 - **Image Codecs:** [`heic-to`](https://github.com/hoppergee/heic-to) (HEIC/HEIF decoding) and [`@jsquash`](https://github.com/jamsinclair/jSquash) Squoosh WASM encoders (`@jsquash/avif`, `@jsquash/jxl`, `@jsquash/jpeg` MozJPEG, `@jsquash/oxipng`).
-- **Local AI & OCR:** [`@imgly/background-removal`](https://github.com/imgly/background-removal-js) (on-device ONNX Runtime Web `isnet_quint8` subject segmentation, SHA-256-verified and self-hosted via `apps/web/scripts/prepare-ai-bg-assets.mjs`) and [`tesseract.js`](https://github.com/naptha/tesseract.js) + `@tesseract.js-data/{eng,spa,fra,deu,por}`.
+- **Local OCR:** [`tesseract.js`](https://github.com/naptha/tesseract.js) + `@tesseract.js-data/{eng,spa,fra,deu,por}` *(the former `@imgly/background-removal` / ONNX `isnet_quint8` engine was removed to cut ~38.5 MiB gzip from offline builds; `/bg-remove` runs instant Rust WASM Chroma Key)*.
 - **PDF Rendering:** [`pdfjs-dist`](https://mozilla.github.io/pdf.js/) (live local page rendering, text selection/search, and text extraction for PDF Viewer, PDF Sign & Image Stamp, and PDF Diff & Compare).
 - **Charts, Code, SVG & Academic Formats:** Chart.js, Prettier, `sql-formatter`, SVGO, and `@citation-js/core` + `@citation-js/plugin-csl`.
 
 ---
 
-## Tool Categories (76 Tools)
+## Tool Categories (96 Tools)
 
-See **[tools.md](tools.md)** for the full Table of Contents, routes, descriptions, and CLI commands for all 76 tools:
+See **[tools.md](tools.md)** for the full Table of Contents, routes, descriptions, and CLI commands for all 96 tools:
 
-- **Crypto & Security (7):** Hash & Checksum, UUID/ULID/NanoID, Password/Passphrase/PIN, JWT Inspector, Base64/Base58/Hex/URL, Local File Encryption (Age / AES-256-GCM / XChaCha20 / ChaCha20 / OpenSSL), SSH Ed25519 Keygen
+- **Crypto & Security (9):** Hash & Checksum, UUID/ULID/NanoID, Password/Passphrase/PIN, JWT Inspector, Base64/Base58/Hex/URL, Local File Encryption (Age / AES-256-GCM / XChaCha20 / ChaCha20 / OpenSSL), SSH Ed25519 Keygen, TOTP/2FA Generator & `otpauth://` Tester, X.509/TLS Certificate & PEM Inspector
 - **Text & Code (12):** Code & Data Formatter, Word/Char Counter, Case Converter, Diff Checker, Regex Tester & AST Explainer, Cron Parser, Line Sorter/Deduplicator, Find & Replace, URL Slugger, Accent Stripper, Lorem & Mock JSON, CSV → Markdown Table
-- **Math (4):** Scientific Calculator, Unit Converter, Statistical Toolbox, Compound Interest Calculator
-- **Network (1):** CIDR & Subnet Calculator
-- **Software Development (3):** Programmer & Bitwise Calculator, Unix Chmod Calculator, QR & Barcode Generator
+- **Math (5):** Scientific Calculator, Unit Converter, Statistical Toolbox, Compound Interest Calculator, Loan/Mortgage & Amortization Calculator
+- **Network (2):** CIDR & Subnet Calculator, URL Parser / Punycode Homograph / HTML Entities / HTTP Status / User-Agent Inspector
+- **Software Development (5):** Programmer & Bitwise Calculator, Unix Chmod Calculator, QR & Barcode Generator, Hex Viewer / Strings / Magic-Byte Inspector, JSON to Typed Code Generator
 - **Time (3):** Date Difference Calculator, Unix Timestamp Converter, World Clock & Timezones
 - **Everyday (3):** QR & Barcode Scanner, Bill & Tip Splitter, Pomodoro Focus Timer
-- **Design & Color (6):** WCAG Contrast Checker, Aspect Ratio & DPI/PPI, Color & OKLCH Converter, Image Palette Extractor, Favicon Pack Generator, SVG Optimizer (SVGO)
-- **Docs & Data (4):** CSV/JSON/YAML/TOML/XML/XLSX Converter, BibTeX Cleaner & Validator, Citation Converter (APA/Chicago/IEEE/MLA/RIS/CSL), Document Converter (MD/HTML/DOCX/PDF)
-- **Images (8):** Pixel Image Editor & Drawing, Image Converter, Image Compressor, Image Editor, EXIF Inspector & Stripper, ID & Image Obfuscator, Local OCR, Background & Chroma Key Remover
+- **Design & Color (7):** WCAG Contrast Checker, Aspect Ratio & DPI/PPI, Color & OKLCH Converter, Image Palette Extractor, Favicon Pack Generator, SVG Optimizer (SVGO), CSS Gradient/Shadow/Glass Generator
+- **Docs & Data (6):** CSV/JSON/YAML/TOML/XML/XLSX Converter, BibTeX Cleaner & Validator, Citation Converter (APA/Chicago/IEEE/MLA/RIS/CSL), Document Converter (MD/HTML/DOCX/PDF), Live Markdown Editor & Preview, JSON/CSV/XLSX Explorer & JSONPath Query
+- **Images (11):** Pixel Image Editor & Drawing, Image Converter, Image Compressor, Image Editor, EXIF Inspector & Stripper, ID & Image Obfuscator, Local OCR, Background & Chroma Key Remover, Image Visual Compare & Pixel Diff, Photo Collage & Scrolling Stitcher, Image Steganography (LSB Secret Hider)
 - **GIF (8):** Player & Inspector, Reverser, Speed, Editor/Masks/FX, Palette Optimizer & Quantizer, Frame Splitter & Boomerang, GIF to Sprite Sheet, Utility GIF Creator
-- **PDF (11):** PDF Viewer, Merge, Split, Rotate, Compress, Watermark & Page Numbers, Image Extractor, Images to PDF, Unlocker, PDF Sign & Image Stamp, PDF Diff & Compare
+- **PDF (16):** PDF Viewer, Merge, Split, Rotate, Compress, Watermark & Page Numbers, Image Extractor, PDF to Images, Page Organizer, Text Extractor & Searchable OCR PDF, Metadata Inspector & Stripper, Crop & N-Up Layout, Images to PDF, Unlocker, PDF Sign & Image Stamp, PDF Diff & Compare
 - **Archives (2):** Archive Inspector & Extractor (`.zip`, `.tar`, `.tar.gz`, `.gz`, `.7z`), Archive Creator (`.zip`, `.7z`, `.tar`, `.tar.gz`)
-- **Video & Audio (4):** Video Format Converter, Video Crop & Social Resizer, Video Trimmer & Size Compressor, Audio Extractor & Converter
+- **Video & Audio (7):** Video Format Converter, Video Crop & Social Resizer, Video Trimmer & Size Compressor, Audio Extractor & Converter, Audio Trimmer/Merger/Speed/Normalizer, Video Frame Extractor & Contact Sheet, Video Merger/Speed/Reverse/Rotate
 
 ---
 

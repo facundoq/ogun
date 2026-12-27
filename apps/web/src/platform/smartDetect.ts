@@ -95,6 +95,24 @@ export function detectTextPayload(raw: string): SmartDetectionResult | null {
       { toolId: 'crypto-hash', reason: 'Compute token digest', priority: 40 },
     );
   }
+  // 1b. otpauth:// 2FA URI
+  else if (/^otpauth:\/\/(totp|hotp)\//i.test(trimmed)) {
+    detectedLabel = '2FA / TOTP URI';
+    summary = 'otpauth:// authenticator secret URI';
+    suggestions.push(
+      { toolId: 'crypto-totp', reason: 'Generate live TOTP code & inspect URI', badge: 'Best Match', priority: 100 },
+      { toolId: 'barcode-generate', reason: 'Render QR code', priority: 75 },
+    );
+  }
+  // 1c. X.509 PEM certificate
+  else if (trimmed.includes('-----BEGIN CERTIFICATE-----')) {
+    detectedLabel = 'X.509 PEM Certificate';
+    summary = 'TLS/SSL certificate block or chain';
+    suggestions.push(
+      { toolId: 'crypto-cert', reason: 'Inspect subject, issuer, SANs, expiry & fingerprints', badge: 'Best Match', priority: 100 },
+      { toolId: 'crypto-hash', reason: 'Compute SHA-256 checksum', priority: 50 },
+    );
+  }
   // 2. Age or OpenSSL encrypted armor
   else if (
     trimmed.startsWith('-----BEGIN AGE ENCRYPTED FILE-----') ||
@@ -185,6 +203,7 @@ export function detectTextPayload(raw: string): SmartDetectionResult | null {
     summary = trimmed.length > 64 ? `${trimmed.slice(0, 61)}...` : trimmed;
     suggestions.push(
       { toolId: 'barcode-generate', reason: 'Generate QR code', badge: 'Best Match', priority: 100 },
+      { toolId: 'net-url', reason: 'Inspect URL, query params & Punycode', priority: 92 },
       { toolId: 'crypto-encode', reason: 'URL encode / decode', formatHint: 'url', priority: 80 },
       { toolId: 'text-slug', reason: 'Generate safe slug', priority: 55 },
     );
@@ -206,6 +225,8 @@ export function detectTextPayload(raw: string): SmartDetectionResult | null {
     suggestions.push(
       { toolId: 'text-formatter', reason: validJson ? 'Format, minify or inspect JSON' : 'Highlight JSON syntax error', badge: 'Best Match', formatHint: 'json', priority: 100 },
       { toolId: 'doc-data-converter', reason: 'Convert JSON → YAML, CSV, TOML, XLSX', formatHint: 'json', priority: 88 },
+      { toolId: 'dev-json-types', reason: 'Generate TS / Rust / Go / Zod types', priority: 82 },
+      { toolId: 'doc-explorer', reason: 'Explore JSON tree & run JSONPath', priority: 80 },
       { toolId: 'text-diff', reason: 'Diff against another JSON', priority: 55 },
     );
   }
@@ -241,6 +262,7 @@ export function detectTextPayload(raw: string): SmartDetectionResult | null {
     suggestions.push(
       { toolId: 'doc-data-converter', reason: 'Convert CSV ↔ JSON, YAML, XLSX', badge: 'Best Match', formatHint: isTsv ? 'tsv' : 'csv', priority: 100 },
       { toolId: 'calc-stats', reason: 'Plot 1D/2D data & compute statistics', priority: 92 },
+      { toolId: 'doc-explorer', reason: 'Browse, sort & filter table', priority: 90 },
       { toolId: 'text-md-table', reason: 'Convert to Markdown table', priority: 88 },
       { toolId: 'text-formatter', reason: 'Format & validate CSV', formatHint: 'csv', priority: 70 },
     );
@@ -292,6 +314,7 @@ export function detectTextPayload(raw: string): SmartDetectionResult | null {
     summary = `${charCount} chars · ${lineCount} lines`;
     suggestions.push(
       { toolId: 'doc-converter', reason: 'Convert Markdown → HTML, PDF, DOCX', badge: 'Best Match', formatHint: 'markdown', priority: 100 },
+      { toolId: 'doc-markdown', reason: 'Edit with live preview & export', priority: 96 },
       { toolId: 'text-counter', reason: 'Count words & reading time', priority: 75 },
     );
   }
@@ -469,7 +492,7 @@ export function detectFilesPayload(files: LoadedFile[]): SmartDetectionResult {
         suggestions.push(
           { toolId: 'img-convert', reason: 'Convert HEIC → WebP, PNG, JPG, AVIF, JXL', badge: 'Best Match', priority: 100 },
           { toolId: 'img-compress', reason: 'Compress to WebP, AVIF, or MozJPEG', priority: 92 },
-          { toolId: 'ai-bg-remove', reason: 'Remove background (AI or Chroma Key)', priority: 84 },
+          { toolId: 'ai-bg-remove', reason: 'Remove solid/green-screen background (Chroma Key)', priority: 84 },
           { toolId: 'ai-ocr', reason: 'Extract text with OCR', priority: 78 },
           { toolId: 'img-exif', reason: 'Inspect & strip EXIF metadata', priority: 74 },
         );
@@ -498,13 +521,16 @@ export function detectFilesPayload(files: LoadedFile[]): SmartDetectionResult {
         suggestions.push(
           { toolId: 'img-convert', reason: 'Convert to WebP, AVIF, JXL, PNG, JPG', badge: 'Best Match', priority: 100 },
           { toolId: 'img-compress', reason: 'Compress with MozJPEG / WebP / AVIF / OxiPNG', priority: 95 },
-          { toolId: 'ai-bg-remove', reason: 'Remove background (AI Neural / Chroma Key)', priority: 90 },
+          { toolId: 'ai-bg-remove', reason: 'Remove solid/green-screen background (Chroma Key)', priority: 90 },
           { toolId: 'img-exif', reason: 'Inspect & strip EXIF metadata', priority: 86 },
           { toolId: 'img-paint', reason: 'Open in Pixel Image Editor & Drawing', priority: 84 },
           { toolId: 'ai-ocr', reason: 'Extract text (Local OCR)', priority: 82 },
           { toolId: 'img-edit', reason: 'Resize, rotate, filters & watermark', priority: 78 },
           { toolId: 'design-palette', reason: 'Extract dominant color palette', priority: 74 },
           { toolId: 'barcode-scan', reason: 'Scan QR code or barcode', priority: 72 },
+          { toolId: 'img-compare', reason: 'Compare visually with another image', priority: 70 },
+          { toolId: 'img-collage', reason: 'Combine into collage or stitched strip', priority: 68 },
+          { toolId: 'img-stego', reason: 'Hide or reveal secret LSB message', priority: 64 },
         );
         break;
       case 'pdf':
@@ -513,12 +539,17 @@ export function detectFilesPayload(files: LoadedFile[]): SmartDetectionResult {
           { toolId: 'pdf-viewer', reason: 'Read, zoom, search & open in other PDF tools', badge: 'Best Match', priority: 100 },
           { toolId: 'pdf-sign', reason: 'Sign or stamp image on PDF', priority: 96 },
           { toolId: 'pdf-compress', reason: 'Compress PDF size locally', priority: 92 },
+          { toolId: 'pdf-to-images', reason: 'Render pages as PNG / JPEG / WebP ZIP', priority: 90 },
           { toolId: 'pdf-split', reason: 'Split or extract page ranges', priority: 88 },
+          { toolId: 'pdf-organize', reason: 'Reorder, delete, duplicate or rotate pages', priority: 86 },
           { toolId: 'pdf-rotate', reason: 'Rotate PDF pages', priority: 84 },
+          { toolId: 'pdf-text', reason: 'Extract text or build searchable OCR PDF', priority: 82 },
           { toolId: 'pdf-stamp', reason: 'Add watermark & page numbers', priority: 80 },
-          { toolId: 'pdf-images', reason: 'Extract embedded images', priority: 76 },
+          { toolId: 'pdf-metadata', reason: 'Inspect, edit & strip metadata', priority: 78 },
+          { toolId: 'pdf-images', reason: 'Extract raw embedded images', priority: 76 },
           { toolId: 'pdf-diff', reason: 'Compare against another PDF', priority: 74 },
           { toolId: 'pdf-unlock', reason: 'Unlock password-protected PDF', priority: 72 },
+          { toolId: 'pdf-layout', reason: 'Crop margins or create 2-up / 4-up sheets', priority: 70 },
         );
         break;
       case 'video':
@@ -528,12 +559,15 @@ export function detectFilesPayload(files: LoadedFile[]): SmartDetectionResult {
           { toolId: 'video-trim', reason: 'Trim clip & compress to target MB', priority: 92 },
           { toolId: 'video-crop', reason: 'Crop for 9:16, 1:1, or 16:9', priority: 88 },
           { toolId: 'audio-extract', reason: 'Extract audio track (MP3/WAV/FLAC)', priority: 84 },
+          { toolId: 'video-frames', reason: 'Extract frames, burst ZIP & contact sheet', priority: 82 },
+          { toolId: 'video-edit', reason: 'Merge, speed, reverse or rotate video', priority: 80 },
         );
         break;
       case 'audio':
         detectedLabel = 'Audio File';
         suggestions.push(
           { toolId: 'audio-extract', reason: 'Convert to MP3, WAV, OGG, FLAC, M4A', badge: 'Best Match', priority: 100 },
+          { toolId: 'audio-edit', reason: 'Trim, merge, speed, fade & normalize', priority: 92 },
           { toolId: 'crypto-hash', reason: 'Compute checksum', priority: 50 },
         );
         break;

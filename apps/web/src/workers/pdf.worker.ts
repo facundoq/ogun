@@ -25,6 +25,13 @@ interface WasmPdfModule {
     yRatio: number,
     widthRatio: number,
   ) => BinaryResult;
+  organize_pdf: (bytes: Uint8Array, ops: unknown) => BinaryResult;
+  inspect_pdf_metadata: (bytes: Uint8Array) => unknown;
+  update_pdf_metadata: (bytes: Uint8Array, update: unknown) => BinaryResult;
+  strip_pdf_metadata: (bytes: Uint8Array) => BinaryResult;
+  crop_pdf: (bytes: Uint8Array, margins: unknown) => BinaryResult;
+  nup_pdf: (bytes: Uint8Array, cols: number, rows: number, landscape: boolean) => BinaryResult;
+  embed_ocr_text_layer: (bytes: Uint8Array, pageTexts: string[]) => BinaryResult;
 }
 
 let wasmPromise: Promise<WasmPdfModule> | null = null;
@@ -116,6 +123,36 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
             Number(p.yRatio ?? 0.8),
             Number(p.widthRatio ?? 0.25),
           ),
+        );
+        break;
+      case 'organize':
+        result = collectBinary(wasm.organize_pdf(p.bytes as Uint8Array, p.ops));
+        break;
+      case 'inspectMetadata':
+        result = wasm.inspect_pdf_metadata(p.bytes as Uint8Array);
+        break;
+      case 'updateMetadata':
+        result = collectBinary(wasm.update_pdf_metadata(p.bytes as Uint8Array, p.update));
+        break;
+      case 'stripMetadata':
+        result = collectBinary(wasm.strip_pdf_metadata(p.bytes as Uint8Array));
+        break;
+      case 'crop':
+        result = collectBinary(wasm.crop_pdf(p.bytes as Uint8Array, p.margins));
+        break;
+      case 'nup':
+        result = collectBinary(
+          wasm.nup_pdf(
+            p.bytes as Uint8Array,
+            Number(p.cols ?? 2),
+            Number(p.rows ?? 1),
+            Boolean(p.landscape ?? true),
+          ),
+        );
+        break;
+      case 'embedOcr':
+        result = collectBinary(
+          wasm.embed_ocr_text_layer(p.bytes as Uint8Array, (p.pageTexts as string[]) ?? []),
         );
         break;
       default:

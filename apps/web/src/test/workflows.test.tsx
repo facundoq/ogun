@@ -55,11 +55,11 @@ describe('Workflows, Tool Specs & Open With Tool', () => {
   });
 
   describe('TOOL_SPECS Registry Completeness', () => {
-    it('declares structured inputs, outputs, and defaultable params for all 75 tools', () => {
+    it('declares structured inputs, outputs, and defaultable params for all 96 tools', () => {
       const registryIds = TOOL_REGISTRY.map((t) => t.id).sort();
       const specIds = Object.keys(TOOL_SPECS).sort();
 
-      expect(registryIds).toHaveLength(76);
+      expect(registryIds).toHaveLength(96);
       expect(specIds).toEqual(registryIds);
 
       for (const tool of TOOL_REGISTRY) {
@@ -512,15 +512,17 @@ describe('Workflows, Tool Specs & Open With Tool', () => {
       }
     });
 
-    it('Workflow AI background removal passes self-hosted publicPath and quantized CPU options', async () => {
-      const removeBgMock = vi
-        .fn()
-        .mockResolvedValue({
-          arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer,
-        } as unknown as Blob);
-      vi.doMock('@imgly/background-removal', () => ({ removeBackground: removeBgMock }));
+    it('Workflow ai-bg-remove runs Rust WASM Chroma Key even for legacy mode: "ai" steps', async () => {
+      const processSpy = vi.spyOn(engines.img, 'processImage').mockResolvedValue({
+        bytes: new Uint8Array([1, 2, 3]),
+        mimeType: 'image/png',
+        suggestedExt: 'png',
+        stats: {},
+      });
       try {
-        const step = createWorkflowStep('ai-bg-remove', { params: { mode: 'ai' } });
+        const step = createWorkflowStep('ai-bg-remove', {
+          params: { mode: 'ai', keyColor: '#00B140', tolerance: 42 },
+        });
         const result = await executeAutoStep(step, {
           kind: 'file',
           dataType: 'image',
@@ -533,18 +535,15 @@ describe('Workflows, Tool Specs & Open With Tool', () => {
         });
 
         expect(result.kind).toBe('file');
-        expect(removeBgMock).toHaveBeenCalledTimes(1);
-        const [, opts] = removeBgMock.mock.calls[0] as [
-          Blob,
-          { publicPath?: string; model?: string; device?: string },
-        ];
-        expect(opts.publicPath).toBeDefined();
-        expect(opts.publicPath).toMatch(/\/ai-bg\/$/);
-        expect(opts.publicPath).not.toContain('staticimgly.com');
-        expect(opts.model).toBe('isnet_quint8');
-        expect(opts.device).toBe('cpu');
+        expect(processSpy).toHaveBeenCalledTimes(1);
+        expect(processSpy).toHaveBeenCalledWith(expect.any(Uint8Array), {
+          format: 'png',
+          chromaKeyHex: '#00B140',
+          chromaTolerance: 42,
+          cleanEdges: true,
+        });
       } finally {
-        vi.doUnmock('@imgly/background-removal');
+        processSpy.mockRestore();
       }
     });
   });

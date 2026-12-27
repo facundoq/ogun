@@ -112,17 +112,16 @@ test.describe('Smart Drop Hub, Batch ZIP Processing, Next-Gen Codecs, AI BG & Sh
     expect(zipDownload.suggestedFilename()).toBe('ogun-pdf-rotate-batch.zip');
   });
 
-  test('AI Background Remover exposes Neural ONNX mode alongside Chroma Key', async ({ page }) => {
+  test('Chroma Key Background Remover runs locally without AI Neural ONNX mode', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/bg-remove');
 
-    await expect(page.getByRole('radio', { name: 'Chroma Key (Instant)' })).toBeChecked();
-    await page.getByRole('radio', { name: 'AI Neural (Any Photo)' }).click();
-    await expect(page.getByRole('radio', { name: 'Fast (Quantized)' })).toBeVisible();
-    await expect(page.getByRole('radio', { name: 'High Quality (FP16)' })).toBeVisible();
     await expect(
-      page.locator('main').getByRole('button', { name: 'Remove Background (AI)' }),
+      page.getByRole('heading', { level: 1, name: 'Chroma Key Background Remover' }),
     ).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'AI Neural (Any Photo)' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Remove Background (AI)' })).toHaveCount(0);
+    await expect(page.getByLabel('Key background hex')).toBeVisible();
   });
 
   test('PWA /share-target route and Android native share event feed Smart Drop Hub', async ({

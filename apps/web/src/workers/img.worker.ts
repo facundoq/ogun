@@ -10,6 +10,13 @@ interface WasmImgModule {
   inspect_image_metadata: (bytes: Uint8Array) => unknown;
   strip_metadata_lossless: (bytes: Uint8Array) => BinaryResult;
   generate_favicon_pack: (bytes: Uint8Array, appName: string) => BinaryResult;
+  stego_capacity_bytes: (bytes: Uint8Array) => number;
+  embed_stego_png: (bytes: Uint8Array, payload: Uint8Array, encrypted: boolean) => BinaryResult;
+  extract_stego_png: (bytes: Uint8Array) => {
+    payload: Uint8Array;
+    encrypted: boolean;
+    capacityBytes: number;
+  };
 }
 
 let wasmPromise: Promise<WasmImgModule> | null = null;
@@ -65,6 +72,24 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
           wasm.generate_favicon_pack(p.bytes as Uint8Array, String(p.appName ?? 'ogun App')),
         );
         break;
+      case 'stegoCapacity':
+        result = wasm.stego_capacity_bytes(p.bytes as Uint8Array);
+        break;
+      case 'embedStego':
+        result = collectBinary(
+          wasm.embed_stego_png(
+            p.bytes as Uint8Array,
+            p.payload as Uint8Array,
+            Boolean(p.encrypted),
+          ),
+        );
+        break;
+      case 'extractStego': {
+        const extracted = wasm.extract_stego_png(p.bytes as Uint8Array);
+        if (extracted.payload?.buffer) transfer.push(extracted.payload.buffer);
+        result = extracted;
+        break;
+      }
       default:
         throw { code: 'InvalidInput', message: `Unknown img method: ${method}` };
     }

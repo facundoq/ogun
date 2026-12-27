@@ -3,12 +3,15 @@
 use js_sys::{Array, Object, Reflect, Uint8Array};
 use ogun_common::{BinaryOutput, OgunError};
 use ogun_pdf::{
-    PdfImageStampOptions, compress_pdf as core_compress,
+    PdfCropMargins, PdfImageStampOptions, PdfMetadataUpdate, PdfPageOp,
+    compress_pdf as core_compress, crop_pdf as core_crop, embed_ocr_text_layer as core_embed_ocr,
     extract_pdf_images_with_prefix as core_extract_images,
     images_to_pdf_with_page_sizes as core_images_to_pdf_with_page_sizes,
-    inspect_pdf as core_inspect, merge_pdfs as core_merge, rotate_pdf as core_rotate,
-    split_pdf as core_split, stamp_image_on_pdf as core_stamp_image, stamp_pdf as core_stamp,
-    unlock_pdf as core_unlock,
+    inspect_pdf as core_inspect, inspect_pdf_metadata as core_inspect_metadata,
+    merge_pdfs as core_merge, nup_pdf as core_nup, organize_pdf as core_organize,
+    rotate_pdf as core_rotate, split_pdf as core_split, stamp_image_on_pdf as core_stamp_image,
+    stamp_pdf as core_stamp, strip_pdf_metadata as core_strip_metadata, unlock_pdf as core_unlock,
+    update_pdf_metadata as core_update_metadata,
 };
 use wasm_bindgen::prelude::*;
 
@@ -183,5 +186,62 @@ pub fn stamp_image_on_pdf(
         width_ratio,
     };
     let out = core_stamp_image(pdf_bytes, image_bytes, &opts).map_err(|e| to_js_err(&e))?;
+    binary_output_to_js(&out)
+}
+
+/// Reorders, deletes, duplicates, rotates individual pages, or inserts blank A4 pages.
+#[wasm_bindgen]
+pub fn organize_pdf(bytes: &[u8], ops: JsValue) -> Result<JsValue, JsValue> {
+    let parsed: Vec<PdfPageOp> = serde_wasm_bindgen::from_value(ops)
+        .map_err(|e| to_js_err(&OgunError::InvalidInput(e.to_string())))?;
+    let out = core_organize(bytes, &parsed).map_err(|e| to_js_err(&e))?;
+    binary_output_to_js(&out)
+}
+
+/// Inspects `/Info`, XMP `/Metadata`, JavaScript, attachment, and annotation counts in a PDF.
+#[wasm_bindgen]
+pub fn inspect_pdf_metadata(bytes: &[u8]) -> Result<JsValue, JsValue> {
+    let report = core_inspect_metadata(bytes).map_err(|e| to_js_err(&e))?;
+    serde_wasm_bindgen::to_value(&report).map_err(|e| JsValue::from_str(&e.to_string()))
+}
+
+/// Updates selected `/Info` metadata fields and optionally strips catalog XMP `/Metadata`.
+#[wasm_bindgen]
+pub fn update_pdf_metadata(bytes: &[u8], update: JsValue) -> Result<JsValue, JsValue> {
+    let parsed: PdfMetadataUpdate = serde_wasm_bindgen::from_value(update)
+        .map_err(|e| to_js_err(&OgunError::InvalidInput(e.to_string())))?;
+    let out = core_update_metadata(bytes, &parsed).map_err(|e| to_js_err(&e))?;
+    binary_output_to_js(&out)
+}
+
+/// Strips `/Info` and catalog XMP `/Metadata` privacy metadata from a PDF.
+#[wasm_bindgen]
+pub fn strip_pdf_metadata(bytes: &[u8]) -> Result<JsValue, JsValue> {
+    let out = core_strip_metadata(bytes).map_err(|e| to_js_err(&e))?;
+    binary_output_to_js(&out)
+}
+
+/// Crops every page of a PDF by percentage margins from each edge.
+#[wasm_bindgen]
+pub fn crop_pdf(bytes: &[u8], margins: JsValue) -> Result<JsValue, JsValue> {
+    let parsed: PdfCropMargins = serde_wasm_bindgen::from_value(margins)
+        .map_err(|e| to_js_err(&OgunError::InvalidInput(e.to_string())))?;
+    let out = core_crop(bytes, &parsed).map_err(|e| to_js_err(&e))?;
+    binary_output_to_js(&out)
+}
+
+/// Places `cols * rows` PDF pages onto each output sheet using Form XObjects.
+#[wasm_bindgen]
+pub fn nup_pdf(bytes: &[u8], cols: u32, rows: u32, landscape: bool) -> Result<JsValue, JsValue> {
+    let out = core_nup(bytes, cols, rows, landscape).map_err(|e| to_js_err(&e))?;
+    binary_output_to_js(&out)
+}
+
+/// Appends invisible selectable/searchable OCR text layers onto PDF pages.
+#[wasm_bindgen]
+pub fn embed_ocr_text_layer(bytes: &[u8], page_texts: JsValue) -> Result<JsValue, JsValue> {
+    let texts: Vec<String> = serde_wasm_bindgen::from_value(page_texts)
+        .map_err(|e| to_js_err(&OgunError::InvalidInput(e.to_string())))?;
+    let out = core_embed_ocr(bytes, &texts).map_err(|e| to_js_err(&e))?;
     binary_output_to_js(&out)
 }

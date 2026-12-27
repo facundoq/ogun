@@ -12,6 +12,8 @@
 //! # Ok::<(), ogun_common::OgunError>(())
 //! ```
 
+/// Binary file magic-byte, Shannon entropy, and printable string inspection.
+pub mod binary;
 /// Unix file permission (`chmod`) parser and formatter.
 pub mod chmod;
 /// Date difference, timestamp inspection, and world clock utilities.
@@ -24,6 +26,8 @@ pub mod math;
 pub mod network;
 /// Physical and digital unit conversion utilities.
 pub mod units;
+
+pub use binary::{BinaryInspectReport, MagicSignature, inspect_binary};
 
 pub use chmod::{ChmodResult, parse_chmod_octal, parse_chmod_symbolic};
 pub use datetime::{

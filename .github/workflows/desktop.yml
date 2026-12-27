@@ -51,7 +51,7 @@ jobs:
       - name: Build all 8 Rust WASM packs
         run: just build-wasm-all
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ogun-wasm-packs
           path: apps/web/public/wasm
@@ -87,26 +87,20 @@ jobs:
             || git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${AUTH}" fetch --no-tags --depth=1 origin "${GITHUB_REF}"
           git checkout --detach FETCH_HEAD
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: ogun-wasm-packs
           path: apps/web/public/wasm
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
 
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
-
-      - name: Cache AI background removal model assets
-        uses: actions/cache@v4
-        with:
-          path: apps/web/.cache/ai-bg-1.7.0
-          key: ai-bg-1.7.0-bin
 
       - name: Build Web bundle (with bundled FFmpeg & Tesseract)
         run: pnpm --filter @ogun/web build:offline
@@ -124,7 +118,7 @@ jobs:
 
       - name: Upload Linux desktop artifacts
         if: matrix.platform == 'linux'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ogun-desktop-linux
           path: |
@@ -134,7 +128,7 @@ jobs:
 
       - name: Upload Windows desktop artifacts
         if: matrix.platform == 'windows'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ogun-desktop-windows
           path: |
@@ -143,7 +137,7 @@ jobs:
 
       - name: Upload macOS desktop artifacts
         if: matrix.platform == 'macos'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ogun-desktop-macos
           path: |

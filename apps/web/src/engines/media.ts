@@ -221,6 +221,58 @@ export interface VideoAudioEngine {
     format: AudioOutputFormat,
     exec?: ToolExecutionOptions,
   ): Promise<BinaryResult>;
+  editAudio(
+    clips: Array<{ bytes: Uint8Array; name: string }>,
+    options: AudioEditOptions,
+    exec?: ToolExecutionOptions,
+  ): Promise<BinaryResult>;
+  editVideo(
+    clips: Array<{ bytes: Uint8Array; name: string }>,
+    options: VideoEditOptions,
+    exec?: ToolExecutionOptions,
+  ): Promise<BinaryResult>;
+  extractVideoFrames(
+    bytes: Uint8Array,
+    inputName: string,
+    options: { fps: number; maxFrames: number; format: 'png' | 'jpg' },
+    exec?: ToolExecutionOptions,
+  ): Promise<Array<{ filename: string; bytes: Uint8Array; mimeType: string }>>;
+}
+
+export interface AudioEditOptions {
+  outputFormat: AudioOutputFormat;
+  startSeconds?: number;
+  durationSeconds?: number;
+  speed?: number;
+  fadeInSeconds?: number;
+  fadeOutSeconds?: number;
+  normalizeLoudness?: boolean;
+}
+
+export interface VideoEditOptions {
+  outputFormat: Exclude<VideoOutputFormat, 'gif'>;
+  speed?: number;
+  reverse?: boolean;
+  rotate?: 'none' | '90cw' | '90ccw' | '180' | 'hflip' | 'vflip';
+  removeAudio?: boolean;
+}
+
+function buildAtempoChain(speed: number): string {
+  const clamped = Math.max(0.25, Math.min(4, Number.isFinite(speed) ? speed : 1));
+  const parts: string[] = [];
+  let rem = clamped;
+  while (rem > 2.0) {
+    parts.push('atempo=2.0');
+    rem /= 2.0;
+  }
+  while (rem < 0.5) {
+    parts.push('atempo=0.5');
+    rem /= 0.5;
+  }
+  if (Math.abs(rem - 1.0) > 1e-3 || parts.length === 0) {
+    parts.push(`atempo=${rem.toFixed(3)}`);
+  }
+  return parts.join(',');
 }
 
 const MIME_MAP: Record<string, string> = {
@@ -983,6 +1035,290 @@ export const mediaEngine: VideoAudioEngine = {
       if (!aborted && ffmpegInstance === ff && ffmpegLoaded) {
         await ff.deleteFile(inFile).catch(() => {});
         await ff.deleteFile(outFile).catch(() => {});
+      }
+    }
+  },
+
+  async editAudio(clips, options, exec) {
+    if (clips.length === 0) throw new Error('Provide at least one audio clip.');
+    const ff = await ensureFfmpeg(exec);
+    const runId = `${Date.now()}_${++runCounter}`;
+    const inFiles: string[] = [];
+    const outFile = `aedit_out_${runId}.${options.outputFormat}`;
+    const stage = `Editing ${clips.length > 1 ? `${clips.length} audio clips` : 'audio clip'}`;
+    const logs: string[] = [];
+    const eta = new ProgressEtaEstimator();
+    let sourceDurationSec: number | null = null;
+    let maxFraction = 0;
+
+    const onLog = ({ message }: { message: string }) => {
+      if (!message) return;
+      logs.push(message);
+      if (logs.length > 50) logs.shift();
+      if (sourceDurationSec === null) {
+        const dur = parseFfmpegDurationSeconds(message);
+        if (dur !== null) sourceDurationSec = dur;
+      }
+      if (sourceDurationSec) {
+        const tSec = parseFfmpegTimeSeconds(message);
+        if (tSec !== null) {
+          const frac = Math.max(0, Math.min(0.99, tSec / sourceDurationSec));
+          if (frac > maxFraction) maxFraction = frac;
+          const { etaSeconds, elapsedSeconds } = eta.update(maxFraction);
+          exec?.onProgress?.({ current: Math.round(maxFraction * 100), total: 100, stage, etaSeconds, elapsedSeconds });
+        }
+      }
+    };
+    ff.on('log', onLog);
+
+    try {
+      for (let i = 0; i < clips.length; i++) {
+        const fname = `aedit_in_${runId}_${i}.${sanitizeExt(clips[i].name)}`;
+        inFiles.push(fname);
+        await ff.writeFile(fname, new Uint8Array(clips[i].bytes));
+      }
+
+      const args: string[] = [];
+      if (clips.length === 1) {
+        if (options.startSeconds && options.startSeconds > 0) {
+          args.push('-ss', String(options.startSeconds));
+        }
+        args.push('-i', inFiles[0]);
+        if (options.durationSeconds && options.durationSeconds > 0) {
+          args.push('-t', String(options.durationSeconds));
+        }
+        const af: string[] = [];
+        if (options.speed && Math.abs(options.speed - 1) > 0.01) {
+          af.push(buildAtempoChain(options.speed));
+        }
+        if (options.fadeInSeconds && options.fadeInSeconds > 0) {
+          af.push(`afade=t=in:st=0:d=${options.fadeInSeconds.toFixed(2)}`);
+        }
+        if (options.fadeOutSeconds && options.fadeOutSeconds > 0 && options.durationSeconds && options.durationSeconds > options.fadeOutSeconds) {
+          const st = Math.max(0, options.durationSeconds - options.fadeOutSeconds);
+          af.push(`afade=t=out:st=${st.toFixed(2)}:d=${options.fadeOutSeconds.toFixed(2)}`);
+        }
+        if (options.normalizeLoudness) {
+          af.push('loudnorm=I=-16:TP=-1.5:LRA=11');
+        }
+        if (af.length > 0) args.push('-af', af.join(','));
+      } else {
+        for (const f of inFiles) args.push('-i', f);
+        const inputs = inFiles.map((_, idx) => `[${idx}:a]`).join('');
+        const af: string[] = [`${inputs}concat=n=${inFiles.length}:v=0:a=1[cat]`];
+        const post: string[] = [];
+        if (options.speed && Math.abs(options.speed - 1) > 0.01) post.push(buildAtempoChain(options.speed));
+        if (options.normalizeLoudness) post.push('loudnorm=I=-16:TP=-1.5:LRA=11');
+        if (post.length > 0) {
+          args.push('-filter_complex', `${af[0]};[cat]${post.join(',')}[out]`, '-map', '[out]');
+        } else {
+          args.push('-filter_complex', af[0], '-map', '[cat]');
+        }
+      }
+
+      args.push('-vn', outFile);
+      eta.reset();
+      exec?.onProgress?.({ current: 0, total: 100, stage, etaSeconds: null, elapsedSeconds: 0 });
+      const exitCode = await ff.exec(args);
+      if (exitCode !== 0) throw new Error(summarizeFfmpegError(logs, exitCode));
+      const data = (await ff.readFile(outFile)) as Uint8Array;
+      const outBytes = new Uint8Array(data.byteLength);
+      outBytes.set(data);
+      return {
+        bytes: outBytes,
+        mimeType: MIME_MAP[options.outputFormat] ?? 'audio/mpeg',
+        suggestedExt: options.outputFormat,
+        stats: { clipCount: clips.length, outputBytes: outBytes.byteLength },
+      };
+    } catch (err) {
+      if (isWasmCrashError(err)) resetFfmpeg();
+      throw err instanceof Error ? err : new Error(String(err));
+    } finally {
+      ff.off('log', onLog);
+      if (ffmpegInstance === ff && ffmpegLoaded) {
+        for (const f of inFiles) await ff.deleteFile(f).catch(() => {});
+        await ff.deleteFile(outFile).catch(() => {});
+      }
+    }
+  },
+
+  async editVideo(clips, options, exec) {
+    if (clips.length === 0) throw new Error('Provide at least one video clip.');
+    const ff = await ensureFfmpeg(exec);
+    const runId = `${Date.now()}_${++runCounter}`;
+    const inFiles: string[] = [];
+    const outFile = `vedit_out_${runId}.${options.outputFormat}`;
+    const stage = clips.length > 1 ? `Merging ${clips.length} videos` : 'Processing video edit';
+    const logs: string[] = [];
+    const eta = new ProgressEtaEstimator();
+    let sourceDurationSec: number | null = null;
+    let maxFraction = 0;
+
+    const onLog = ({ message }: { message: string }) => {
+      if (!message) return;
+      logs.push(message);
+      if (logs.length > 50) logs.shift();
+      if (sourceDurationSec === null) {
+        const dur = parseFfmpegDurationSeconds(message);
+        if (dur !== null) sourceDurationSec = dur;
+      }
+      if (sourceDurationSec) {
+        const tSec = parseFfmpegTimeSeconds(message);
+        if (tSec !== null) {
+          const frac = Math.max(0, Math.min(0.99, tSec / sourceDurationSec));
+          if (frac > maxFraction) maxFraction = frac;
+          const { etaSeconds, elapsedSeconds } = eta.update(maxFraction);
+          exec?.onProgress?.({ current: Math.round(maxFraction * 100), total: 100, stage, etaSeconds, elapsedSeconds });
+        }
+      }
+    };
+    ff.on('log', onLog);
+
+    try {
+      for (let i = 0; i < clips.length; i++) {
+        const fname = `vedit_in_${runId}_${i}.${sanitizeExt(clips[i].name)}`;
+        inFiles.push(fname);
+        await ff.writeFile(fname, new Uint8Array(clips[i].bytes));
+      }
+
+      const args: string[] = [];
+      const vf: string[] = [];
+      const af: string[] = [];
+      if (options.rotate === '90cw') vf.push('transpose=1');
+      else if (options.rotate === '90ccw') vf.push('transpose=2');
+      else if (options.rotate === '180') vf.push('transpose=1,transpose=1');
+      else if (options.rotate === 'hflip') vf.push('hflip');
+      else if (options.rotate === 'vflip') vf.push('vflip');
+
+      if (options.speed && Math.abs(options.speed - 1) > 0.01) {
+        const sp = Math.max(0.25, Math.min(4, options.speed));
+        vf.push(`setpts=${(1 / sp).toFixed(4)}*PTS`);
+        af.push(buildAtempoChain(sp));
+      }
+      if (options.reverse) {
+        vf.push('reverse');
+        af.push('areverse');
+      }
+
+      if (clips.length === 1) {
+        args.push('-i', inFiles[0]);
+        if (vf.length > 0) args.push('-vf', vf.join(','));
+        if (options.removeAudio) args.push('-an');
+        else if (af.length > 0) args.push('-af', af.join(','));
+      } else {
+        for (const f of inFiles) args.push('-i', f);
+        const streams = inFiles.map((_, idx) => `[${idx}:v][${idx}:a]`).join('');
+        if (options.removeAudio) {
+          const vOnly = inFiles.map((_, idx) => `[${idx}:v]`).join('');
+          const chain = vf.length > 0 ? `${vOnly}concat=n=${inFiles.length}:v=1:a=0[catv];[catv]${vf.join(',')}[outv]` : `${vOnly}concat=n=${inFiles.length}:v=1:a=0[outv]`;
+          args.push('-filter_complex', chain, '-map', '[outv]', '-an');
+        } else {
+          let fc = `${streams}concat=n=${inFiles.length}:v=1:a=1[catv][cata]`;
+          let vMap = '[catv]';
+          let aMap = '[cata]';
+          if (vf.length > 0) {
+            fc += `;[catv]${vf.join(',')}[outv]`;
+            vMap = '[outv]';
+          }
+          if (af.length > 0) {
+            fc += `;[cata]${af.join(',')}[outa]`;
+            aMap = '[outa]';
+          }
+          args.push('-filter_complex', fc, '-map', vMap, '-map', aMap);
+        }
+      }
+
+      const vCodec = options.outputFormat === 'webm' ? 'libvpx' : 'libx264';
+      args.push('-c:v', vCodec);
+      if (vCodec === 'libx264') args.push('-preset', 'veryfast', '-pix_fmt', 'yuv420p');
+      else args.push('-b:v', '1M');
+      if (options.outputFormat === 'mp4' || options.outputFormat === 'mov') {
+        args.push('-movflags', '+faststart');
+      }
+      args.push(outFile);
+
+      eta.reset();
+      exec?.onProgress?.({ current: 0, total: 100, stage, etaSeconds: null, elapsedSeconds: 0 });
+      const exitCode = await ff.exec(args);
+      if (exitCode !== 0) throw new Error(summarizeFfmpegError(logs, exitCode));
+      const data = (await ff.readFile(outFile)) as Uint8Array;
+      const outBytes = new Uint8Array(data.byteLength);
+      outBytes.set(data);
+      return {
+        bytes: outBytes,
+        mimeType: MIME_MAP[options.outputFormat] ?? 'video/mp4',
+        suggestedExt: options.outputFormat,
+        stats: { clipCount: clips.length, outputBytes: outBytes.byteLength },
+      };
+    } catch (err) {
+      if (isWasmCrashError(err)) resetFfmpeg();
+      throw err instanceof Error ? err : new Error(String(err));
+    } finally {
+      ff.off('log', onLog);
+      if (ffmpegInstance === ff && ffmpegLoaded) {
+        for (const f of inFiles) await ff.deleteFile(f).catch(() => {});
+        await ff.deleteFile(outFile).catch(() => {});
+      }
+    }
+  },
+
+  async extractVideoFrames(bytes, inputName, options, exec) {
+    const ff = await ensureFfmpeg(exec);
+    const runId = `${Date.now()}_${++runCounter}`;
+    const inFile = `vframes_in_${runId}.${sanitizeExt(inputName)}`;
+    const prefix = `vf_${runId}_`;
+    const ext = options.format === 'jpg' ? 'jpg' : 'png';
+    const maxFrames = Math.max(1, Math.min(120, Math.round(options.maxFrames)));
+    const fps = Math.max(0.05, Math.min(30, options.fps));
+    const logs: string[] = [];
+    const onLog = ({ message }: { message: string }) => {
+      if (message) {
+        logs.push(message);
+        if (logs.length > 50) logs.shift();
+      }
+    };
+    ff.on('log', onLog);
+    const created: string[] = [];
+    try {
+      await ff.writeFile(inFile, new Uint8Array(bytes));
+      exec?.onProgress?.({ current: 10, total: 100, stage: `Extracting up to ${maxFrames} frames (${fps} fps)` });
+      const exitCode = await ff.exec([
+        '-i',
+        inFile,
+        '-vf',
+        `fps=${fps}`,
+        '-frames:v',
+        String(maxFrames),
+        `${prefix}%04d.${ext}`,
+      ]);
+      if (exitCode !== 0) throw new Error(summarizeFfmpegError(logs, exitCode));
+      const outputs: Array<{ filename: string; bytes: Uint8Array; mimeType: string }> = [];
+      for (let i = 1; i <= maxFrames; i++) {
+        const fname = `${prefix}${String(i).padStart(4, '0')}.${ext}`;
+        try {
+          const data = (await ff.readFile(fname)) as Uint8Array;
+          created.push(fname);
+          const copy = new Uint8Array(data.byteLength);
+          copy.set(data);
+          outputs.push({
+            filename: `frame-${String(i).padStart(4, '0')}.${ext}`,
+            bytes: copy,
+            mimeType: ext === 'jpg' ? 'image/jpeg' : 'image/png',
+          });
+        } catch {
+          break;
+        }
+      }
+      if (outputs.length === 0) throw new Error('No video frames could be extracted.');
+      return outputs;
+    } catch (err) {
+      if (isWasmCrashError(err)) resetFfmpeg();
+      throw err instanceof Error ? err : new Error(String(err));
+    } finally {
+      ff.off('log', onLog);
+      if (ffmpegInstance === ff && ffmpegLoaded) {
+        await ff.deleteFile(inFile).catch(() => {});
+        for (const f of created) await ff.deleteFile(f).catch(() => {});
       }
     }
   },

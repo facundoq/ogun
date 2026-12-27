@@ -33,6 +33,12 @@ const TOOL_COMPONENTS: Record<string, ComponentType> = {
   'crypto-encode': lazy(() => import('./tools/crypto-encode')),
   'crypto-encrypt': lazy(() => import('./tools/crypto-encrypt')),
   'crypto-keygen': lazy(() => import('./tools/crypto-keygen')),
+  'crypto-totp': lazy(() =>
+    import('./tools/crypto-advanced').then((m) => ({ default: m.CryptoTotpTool })),
+  ),
+  'crypto-cert': lazy(() =>
+    import('./tools/crypto-advanced').then((m) => ({ default: m.CryptoCertTool })),
+  ),
 
   // Text & Code (12)
   'text-formatter': lazy(() =>
@@ -72,6 +78,7 @@ const TOOL_COMPONENTS: Record<string, ComponentType> = {
   ),
   'calc-stats': lazy(() => import('./tools/calc-stats')),
   'calc-compound': lazy(() => import('./tools/calc-compound')),
+  'calc-loan': lazy(() => import('./tools/calc-loan')),
   'calc-programmer': lazy(() =>
     import('./tools/calc-math-units').then((m) => ({ default: m.CalcProgrammerTool })),
   ),
@@ -79,11 +86,18 @@ const TOOL_COMPONENTS: Record<string, ComponentType> = {
   'calc-subnet': lazy(() =>
     import('./tools/calc-network').then((m) => ({ default: m.CalcSubnetTool })),
   ),
+  'net-url': lazy(() => import('./tools/net-url')),
   'barcode-generate': lazy(() =>
     import('./tools/barcode-studio').then((m) => ({ default: m.BarcodeGenerateTool })),
   ),
   'barcode-scan': lazy(() =>
     import('./tools/barcode-studio').then((m) => ({ default: m.BarcodeScanTool })),
+  ),
+  'dev-hex': lazy(() =>
+    import('./tools/dev-advanced').then((m) => ({ default: m.DevHexTool })),
+  ),
+  'dev-json-types': lazy(() =>
+    import('./tools/dev-advanced').then((m) => ({ default: m.DevJsonTypesTool })),
   ),
 
   // Time & Everyday (6)
@@ -125,12 +139,19 @@ const TOOL_COMPONENTS: Record<string, ComponentType> = {
   'design-svgo': lazy(() =>
     import('./tools/text-formatter').then((m) => ({ default: m.DesignSvgoTool })),
   ),
+  'design-css-gen': lazy(() => import('./tools/design-css-gen')),
 
   // Docs & Data (4)
   'doc-data-converter': lazy(() => import('./tools/doc-data-converter')),
   'doc-bibtex': lazy(() => import('./tools/doc-bibtex')),
   'doc-citations': lazy(() => import('./tools/doc-citations')),
   'doc-converter': lazy(() => import('./tools/doc-converter')),
+  'doc-markdown': lazy(() =>
+    import('./tools/doc-advanced').then((m) => ({ default: m.DocMarkdownTool })),
+  ),
+  'doc-explorer': lazy(() =>
+    import('./tools/doc-advanced').then((m) => ({ default: m.DocExplorerTool })),
+  ),
 
   // Images (7)
   'img-paint': lazy(() => import('./tools/pixel-editor')),
@@ -149,6 +170,15 @@ const TOOL_COMPONENTS: Record<string, ComponentType> = {
   'img-obfuscate': lazy(() => import('./tools/img-obfuscate')),
   'ai-ocr': lazy(() => import('./tools/ai-ocr')),
   'ai-bg-remove': lazy(() => import('./tools/ai-bg-remove')),
+  'img-compare': lazy(() =>
+    import('./tools/img-advanced').then((m) => ({ default: m.ImgCompareTool })),
+  ),
+  'img-collage': lazy(() =>
+    import('./tools/img-advanced').then((m) => ({ default: m.ImgCollageTool })),
+  ),
+  'img-stego': lazy(() =>
+    import('./tools/img-advanced').then((m) => ({ default: m.ImgStegoTool })),
+  ),
 
   // GIF (8)
   'gif-inspector': lazy(() => import('./tools/gif-inspector')),
@@ -194,6 +224,21 @@ const TOOL_COMPONENTS: Record<string, ComponentType> = {
   'pdf-images': lazy(() =>
     import('./tools/pdf-studio').then((m) => ({ default: m.PdfImagesTool })),
   ),
+  'pdf-to-images': lazy(() =>
+    import('./tools/pdf-advanced').then((m) => ({ default: m.PdfToImagesTool })),
+  ),
+  'pdf-organize': lazy(() =>
+    import('./tools/pdf-advanced').then((m) => ({ default: m.PdfOrganizeTool })),
+  ),
+  'pdf-text': lazy(() =>
+    import('./tools/pdf-advanced').then((m) => ({ default: m.PdfTextOcrTool })),
+  ),
+  'pdf-metadata': lazy(() =>
+    import('./tools/pdf-advanced').then((m) => ({ default: m.PdfMetadataTool })),
+  ),
+  'pdf-layout': lazy(() =>
+    import('./tools/pdf-advanced').then((m) => ({ default: m.PdfLayoutTool })),
+  ),
   'pdf-from-images': lazy(() =>
     import('./tools/pdf-studio').then((m) => ({ default: m.PdfFromImagesTool })),
   ),
@@ -223,6 +268,15 @@ const TOOL_COMPONENTS: Record<string, ComponentType> = {
   ),
   'audio-extract': lazy(() =>
     import('./tools/video-audio-studio').then((m) => ({ default: m.AudioExtractTool })),
+  ),
+  'audio-edit': lazy(() =>
+    import('./tools/media-advanced').then((m) => ({ default: m.AudioEditTool })),
+  ),
+  'video-frames': lazy(() =>
+    import('./tools/media-advanced').then((m) => ({ default: m.VideoFramesTool })),
+  ),
+  'video-edit': lazy(() =>
+    import('./tools/media-advanced').then((m) => ({ default: m.VideoEditTool })),
   ),
 };
 

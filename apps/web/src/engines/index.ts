@@ -4,8 +4,11 @@ import type {
   AspectRatioResult,
   BarcodeGenerated,
   BibtexCleanResult,
+  BinaryInspectReport,
   BinaryResult,
+  CertInfo,
   ChmodResult,
+  CodegenTarget,
   ColorModels,
   ContrastResult,
   CronResult,
@@ -24,22 +27,31 @@ import type {
   HashVerifyResult,
   IdOptions,
   ImageMetadataReport,
+  JsonPathResult,
   JwtDecodeResult,
   JwtVerifyResult,
   LineOptions,
+  OtpAuthUri,
   PassphraseOptions,
   PassphraseResult,
   PasswordOptions,
   PasswordResult,
+  PdfCropMargins,
   PdfInfo,
+  PdfMetadataReport,
+  PdfMetadataUpdate,
+  PdfPageOp,
   ProgrammerBases,
   RegexResult,
   SplitBillResult,
   SshKeypairResult,
+  StegoExtractResult,
   SubnetInfo,
   TextStats,
   TimestampInfo,
   ToolExecutionOptions,
+  TotpCodeResult,
+  TotpOptions,
   UnitConversionResult,
   UserAgentInfo,
   WorldClockEntry,
@@ -156,6 +168,26 @@ export const cryptoEngine: CryptoEngine = {
   generateSshKeypair(options, opts) {
     return cryptoClient.call<SshKeypairResult>('generateSshKeypair', options, [], opts);
   },
+  generateTotp(options: TotpOptions, unixSeconds: number, opts?: ToolExecutionOptions) {
+    return cryptoClient.call<TotpCodeResult>(
+      'generateTotp',
+      { options, unixSeconds },
+      [],
+      opts,
+    );
+  },
+  parseOtpauthUri(uri: string, opts?: ToolExecutionOptions) {
+    return cryptoClient.call<OtpAuthUri>('parseOtpauthUri', { uri }, [], opts);
+  },
+  inspectCertificates(bytes: Uint8Array, nowUnix?: number, opts?: ToolExecutionOptions) {
+    const { bytes: copy, transfer } = cloneBufferForTransfer(bytes);
+    return cryptoClient.call<CertInfo[]>(
+      'inspectCertificates',
+      { bytes: copy, nowUnix },
+      transfer,
+      opts,
+    );
+  },
 };
 
 export const gifEngine: GifEngine = {
@@ -235,6 +267,23 @@ export const imgEngine = {
     const { bytes: copy, transfer } = cloneBufferForTransfer(bytes);
     return imgClient.call<BinaryResult>('generateFaviconPack', { bytes: copy, appName }, transfer);
   },
+  stegoCapacity: (bytes: Uint8Array) => {
+    const { bytes: copy, transfer } = cloneBufferForTransfer(bytes);
+    return imgClient.call<number>('stegoCapacity', { bytes: copy }, transfer);
+  },
+  embedStego: (bytes: Uint8Array, payload: Uint8Array, encrypted = false) => {
+    const imgCopy = cloneBufferForTransfer(bytes);
+    const payloadCopy = cloneBufferForTransfer(payload);
+    return imgClient.call<BinaryResult>(
+      'embedStego',
+      { bytes: imgCopy.bytes, payload: payloadCopy.bytes, encrypted },
+      [...imgCopy.transfer, ...payloadCopy.transfer],
+    );
+  },
+  extractStego: (bytes: Uint8Array) => {
+    const { bytes: copy, transfer } = cloneBufferForTransfer(bytes);
+    return imgClient.call<StegoExtractResult>('extractStego', { bytes: copy }, transfer);
+  },
 };
 
 export const pdfEngine = {
@@ -309,6 +358,34 @@ export const pdfEngine = {
       },
       [...pdfCopy.transfer, ...imgCopy.transfer],
     );
+  },
+  organize: (bytes: Uint8Array, ops: PdfPageOp[]) => {
+    const { bytes: copy, transfer } = cloneBufferForTransfer(bytes);
+    return pdfClient.call<BinaryResult>('organize', { bytes: copy, ops }, transfer);
+  },
+  inspectMetadata: (bytes: Uint8Array) => {
+    const { bytes: copy, transfer } = cloneBufferForTransfer(bytes);
+    return pdfClient.call<PdfMetadataReport>('inspectMetadata', { bytes: copy }, transfer);
+  },
+  updateMetadata: (bytes: Uint8Array, update: PdfMetadataUpdate) => {
+    const { bytes: copy, transfer } = cloneBufferForTransfer(bytes);
+    return pdfClient.call<BinaryResult>('updateMetadata', { bytes: copy, update }, transfer);
+  },
+  stripMetadata: (bytes: Uint8Array) => {
+    const { bytes: copy, transfer } = cloneBufferForTransfer(bytes);
+    return pdfClient.call<BinaryResult>('stripMetadata', { bytes: copy }, transfer);
+  },
+  crop: (bytes: Uint8Array, margins: PdfCropMargins) => {
+    const { bytes: copy, transfer } = cloneBufferForTransfer(bytes);
+    return pdfClient.call<BinaryResult>('crop', { bytes: copy, margins }, transfer);
+  },
+  nup: (bytes: Uint8Array, cols: number, rows: number, landscape = true) => {
+    const { bytes: copy, transfer } = cloneBufferForTransfer(bytes);
+    return pdfClient.call<BinaryResult>('nup', { bytes: copy, cols, rows, landscape }, transfer);
+  },
+  embedOcr: (bytes: Uint8Array, pageTexts: string[]) => {
+    const { bytes: copy, transfer } = cloneBufferForTransfer(bytes);
+    return pdfClient.call<BinaryResult>('embedOcr', { bytes: copy, pageTexts }, transfer);
   },
 };
 
@@ -421,6 +498,14 @@ export const utilEngine = {
     const { bytes: copy, transfer } = cloneBufferForTransfer(bytes);
     return utilClient.call<DecodedBarcode>('decodeBarcode', { bytes: copy }, transfer);
   },
+  inspectBinary: (bytes: Uint8Array, minStringLen = 4, maxStrings = 200) => {
+    const { bytes: copy, transfer } = cloneBufferForTransfer(bytes);
+    return utilClient.call<BinaryInspectReport>(
+      'inspectBinary',
+      { bytes: copy, minStringLen, maxStrings },
+      transfer,
+    );
+  },
 };
 
 export const docEngine = {
@@ -436,6 +521,12 @@ export const docEngine = {
     const { bytes: copy, transfer } = cloneBufferForTransfer(bytes);
     return docClient.call<BinaryResult>('convertDocument', { bytes: copy, from, to }, transfer);
   },
+  jsonToTypes: (jsonInput: string, target: CodegenTarget, rootName = 'Root') =>
+    docClient.call<string>('jsonToTypes', { jsonInput, target, rootName }),
+  queryJsonpath: (jsonInput: string, query: string) =>
+    docClient.call<JsonPathResult>('queryJsonpath', { jsonInput, query }),
+  flattenJsonToCsv: (jsonInput: string) =>
+    docClient.call<string>('flattenJsonToCsv', { jsonInput }),
 };
 
 export const engines = {

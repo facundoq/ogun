@@ -4,9 +4,10 @@ use js_sys::{Object, Reflect, Uint8Array};
 use ogun_common::{BinaryOutput, OgunError};
 use ogun_img::{
     ImageProcessOptions, convert_color_hex as core_convert_color,
-    extract_image_palette as core_extract_palette, generate_favicon_pack as core_favicon_pack,
+    embed_stego_png as core_embed_stego, extract_image_palette as core_extract_palette,
+    extract_stego_png as core_extract_stego, generate_favicon_pack as core_favicon_pack,
     inspect_image_metadata as core_inspect_meta, process_image as core_process_image,
-    strip_metadata_lossless as core_strip_meta,
+    stego_capacity_bytes as core_stego_capacity, strip_metadata_lossless as core_strip_meta,
 };
 use wasm_bindgen::prelude::*;
 
@@ -83,4 +84,37 @@ pub fn strip_metadata_lossless(bytes: &[u8]) -> Result<JsValue, JsValue> {
 pub fn generate_favicon_pack(bytes: &[u8], app_name: &str) -> Result<JsValue, JsValue> {
     let out = core_favicon_pack(bytes, app_name).map_err(|e| to_js_err(&e))?;
     binary_output_to_js(&out)
+}
+
+/// Returns the RGB-LSB steganography payload capacity in bytes for an image.
+#[wasm_bindgen]
+pub fn stego_capacity_bytes(bytes: &[u8]) -> Result<usize, JsValue> {
+    core_stego_capacity(bytes).map_err(|e| to_js_err(&e))
+}
+
+/// Embeds a payload into the RGB LSBs of a lossless PNG image.
+#[wasm_bindgen]
+pub fn embed_stego_png(bytes: &[u8], payload: &[u8], encrypted: bool) -> Result<JsValue, JsValue> {
+    let out = core_embed_stego(bytes, payload, encrypted).map_err(|e| to_js_err(&e))?;
+    binary_output_to_js(&out)
+}
+
+/// Extracts a hidden Ogun RGB-LSB payload from a lossless PNG image.
+#[wasm_bindgen]
+pub fn extract_stego_png(bytes: &[u8]) -> Result<JsValue, JsValue> {
+    let res = core_extract_stego(bytes).map_err(|e| to_js_err(&e))?;
+    let obj = Object::new();
+    let payload = Uint8Array::from(res.payload.as_slice());
+    Reflect::set(&obj, &JsValue::from_str("payload"), &payload)?;
+    Reflect::set(
+        &obj,
+        &JsValue::from_str("encrypted"),
+        &JsValue::from_bool(res.encrypted),
+    )?;
+    Reflect::set(
+        &obj,
+        &JsValue::from_str("capacityBytes"),
+        &JsValue::from_f64(res.capacity_bytes as f64),
+    )?;
+    Ok(obj.into())
 }

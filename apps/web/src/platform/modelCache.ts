@@ -11,7 +11,7 @@ export interface ToolPluginSpec {
 export interface OnDemandModelSpec {
   id: string;
   name: string;
-  category: 'ocr' | 'ai-bg' | 'media';
+  category: 'ocr' | 'media';
   description: string;
   approxBytes: number;
   url: string;
@@ -139,14 +139,6 @@ export const AI_MODEL_CATALOG: OnDemandModelSpec[] = [
     approxBytes: 32_100_000,
     url: `${BASE}ffmpeg/ffmpeg-core.wasm`,
   },
-  {
-    id: 'ai-bg-isnet-q8',
-    name: 'AI Background Removal — ISNet Quantized',
-    category: 'ai-bg',
-    description: 'On-device ONNX neural segmentation model for removing any photo background locally.',
-    approxBytes: 56_200_000,
-    url: `${BASE}ai-bg/resources.json`,
-  },
 ];
 
 function notifyPreloadUpdated(): void {
@@ -166,19 +158,6 @@ export function buildTesseractWorkerOptions(
     corePath: tesseractBase,
     langPath: `${tesseractBase}lang`,
     workerBlobURL: false as const,
-  };
-}
-
-export function buildAiBgRemovalOptions(
-  baseUrl: string = BASE,
-  baseUri: string = typeof document !== 'undefined' ? document.baseURI : 'http://localhost/',
-) {
-  const normalizedBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
-  const publicPath = new URL(`${normalizedBase}ai-bg/`, baseUri).href;
-  return {
-    publicPath,
-    model: 'isnet_quint8' as const,
-    device: 'cpu' as const,
   };
 }
 
@@ -256,104 +235,11 @@ export async function listCachedModelIds(): Promise<Record<string, boolean>> {
   return result;
 }
 
-interface AiBgManifestEntry {
-  chunks: Array<{ name: string; offsets: [number, number] }>;
-  size: number;
-  mime?: string;
-}
-
-function resolveSameOriginChunkUrl(chunkName: string, baseHref: string): string {
-  if (
-    typeof chunkName !== 'string' ||
-    chunkName.trim().length === 0 ||
-    chunkName.includes('\\') ||
-    chunkName.startsWith('//') ||
-    /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(chunkName) ||
-    chunkName.split('/').some((seg) => seg === '..')
-  ) {
-    throw new Error(`Invalid or unsafe model chunk name: "${String(chunkName)}"`);
-  }
-  const baseUrl = new URL(baseHref);
-  const baseDir = baseUrl.pathname.slice(0, baseUrl.pathname.lastIndexOf('/') + 1);
-  const resolved = new URL(chunkName, baseUrl);
-  if (resolved.origin !== baseUrl.origin || !resolved.pathname.startsWith(baseDir)) {
-    throw new Error(`Model chunk escapes allowed directory: "${chunkName}"`);
-  }
-  return resolved.href;
-}
-
 export async function downloadModel(
   spec: OnDemandModelSpec,
   onProgress?: (loaded: number, total: number) => void,
   signal?: AbortSignal,
 ): Promise<void> {
-  if (spec.id === 'ai-bg-isnet-q8') {
-    const manifestRes = await fetch(spec.url, { signal });
-    if (!manifestRes.ok) {
-      throw new Error(`Failed to fetch ${spec.name} manifest (HTTP ${manifestRes.status})`);
-    }
-    const manifestText = await manifestRes.text();
-    const manifest = JSON.parse(manifestText) as Record<string, AiBgManifestEntry>;
-    const chunks = Object.values(manifest).flatMap((entry) => entry.chunks ?? []);
-    const total =
-      Object.values(manifest).reduce((sum, entry) => sum + (entry.size ?? 0), 0) ||
-      spec.approxBytes;
-    const baseHref = new URL(
-      spec.url,
-      typeof document !== 'undefined' ? document.baseURI : 'http://localhost/',
-    ).href;
-    const cache = typeof caches !== 'undefined' ? await caches.open(MODEL_CACHE_NAME) : null;
-
-    let loaded = 0;
-    for (const chunk of chunks) {
-      if (signal?.aborted) {
-        throw new DOMException('Aborted', 'AbortError');
-      }
-      const chunkUrl = resolveSameOriginChunkUrl(chunk.name, baseHref);
-      const chunkRes = await fetch(chunkUrl, { signal });
-      if (!chunkRes.ok) {
-        throw new Error(`Failed to fetch ${spec.name} chunk (HTTP ${chunkRes.status})`);
-      }
-      const buf = await chunkRes.arrayBuffer();
-      const expectedBytes =
-        Array.isArray(chunk.offsets) && chunk.offsets.length === 2
-          ? chunk.offsets[1] - chunk.offsets[0]
-          : null;
-      if (expectedBytes !== null && buf.byteLength !== expectedBytes) {
-        throw new Error(
-          `Failed to fetch ${spec.name} chunk ${chunk.name} with size ${expectedBytes} but got ${buf.byteLength}`,
-        );
-      }
-      loaded += buf.byteLength;
-      if (cache) {
-        await cache.put(
-          chunkUrl,
-          new Response(buf, {
-            headers: {
-              'content-type': chunkRes.headers.get('content-type') || 'application/octet-stream',
-              'content-length': String(buf.byteLength),
-            },
-          }),
-        );
-      }
-      onProgress?.(loaded, total);
-    }
-
-    if (cache) {
-      await cache.put(
-        spec.url,
-        new Response(manifestText, {
-          headers: {
-            'content-type': 'application/json; charset=utf-8',
-            'content-length': String(manifestText.length),
-          },
-        }),
-      );
-    }
-    notifyPreloadUpdated();
-    return;
-  }
-
   const res = await fetch(spec.url, { signal });
   if (!res.ok) {
     throw new Error(`Failed to fetch ${spec.name} (HTTP ${res.status})`);
@@ -407,24 +293,6 @@ export async function downloadModel(
 export async function deleteCachedModel(spec: OnDemandModelSpec): Promise<void> {
   if (typeof caches === 'undefined') return;
   const cache = await caches.open(MODEL_CACHE_NAME);
-  if (spec.id === 'ai-bg-isnet-q8') {
-    try {
-      const manifestRes = await cache.match(spec.url);
-      if (manifestRes && manifestRes.ok) {
-        const manifest = (await manifestRes.json()) as Record<string, AiBgManifestEntry>;
-        const baseHref = new URL(
-          spec.url,
-          typeof document !== 'undefined' ? document.baseURI : 'http://localhost/',
-        ).href;
-        const deletions = Object.values(manifest)
-          .flatMap((entry) => entry.chunks ?? [])
-          .map((chunk) => cache.delete(resolveSameOriginChunkUrl(chunk.name, baseHref)));
-        await Promise.all(deletions);
-      }
-    } catch {
-      // Proceed to delete manifest key
-    }
-  }
   await cache.delete(spec.url);
   notifyPreloadUpdated();
 }

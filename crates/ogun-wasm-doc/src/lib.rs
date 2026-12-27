@@ -3,9 +3,10 @@
 use js_sys::{Object, Reflect, Uint8Array};
 use ogun_common::{BinaryOutput, OgunError};
 use ogun_doc::{
-    CitationFormat, DataFormat, DocumentFormat, clean_bibtex as core_clean_bibtex,
+    CitationFormat, CodegenTarget, DataFormat, DocumentFormat, clean_bibtex as core_clean_bibtex,
     convert_citations as core_convert_citations, convert_document as core_convert_document,
-    convert_structured_data as core_convert_data,
+    convert_structured_data as core_convert_data, flatten_json_to_csv as core_flatten_json_csv,
+    json_to_types as core_json_to_types, query_jsonpath as core_query_jsonpath,
 };
 use std::str::FromStr;
 use wasm_bindgen::prelude::*;
@@ -73,4 +74,24 @@ pub fn convert_document(bytes: &[u8], from: &str, to: &str) -> Result<JsValue, J
     let t = DocumentFormat::from_str(to).map_err(|e| to_js_err(&e))?;
     let out = core_convert_document(bytes, f, t).map_err(|e| to_js_err(&e))?;
     binary_output_to_js(&out)
+}
+
+/// Infers typed code definitions or JSON Schema from a JSON string.
+#[wasm_bindgen]
+pub fn json_to_types(json_input: &str, target: &str, root_name: &str) -> Result<String, JsValue> {
+    let t = CodegenTarget::from_str(target).map_err(|e| to_js_err(&e))?;
+    core_json_to_types(json_input, t, root_name).map_err(|e| to_js_err(&e))
+}
+
+/// Evaluates an RFC 9535 JSONPath query against a JSON string.
+#[wasm_bindgen]
+pub fn query_jsonpath(json_input: &str, query: &str) -> Result<JsValue, JsValue> {
+    let res = core_query_jsonpath(json_input, query).map_err(|e| to_js_err(&e))?;
+    serde_wasm_bindgen::to_value(&res).map_err(|e| JsValue::from_str(&e.to_string()))
+}
+
+/// Flattens nested JSON objects/arrays into dot-notation RFC 4180 CSV.
+#[wasm_bindgen]
+pub fn flatten_json_to_csv(json_input: &str) -> Result<String, JsValue> {
+    core_flatten_json_csv(json_input).map_err(|e| to_js_err(&e))
 }

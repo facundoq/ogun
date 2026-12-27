@@ -5,30 +5,30 @@
 
 > Back to [README.md](README.md) · Live Web App: [ogun.download](https://ogun.download)
 
-Ogun Tools ships **75 local, offline-first utilities** organized into **14 categories**. Every tool runs 100% on your device (Web PWA, Android, iOS, Linux & Windows Desktop, and the `ogun` CLI) with zero server uploads.
+Ogun Tools ships **96 local, offline-first utilities** organized into **14 categories**. Every tool runs 100% on your device (Web PWA, Android, iOS, Linux & Windows Desktop, and the `ogun` CLI) with zero server uploads.
 
 ---
 
 ## Table of Contents
 
-1. [Crypto & Security (7)](#crypto--security-7)
+1. [Crypto & Security (9)](#crypto--security-9)
 2. [Text & Code (12)](#text--code-12)
-3. [Math (4)](#math-4)
-4. [Network (1)](#network-1)
-5. [Software Development (3)](#software-development-3)
+3. [Math (5)](#math-5)
+4. [Network (2)](#network-2)
+5. [Software Development (5)](#software-development-5)
 6. [Time (3)](#time-3)
 7. [Everyday (3)](#everyday-3)
-8. [Design & Color (6)](#design--color-6)
-9. [Docs & Data (4)](#docs--data-4)
-10. [Images (8)](#images-8)
+8. [Design & Color (7)](#design--color-7)
+9. [Docs & Data (6)](#docs--data-6)
+10. [Images (11)](#images-11)
 11. [GIF (8)](#gif-8)
-12. [PDF (10)](#pdf-10)
+12. [PDF (16)](#pdf-16)
 13. [Archives (2)](#archives-2)
-14. [Video & Audio (4)](#video--audio-4)
+14. [Video & Audio (7)](#video--audio-7)
 
 ---
 
-## Crypto & Security (7)
+## Crypto & Security (9)
 
 | Tool | Route | Description | CLI Example |
 | :--- | :--- | :--- | :--- |
@@ -39,6 +39,8 @@ Ogun Tools ships **75 local, offline-first utilities** organized into **14 categ
 | **Base64, Base58, Hex & URL Encoder** | `/base64` | Encode or decode text and binary files into Base64, Base64URL, Base58, Hex, URL encoding, and Data URIs. | `ogun crypto encode - --format base64` |
 | **Local File Encryption** | `/encrypt` | Encrypt and decrypt sensitive files or notes locally with Age, AES-256-GCM, XChaCha20-Poly1305, ChaCha20-Poly1305, or OpenSSL AES-256-CBC. | `ogun crypto encrypt input.txt --algo age-armor --passphrase "..." -o secret.age` |
 | **SSH Keypair Generator (Ed25519)** | `/ssh` | Generate local OpenSSH Ed25519 public/private keypairs and SHA-256 fingerprints offline. | `ogun crypto keygen --comment "user@ogun.local"` |
+| **TOTP / 2FA Code Generator & otpauth Tester** | `/totp` | Generate live RFC 6238 TOTP codes, inspect `otpauth://` URIs, and export QR codes ephemerally offline. | `ogun crypto totp --secret "JBSWY3DPEHPK3PXP" --algo sha1` |
+| **X.509 / TLS Certificate & PEM Inspector** | `/cert` | Inspect PEM certificate chains and DER X.509 certs offline — subject, issuer, SANs, expiry, and fingerprints. | `ogun crypto cert server.pem --json` |
 
 ---
 
@@ -61,7 +63,7 @@ Ogun Tools ships **75 local, offline-first utilities** organized into **14 categ
 
 ---
 
-## Math (4)
+## Math (5)
 
 | Tool | Route | Description | CLI Example |
 | :--- | :--- | :--- | :--- |
@@ -69,24 +71,28 @@ Ogun Tools ships **75 local, offline-first utilities** organized into **14 categ
 | **Unit Converter** | `/units` | Convert length, weight, temperature, volume, speed, area, digital data, and time units offline. | `ogun calc unit length 1 km mi` |
 | **Statistical Toolbox** | `/stats` | Plot 1D/2D datasets (histogram + KDE, box plot, ECDF, scatter + linear regression, residuals) and compute mean, median, quartiles, std dev, variance, correlation, and outliers locally. | *(GUI-only)* |
 | **Compound Interest Calculator** | `/compound-interest` | Calculate compound interest growth with regular contributions, compounding frequencies, APY, inflation adjustment, interactive charts, and CSV schedule export locally. | *(GUI-only)* |
+| **Loan, Mortgage & Amortization Calculator** | `/loan` | Calculate loan/mortgage payments, extra-payment interest savings, payoff charts, and CSV amortization schedules locally. | *(GUI-only)* |
 
 ---
 
-## Network (1)
+## Network (2)
 
 | Tool | Route | Description | CLI Example |
 | :--- | :--- | :--- | :--- |
 | **CIDR & Subnet Calculator** | `/subnet` | Compute IPv4 and IPv6 CIDR subnets, host ranges, broadcast addresses, netmasks, and wildcards. | `ogun calc subnet 192.168.1.42/24 --json` |
+| **URL Parser, Punycode, HTML Entities & UA Inspector** | `/url-parser` | Dissect URLs & query params, detect Punycode/IDN homographs, escape HTML entities, browse HTTP codes, and parse User-Agents offline. | *(GUI-only)* |
 
 ---
 
-## Software Development (3)
+## Software Development (5)
 
 | Tool | Route | Description | CLI Example |
 | :--- | :--- | :--- | :--- |
 | **Programmer & Bitwise Calculator** | `/programmer` | Convert integers across DEC, HEX, BIN, and OCT and run bitwise AND, OR, XOR, NOT, and shift ops. | `ogun calc eval "0xFF & 0x0F"` |
 | **Chmod / Unix Permission Calculator** | `/chmod` | Interactive Unix permission matrix converting between octal (`755`) and symbolic (`rwxr-xr-x`). | `ogun calc chmod 755` |
 | **QR Code & Barcode Generator** | `/qr` | Generate crisp SVG and PNG QR, Code 128, EAN-13, UPC-A, and DataMatrix codes offline. | `ogun barcode generate "https://ogun.local" --format qr -o code.png` |
+| **Hex Viewer, Strings & Magic-Byte Inspector** | `/hex` | Inspect unknown binaries with offset hex/ASCII dump, magic-byte file detection, Shannon entropy, and printable strings extraction. | `ogun calc inspect-bin sample.bin --json` |
+| **JSON to Typed Code Generator** | `/json-to-types` | Infer TypeScript interfaces, Zod schemas, Rust serde structs, Go structs, Python dataclasses, or JSON Schema from JSON offline. | `ogun doc json-to-types data.json --to typescript --name Root` |
 
 ---
 
@@ -110,7 +116,7 @@ Ogun Tools ships **75 local, offline-first utilities** organized into **14 categ
 
 ---
 
-## Design & Color (6)
+## Design & Color (7)
 
 | Tool | Route | Description | CLI Example |
 | :--- | :--- | :--- | :--- |
@@ -120,10 +126,11 @@ Ogun Tools ships **75 local, offline-first utilities** organized into **14 categ
 | **Image Palette Extractor** | `/palette` | Extract dominant color palettes from any image with HEX, RGB, HSL, and OKLCH swatches. | `ogun img palette photo.png --colors 6` |
 | **Favicon & App Icon Pack Generator** | `/favicon` | Turn any source image into a complete ZIP bundle of web/iOS/Android favicons and `site.webmanifest`. | `ogun img favicon-pack logo.png -o favicons.zip` |
 | **SVG Optimizer (SVGO)** | `/svgo` | Minify and optimize SVG markup offline with SVGO, stripping editor metadata and comments. | `ogun text fmt - --lang svg` |
+| **CSS Gradient, Shadow & Glass Generator** | `/css-gen` | Visual CSS generator for linear/radial/conic gradients, box shadows, border radius, and glassmorphism with Tailwind snippets. | *(GUI-only)* |
 
 ---
 
-## Docs & Data (4)
+## Docs & Data (6)
 
 | Tool | Route | Description | CLI Example |
 | :--- | :--- | :--- | :--- |
@@ -131,10 +138,12 @@ Ogun Tools ships **75 local, offline-first utilities** organized into **14 categ
 | **BibTeX Cleaner & Validator** | `/bibtex` | Clean, deduplicate, sort, and validate BibTeX bibliography entries live offline. | `ogun doc bibtex refs.bib --sort --dedupe` |
 | **Citation Converter (APA, Chicago, IEEE, MLA, RIS & CSL)** | `/cite` | Convert BibTeX, RIS, or CSL-JSON live into APA, Chicago, IEEE, MLA, Harvard, Vancouver, RIS, or CSL-JSON offline. | `ogun doc cite refs.bib --from bibtex --to ris` |
 | **Document Converter (MD / HTML / DOCX / PDF)** | `/doc` | Convert locally between TXT, Markdown, HTML, Word (`.docx`), and PDF documents (preserving formatting and accented characters). | `ogun doc convert input.md --from markdown --to html -o out.html` |
+| **Live Markdown Editor, Preview & Export** | `/markdown` | Split-pane offline Markdown editor with sanitized live preview, heading outline, stats, and HTML/PDF/DOCX export. | *(GUI-only)* |
+| **JSON / CSV / XLSX Explorer & JSONPath Query** | `/data-explorer` | Explore structured tables & JSON trees locally, filter/sort rows, flatten nested JSON to CSV, and run JSONPath queries. | *(GUI-only)* |
 
 ---
 
-## Images (8)
+## Images (11)
 
 | Tool | Route | Description | CLI Example |
 | :--- | :--- | :--- | :--- |
@@ -145,7 +154,10 @@ Ogun Tools ships **75 local, offline-first utilities** organized into **14 categ
 | **EXIF Metadata Inspector & Stripper** | `/exif` | Inspect embedded camera/GPS metadata and strip EXIF tags from single or batch photos into a ZIP before sharing. | `ogun img strip-exif photo.jpg -o clean.jpg` |
 | **ID & Image Obfuscator** | `/obfuscate` | Protect scanned IDs and sensitive documents locally by blurring, pixelating, or blacking out regions and stamping custom diagonal security watermarks. | — *(Interactive GUI only)* |
 | **Local OCR (Image to Text)** | `/ocr` | Extract text from single or multiple screenshots, receipts, and scanned pages locally and offline (English, Spanish, French, German, Portuguese). | `ogun ocr page.png --lang eng` |
-| **Background & Chroma Key Remover** | `/bg-remove` | Remove backgrounds locally via instant Chroma Key or on-device AI neural segmentation (ONNX) with transparent PNG preview and export. | `ogun img chroma-key photo.png --color "#00FF00" --tolerance 55 -o cutout.png` |
+| **Chroma Key Background Remover** | `/bg-remove` | Remove solid or green/blue-screen backgrounds locally via instant Rust WASM Chroma Key with pixel color sampling and transparent PNG preview and export. | `ogun img chroma-key photo.png --color "#00FF00" --tolerance 55 -o cutout.png` |
+| **Image Visual Compare & Pixel Diff** | `/image-compare` | Compare two images side-by-side with an interactive split slider, blink toggle, and pixelmatch diff heatmap. | *(GUI-only)* |
+| **Photo Collage & Scrolling Stitcher** | `/collage` | Combine multiple images into customizable grid collages or vertical/horizontal stitched strips offline. | *(GUI-only)* |
+| **Image Steganography (LSB Secret Hider)** | `/stego` | Hide or reveal secret messages inside lossless PNG RGB least-significant bits with optional AES-256-GCM encryption. | `ogun img stego-hide cover.png --message "secret" -o stego.png` |
 
 ---
 
@@ -164,16 +176,22 @@ Ogun Tools ships **75 local, offline-first utilities** organized into **14 categ
 
 ---
 
-## PDF (10)
+## PDF (16)
 
 | Tool | Route | Description | CLI Example |
 | :--- | :--- | :--- | :--- |
+| **PDF Viewer** | `/pdf-viewer` | Read, zoom, search, and inspect PDF documents 100% locally — then open them in any other PDF tool. | *(Interactive GUI only)* |
 | **PDF Merge** | `/pdf-merge` | Combine multiple PDF documents into a single file 100% locally. | `ogun pdf merge a.pdf b.pdf -o merged.pdf` |
 | **PDF Split & Extract Pages** | `/pdf-split` | Extract specific page ranges (e.g. `1-3,5`) from any PDF document offline. | `ogun pdf split input.pdf --pages 1-3 -o split.pdf` |
 | **PDF Rotate** | `/pdf-rotate` | Rotate PDF pages by 90°, 180°, or 270° locally without re-encoding content. | `ogun pdf rotate input.pdf --degrees 90 -o rotated.pdf` |
 | **PDF Compress** | `/pdf-compress` | Compress PDF object streams to shrink document file size locally. | `ogun pdf compress input.pdf -o compressed.pdf` |
 | **PDF Watermark & Page Numbers** | `/pdf-stamp` | Stamp diagonal text watermarks and footer page numbers onto every page of a PDF. | `ogun pdf stamp input.pdf --page-numbers --watermark CONFIDENTIAL -o stamped.pdf` |
-| **PDF Image Extractor** | `/pdf-images` | Extract all embedded images from a PDF document into a downloadable ZIP archive. | `ogun pdf extract-images input.pdf -o images.zip` |
+| **PDF Image Extractor** | `/pdf-images` | Extract raw embedded photo/image assets stored inside a PDF document into a downloadable ZIP archive. | `ogun pdf extract-images input.pdf -o images.zip` |
+| **PDF to Images (Render Pages)** | `/pdf-to-images` | Render full PDF pages (text, tables, vector graphics) into PNG, JPEG, or WebP images at 72–300 DPI and export as ZIP. | *(GUI-only)* |
+| **PDF Page Organizer** | `/pdf-organize` | Reorder, delete, duplicate, rotate individual pages, insert blank A4 pages, or reverse PDF page order visually offline. | `ogun pdf organize input.pdf --order "3,1,2r,blank" -o organized.pdf` |
+| **PDF Text Extractor & Searchable OCR PDF** | `/pdf-text` | Extract embedded text per page to TXT/Markdown, or run local Tesseract OCR on scanned pages to embed a searchable text layer. | *(GUI-only)* |
+| **PDF Metadata Inspector & Privacy Stripper** | `/pdf-metadata` | Inspect and edit PDF `/Info` fields, flag JavaScript/attachments/XMP, and strip tracking metadata cleanly offline. | `ogun pdf metadata input.pdf --strip -o clean.pdf` |
+| **PDF Crop & N-Up Layout** | `/pdf-layout` | Trim page margins with percentage crop controls or impose 2-up / 4-up PDF pages onto single sheets locally. | `ogun pdf nup input.pdf --grid 2x1 --landscape -o nup.pdf` |
 | **Images to PDF** | `/img-to-pdf` | Bundle PNG or JPG images into a multi-page PDF document (A4 portrait or fitted to image size). | `ogun pdf from-images page1.png page2.png -o bundle.pdf` |
 | **PDF Unlocker** | `/pdf-unlock` | Decrypt a password-protected PDF locally using your password to produce an unlocked copy. | `ogun pdf unlock locked.pdf --password "..." -o unlocked.pdf` |
 | **PDF Sign & Image Stamp** | `/pdf-sign` | Place a signature, logo, or stamp image anywhere on a PDF page locally with live PDF.js preview, signature drawing pad, and transparent PNG support. | `ogun pdf sign document.pdf --image signature.png --page 1 --x 0.65 --y 0.80 --width 0.25 -o signed.pdf` |
@@ -190,7 +208,7 @@ Ogun Tools ships **75 local, offline-first utilities** organized into **14 categ
 
 ---
 
-## Video & Audio (4)
+## Video & Audio (7)
 
 | Tool | Route | Description | CLI Example |
 | :--- | :--- | :--- | :--- |
@@ -198,3 +216,6 @@ Ogun Tools ships **75 local, offline-first utilities** organized into **14 categ
 | **Video Crop & Social Resizer** | `/video-crop` | Crop and resize videos for `9:16` Reels/TikTok, `1:1` square, or `16:9` widescreen presets locally. | `ogun video resize clip.mp4 --aspect 9:16 --width 1080 -o vertical.mp4` |
 | **Video Trimmer & Size Compressor** | `/video-trim` | Trim video clips by start time & duration and target an exact MB budget locally. | `ogun video trim clip.mp4 --start 0 --duration 10 --target-mb 8 -o trimmed.mp4` |
 | **Audio Extractor & Converter** | `/audio` | Extract audio tracks from videos or convert audio files to `MP3`, `WAV`, `OGG`, `FLAC`, and `M4A` locally. | `ogun audio extract clip.mp4 --format mp3 -o audio.mp3` |
+| **Audio Trimmer, Merger, Speed & Normalizer** | `/audio-edit` | Preview waveforms, trim, merge multiple audio clips, adjust tempo, add fades, and normalize loudness locally. | *(GUI-only)* |
+| **Video Frame Extractor & Contact Sheet** | `/video-frames` | Grab single high-res frames instantly, export frame bursts as PNG/JPG ZIP, or generate thumbnail contact sheets locally. | *(GUI-only)* |
+| **Video Merger, Speed, Reverse & Rotate** | `/video-edit` | Concatenate video clips, change speed (0.25×–4×), reverse short clips, and rotate or flip videos offline. | *(GUI-only)* |

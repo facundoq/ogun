@@ -40,6 +40,9 @@ interface WasmCryptoModule {
     onProgress?: (current: number, total: number | undefined, stage: string) => boolean,
   ) => BinaryResult;
   generate_ssh_keypair: (options: unknown) => unknown;
+  generate_totp: (options: unknown, unixSeconds: number) => unknown;
+  parse_otpauth_uri: (uri: string) => unknown;
+  inspect_certificates: (input: Uint8Array, nowUnix?: number) => unknown;
 }
 
 let wasmPromise: Promise<WasmCryptoModule> | null = null;
@@ -158,6 +161,21 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
       case 'generateSshKeypair':
         result = wasm.generate_ssh_keypair(payload);
         break;
+      case 'generateTotp': {
+        const { options, unixSeconds } = payload as { options: unknown; unixSeconds: number };
+        result = wasm.generate_totp(options, unixSeconds);
+        break;
+      }
+      case 'parseOtpauthUri': {
+        const { uri } = payload as { uri: string };
+        result = wasm.parse_otpauth_uri(uri);
+        break;
+      }
+      case 'inspectCertificates': {
+        const { bytes, nowUnix } = payload as { bytes: Uint8Array; nowUnix?: number };
+        result = wasm.inspect_certificates(bytes, nowUnix);
+        break;
+      }
       default:
         throw { code: 'InvalidInput', message: `Unknown crypto method: ${method}` };
     }

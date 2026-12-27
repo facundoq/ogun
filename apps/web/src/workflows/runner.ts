@@ -12,12 +12,17 @@ import {
   type AdvancedImageFormat,
 } from '../engines/imageCodecs';
 import { mediaEngine, type AudioOutputFormat, type VideoOutputFormat } from '../engines/media';
-import type { EncodingFormat, EncryptionAlgorithm, HashAlgorithm, LineOptions } from '../engines/types';
+import type {
+  CodegenTarget,
+  EncodingFormat,
+  EncryptionAlgorithm,
+  HashAlgorithm,
+  LineOptions,
+  TotpAlgorithm,
+} from '../engines/types';
+import { analyzeUrl } from '../engines/urlInspector';
 import type { ToolHandoff } from '../platform/handoff';
-import {
-  buildAiBgRemovalOptions,
-  buildTesseractWorkerOptions,
-} from '../platform/modelCache';
+import { buildTesseractWorkerOptions } from '../platform/modelCache';
 import {
   getDefaultParams,
   inferDataTypeFromMime,
@@ -595,22 +600,6 @@ export async function executeAutoStep(
     case 'ai-bg-remove': {
       const f = artifactToFile(input, 'photo.png');
       const norm = await normalizeImageInput(f.bytes, f.name, f.type);
-      const mode = strParam(params, 'mode', 'chroma');
-      if (mode === 'ai') {
-        const { removeBackground } = await import('@imgly/background-removal');
-        const copy = new Uint8Array(norm.bytes.byteLength);
-        copy.set(norm.bytes);
-        const outBlob = await removeBackground(new Blob([copy.buffer], { type: norm.mimeType }), {
-          ...buildAiBgRemovalOptions(),
-          output: { format: 'image/png', quality: 0.95 },
-        });
-        const bytes = new Uint8Array(await outBlob.arrayBuffer());
-        return binaryResultToArtifact(
-          { bytes, mimeType: 'image/png', suggestedExt: 'png', stats: {} },
-          f.name,
-          'image',
-        );
-      }
       const out = await engines.img.processImage(norm.bytes, {
         format: 'png',
         chromaKeyHex: strParam(params, 'keyColor', '#00FF00'),
@@ -781,6 +770,100 @@ export async function executeAutoStep(
       const fmt = strParam(params, 'format', 'mp3') as AudioOutputFormat;
       const out = await mediaEngine.extractAudio(f.bytes, f.name, fmt);
       return binaryResultToArtifact(out, f.name, 'audio');
+    }
+
+    // ── New Automated Tools ──
+    case 'crypto-totp': {
+      const raw = artifactToText(input).trim();
+      const nowSec = Math.floor(Date.now() / 1000);
+      if (raw.toLowerCase().startsWith('otpauth://')) {
+        const parsed = await engines.crypto.parseOtpauthUri(raw);
+        const res = await engines.crypto.generateTotp(
+          {
+            secret: parsed.secret,
+            digits: parsed.digits,
+            period: parsed.period,
+            algorithm: parsed.algorithm,
+            issuer: parsed.issuer ?? undefined,
+            account: parsed.account,
+          },
+          nowSec,
+        );
+        return { kind: 'text', text: res.code, dataType: 'text' };
+      }
+      const res = await engines.crypto.generateTotp(
+        {
+          secret: raw,
+          digits: numParam(params, 'digits', 6),
+          period: numParam(params, 'period', 30),
+          algorithm: strParam(params, 'algorithm', 'sha1') as TotpAlgorithm,
+        },
+        nowSec,
+      );
+      return { kind: 'text', text: res.code, dataType: 'text' };
+    }
+    case 'crypto-cert': {
+      const f = artifactToFile(input, 'cert.pem');
+      const certs = await engines.crypto.inspectCertificates(
+        f.bytes,
+        Math.floor(Date.now() / 1000),
+      );
+      return { kind: 'text', text: JSON.stringify(certs, null, 2), dataType: 'data' };
+    }
+    case 'net-url': {
+      const raw = artifactToText(input).trim();
+      const parsed = analyzeUrl(raw);
+      return { kind: 'text', text: JSON.stringify(parsed, null, 2), dataType: 'data' };
+    }
+    case 'dev-hex': {
+      const f = artifactToFile(input, 'sample.bin');
+      const report = await engines.util.inspectBinary(f.bytes, numParam(params, 'minStringLen', 4));
+      return { kind: 'text', text: JSON.stringify(report, null, 2), dataType: 'data' };
+    }
+    case 'dev-json-types': {
+      const text = artifactToText(input);
+      const code = await engines.doc.jsonToTypes(
+        text,
+        strParam(params, 'target', 'typescript') as CodegenTarget,
+        strParam(params, 'rootName', 'Root'),
+      );
+      return { kind: 'text', text: code, dataType: 'text' };
+    }
+    case 'img-stego': {
+      const f = artifactToFile(input, 'image.png');
+      const mode = strParam(params, 'mode', 'reveal');
+      if (mode === 'hide') {
+        const msg = strParam(params, 'message', '');
+        const out = await engines.img.embedStego(f.bytes, new TextEncoder().encode(msg), false);
+        return binaryResultToArtifact(out, replaceExtension(f.name, 'png'), 'image');
+      }
+      const extracted = await engines.img.extractStego(f.bytes);
+      return {
+        kind: 'text',
+        text: new TextDecoder('utf-8', { fatal: false }).decode(extracted.payload),
+        dataType: 'text',
+      };
+    }
+    case 'pdf-metadata': {
+      const f = artifactToFile(input, 'document.pdf');
+      if (boolParam(params, 'strip', true)) {
+        const out = await engines.pdf.stripMetadata(f.bytes);
+        return binaryResultToArtifact(out, f.name, 'pdf');
+      }
+      const report = await engines.pdf.inspectMetadata(f.bytes);
+      return { kind: 'text', text: JSON.stringify(report, null, 2), dataType: 'data' };
+    }
+    case 'pdf-layout': {
+      const f = artifactToFile(input, 'document.pdf');
+      const mode = strParam(params, 'mode', 'nup2');
+      let out: BinaryResult;
+      if (mode === 'nup4') out = await engines.pdf.nup(f.bytes, 2, 2, true);
+      else if (mode === 'crop5')
+        out = await engines.pdf.crop(f.bytes, { topPct: 5, rightPct: 5, bottomPct: 5, leftPct: 5 });
+      else if (mode === 'crop10')
+        out = await engines.pdf.crop(f.bytes, { topPct: 10, rightPct: 10, bottomPct: 10, leftPct: 10 });
+      else out = await engines.pdf.nup(f.bytes, 2, 1, true);
+      return binaryResultToArtifact(out, f.name, 'pdf');
     }
 
     default:

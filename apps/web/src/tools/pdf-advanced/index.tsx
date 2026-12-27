@@ -1,0 +1,976 @@
+import {
+  ArrowDown,
+  ArrowUp,
+  Copy,
+  FilePlus2,
+  FlipVertical2,
+  Image as ImageIcon,
+  RotateCw,
+  ScanText,
+  ShieldAlert,
+  Trash2,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  ActionBar,
+  ErrorBanner,
+  FileDropzone,
+  OptionGroup,
+  ProgressOverlay,
+  ResultStatBar,
+  SegmentedControl,
+  TextWorkbench,
+  ToolShell,
+  type LoadedFile,
+} from '../../components/ui';
+import {
+  engines,
+  type BinaryResult,
+  type PdfMetadataReport,
+  type PdfPageOp,
+} from '../../engines';
+import { saveFile, useToolHandoff } from '../../platform';
+import {
+  buildTesseractWorkerOptions,
+  HAS_BUNDLED_OFFLINE_ASSETS,
+} from '../../platform/modelCache';
+import type { ToolProgress } from '../../engines/types';
+import { getToolById } from '../../registry/tools';
+import { openPdfDocument } from '../pdf-viewer/pdfViewerEngine';
+
+const TO_IMAGES_TOOL = getToolById('pdf-to-images');
+const ORGANIZE_TOOL = getToolById('pdf-organize');
+const TEXT_TOOL = getToolById('pdf-text');
+const METADATA_TOOL = getToolById('pdf-metadata');
+const LAYOUT_TOOL = getToolById('pdf-layout');
+
+function parsePageSelection(spec: string, maxPages: number): number[] {
+  const trimmed = spec.trim();
+  if (!trimmed) return Array.from({ length: maxPages }, (_, i) => i + 1);
+  const pages: number[] = [];
+  const seen = new Set<number>();
+  for (const part of trimmed.split(',')) {
+    const token = part.trim();
+    if (!token) continue;
+    if (token.includes('-')) {
+      const [aStr, bStr] = token.split('-');
+      const a = Math.max(1, Number.parseInt(aStr, 10) || 1);
+      const b = Math.min(maxPages, Number.parseInt(bStr, 10) || maxPages);
+      for (let p = Math.min(a, b); p <= Math.max(a, b); p++) {
+        if (p >= 1 && p <= maxPages && !seen.has(p)) {
+          seen.add(p);
+          pages.push(p);
+        }
+      }
+    } else {
+      const p = Number.parseInt(token, 10);
+      if (p >= 1 && p <= maxPages && !seen.has(p)) {
+        seen.add(p);
+        pages.push(p);
+      }
+    }
+  }
+  return pages.length > 0 ? pages : Array.from({ length: maxPages }, (_, i) => i + 1);
+}
+
+export function PdfToImagesTool() {
+  const [file, setFile] = useState<LoadedFile | null>(null);
+  const [pageCount, setPageCount] = useState<number | null>(null);
+  const [dpi, setDpi] = useState<'72' | '150' | '300'>('150');
+  const [format, setFormat] = useState<'png' | 'jpeg' | 'webp'>('png');
+  const [range, setRange] = useState('');
+  const [thumbs, setThumbs] = useState<Array<{ page: number; name: string; bytes: Uint8Array; url: string; mime: string }>>([]);
+  const [zipResult, setZipResult] = useState<BinaryResult | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<ToolProgress | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const thumbUrlsRef = useRef<string[]>([]);
+
+  const clearThumbs = () => {
+    for (const url of thumbUrlsRef.current) {
+      URL.revokeObjectURL(url);
+    }
+    thumbUrlsRef.current = [];
+    setThumbs([]);
+  };
+
+  const loadPdf = async (f: LoadedFile) => {
+    setFile(f);
+    clearThumbs();
+    setZipResult(null);
+    setError(null);
+    try {
+      const info = await engines.pdf.inspect(f.bytes);
+      setPageCount(info.pageCount);
+    } catch (err) {
+      setPageCount(null);
+      setError(err);
+    }
+  };
+
+  useToolHandoff('pdf-to-images', {
+    onFiles: (files) => {
+      if (files[0]) void loadPdf(files[0]);
+    },
+  });
+
+  useEffect(
+    () => () => {
+      for (const url of thumbUrlsRef.current) {
+        URL.revokeObjectURL(url);
+      }
+      thumbUrlsRef.current = [];
+    },
+    [],
+  );
+
+  const handleRender = async () => {
+    if (!file) return;
+    setBusy(true);
+    setError(null);
+    clearThumbs();
+    setZipResult(null);
+    let doc: Awaited<ReturnType<typeof openPdfDocument>> | null = null;
+    try {
+      doc = await openPdfDocument(file.bytes);
+      const targets = parsePageSelection(range, doc.numPages);
+      const scale = Number(dpi) / 72;
+      const mime = format === 'jpeg' ? 'image/jpeg' : format === 'webp' ? 'image/webp' : 'image/png';
+      const ext = format === 'jpeg' ? 'jpg' : format;
+      const stem = file.name.replace(/\.[^./\\]+$/, '') || 'page';
+      const rendered: Array<{ page: number; name: string; bytes: Uint8Array; url: string; mime: string }> = [];
+
+      for (let i = 0; i < targets.length; i++) {
+        const p = targets[i];
+        setProgress({ current: i + 1, total: targets.length, stage: `Rendering page ${p}/${doc.numPages}` });
+        const canvas = document.createElement('canvas');
+        await doc.renderPageToCanvas({ pageNumber: p, canvas, scale, rotation: 0, dpr: 1 }).promise;
+        const blob = await new Promise<Blob | null>((resolve) =>
+          canvas.toBlob(resolve, mime, format === 'png' ? undefined : 0.9),
+        );
+        if (!blob) continue;
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        const url = URL.createObjectURL(blob);
+        thumbUrlsRef.current.push(url);
+        rendered.push({
+          page: p,
+          name: `${stem}-page-${String(p).padStart(3, '0')}.${ext}`,
+          bytes,
+          url,
+          mime,
+        });
+      }
+
+      setThumbs(rendered);
+      if (rendered.length > 0) {
+        const zip = await engines.archive.create(
+          rendered.map((r) => ({ name: r.name, bytes: r.bytes })),
+          'zip',
+        );
+        setZipResult(zip);
+      }
+    } catch (err) {
+      setError(err);
+    } finally {
+      if (doc) await doc.destroy();
+      setBusy(false);
+      setProgress(null);
+    }
+  };
+
+  return (
+    <ToolShell
+      tool={TO_IMAGES_TOOL}
+      inputPanel={
+        <OptionGroup
+          title="PDF to Rendered Page Images"
+          description="Renders full pages (text, tables, vector graphics) into images locally. To extract raw embedded photos only, use PDF Image Extractor."
+        >
+          <FileDropzone
+            accept="application/pdf,.pdf"
+            label="Drop a PDF document"
+            file={file}
+            onFile={(f) => void loadPdf(f)}
+            onClear={() => {
+              setFile(null);
+              setPageCount(null);
+              clearThumbs();
+              setZipResult(null);
+            }}
+          />
+          {pageCount !== null && (
+            <p className="text-xs text-text-muted">{pageCount} pages detected.</p>
+          )}
+          <SegmentedControl
+            label="Resolution (DPI)"
+            options={[
+              { value: '72', label: '72 DPI' },
+              { value: '150', label: '150 DPI' },
+              { value: '300', label: '300 DPI' },
+            ]}
+            value={dpi}
+            onChange={setDpi}
+          />
+          <SegmentedControl
+            label="Image Format"
+            options={[
+              { value: 'png', label: 'PNG' },
+              { value: 'jpeg', label: 'JPEG' },
+              { value: 'webp', label: 'WebP' },
+            ]}
+            value={format}
+            onChange={setFormat}
+          />
+          <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">
+            Pages (optional, e.g. 1-3,5 — blank for all)
+            <input
+              type="text"
+              value={range}
+              onChange={(e) => setRange(e.target.value)}
+              placeholder="All pages"
+              className="min-h-9 rounded-lg border border-border-default bg-surface-subtle px-2.5 font-mono text-xs text-text-primary"
+            />
+          </label>
+        </OptionGroup>
+      }
+      outputPanel={
+        <div className="flex flex-col gap-3">
+          <ErrorBanner error={error} onDismiss={() => setError(null)} />
+          <ProgressOverlay visible={busy} progress={progress} />
+          {thumbs.length > 0 && (
+            <>
+              <ResultStatBar
+                afterBytes={zipResult?.bytes.byteLength}
+                items={[{ label: 'Rendered Pages', value: String(thumbs.length), tone: 'success' }]}
+              />
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {thumbs.map((t) => (
+                  <div key={t.name} className="flex flex-col gap-1.5 rounded-xl border border-border-default bg-surface-card p-2">
+                    <img src={t.url} alt={`Page ${t.page}`} className="h-36 w-full rounded object-contain bg-surface-subtle" />
+                    <div className="flex items-center justify-between gap-1 text-[11px]">
+                      <span className="truncate font-mono text-text-primary">P{t.page}</span>
+                      <button
+                        type="button"
+                        onClick={() => void saveFile(t.bytes, t.name, t.mime)}
+                        className="rounded border border-border-default px-1.5 py-0.5 font-medium hover:border-accent"
+                      >
+                        Save
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+          <ActionBar
+            primaryLabel="Render Pages to Images"
+            primaryIcon={<ImageIcon className="h-4 w-4" />}
+            onPrimary={() => void handleRender()}
+            primaryDisabled={!file}
+            primaryBusy={busy}
+            binary={
+              zipResult
+                ? { bytes: zipResult.bytes, filename: 'pdf-pages.zip', mimeType: 'application/zip' }
+                : null
+            }
+          />
+        </div>
+      }
+    />
+  );
+}
+
+interface OrgItem {
+  key: string;
+  page: number | null;
+  rotateDeg: number;
+  thumbUrl?: string;
+}
+
+export function PdfOrganizeTool() {
+  const [file, setFile] = useState<LoadedFile | null>(null);
+  const [items, setItems] = useState<OrgItem[]>([]);
+  const [result, setResult] = useState<BinaryResult | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const thumbUrlsRef = useRef<Set<string>>(new Set());
+
+  const revokeThumbUrls = () => {
+    for (const url of thumbUrlsRef.current) {
+      URL.revokeObjectURL(url);
+    }
+    thumbUrlsRef.current.clear();
+  };
+
+  useEffect(() => () => revokeThumbUrls(), []);
+
+  const loadPdf = async (f: LoadedFile) => {
+    setFile(f);
+    setResult(null);
+    setError(null);
+    revokeThumbUrls();
+    setItems([]);
+    try {
+      const info = await engines.pdf.inspect(f.bytes);
+      const initial: OrgItem[] = Array.from({ length: info.pageCount }, (_, i) => ({
+        key: `p-${i + 1}-${Date.now()}`,
+        page: i + 1,
+        rotateDeg: 0,
+      }));
+      setItems(initial);
+      // Best-effort thumbnail generation
+      try {
+        const doc = await openPdfDocument(f.bytes);
+        try {
+          const cap = Math.min(doc.numPages, 24);
+          for (let p = 1; p <= cap; p++) {
+            const canvas = document.createElement('canvas');
+            await doc.renderPageToCanvas({ pageNumber: p, canvas, scale: 0.22, rotation: 0, dpr: 1 }).promise;
+            const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', 0.65));
+            if (blob) {
+              const url = URL.createObjectURL(blob);
+              thumbUrlsRef.current.add(url);
+              setItems((curr) => curr.map((it) => (it.page === p && !it.thumbUrl ? { ...it, thumbUrl: url } : it)));
+            }
+          }
+        } finally {
+          await doc.destroy();
+        }
+      } catch {
+        // Thumbnails are optional if pdfjs worker fails in headless test env.
+      }
+    } catch (err) {
+      setError(err);
+    }
+  };
+
+  useToolHandoff('pdf-organize', {
+    onFiles: (files) => {
+      if (files[0]) void loadPdf(files[0]);
+    },
+  });
+
+  const move = (idx: number, delta: number) => {
+    setItems((prev) => {
+      const next = prev.slice();
+      const target = idx + delta;
+      if (target < 0 || target >= next.length) return prev;
+      [next[idx], next[target]] = [next[target], next[idx]];
+      return next;
+    });
+  };
+
+  const handleApply = async () => {
+    if (!file || items.length === 0) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const ops: PdfPageOp[] = items.map((it) => ({ page: it.page, rotateDeg: it.rotateDeg }));
+      const out = await engines.pdf.organize(file.bytes, ops);
+      setResult(out);
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <ToolShell
+      tool={ORGANIZE_TOOL}
+      cliCommand={ORGANIZE_TOOL.cliTemplate()}
+      inputPanel={
+        <OptionGroup
+          title="Source PDF & Quick Actions"
+          description="Reorder, duplicate, delete, rotate individual pages, reverse order, or insert blank A4 pages."
+        >
+          <FileDropzone
+            accept="application/pdf,.pdf"
+            label="Drop a PDF to organize"
+            file={file}
+            onFile={(f) => void loadPdf(f)}
+            onClear={() => {
+              revokeThumbUrls();
+              setFile(null);
+              setItems([]);
+              setResult(null);
+            }}
+          />
+          {items.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setItems((prev) => prev.slice().reverse())}
+                className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-border-default bg-surface-card px-3 text-xs hover:border-accent"
+              >
+                <FlipVertical2 className="h-3.5 w-3.5" /> Reverse All
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setItems((prev) => [
+                    ...prev,
+                    { key: `blank-${Date.now()}-${prev.length}`, page: null, rotateDeg: 0 },
+                  ])
+                }
+                className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-border-default bg-surface-card px-3 text-xs hover:border-accent"
+              >
+                <FilePlus2 className="h-3.5 w-3.5" /> Add Blank A4
+              </button>
+            </div>
+          )}
+        </OptionGroup>
+      }
+      outputPanel={
+        <div className="flex flex-col gap-3">
+          <ErrorBanner error={error} onDismiss={() => setError(null)} />
+          {items.length > 0 && (
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {items.map((it, idx) => (
+                <div
+                  key={it.key}
+                  className="flex flex-col gap-2 rounded-xl border border-border-default bg-surface-card p-2.5 text-xs"
+                >
+                  <div className="flex items-center justify-between font-mono text-text-primary">
+                    <span>#{idx + 1} · {it.page === null ? 'Blank A4' : `Src P${it.page}`}</span>
+                    {it.rotateDeg !== 0 && <span className="text-accent">{it.rotateDeg}°</span>}
+                  </div>
+                  {it.thumbUrl && (
+                    <img
+                      src={it.thumbUrl}
+                      alt={`Page ${it.page}`}
+                      className="mx-auto h-24 rounded object-contain"
+                      style={{ transform: `rotate(${it.rotateDeg}deg)` }}
+                    />
+                  )}
+                  <div className="flex flex-wrap items-center gap-1">
+                    <button type="button" aria-label="Move up" onClick={() => move(idx, -1)} disabled={idx === 0} className="rounded border border-border-default p-1 disabled:opacity-40"><ArrowUp className="h-3.5 w-3.5" /></button>
+                    <button type="button" aria-label="Move down" onClick={() => move(idx, 1)} disabled={idx === items.length - 1} className="rounded border border-border-default p-1 disabled:opacity-40"><ArrowDown className="h-3.5 w-3.5" /></button>
+                    <button type="button" aria-label="Rotate 90 degrees" onClick={() => setItems((prev) => prev.map((x, i) => (i === idx ? { ...x, rotateDeg: (x.rotateDeg + 90) % 360 } : x)))} className="rounded border border-border-default p-1"><RotateCw className="h-3.5 w-3.5" /></button>
+                    <button type="button" aria-label="Duplicate page" onClick={() => setItems((prev) => [...prev.slice(0, idx + 1), { ...it, key: `${it.key}-d-${Date.now()}` }, ...prev.slice(idx + 1)])} className="rounded border border-border-default p-1"><Copy className="h-3.5 w-3.5" /></button>
+                    <button type="button" aria-label="Delete page" onClick={() => setItems((prev) => prev.filter((_, i) => i !== idx))} className="rounded border border-border-default p-1 text-status-danger"><Trash2 className="h-3.5 w-3.5" /></button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          {result && (
+            <ResultStatBar
+              afterBytes={result.bytes.byteLength}
+              items={[{ label: 'Output Pages', value: String(result.stats.outputPages), tone: 'success' }]}
+            />
+          )}
+          <ActionBar
+            primaryLabel="Build Organized PDF"
+            primaryIcon={<FlipVertical2 className="h-4 w-4" />}
+            onPrimary={() => void handleApply()}
+            primaryDisabled={!file || items.length === 0}
+            primaryBusy={busy}
+            binary={
+              result
+                ? { bytes: result.bytes, filename: 'organized.pdf', mimeType: 'application/pdf' }
+                : null
+            }
+          />
+        </div>
+      }
+    />
+  );
+}
+
+export function PdfTextOcrTool() {
+  const [file, setFile] = useState<LoadedFile | null>(null);
+  const [mode, setMode] = useState<'extract' | 'ocr'>('extract');
+  const [lang, setLang] = useState<'eng' | 'spa' | 'fra' | 'deu' | 'por'>('eng');
+  const [text, setText] = useState('');
+  const [searchablePdf, setSearchablePdf] = useState<BinaryResult | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<ToolProgress | null>(null);
+  const [error, setError] = useState<unknown>(null);
+
+  useToolHandoff('pdf-text', {
+    onFiles: (files) => {
+      if (files[0]) {
+        setFile(files[0]);
+        setText('');
+        setSearchablePdf(null);
+      }
+    },
+  });
+
+  const handleRun = async () => {
+    if (!file) return;
+    setBusy(true);
+    setError(null);
+    setText('');
+    setSearchablePdf(null);
+    let doc: Awaited<ReturnType<typeof openPdfDocument>> | null = null;
+    try {
+      doc = await openPdfDocument(file.bytes);
+      if (mode === 'extract') {
+        const parts: string[] = [];
+        for (let p = 1; p <= doc.numPages; p++) {
+          setProgress({ current: p, total: doc.numPages, stage: `Extracting text page ${p}/${doc.numPages}` });
+          const pageTxt = await doc.getPageText(p);
+          parts.push(`--- Page ${p} ---\n${pageTxt}`);
+        }
+        setText(parts.join('\n\n'));
+      } else {
+        const { createWorker } = await import('tesseract.js');
+        const worker = await createWorker(lang, 1, buildTesseractWorkerOptions());
+        try {
+          const pageTexts: string[] = [];
+          for (let p = 1; p <= doc.numPages; p++) {
+            setProgress({ current: p, total: doc.numPages, stage: `OCR scanning page ${p}/${doc.numPages}` });
+            const canvas = document.createElement('canvas');
+            await doc.renderPageToCanvas({ pageNumber: p, canvas, scale: 2, rotation: 0, dpr: 1 }).promise;
+            const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/png'));
+            if (!blob) {
+              pageTexts.push('');
+              continue;
+            }
+            const res = await worker.recognize(blob);
+            pageTexts.push(res.data.text);
+          }
+          setText(pageTexts.map((t, i) => `--- Page ${i + 1} ---\n${t}`).join('\n\n'));
+          const pdfOut = await engines.pdf.embedOcr(file.bytes, pageTexts);
+          setSearchablePdf(pdfOut);
+        } finally {
+          await worker.terminate();
+        }
+      }
+    } catch (err) {
+      setError(err);
+    } finally {
+      if (doc) await doc.destroy();
+      setBusy(false);
+      setProgress(null);
+    }
+  };
+
+  return (
+    <ToolShell
+      tool={TEXT_TOOL}
+      inputPanel={
+        <OptionGroup
+          title="PDF Text & Searchable OCR"
+          description="Extract native text instantly or OCR scanned pages locally to embed an invisible searchable text layer."
+          info={
+            HAS_BUNDLED_OFFLINE_ASSETS
+              ? 'All 5 Tesseract OCR language packs are bundled offline inside this app.'
+              : 'Selected Tesseract OCR language packs are self-hosted and cached locally.'
+          }
+        >
+          <SegmentedControl
+            label="Mode"
+            options={[
+              { value: 'extract', label: 'Extract Text' },
+              { value: 'ocr', label: 'OCR Searchable PDF' },
+            ]}
+            value={mode}
+            onChange={setMode}
+          />
+          {mode === 'ocr' && (
+            <SegmentedControl
+              label="OCR Language"
+              options={[
+                { value: 'eng', label: 'ENG' },
+                { value: 'spa', label: 'SPA' },
+                { value: 'fra', label: 'FRA' },
+                { value: 'deu', label: 'DEU' },
+                { value: 'por', label: 'POR' },
+              ]}
+              value={lang}
+              onChange={setLang}
+            />
+          )}
+          <FileDropzone
+            accept="application/pdf,.pdf"
+            label="Drop a PDF document"
+            file={file}
+            onFile={(f) => {
+              setFile(f);
+              setText('');
+              setSearchablePdf(null);
+            }}
+            onClear={() => {
+              setFile(null);
+              setText('');
+              setSearchablePdf(null);
+            }}
+          />
+        </OptionGroup>
+      }
+      outputPanel={
+        <div className="flex flex-col gap-3">
+          <ErrorBanner error={error} onDismiss={() => setError(null)} />
+          <ProgressOverlay visible={busy} progress={progress} />
+          {text && (
+            <TextWorkbench
+              singlePane
+              readOnlyInput
+              inputLabel="Extracted / Recognized Text"
+              inputValue={text}
+              downloadFilename="pdf-text.txt"
+              rows={12}
+            />
+          )}
+          <ActionBar
+            primaryLabel={mode === 'ocr' ? 'Run OCR & Build Searchable PDF' : 'Extract Text'}
+            primaryIcon={<ScanText className="h-4 w-4" />}
+            onPrimary={() => void handleRun()}
+            primaryDisabled={!file}
+            primaryBusy={busy}
+            copyValue={text || null}
+            binary={
+              searchablePdf
+                ? { bytes: searchablePdf.bytes, filename: 'searchable-ocr.pdf', mimeType: 'application/pdf' }
+                : null
+            }
+          />
+        </div>
+      }
+    />
+  );
+}
+
+export function PdfMetadataTool() {
+  const [file, setFile] = useState<LoadedFile | null>(null);
+  const [report, setReport] = useState<PdfMetadataReport | null>(null);
+  const [title, setTitle] = useState('');
+  const [author, setAuthor] = useState('');
+  const [subject, setSubject] = useState('');
+  const [keywords, setKeywords] = useState('');
+  const [creator, setCreator] = useState('');
+  const [producer, setProducer] = useState('');
+  const [stripXmp, setStripXmp] = useState(true);
+  const [result, setResult] = useState<BinaryResult | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+
+  const inspect = async (f: LoadedFile) => {
+    setFile(f);
+    setResult(null);
+    setError(null);
+    try {
+      const r = await engines.pdf.inspectMetadata(f.bytes);
+      setReport(r);
+      setTitle(r.title ?? '');
+      setAuthor(r.author ?? '');
+      setSubject(r.subject ?? '');
+      setKeywords(r.keywords ?? '');
+      setCreator(r.creator ?? '');
+      setProducer(r.producer ?? '');
+    } catch (err) {
+      setReport(null);
+      setError(err);
+    }
+  };
+
+  useToolHandoff('pdf-metadata', {
+    onFiles: (files) => {
+      if (files[0]) void inspect(files[0]);
+    },
+  });
+
+  const handleSave = async () => {
+    if (!file) return;
+    setBusy(true);
+    try {
+      setError(null);
+      const out = await engines.pdf.updateMetadata(file.bytes, {
+        title,
+        author,
+        subject,
+        keywords,
+        creator,
+        producer,
+        stripXmp,
+      });
+      setResult(out);
+      try {
+        setReport(await engines.pdf.inspectMetadata(out.bytes));
+      } catch {
+        setReport((prev) =>
+          prev
+            ? {
+                ...prev,
+                title: title || null,
+                author: author || null,
+                subject: subject || null,
+                keywords: keywords || null,
+                creator: creator || null,
+                producer: producer || null,
+                hasXmpMetadata: stripXmp ? false : prev.hasXmpMetadata,
+              }
+            : prev,
+        );
+      }
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleStrip = async () => {
+    if (!file) return;
+    setBusy(true);
+    try {
+      setError(null);
+      const out = await engines.pdf.stripMetadata(file.bytes);
+      setResult(out);
+      setTitle('');
+      setAuthor('');
+      setSubject('');
+      setKeywords('');
+      setCreator('');
+      setProducer('');
+      try {
+        setReport(await engines.pdf.inspectMetadata(out.bytes));
+      } catch {
+        setReport((prev) =>
+          prev
+            ? {
+                ...prev,
+                title: null,
+                author: null,
+                subject: null,
+                keywords: null,
+                creator: null,
+                producer: null,
+                hasXmpMetadata: false,
+              }
+            : prev,
+        );
+      }
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <ToolShell
+      tool={METADATA_TOOL}
+      cliCommand={METADATA_TOOL.cliTemplate()}
+      inputPanel={
+        <OptionGroup
+          title="PDF Privacy & Metadata"
+          description="Inspect /Info & XMP fields, spot JavaScript/attachments, edit tags, or strip all tracking metadata."
+        >
+          <FileDropzone
+            accept="application/pdf,.pdf"
+            label="Drop a PDF document"
+            file={file}
+            onFile={(f) => void inspect(f)}
+            onClear={() => {
+              setFile(null);
+              setReport(null);
+              setResult(null);
+            }}
+          />
+          {report && (
+            <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
+              {[
+                ['Title', title, setTitle],
+                ['Author', author, setAuthor],
+                ['Subject', subject, setSubject],
+                ['Keywords', keywords, setKeywords],
+                ['Creator', creator, setCreator],
+                ['Producer', producer, setProducer],
+              ].map(([label, val, setter]) => (
+                <label key={label as string} className="flex flex-col gap-1 text-text-muted">
+                  {label as string}
+                  <input
+                    type="text"
+                    value={val as string}
+                    onChange={(e) => (setter as (v: string) => void)(e.target.value)}
+                    className="min-h-9 rounded-lg border border-border-default bg-surface-subtle px-2.5 text-text-primary"
+                  />
+                </label>
+              ))}
+              <label className="flex items-center gap-2 text-text-primary sm:col-span-2">
+                <input type="checkbox" checked={stripXmp} onChange={(e) => setStripXmp(e.target.checked)} />
+                Remove XMP `/Metadata` stream when saving
+              </label>
+            </div>
+          )}
+        </OptionGroup>
+      }
+      outputPanel={
+        <div className="flex flex-col gap-3">
+          <ErrorBanner error={error} onDismiss={() => setError(null)} />
+          {report && (
+            <ResultStatBar
+              items={[
+                { label: 'Pages', value: String(report.pageCount) },
+                { label: 'XMP Stream', value: report.hasXmpMetadata ? 'Present' : 'None', tone: report.hasXmpMetadata ? 'warning' : 'success' },
+                { label: 'JavaScript', value: report.hasJavascript ? 'Detected!' : 'None', tone: report.hasJavascript ? 'warning' : 'success' },
+                { label: 'Attachments', value: String(report.embeddedFileCount) },
+                { label: 'Annotations', value: String(report.annotationCount) },
+              ]}
+            />
+          )}
+          {report && (
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void handleStrip()}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-status-danger/40 bg-status-danger/10 px-3 text-xs font-semibold text-status-danger hover:bg-status-danger/20 disabled:opacity-45"
+              >
+                <ShieldAlert className="h-3.5 w-3.5" /> Strip All Metadata
+              </button>
+            </div>
+          )}
+          <ActionBar
+            primaryLabel="Save Updated Metadata"
+            primaryIcon={<ShieldAlert className="h-4 w-4" />}
+            onPrimary={() => void handleSave()}
+            primaryDisabled={!file}
+            primaryBusy={busy}
+            binary={
+              result
+                ? { bytes: result.bytes, filename: 'clean-metadata.pdf', mimeType: 'application/pdf' }
+                : null
+            }
+          />
+        </div>
+      }
+    />
+  );
+}
+
+export function PdfLayoutTool() {
+  const [file, setFile] = useState<LoadedFile | null>(null);
+  const [mode, setMode] = useState<'nup' | 'crop'>('nup');
+  const [grid, setGrid] = useState<'2x1' | '1x2' | '2x2'>('2x1');
+  const [landscape, setLandscape] = useState(true);
+  const [topPct, setTopPct] = useState(5);
+  const [rightPct, setRightPct] = useState(5);
+  const [bottomPct, setBottomPct] = useState(5);
+  const [leftPct, setLeftPct] = useState(5);
+  const [result, setResult] = useState<BinaryResult | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+
+  useToolHandoff('pdf-layout', {
+    onFiles: (files) => {
+      if (files[0]) {
+        setFile(files[0]);
+        setResult(null);
+      }
+    },
+  });
+
+  const handleRun = async () => {
+    if (!file) return;
+    setBusy(true);
+    setError(null);
+    try {
+      if (mode === 'crop') {
+        setResult(await engines.pdf.crop(file.bytes, { topPct, rightPct, bottomPct, leftPct }));
+      } else {
+        const [cols, rows] = grid.split('x').map(Number);
+        setResult(await engines.pdf.nup(file.bytes, cols, rows, landscape));
+      }
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <ToolShell
+      tool={LAYOUT_TOOL}
+      cliCommand={LAYOUT_TOOL.cliTemplate()}
+      inputPanel={
+        <OptionGroup
+          title="Crop Margins or N-Up Imposition"
+          description="Trim wide margins or impose 2-up / 4-up PDF pages onto single sheets locally."
+        >
+          <SegmentedControl
+            label="Mode"
+            options={[
+              { value: 'nup', label: 'N-Up Layout' },
+              { value: 'crop', label: 'Crop Margins' },
+            ]}
+            value={mode}
+            onChange={setMode}
+          />
+          <FileDropzone
+            accept="application/pdf,.pdf"
+            label="Drop a PDF document"
+            file={file}
+            onFile={(f) => {
+              setFile(f);
+              setResult(null);
+            }}
+            onClear={() => {
+              setFile(null);
+              setResult(null);
+            }}
+          />
+          {mode === 'nup' ? (
+            <>
+              <SegmentedControl
+                label="Pages per Sheet"
+                options={[
+                  { value: '2x1', label: '2-Up (2×1)' },
+                  { value: '1x2', label: '2-Up (1×2)' },
+                  { value: '2x2', label: '4-Up (2×2)' },
+                ]}
+                value={grid}
+                onChange={setGrid}
+              />
+              <label className="flex items-center gap-2 text-xs text-text-primary">
+                <input type="checkbox" checked={landscape} onChange={(e) => setLandscape(e.target.checked)} />
+                Landscape output sheet (A4)
+              </label>
+            </>
+          ) : (
+            <div className="grid grid-cols-2 gap-2.5 text-xs">
+              <label className="flex flex-col gap-1 text-text-muted">Top ({topPct}%)<input type="range" min={0} max={40} value={topPct} onChange={(e) => setTopPct(Number(e.target.value))} /></label>
+              <label className="flex flex-col gap-1 text-text-muted">Right ({rightPct}%)<input type="range" min={0} max={40} value={rightPct} onChange={(e) => setRightPct(Number(e.target.value))} /></label>
+              <label className="flex flex-col gap-1 text-text-muted">Bottom ({bottomPct}%)<input type="range" min={0} max={40} value={bottomPct} onChange={(e) => setBottomPct(Number(e.target.value))} /></label>
+              <label className="flex flex-col gap-1 text-text-muted">Left ({leftPct}%)<input type="range" min={0} max={40} value={leftPct} onChange={(e) => setLeftPct(Number(e.target.value))} /></label>
+            </div>
+          )}
+        </OptionGroup>
+      }
+      outputPanel={
+        <div className="flex flex-col gap-3">
+          <ErrorBanner error={error} onDismiss={() => setError(null)} />
+          {result && (
+            <ResultStatBar
+              beforeBytes={file?.size}
+              afterBytes={result.bytes.byteLength}
+              items={[
+                {
+                  label: mode === 'nup' ? 'Output Sheets' : 'Pages',
+                  value: String(result.stats.outputSheets ?? result.stats.pageCount ?? ''),
+                  tone: 'success',
+                },
+              ]}
+            />
+          )}
+          <ActionBar
+            primaryLabel={mode === 'nup' ? `Create ${grid} PDF` : 'Crop PDF Margins'}
+            primaryIcon={<RotateCw className="h-4 w-4" />}
+            onPrimary={() => void handleRun()}
+            primaryDisabled={!file}
+            primaryBusy={busy}
+            binary={
+              result
+                ? { bytes: result.bytes, filename: `layout-${mode}.pdf`, mimeType: 'application/pdf' }
+                : null
+            }
+          />
+        </div>
+      }
+    />
+  );
+}

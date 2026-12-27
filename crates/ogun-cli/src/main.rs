@@ -14,31 +14,34 @@ use ogun_barcode::{
 };
 use ogun_calc::{
     SplitBillInput, calculate_subnet, check_wcag_contrast, compute_aspect_ratio,
-    compute_split_bill, convert_unit, date_diff, eval_expression, inspect_timestamp,
-    parse_chmod_octal, parse_chmod_symbolic, programmer_convert, world_clock,
+    compute_split_bill, convert_unit, date_diff, eval_expression, inspect_binary,
+    inspect_timestamp, parse_chmod_octal, parse_chmod_symbolic, programmer_convert, world_clock,
 };
 use ogun_common::{OgunError, Progress, ProgressSink, Result};
 use ogun_crypto::{
     EncodingFormat, EncryptionAlgorithm, HashAlgorithm, IdFormat, IdOptions, KeypairOptions,
-    PassphraseOptions, PasswordOptions, PinOptions, decode_bytes, decode_jwt, decrypt_bytes,
-    encode_bytes, encrypt_bytes, generate_ids, generate_passphrases, generate_passwords,
-    generate_pins, generate_ssh_keypair, hash_all_bytes, hash_reader, verify_hash, verify_jwt_hmac,
+    PassphraseOptions, PasswordOptions, PinOptions, TotpAlgorithm, TotpOptions, decode_bytes,
+    decode_jwt, decrypt_bytes, encode_bytes, encrypt_bytes, generate_ids, generate_passphrases,
+    generate_passwords, generate_pins, generate_ssh_keypair, generate_totp, hash_all_bytes,
+    hash_reader, inspect_certificates, verify_hash, verify_jwt_hmac,
 };
 use ogun_doc::{
-    CitationFormat, DataFormat, DocumentFormat, clean_bibtex, convert_citations, convert_document,
-    convert_structured_data,
+    CitationFormat, CodegenTarget, DataFormat, DocumentFormat, clean_bibtex, convert_citations,
+    convert_document, convert_structured_data, flatten_json_to_csv, json_to_types, query_jsonpath,
 };
 use ogun_gif::{
     SpeedOptions, analyze, change_speed, reverse,
     studio::{boomerang, extract_frames_zip, gif_to_spritesheet},
 };
 use ogun_img::{
-    ImageProcessOptions, OutputImageFormat, convert_color_hex, generate_favicon_pack,
-    inspect_image_metadata, process_image, strip_metadata_lossless,
+    ImageProcessOptions, OutputImageFormat, convert_color_hex, embed_stego_png, extract_stego_png,
+    generate_favicon_pack, inspect_image_metadata, process_image, strip_metadata_lossless,
 };
 use ogun_pdf::{
-    PdfImageStampOptions, compress_pdf, extract_pdf_images_with_prefix, images_to_pdf, inspect_pdf,
-    merge_pdfs, rotate_pdf, split_pdf, stamp_image_on_pdf, stamp_pdf,
+    PdfCropMargins, PdfImageStampOptions, PdfPageOp, compress_pdf, crop_pdf,
+    extract_pdf_images_with_prefix, images_to_pdf, inspect_pdf, inspect_pdf_metadata, merge_pdfs,
+    nup_pdf, organize_pdf, rotate_pdf, split_pdf, stamp_image_on_pdf, stamp_pdf,
+    strip_pdf_metadata,
 };
 use ogun_text::{
     CaseStyle, DiffAlgorithm, FindReplaceOptions, FormatLanguage, FormatOptions, LineOptions,
@@ -201,6 +204,26 @@ enum CryptoCommands {
         comment: String,
         #[arg(long)]
         passphrase: Option<String>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Generate an RFC 6238 TOTP one-time passcode from a Base32 secret
+    Totp {
+        #[arg(long)]
+        secret: String,
+        #[arg(long, default_value_t = 6)]
+        digits: u32,
+        #[arg(long, default_value_t = 30)]
+        period: u64,
+        #[arg(long, default_value = "sha1")]
+        algo: String,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Inspect a PEM certificate chain or DER X.509 certificate offline
+    Cert {
+        #[arg(default_value = "-")]
+        input: String,
         #[arg(long)]
         json: bool,
     },
@@ -537,6 +560,17 @@ enum CalcCommands {
         #[arg(long)]
         json: bool,
     },
+    /// Inspect binary magic bytes, Shannon entropy, and printable strings
+    InspectBin {
+        #[arg(default_value = "-")]
+        input: String,
+        #[arg(long, default_value_t = 4)]
+        min_len: usize,
+        #[arg(long, default_value_t = 100)]
+        max_strings: usize,
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 // ── Barcode Subcommands ──
@@ -601,6 +635,29 @@ enum DocCommands {
         #[arg(short, long, default_value = "-")]
         output: String,
     },
+    /// Generate typed code definitions or JSON Schema from JSON
+    JsonToTypes {
+        #[arg(default_value = "-")]
+        input: String,
+        #[arg(long, default_value = "typescript")]
+        to: String,
+        #[arg(long, default_value = "Root")]
+        name: String,
+    },
+    /// Query JSON input using an RFC 9535 JSONPath expression
+    Jsonpath {
+        #[arg(default_value = "-")]
+        input: String,
+        #[arg(long)]
+        query: String,
+    },
+    /// Flatten nested JSON objects/arrays into dot-notation CSV
+    FlattenCsv {
+        #[arg(default_value = "-")]
+        input: String,
+        #[arg(short, long, default_value = "-")]
+        output: String,
+    },
 }
 
 // ── Image Subcommands ──
@@ -651,6 +708,16 @@ enum ImgCommands {
         #[arg(short, long)]
         output: String,
     },
+    /// Hide a secret message inside a lossless PNG using RGB-LSB steganography
+    StegoHide {
+        input: String,
+        #[arg(long)]
+        message: String,
+        #[arg(short, long)]
+        output: String,
+    },
+    /// Extract a hidden message from an Ogun RGB-LSB PNG image
+    StegoReveal { input: String },
 }
 
 // ── PDF Subcommands ──
@@ -722,6 +789,48 @@ enum PdfCommands {
         y: f64,
         #[arg(long, default_value_t = 0.25)]
         width: f64,
+        #[arg(short, long)]
+        output: String,
+    },
+    /// Reorder, delete, duplicate, rotate, or insert blank pages (e.g. "3,1,2r,blank")
+    Organize {
+        input: String,
+        #[arg(long)]
+        order: String,
+        #[arg(short, long)]
+        output: String,
+    },
+    /// Inspect or strip PDF metadata and privacy indicators
+    Metadata {
+        input: String,
+        #[arg(long)]
+        strip: bool,
+        #[arg(short, long)]
+        output: Option<String>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Crop PDF page margins by percentage
+    Crop {
+        input: String,
+        #[arg(long, default_value_t = 5.0)]
+        top: f64,
+        #[arg(long, default_value_t = 5.0)]
+        right: f64,
+        #[arg(long, default_value_t = 5.0)]
+        bottom: f64,
+        #[arg(long, default_value_t = 5.0)]
+        left: f64,
+        #[arg(short, long)]
+        output: String,
+    },
+    /// Arrange multiple PDF pages per sheet (e.g. 2x1 or 2x2)
+    Nup {
+        input: String,
+        #[arg(long, default_value = "2x1")]
+        grid: String,
+        #[arg(long)]
+        landscape: bool,
         #[arg(short, long)]
         output: String,
     },
@@ -1161,6 +1270,51 @@ fn run(cli: Cli) -> Result<()> {
                     println!("\nPrivate Key:\n{}", kp.private_key_openssh);
                 }
             }
+            CryptoCommands::Totp {
+                secret,
+                digits,
+                period,
+                algo,
+                json,
+            } => {
+                let now = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map_or(0, |d| d.as_secs());
+                let res = generate_totp(
+                    &TotpOptions {
+                        secret,
+                        digits,
+                        period,
+                        algorithm: TotpAlgorithm::from_str(&algo)?,
+                        issuer: None,
+                        account: None,
+                    },
+                    now,
+                )?;
+                if json {
+                    print_json(&res)?;
+                } else {
+                    println!("{} ({}s left)", res.code, res.remaining_seconds);
+                }
+            }
+            CryptoCommands::Cert { input, json } => {
+                let bytes = read_all_input(&input)?;
+                let now = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|d| d.as_secs())
+                    .ok();
+                let certs = inspect_certificates(&bytes, now)?;
+                if json {
+                    print_json(&certs)?;
+                } else {
+                    for c in certs {
+                        println!(
+                            "[{}] {} (Issuer: {}, Expires: {}, Expired: {})",
+                            c.index, c.subject, c.issuer, c.not_after, c.is_expired
+                        );
+                    }
+                }
+            }
         },
         Commands::Gif { command } => match command {
             GifCommands::Info { input, json } => {
@@ -1566,6 +1720,30 @@ fn run(cli: Cli) -> Result<()> {
                     );
                 }
             }
+            CalcCommands::InspectBin {
+                input,
+                min_len,
+                max_strings,
+                json,
+            } => {
+                let bytes = read_all_input(&input)?;
+                let report = inspect_binary(&bytes, min_len, max_strings);
+                if json {
+                    print_json(&report)?;
+                } else {
+                    let fmt = report
+                        .detected_format
+                        .as_ref()
+                        .map_or("Unknown", |m| m.format.as_str());
+                    println!(
+                        "Format: {fmt} | Bytes: {} | Entropy: {:.3} ({}) | Strings: {}",
+                        report.byte_length,
+                        report.entropy_bits,
+                        report.entropy_label,
+                        report.strings.len()
+                    );
+                }
+            }
         },
         Commands::Barcode { command } => match command {
             BarcodeCommands::Generate {
@@ -1656,6 +1834,21 @@ fn run(cli: Cli) -> Result<()> {
                 )?;
                 write_all_output(&output, &out.bytes)?;
             }
+            DocCommands::JsonToTypes { input, to, name } => {
+                let text = read_text_input(&input)?;
+                let code = json_to_types(&text, CodegenTarget::from_str(&to)?, &name)?;
+                println!("{code}");
+            }
+            DocCommands::Jsonpath { input, query } => {
+                let text = read_text_input(&input)?;
+                let res = query_jsonpath(&text, &query)?;
+                println!("{}", res.matches_json);
+            }
+            DocCommands::FlattenCsv { input, output } => {
+                let text = read_text_input(&input)?;
+                let csv = flatten_json_to_csv(&text)?;
+                write_all_output(&output, csv.as_bytes())?;
+            }
         },
         Commands::Img { command } => match command {
             ImgCommands::Convert {
@@ -1739,6 +1932,20 @@ fn run(cli: Cli) -> Result<()> {
                 )?;
                 write_all_output(&output, &out.bytes)?;
             }
+            ImgCommands::StegoHide {
+                input,
+                message,
+                output,
+            } => {
+                let bytes = read_all_input(&input)?;
+                let out = embed_stego_png(&bytes, message.as_bytes(), false)?;
+                write_all_output(&output, &out.bytes)?;
+            }
+            ImgCommands::StegoReveal { input } => {
+                let bytes = read_all_input(&input)?;
+                let res = extract_stego_png(&bytes)?;
+                println!("{}", String::from_utf8_lossy(&res.payload));
+            }
         },
         Commands::Pdf { command } => match command {
             PdfCommands::Info { input, json } => {
@@ -1813,6 +2020,109 @@ fn run(cli: Cli) -> Result<()> {
                     width_ratio: width,
                 };
                 let out = stamp_image_on_pdf(&pdf_bytes, &img_bytes, &opts)?;
+                write_all_output(&output, &out.bytes)?;
+            }
+            PdfCommands::Organize {
+                input,
+                order,
+                output,
+            } => {
+                let pdf_bytes = read_all_input(&input)?;
+                let mut ops = Vec::new();
+                for token in order.split(',').map(str::trim).filter(|s| !s.is_empty()) {
+                    if token.eq_ignore_ascii_case("blank") {
+                        ops.push(PdfPageOp {
+                            page: None,
+                            rotate_deg: 0,
+                        });
+                    } else {
+                        let rot_count =
+                            token.chars().filter(|&c| c == 'r' || c == 'R').count() as i64;
+                        let digits: String = token.chars().filter(char::is_ascii_digit).collect();
+                        let page = digits.parse::<u32>().map_err(|_| {
+                            OgunError::InvalidInput(format!("Invalid page token '{token}'"))
+                        })?;
+                        ops.push(PdfPageOp {
+                            page: Some(page),
+                            rotate_deg: (rot_count * 90) % 360,
+                        });
+                    }
+                }
+                let out = organize_pdf(&pdf_bytes, &ops)?;
+                write_all_output(&output, &out.bytes)?;
+            }
+            PdfCommands::Metadata {
+                input,
+                strip,
+                output,
+                json,
+            } => {
+                let pdf_bytes = read_all_input(&input)?;
+                if strip {
+                    let target = output.ok_or_else(|| {
+                        OgunError::InvalidInput("--output is required with --strip".to_string())
+                    })?;
+                    let out = strip_pdf_metadata(&pdf_bytes)?;
+                    write_all_output(&target, &out.bytes)?;
+                } else {
+                    let report = inspect_pdf_metadata(&pdf_bytes)?;
+                    if json {
+                        print_json(&report)?;
+                    } else {
+                        println!(
+                            "Pages: {} | Title: {:?} | Author: {:?} | XMP: {} | JS: {}",
+                            report.page_count,
+                            report.title,
+                            report.author,
+                            report.has_xmp_metadata,
+                            report.has_javascript
+                        );
+                    }
+                }
+            }
+            PdfCommands::Crop {
+                input,
+                top,
+                right,
+                bottom,
+                left,
+                output,
+            } => {
+                let pdf_bytes = read_all_input(&input)?;
+                let out = crop_pdf(
+                    &pdf_bytes,
+                    &PdfCropMargins {
+                        top_pct: top,
+                        right_pct: right,
+                        bottom_pct: bottom,
+                        left_pct: left,
+                    },
+                )?;
+                write_all_output(&output, &out.bytes)?;
+            }
+            PdfCommands::Nup {
+                input,
+                grid,
+                landscape,
+                output,
+            } => {
+                let pdf_bytes = read_all_input(&input)?;
+                let (c_str, r_str) = grid
+                    .to_ascii_lowercase()
+                    .split_once('x')
+                    .map(|(a, b)| (a.to_string(), b.to_string()))
+                    .ok_or_else(|| {
+                        OgunError::InvalidInput(format!(
+                            "Invalid grid '{grid}' (use e.g. 2x1 or 2x2)"
+                        ))
+                    })?;
+                let cols = c_str.parse::<u32>().map_err(|_| {
+                    OgunError::InvalidInput(format!("Invalid grid columns '{c_str}'"))
+                })?;
+                let rows = r_str
+                    .parse::<u32>()
+                    .map_err(|_| OgunError::InvalidInput(format!("Invalid grid rows '{r_str}'")))?;
+                let out = nup_pdf(&pdf_bytes, cols, rows, landscape)?;
                 write_all_output(&output, &out.bytes)?;
             }
             PdfCommands::ExtractImages { input, output } => {

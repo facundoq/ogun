@@ -68,7 +68,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Compress-Archive -Path "target/${{ matrix.target }}/release/ogun.exe" -DestinationPath "dist/ogun-${{ matrix.target }}.zip"
           (Get-FileHash "dist/ogun-${{ matrix.target }}.zip" -Algorithm SHA256).Hash.ToLower() + "  ogun-${{ matrix.target }}.zip" | Out-File -Encoding ascii "dist/ogun-${{ matrix.target }}.zip.sha256"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ogun-${{ matrix.target }}
           path: dist/*
@@ -108,7 +108,7 @@ jobs:
       - name: Build all 8 Rust WASM packs
         run: just build-wasm-all
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: wasm-packs-build
           path: apps/web/public/wasm
@@ -134,26 +134,20 @@ jobs:
             || git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${AUTH}" fetch --no-tags --depth=1 origin "${GITHUB_REF}"
           git checkout --detach FETCH_HEAD
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: wasm-packs-build
           path: apps/web/public/wasm
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
 
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
-
-      - name: Cache AI background removal model assets
-        uses: actions/cache@v4
-        with:
-          path: apps/web/.cache/ai-bg-1.7.0
-          key: ai-bg-1.7.0-bin
 
       - name: Build Web bundle (with bundled FFmpeg & Tesseract)
         run: pnpm --filter @ogun/web build:offline
@@ -174,7 +168,7 @@ jobs:
           "$SDKMANAGER" --install "platforms;android-36" "build-tools;36.0.0"
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v5
 
       - name: Decode and validate Android signing keystore
         env:
@@ -273,7 +267,7 @@ jobs:
           cp apps/web/android/app/build/outputs/bundle/release/app-release.aab "dist/ogun-android-${VER}.aab"
           (cd dist && sha256sum "ogun-android-${VER}.aab" > "ogun-android-${VER}.aab.sha256")
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ogun-android
           path: dist/*
@@ -297,26 +291,20 @@ jobs:
             || git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${AUTH}" fetch --no-tags --depth=1 origin "${GITHUB_REF}"
           git checkout --detach FETCH_HEAD
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: wasm-packs-build
           path: apps/web/public/wasm
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
 
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
-
-      - name: Cache AI background removal model assets
-        uses: actions/cache@v4
-        with:
-          path: apps/web/.cache/ai-bg-1.7.0
-          key: ai-bg-1.7.0-bin
 
       - name: Build Web bundle (with bundled FFmpeg & Tesseract)
         run: pnpm --filter @ogun/web build:offline
@@ -347,7 +335,7 @@ jobs:
           zip -qry "dist/ogun-ios-unsigned-${VER}.ipa" Payload
           (cd dist && shasum -a 256 "ogun-ios-unsigned-${VER}.ipa" > "ogun-ios-unsigned-${VER}.ipa.sha256")
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ogun-ios
           path: dist/*
@@ -384,26 +372,20 @@ jobs:
             || git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${AUTH}" fetch --no-tags --depth=1 origin "${GITHUB_REF}"
           git checkout --detach FETCH_HEAD
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: wasm-packs-build
           path: apps/web/public/wasm
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
 
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
-
-      - name: Cache AI background removal model assets
-        uses: actions/cache@v4
-        with:
-          path: apps/web/.cache/ai-bg-1.7.0
-          key: ai-bg-1.7.0-bin
 
       - name: Build Web bundle (with bundled FFmpeg & Tesseract)
         run: pnpm --filter @ogun/web build:offline
@@ -480,7 +462,7 @@ jobs:
           cp apps/web/electron/dist/*.dmg dist/
           (cd dist && for f in *.dmg; do shasum -a 256 "$f" > "${f}.sha256"; done)
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ogun-desktop-${{ matrix.platform }}
           path: dist/*
@@ -493,14 +475,14 @@ jobs:
       contents: write
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: ogun-*
           path: artifacts
           merge-multiple: true
       - name: Combine checksums
         run: cat artifacts/*.sha256 > artifacts/SHA256SUMS.txt
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           files: artifacts/*
           generate_release_notes: true
@@ -535,7 +517,7 @@ jobs:
 
       - name: Download signed Android artifacts
         if: steps.check-secret.outputs.configured == 'true'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: ogun-android
           path: artifacts

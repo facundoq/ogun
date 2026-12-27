@@ -207,6 +207,70 @@ export interface CryptoEngine {
     options: { comment?: string; passphrase?: string },
     opts?: ToolExecutionOptions,
   ): Promise<SshKeypairResult>;
+  generateTotp(
+    options: TotpOptions,
+    unixSeconds: number,
+    opts?: ToolExecutionOptions,
+  ): Promise<TotpCodeResult>;
+  parseOtpauthUri(uri: string, opts?: ToolExecutionOptions): Promise<OtpAuthUri>;
+  inspectCertificates(
+    bytes: Uint8Array,
+    nowUnix?: number,
+    opts?: ToolExecutionOptions,
+  ): Promise<CertInfo[]>;
+}
+
+export type TotpAlgorithm = 'sha1' | 'sha256' | 'sha512';
+
+export interface TotpOptions {
+  secret: string;
+  digits?: number;
+  period?: number;
+  algorithm?: TotpAlgorithm;
+  issuer?: string;
+  account?: string;
+}
+
+export interface TotpCodeResult {
+  code: string;
+  period: number;
+  remainingSeconds: number;
+  counter: number;
+  uri: string;
+}
+
+export interface OtpAuthUri {
+  kind: string;
+  issuer: string | null;
+  account: string;
+  secret: string;
+  algorithm: TotpAlgorithm;
+  digits: number;
+  period: number;
+  counter: number | null;
+}
+
+export interface CertInfo {
+  index: number;
+  version: number;
+  serialHex: string;
+  subject: string;
+  issuer: string;
+  notBefore: string;
+  notAfter: string;
+  notBeforeUnix: number;
+  notAfterUnix: number;
+  isExpired: boolean;
+  isSelfSigned: boolean;
+  isCa: boolean;
+  sanDns: string[];
+  sanIps: string[];
+  sanEmails: string[];
+  signatureAlgorithm: string;
+  publicKeyAlgorithm: string;
+  sha256Fingerprint: string;
+  sha1Fingerprint: string;
+  encoding: string;
 }
 
 // ── GIF Domain Types ──
@@ -335,6 +399,81 @@ export interface PdfImageStampOptions {
   yRatio: number;
   widthRatio: number;
 }
+
+export interface PdfPageOp {
+  page: number | null;
+  rotateDeg?: number;
+}
+
+export interface PdfMetadataReport {
+  title: string | null;
+  author: string | null;
+  subject: string | null;
+  keywords: string | null;
+  creator: string | null;
+  producer: string | null;
+  creationDate: string | null;
+  modDate: string | null;
+  hasXmpMetadata: boolean;
+  hasJavascript: boolean;
+  embeddedFileCount: number;
+  annotationCount: number;
+  pageCount: number;
+  encrypted: boolean;
+}
+
+export interface PdfMetadataUpdate {
+  title?: string;
+  author?: string;
+  subject?: string;
+  keywords?: string;
+  creator?: string;
+  producer?: string;
+  stripXmp?: boolean;
+}
+
+export interface PdfCropMargins {
+  topPct: number;
+  rightPct: number;
+  bottomPct: number;
+  leftPct: number;
+}
+
+export interface StegoExtractResult {
+  payload: Uint8Array;
+  encrypted: boolean;
+  capacityBytes: number;
+}
+
+export interface MagicSignature {
+  format: string;
+  mime: string;
+  extension: string;
+  description: string;
+}
+
+export interface BinaryInspectReport {
+  byteLength: number;
+  entropyBits: number;
+  entropyLabel: string;
+  detectedFormat: MagicSignature | null;
+  printableRatio: number;
+  nullByteCount: number;
+  strings: string[];
+}
+
+export interface JsonPathResult {
+  matchesJson: string;
+  matchCount: number;
+}
+
+export type CodegenTarget =
+  | 'typescript'
+  | 'zod'
+  | 'rust'
+  | 'go'
+  | 'python'
+  | 'json-schema';
 
 export interface ArchiveEntryInfo {
   path: string;

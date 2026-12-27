@@ -53,9 +53,21 @@ describe('Tool Registry & Core UI Primitives', () => {
         tool.id === 'img-paint' ||
         tool.id === 'calc-stats' ||
         tool.id === 'calc-compound' ||
+        tool.id === 'calc-loan' ||
+        tool.id === 'net-url' ||
+        tool.id === 'design-css-gen' ||
+        tool.id === 'doc-markdown' ||
+        tool.id === 'doc-explorer' ||
         tool.id === 'img-obfuscate' ||
+        tool.id === 'img-compare' ||
+        tool.id === 'img-collage' ||
         tool.id === 'pdf-viewer' ||
-        tool.id === 'pdf-diff'
+        tool.id === 'pdf-diff' ||
+        tool.id === 'pdf-to-images' ||
+        tool.id === 'pdf-text' ||
+        tool.id === 'audio-edit' ||
+        tool.id === 'video-frames' ||
+        tool.id === 'video-edit'
       ) {
         expect(cli).toBeUndefined();
       } else {
@@ -178,7 +190,7 @@ describe('Tool Registry & Core UI Primitives', () => {
 
     // Clear search, confirm category selector starts collapsed, expand and filter to PDF
     fireEvent.change(searchInput, { target: { value: '' } });
-    const categoryToggle = screen.getByRole('button', { name: /Category All \(76 tools available\)/i });
+    const categoryToggle = screen.getByRole('button', { name: /Category All \(96 tools available\)/i });
     expect(categoryToggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('button', { name: /^PDF$/ })).toBeNull();
 
@@ -186,15 +198,15 @@ describe('Tool Registry & Core UI Primitives', () => {
     expect(categoryToggle).toHaveAttribute('aria-expanded', 'true');
     fireEvent.click(screen.getByRole('button', { name: /^PDF$/ }));
     expect(
-      screen.getByRole('heading', { name: 'Category PDF (11 tools available)' }),
+      screen.getByRole('heading', { name: 'Category PDF (16 tools available)' }),
     ).toBeInTheDocument();
 
-    // Collapse selector and confirm active filter badge + Clear resets back to 76 tools
-    fireEvent.click(screen.getByRole('button', { name: /Category PDF \(11 tools available\)/i }));
+    // Collapse selector and confirm active filter badge + Clear resets back to 96 tools
+    fireEvent.click(screen.getByRole('button', { name: /Category PDF \(16 tools available\)/i }));
     expect(screen.queryByRole('button', { name: /^PDF$/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
     expect(
-      screen.getByRole('heading', { name: 'Category All (76 tools available)' }),
+      screen.getByRole('heading', { name: 'Category All (96 tools available)' }),
     ).toBeInTheDocument();
   });
 
@@ -533,9 +545,9 @@ describe('Tool Registry & Core UI Primitives', () => {
     }
   });
 
-  it('covers all categories, 76 separated tools, native router threshold, and AI model catalog', () => {
+  it('covers all categories, 96 separated tools, native router threshold, and AI model catalog', () => {
     expect(TOOL_CATEGORIES).toHaveLength(15);
-    expect(TOOL_REGISTRY).toHaveLength(76);
+    expect(TOOL_REGISTRY).toHaveLength(96);
     expect(getToolById('img-paint').name).toBe('Pixel Image Editor & Drawing');
     expect(searchTools('sumopaint', 'image').map((t) => t.id)).toContain('img-paint');
     const categoryColorSet = new Set(

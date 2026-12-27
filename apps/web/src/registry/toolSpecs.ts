@@ -931,21 +931,10 @@ export const TOOL_SPECS: Record<string, ToolIoSpec> = {
     outputs: [{ id: 'image', label: 'Transparent PNG Cutout', type: 'image', mimeTypes: ['image/png'] }],
     params: [
       {
-        id: 'mode',
-        label: 'Engine Mode',
-        type: 'select',
-        defaultValue: 'chroma',
-        options: [
-          FORMAT_OPT('chroma', 'Chroma Key (Instant)'),
-          FORMAT_OPT('ai', 'AI Neural (ONNX)'),
-        ],
-      },
-      {
         id: 'keyColor',
         label: 'Key Color',
         type: 'color',
         defaultValue: '#00FF00',
-        visibleWhen: { paramId: 'mode', values: ['chroma'] },
       },
       {
         id: 'tolerance',
@@ -955,7 +944,6 @@ export const TOOL_SPECS: Record<string, ToolIoSpec> = {
         min: 5,
         max: 180,
         step: 5,
-        visibleWhen: { paramId: 'mode', values: ['chroma'] },
       },
     ],
     executionMode: 'auto',
@@ -1306,6 +1294,228 @@ export const TOOL_SPECS: Record<string, ToolIoSpec> = {
       },
     ],
     executionMode: 'auto',
+  },
+
+  // ── 20 Low-Footprint New Tools ──
+  'crypto-totp': {
+    toolId: 'crypto-totp',
+    inputs: [{ id: 'secret', label: 'Base32 Secret or otpauth:// URI', type: 'text' }],
+    outputs: [{ id: 'code', label: 'TOTP Code', type: 'text' }],
+    params: [
+      {
+        id: 'algorithm',
+        label: 'Algorithm',
+        type: 'select',
+        defaultValue: 'sha1',
+        options: [FORMAT_OPT('sha1', 'SHA-1'), FORMAT_OPT('sha256', 'SHA-256'), FORMAT_OPT('sha512', 'SHA-512')],
+      },
+      { id: 'digits', label: 'Digits', type: 'number', defaultValue: 6, min: 6, max: 8 },
+      { id: 'period', label: 'Period (s)', type: 'number', defaultValue: 30, min: 15, max: 300 },
+    ],
+    executionMode: 'auto',
+  },
+  'crypto-cert': {
+    toolId: 'crypto-cert',
+    inputs: [{ id: 'cert', label: 'PEM or DER Certificate', type: 'file', mimeTypes: ['.pem', '.crt', '.cer', '.der'] }],
+    outputs: [{ id: 'report', label: 'Certificate Details (JSON)', type: 'data' }],
+    params: [],
+    executionMode: 'auto',
+  },
+  'calc-loan': {
+    toolId: 'calc-loan',
+    inputs: [INTERACT_PORT('Loan Terms', 'Configure principal, APR, term, and extra payments.')],
+    outputs: [{ id: 'csv', label: 'Amortization Schedule (CSV)', type: 'data' }],
+    params: [],
+    executionMode: 'interact',
+  },
+  'net-url': {
+    toolId: 'net-url',
+    inputs: [{ id: 'url', label: 'URL or User-Agent Text', type: 'text' }],
+    outputs: [{ id: 'parsed', label: 'Parsed JSON Report', type: 'data' }],
+    params: [],
+    executionMode: 'auto',
+  },
+  'dev-hex': {
+    toolId: 'dev-hex',
+    inputs: [{ id: 'file', label: 'Binary File', type: 'file', mimeTypes: ['*/*'] }],
+    outputs: [{ id: 'report', label: 'Binary Inspection (JSON)', type: 'data' }],
+    params: [
+      { id: 'minStringLen', label: 'Min String Length', type: 'number', defaultValue: 4, min: 2, max: 32 },
+    ],
+    executionMode: 'auto',
+  },
+  'dev-json-types': {
+    toolId: 'dev-json-types',
+    inputs: [{ id: 'json', label: 'JSON Input', type: 'data', mimeTypes: ['application/json', '.json'] }],
+    outputs: [{ id: 'code', label: 'Generated Types', type: 'text' }],
+    params: [
+      {
+        id: 'target',
+        label: 'Target Language',
+        type: 'select',
+        defaultValue: 'typescript',
+        options: [
+          FORMAT_OPT('typescript', 'TypeScript'),
+          FORMAT_OPT('zod', 'Zod'),
+          FORMAT_OPT('rust', 'Rust (serde)'),
+          FORMAT_OPT('go', 'Go'),
+          FORMAT_OPT('python', 'Python'),
+          FORMAT_OPT('json-schema', 'JSON Schema'),
+        ],
+      },
+      { id: 'rootName', label: 'Root Type Name', type: 'string', defaultValue: 'Root' },
+    ],
+    executionMode: 'auto',
+  },
+  'design-css-gen': {
+    toolId: 'design-css-gen',
+    inputs: [INTERACT_PORT('Visual Style Builder', 'Adjust gradient, shadow, radius, or glassmorphism controls.')],
+    outputs: [{ id: 'css', label: 'CSS Snippet', type: 'text' }],
+    params: [],
+    executionMode: 'interact',
+  },
+  'doc-markdown': {
+    toolId: 'doc-markdown',
+    inputs: [
+      { id: 'md', label: 'Markdown File', type: 'document', mimeTypes: ['.md', '.markdown', '.txt'], optional: true },
+      INTERACT_PORT('Edit & Preview', 'Write Markdown, inspect live sanitized preview, and export HTML/PDF/DOCX.'),
+    ],
+    outputs: [{ id: 'html', label: 'Exported Document', type: 'document' }],
+    params: [],
+    executionMode: 'interact',
+  },
+  'doc-explorer': {
+    toolId: 'doc-explorer',
+    inputs: [
+      { id: 'data', label: 'JSON / CSV / XLSX Data', type: 'data', mimeTypes: ['.json', '.csv', '.tsv', '.xlsx', '.yaml', '.toml'] },
+      INTERACT_PORT('Explore & Query', 'Filter tables, expand JSON trees, flatten to CSV, or run JSONPath queries.'),
+    ],
+    outputs: [{ id: 'out', label: 'Filtered JSON / CSV', type: 'data' }],
+    params: [],
+    executionMode: 'interact',
+  },
+  'img-compare': {
+    toolId: 'img-compare',
+    inputs: [
+      { id: 'images', label: 'Two Images', type: 'image', multiple: true, mimeTypes: ['image/*'] },
+      INTERACT_PORT('Compare Images', 'Drag the split slider, toggle blink mode, or inspect the pixelmatch diff heatmap.'),
+    ],
+    outputs: [{ id: 'diff', label: 'Diff Heatmap (PNG)', type: 'image' }],
+    params: [],
+    executionMode: 'interact',
+  },
+  'img-collage': {
+    toolId: 'img-collage',
+    inputs: [
+      { id: 'images', label: 'Images', type: 'image', multiple: true, mimeTypes: ['image/*'] },
+      INTERACT_PORT('Arrange Collage', 'Pick grid or vertical/horizontal stitch layout, spacing, and background.'),
+    ],
+    outputs: [{ id: 'collage', label: 'Collage Image', type: 'image' }],
+    params: [],
+    executionMode: 'interact',
+  },
+  'img-stego': {
+    toolId: 'img-stego',
+    inputs: [{ id: 'image', label: 'PNG Carrier Image', type: 'image', mimeTypes: ['image/png', 'image/*'] }],
+    outputs: [{ id: 'out', label: 'Stego PNG or Revealed Text', type: 'image' }],
+    params: [
+      {
+        id: 'mode',
+        label: 'Mode',
+        type: 'select',
+        defaultValue: 'reveal',
+        options: [FORMAT_OPT('hide', 'Hide Message'), FORMAT_OPT('reveal', 'Reveal Message')],
+      },
+      { id: 'message', label: 'Secret Message', type: 'string', defaultValue: '' },
+    ],
+    executionMode: 'auto',
+  },
+  'pdf-to-images': {
+    toolId: 'pdf-to-images',
+    inputs: [
+      { id: 'pdf', label: 'PDF Document', type: 'pdf', mimeTypes: ['application/pdf'] },
+      INTERACT_PORT('Render Pages', 'Select DPI, output format, and page range to render PDF pages into images.'),
+    ],
+    outputs: [{ id: 'images', label: 'Rendered Images ZIP', type: 'archive' }],
+    params: [],
+    executionMode: 'interact',
+  },
+  'pdf-organize': {
+    toolId: 'pdf-organize',
+    inputs: [
+      { id: 'pdf', label: 'PDF Document', type: 'pdf', mimeTypes: ['application/pdf'] },
+      INTERACT_PORT('Organize Pages', 'Reorder, delete, duplicate, rotate, reverse, or insert blank pages.'),
+    ],
+    outputs: [{ id: 'pdf', label: 'Organized PDF', type: 'pdf' }],
+    params: [],
+    executionMode: 'interact',
+  },
+  'pdf-text': {
+    toolId: 'pdf-text',
+    inputs: [
+      { id: 'pdf', label: 'PDF Document', type: 'pdf', mimeTypes: ['application/pdf'] },
+      INTERACT_PORT('Extract or OCR PDF', 'Extract embedded text or run local Tesseract OCR to build a searchable PDF.'),
+    ],
+    outputs: [{ id: 'out', label: 'Text or Searchable PDF', type: 'pdf' }],
+    params: [],
+    executionMode: 'interact',
+  },
+  'pdf-metadata': {
+    toolId: 'pdf-metadata',
+    inputs: [{ id: 'pdf', label: 'PDF Document', type: 'pdf', mimeTypes: ['application/pdf'] }],
+    outputs: [{ id: 'pdf', label: 'Clean PDF', type: 'pdf' }],
+    params: [{ id: 'strip', label: 'Strip Metadata', type: 'boolean', defaultValue: true }],
+    executionMode: 'auto',
+  },
+  'pdf-layout': {
+    toolId: 'pdf-layout',
+    inputs: [{ id: 'pdf', label: 'PDF Document', type: 'pdf', mimeTypes: ['application/pdf'] }],
+    outputs: [{ id: 'pdf', label: 'Laid-out PDF', type: 'pdf' }],
+    params: [
+      {
+        id: 'mode',
+        label: 'Layout Mode',
+        type: 'select',
+        defaultValue: 'nup2',
+        options: [
+          FORMAT_OPT('nup2', '2-Up Landscape'),
+          FORMAT_OPT('nup4', '4-Up Grid'),
+          FORMAT_OPT('crop5', 'Trim 5% Margins'),
+          FORMAT_OPT('crop10', 'Trim 10% Margins'),
+        ],
+      },
+    ],
+    executionMode: 'auto',
+  },
+  'audio-edit': {
+    toolId: 'audio-edit',
+    inputs: [
+      { id: 'audio', label: 'Audio Clips', type: 'audio', multiple: true, mimeTypes: ['audio/*', 'video/*'] },
+      INTERACT_PORT('Edit Audio', 'Inspect waveform, trim, merge clips, change speed, fade, or normalize loudness.'),
+    ],
+    outputs: [{ id: 'audio', label: 'Edited Audio', type: 'audio' }],
+    params: [],
+    executionMode: 'interact',
+  },
+  'video-frames': {
+    toolId: 'video-frames',
+    inputs: [
+      { id: 'video', label: 'Video Clip', type: 'video', mimeTypes: ['video/*'] },
+      INTERACT_PORT('Extract Frames', 'Grab single frames, export burst PNG/JPG ZIP, or build a contact sheet.'),
+    ],
+    outputs: [{ id: 'frames', label: 'Frames ZIP or Contact Sheet', type: 'archive' }],
+    params: [],
+    executionMode: 'interact',
+  },
+  'video-edit': {
+    toolId: 'video-edit',
+    inputs: [
+      { id: 'videos', label: 'Video Clips', type: 'video', multiple: true, mimeTypes: ['video/*'] },
+      INTERACT_PORT('Edit Video', 'Merge clips, adjust speed, reverse short clips, or rotate/flip.'),
+    ],
+    outputs: [{ id: 'video', label: 'Edited Video', type: 'video' }],
+    params: [],
+    executionMode: 'interact',
   },
 };
 

@@ -17,7 +17,7 @@ import {
 } from '../engines/media';
 import { sanitizePlatformFilename } from '../platform';
 import { inferMimeFromFilename } from '../platform/handoff';
-import { AI_MODEL_CATALOG, downloadModel } from '../platform/modelCache';
+import { AI_MODEL_CATALOG } from '../platform/modelCache';
 import { detectTextPayload, detectZipBatchFromEntries } from '../platform/smartDetect';
 import { deserializeProject } from '../tools/pixel-editor/layers';
 import { parseWorkflowFile } from '../workflows/storage';
@@ -379,36 +379,15 @@ describe('Security Audit Regressions', () => {
       }
     });
 
-    it('rejects cross-origin and traversal chunk URLs in tampered AI model manifests', async () => {
-      const origFetch = globalThis.fetch;
-      const origCaches = (globalThis as { caches?: CacheStorage }).caches;
-      const spec = {
-        ...AI_MODEL_CATALOG.find((m) => m.id === 'ai-bg-isnet-q8')!,
-        url: 'https://ogun.local/ai-bg/resources.json',
+    it('does not bundle the removed AI background removal model or ONNX runtime dependencies', () => {
+      expect(AI_MODEL_CATALOG.some((m) => m.id === 'ai-bg-isnet-q8')).toBe(false);
+      const webPkg = JSON.parse(readFileSync(resolve(REPO_ROOT, 'apps/web/package.json'), 'utf8')) as {
+        dependencies?: Record<string, string>;
+        devDependencies?: Record<string, string>;
       };
-      delete (globalThis as { caches?: CacheStorage }).caches;
-      try {
-        for (const badName of ['https://evil.example/chunk.bin', '../../secret.bin', '//evil.example/x']) {
-          globalThis.fetch = (async () =>
-            new Response(
-              JSON.stringify({
-                '/models/isnet_quint8': {
-                  chunks: [{ name: badName, offsets: [0, 4] }],
-                  size: 4,
-                },
-              }),
-              { status: 200 },
-            )) as unknown as typeof fetch;
-          await expect(downloadModel(spec)).rejects.toThrow(/unsafe model chunk name/i);
-        }
-      } finally {
-        globalThis.fetch = origFetch;
-        if (origCaches === undefined) {
-          delete (globalThis as { caches?: CacheStorage }).caches;
-        } else {
-          (globalThis as { caches?: CacheStorage }).caches = origCaches;
-        }
-      }
+      const allDeps = { ...webPkg.dependencies, ...webPkg.devDependencies };
+      expect(allDeps['@imgly/background-removal']).toBeUndefined();
+      expect(allDeps['onnxruntime-web']).toBeUndefined();
     });
 
     it('clamps extreme image resize target dimensions to <= 16384', () => {

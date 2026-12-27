@@ -10,10 +10,10 @@ use ogun_calc::{
     check_wcag_contrast as core_wcag, compute_aspect_ratio as core_aspect_ratio,
     compute_percentage_change as core_pct_change, compute_split_bill as core_split_bill,
     convert_unit as core_convert_unit, date_diff as core_date_diff, eval_expression as core_eval,
-    inspect_timestamp as core_timestamp, parse_chmod_octal as core_chmod_octal,
-    parse_chmod_symbolic as core_chmod_symbolic, parse_user_agent as core_ua,
-    programmer_bitwise as core_bitwise, programmer_convert as core_prog_convert,
-    world_clock as core_world_clock,
+    inspect_binary as core_inspect_binary, inspect_timestamp as core_timestamp,
+    parse_chmod_octal as core_chmod_octal, parse_chmod_symbolic as core_chmod_symbolic,
+    parse_user_agent as core_ua, programmer_bitwise as core_bitwise,
+    programmer_convert as core_prog_convert, world_clock as core_world_clock,
 };
 use ogun_common::OgunError;
 use wasm_bindgen::prelude::*;
@@ -189,4 +189,15 @@ pub fn generate_barcode(content: &str, options: JsValue) -> Result<JsValue, JsVa
 pub fn decode_barcode_image(bytes: &[u8]) -> Result<JsValue, JsValue> {
     let res = core_decode_barcode(bytes).map_err(|e| to_js_err(&e))?;
     serde_wasm_bindgen::to_value(&res).map_err(|e| JsValue::from_str(&e.to_string()))
+}
+
+/// Inspects a binary payload for magic-byte format, Shannon entropy, and printable strings.
+#[wasm_bindgen]
+pub fn inspect_binary(
+    bytes: &[u8],
+    min_string_len: usize,
+    max_strings: usize,
+) -> Result<JsValue, JsValue> {
+    let report = core_inspect_binary(bytes, min_string_len, max_strings);
+    serde_wasm_bindgen::to_value(&report).map_err(|e| JsValue::from_str(&e.to_string()))
 }
