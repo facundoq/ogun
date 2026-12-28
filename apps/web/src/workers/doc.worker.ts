@@ -11,6 +11,7 @@ interface WasmDocModule {
   json_to_types: (jsonInput: string, target: string, rootName: string) => string;
   query_jsonpath: (jsonInput: string, query: string) => unknown;
   flatten_json_to_csv: (jsonInput: string) => string;
+  inspect_workbook: (bytes: Uint8Array, filename: string) => unknown;
 }
 
 let wasmPromise: Promise<WasmDocModule> | null = null;
@@ -86,6 +87,9 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
         break;
       case 'flattenJsonToCsv':
         result = wasm.flatten_json_to_csv(String(p.jsonInput ?? '[]'));
+        break;
+      case 'inspectWorkbook':
+        result = wasm.inspect_workbook(p.bytes as Uint8Array, String(p.filename ?? 'sheet.xlsx'));
         break;
       default:
         throw { code: 'InvalidInput', message: `Unknown doc method: ${method}` };

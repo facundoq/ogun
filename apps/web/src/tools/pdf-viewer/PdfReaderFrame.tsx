@@ -1,7 +1,5 @@
 import {
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   ChevronUp,
   Info,
   List,
@@ -14,6 +12,7 @@ import {
   RotateCw,
   Rows3,
   Search,
+  SlidersHorizontal,
   X,
   ZoomIn,
   ZoomOut,
@@ -26,8 +25,10 @@ import {
   useState,
   type FormEvent,
   type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
   type ReactNode,
   type TouchEvent,
+  type WheelEvent as ReactWheelEvent,
 } from 'react';
 import { ErrorBanner, OgunLoader } from '../../components/ui';
 import { useTheme } from '../../components/ui/ThemeContext';
@@ -52,6 +53,32 @@ import {
 const DEFAULT_CONTAINER_WIDTH = 820;
 const DEFAULT_CONTAINER_HEIGHT = 640;
 const SWIPE_THRESHOLD_PX = 50;
+const DRAG_ACTIVATION_PX = 6;
+const PAN_OFFSET_MAX_PX = 84;
+const WHEEL_FLIP_THRESHOLD = 35;
+const WHEEL_FLIP_COOLDOWN_MS = 350;
+
+function canFlipDirection(
+  el: HTMLDivElement,
+  dx: number,
+  dy: number,
+  startScrollLeft: number,
+  startScrollTop: number,
+): boolean {
+  const maxScrollLeft = Math.max(0, el.scrollWidth - el.clientWidth);
+  const maxScrollTop = Math.max(0, el.scrollHeight - el.clientHeight);
+  if (Math.abs(dx) >= Math.abs(dy)) {
+    if (dx < 0) return maxScrollLeft <= 2 || startScrollLeft >= maxScrollLeft - 4;
+    if (dx > 0) return maxScrollLeft <= 2 || startScrollLeft <= 4;
+    return false;
+  }
+  void startScrollTop;
+  return maxScrollTop <= 2;
+}
+
+function clampPanOffset(value: number): number {
+  return Math.max(-PAN_OFFSET_MAX_PX, Math.min(PAN_OFFSET_MAX_PX, value));
+}
 
 export type PdfViewMode = 'single' | 'continuous';
 export type PdfFitMode = 'page' | 'width';
@@ -295,7 +322,10 @@ export function PdfReaderFrame({
   const [activeMatchIdx, setActiveMatchIdx] = useState(0);
 
   const [outlineOpen, setOutlineOpen] = useState(false);
+  const [configOpen, setConfigOpen] = useState(false);
   const [internalInfoOpen, setInternalInfoOpen] = useState(false);
+  const [panOffset, setPanOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [isPanning, setIsPanning] = useState(false);
   const resolvedInfoOpen = infoOpen ?? internalInfoOpen;
   const setInfoOpenState = useCallback(
     (next: boolean) => {
@@ -313,7 +343,20 @@ export function PdfReaderFrame({
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const pageRefs = useRef<Map<number, HTMLDivElement>>(new Map());
   const ratiosRef = useRef<Map<number, number>>(new Map());
-  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const touchStartRef = useRef<{
+    x: number;
+    y: number;
+    scrollLeft: number;
+    scrollTop: number;
+  } | null>(null);
+  const mouseDragRef = useRef<{
+    x: number;
+    y: number;
+    scrollLeft: number;
+    scrollTop: number;
+    dragged: boolean;
+  } | null>(null);
+  const lastWheelFlipRef = useRef(0);
   const onDocumentChangeRef = useRef(onDocumentChange);
   onDocumentChangeRef.current = onDocumentChange;
 
@@ -332,7 +375,10 @@ export function PdfReaderFrame({
     setActiveMatchIdx(0);
     setOutline([]);
     setOutlineOpen(false);
+    setConfigOpen(false);
     setInternalInfoOpen(false);
+    setPanOffset({ x: 0, y: 0 });
+    setIsPanning(false);
     setVisiblePages([1, 2]);
     pageRefs.current.clear();
     ratiosRef.current.clear();
@@ -433,7 +479,7 @@ export function PdfReaderFrame({
       );
     });
     return () => cancelAnimationFrame(raf);
-  }, [layoutTrigger, searchOpen, outlineOpen, resolvedInfoOpen, doc, bytes]);
+  }, [layoutTrigger, searchOpen, outlineOpen, configOpen, resolvedInfoOpen, doc, bytes]);
 
   const effectiveBaseWidth = rotation % 180 !== 0 ? basePageSize.height : basePageSize.width;
   const effectiveBaseHeight = rotation % 180 !== 0 ? basePageSize.width : basePageSize.height;
@@ -617,9 +663,11 @@ export function PdfReaderFrame({
   }, []);
 
   const openFindBar = useCallback(() => {
+    setConfigOpen(false);
+    setInfoOpenState(false);
     setSearchOpen(true);
     setTimeout(() => searchInputRef.current?.focus(), 0);
-  }, []);
+  }, [setInfoOpenState]);
 
   const jumpToMatch = useCallback(
     (delta: number) => {
@@ -678,25 +726,163 @@ export function PdfReaderFrame({
     return () => window.removeEventListener('keydown', listener);
   }, [doc, useGlobalShortcuts, handleShortcutKeyDown]);
 
+  const computeDampedPan = useCallback(
+    (dx: number, dy: number) => {
+      if (!doc) return { x: 0, y: 0 };
+      if (Math.abs(dx) >= Math.abs(dy)) {
+        const atEdge = (dx > 0 && currentPage <= 1) || (dx < 0 && currentPage >= doc.numPages);
+        const factor = atEdge ? 0.15 : 0.35;
+        return { x: clampPanOffset(dx * factor), y: 0 };
+      }
+      const atEdge = (dy > 0 && currentPage <= 1) || (dy < 0 && currentPage >= doc.numPages);
+      const factor = atEdge ? 0.15 : 0.35;
+      return { x: 0, y: clampPanOffset(dy * factor) };
+    },
+    [doc, currentPage],
+  );
+
+  const resetPan = useCallback(() => {
+    setPanOffset({ x: 0, y: 0 });
+    setIsPanning(false);
+  }, []);
+
   const handleTouchStart = (e: TouchEvent<HTMLDivElement>) => {
-    if (viewMode !== 'single' || fitMode !== 'page' || !doc || e.touches.length !== 1) {
+    const el = stageRef.current;
+    if (viewMode !== 'single' || !doc || passwordPrompt || !el || e.touches.length !== 1) {
       touchStartRef.current = null;
       return;
     }
     const t = e.touches[0];
-    touchStartRef.current = { x: t.clientX, y: t.clientY };
+    touchStartRef.current = {
+      x: t.clientX,
+      y: t.clientY,
+      scrollLeft: el.scrollLeft,
+      scrollTop: el.scrollTop,
+    };
+  };
+
+  const handleTouchMove = (e: TouchEvent<HTMLDivElement>) => {
+    const start = touchStartRef.current;
+    const el = stageRef.current;
+    if (!start || !el || viewMode !== 'single' || !doc || e.touches.length !== 1) return;
+    const t = e.touches[0];
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (canFlipDirection(el, dx, dy, start.scrollLeft, start.scrollTop)) {
+      setIsPanning(true);
+      setPanOffset(computeDampedPan(dx, dy));
+    } else if (panOffset.x !== 0 || panOffset.y !== 0) {
+      resetPan();
+    }
   };
 
   const handleTouchEnd = (e: TouchEvent<HTMLDivElement>) => {
     const start = touchStartRef.current;
+    const el = stageRef.current;
     touchStartRef.current = null;
-    if (!start || viewMode !== 'single' || fitMode !== 'page' || !doc) return;
+    resetPan();
+    if (!start || !el || viewMode !== 'single' || !doc) return;
     const t = e.changedTouches[0];
     if (!t) return;
     const dx = t.clientX - start.x;
     const dy = t.clientY - start.y;
-    if (Math.abs(dx) >= SWIPE_THRESHOLD_PX && Math.abs(dx) > Math.abs(dy)) {
+    if (!canFlipDirection(el, dx, dy, start.scrollLeft, start.scrollTop)) return;
+    if (Math.abs(dx) >= SWIPE_THRESHOLD_PX && Math.abs(dx) >= Math.abs(dy)) {
       goToPage(currentPage + (dx < 0 ? 1 : -1));
+    } else if (Math.abs(dy) >= SWIPE_THRESHOLD_PX && Math.abs(dy) > Math.abs(dx)) {
+      goToPage(currentPage + (dy < 0 ? 1 : -1));
+    }
+  };
+
+  const handleTouchCancel = () => {
+    touchStartRef.current = null;
+    resetPan();
+  };
+
+  const handleMouseDown = (e: ReactMouseEvent<HTMLDivElement>) => {
+    const el = stageRef.current;
+    if (e.button !== 0 || viewMode !== 'single' || !doc || passwordPrompt || !el) {
+      mouseDragRef.current = null;
+      return;
+    }
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('input, textarea, select, button, a, form')) {
+      mouseDragRef.current = null;
+      return;
+    }
+    mouseDragRef.current = {
+      x: e.clientX,
+      y: e.clientY,
+      scrollLeft: el.scrollLeft,
+      scrollTop: el.scrollTop,
+      dragged: false,
+    };
+  };
+
+  const handleMouseMove = (e: ReactMouseEvent<HTMLDivElement>) => {
+    const drag = mouseDragRef.current;
+    const el = stageRef.current;
+    if (!drag || !el || viewMode !== 'single' || !doc) return;
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    if (!drag.dragged && Math.hypot(dx, dy) <= DRAG_ACTIVATION_PX) return;
+    drag.dragged = true;
+    e.preventDefault();
+    setIsPanning(true);
+
+    if (canFlipDirection(el, dx, dy, drag.scrollLeft, drag.scrollTop)) {
+      setPanOffset(computeDampedPan(dx, dy));
+    } else {
+      setPanOffset({ x: 0, y: 0 });
+      el.scrollLeft = drag.scrollLeft - dx;
+      el.scrollTop = drag.scrollTop - dy;
+    }
+  };
+
+  const finishMouseDrag = (e: ReactMouseEvent<HTMLDivElement>) => {
+    const drag = mouseDragRef.current;
+    const el = stageRef.current;
+    mouseDragRef.current = null;
+    resetPan();
+    if (!drag || !drag.dragged || !el || viewMode !== 'single' || !doc) return;
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    if (!canFlipDirection(el, dx, dy, drag.scrollLeft, drag.scrollTop)) return;
+    if (Math.abs(dx) >= SWIPE_THRESHOLD_PX && Math.abs(dx) >= Math.abs(dy)) {
+      goToPage(currentPage + (dx < 0 ? 1 : -1));
+    } else if (Math.abs(dy) >= SWIPE_THRESHOLD_PX && Math.abs(dy) > Math.abs(dx)) {
+      goToPage(currentPage + (dy < 0 ? 1 : -1));
+    }
+  };
+
+  const handleWheel = (e: ReactWheelEvent<HTMLDivElement>) => {
+    const el = stageRef.current;
+    if (
+      viewMode !== 'single' ||
+      !doc ||
+      passwordPrompt ||
+      !el ||
+      e.ctrlKey ||
+      e.metaKey
+    ) {
+      return;
+    }
+    const now = Date.now();
+    if (now - lastWheelFlipRef.current < WHEEL_FLIP_COOLDOWN_MS) return;
+
+    const absX = Math.abs(e.deltaX);
+    const absY = Math.abs(e.deltaY);
+    const maxScrollLeft = Math.max(0, el.scrollWidth - el.clientWidth);
+    const maxScrollTop = Math.max(0, el.scrollHeight - el.clientHeight);
+
+    if (absX >= absY) {
+      if (absX >= WHEEL_FLIP_THRESHOLD && maxScrollLeft <= 2) {
+        lastWheelFlipRef.current = now;
+        goToPage(currentPage + (e.deltaX > 0 ? 1 : -1));
+      }
+    } else if (absY >= WHEEL_FLIP_THRESHOLD && maxScrollTop <= 2) {
+      lastWheelFlipRef.current = now;
+      goToPage(currentPage + (e.deltaY > 0 ? 1 : -1));
     }
   };
 
@@ -728,7 +914,7 @@ export function PdfReaderFrame({
       }
     >
       {/* 1. Top reading toolbar */}
-      {(doc || infoPanel) && (
+      {doc && (outline.length > 0 || showFullscreenToggle) && (
         <div
           data-testid={`${testIdPrefix}-toolbar`}
           className={`relative z-20 shrink-0 border-b border-border-default bg-surface-card px-2 pb-1 sm:px-3 ${
@@ -739,68 +925,17 @@ export function PdfReaderFrame({
             {/* Single-line reading controls row */}
             <div
               data-testid={`${testIdPrefix}-toolbar-row`}
-              className="flex flex-nowrap items-center justify-between gap-1.5 overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="flex flex-nowrap items-center justify-end gap-1.5 overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
-              {/* Page navigation */}
-              {doc ? (
-                <div className="inline-flex shrink-0 flex-nowrap items-center gap-1">
-                  <button
-                    type="button"
-                    aria-label="Previous page"
-                    title="Previous page"
-                    disabled={currentPage <= 1}
-                    onClick={() => goToPage(currentPage - 1)}
-                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-default bg-surface-subtle text-text-primary hover:border-border-strong disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                  >
-                    <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                  <input
-                    type="number"
-                    min={1}
-                    max={doc.numPages}
-                    aria-label="Current page"
-                    value={pageInput}
-                    onChange={(e) => {
-                      const v = e.target.value;
-                      setPageInput(v);
-                      const n = Number(v);
-                      if (Number.isInteger(n) && n >= 1 && n <= doc.numPages) {
-                        goToPage(n);
-                      }
-                    }}
-                    onBlur={() => setPageInput(String(currentPage))}
-                    className="h-8 w-11 shrink-0 rounded-lg border border-border-default bg-surface-subtle px-1 text-center font-mono text-xs tabular-nums text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
-                  />
-                  <span className="shrink-0 font-mono text-xs tabular-nums text-text-muted">
-                    / {doc.numPages}
-                  </span>
-                  <button
-                    type="button"
-                    aria-label="Next page"
-                    title="Next page"
-                    disabled={currentPage >= doc.numPages}
-                    onClick={() => goToPage(currentPage + 1)}
-                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-default bg-surface-subtle text-text-primary hover:border-border-strong disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                  >
-                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                </div>
-              ) : (
-                <div />
-              )}
-
-              {/* Outline, Info & Fullscreen */}
+              {/* Outline & Fullscreen */}
               <div className="inline-flex shrink-0 flex-nowrap items-center gap-1">
-                {doc && outline.length > 0 && (
+                {outline.length > 0 && (
                   <button
                     type="button"
                     aria-label="Outline"
                     title="Document outline"
                     aria-expanded={outlineOpen}
-                    onClick={() => {
-                      if (!outlineOpen) setInfoOpenState(false);
-                      setOutlineOpen((v) => !v);
-                    }}
+                    onClick={() => setOutlineOpen((v) => !v)}
                     className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                       outlineOpen
                         ? 'border-accent/50 bg-accent-soft text-accent'
@@ -812,32 +947,7 @@ export function PdfReaderFrame({
                   </button>
                 )}
 
-                {infoPanel && (
-                  <button
-                    type="button"
-                    data-testid={`${testIdPrefix}-info-toggle`}
-                    aria-expanded={resolvedInfoOpen}
-                    aria-controls={`${testIdPrefix}-info-panel`}
-                    title={
-                      resolvedInfoOpen ? 'Hide PDF info and actions' : 'Show PDF info and actions'
-                    }
-                    onClick={() => {
-                      const next = !resolvedInfoOpen;
-                      if (next) setOutlineOpen(false);
-                      setInfoOpenState(next);
-                    }}
-                    className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                      resolvedInfoOpen
-                        ? 'border-accent/50 bg-accent-soft text-accent'
-                        : 'border-border-default bg-surface-subtle text-text-primary hover:border-border-strong'
-                    }`}
-                  >
-                    <Info className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Info</span>
-                  </button>
-                )}
-
-                {showFullscreenToggle && doc && (
+                {showFullscreenToggle && (
                   <button
                     type="button"
                     aria-label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
@@ -861,20 +971,8 @@ export function PdfReaderFrame({
               </div>
             </div>
 
-            {/* Collapsible Info panel */}
-            {infoPanel && resolvedInfoOpen && (
-              <section
-                id={`${testIdPrefix}-info-panel`}
-                data-testid={`${testIdPrefix}-info-panel`}
-                aria-label="PDF details and actions"
-                className="border-t border-border-default/70 pt-2 pb-1"
-              >
-                {infoPanel}
-              </section>
-            )}
-
             {/* Collapsible Outline panel */}
-            {doc && outlineOpen && outline.length > 0 && (
+            {outlineOpen && outline.length > 0 && (
               <nav
                 aria-label="PDF outline"
                 className="max-h-48 overflow-y-auto rounded-xl border border-border-default bg-surface-canvas p-2.5"
@@ -892,21 +990,41 @@ export function PdfReaderFrame({
         </div>
       )}
 
-      {/* 2. Middle Document Reading Stage (internal pan/scroll only when zoomed or continuous) */}
+      {/* 2. Middle Document Reading Stage (pan/drag/wheel to change page in Single Page mode) */}
       <div
         ref={stageRef}
         data-testid={`${testIdPrefix}-stage`}
         onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
+        onTouchCancel={handleTouchCancel}
+        onMouseDown={handleMouseDown}
+        onMouseMove={handleMouseMove}
+        onMouseUp={finishMouseDrag}
+        onMouseLeave={finishMouseDrag}
+        onWheel={handleWheel}
         className={`flex-1 min-h-0 overflow-auto ${
           embedded ? 'overscroll-contain ' : ''
+        }${
+          viewMode === 'single' && doc && !passwordPrompt
+            ? isPanning
+              ? 'cursor-grabbing select-none '
+              : 'cursor-grab select-none '
+            : ''
         }bg-surface-subtle/70 p-1.5 sm:p-2`}
       >
         <div
           className={
             viewMode === 'single'
-              ? 'flex min-h-full w-fit min-w-full flex-col justify-center gap-3'
+              ? `flex min-h-full w-fit min-w-full flex-col justify-center gap-3${
+                  isPanning ? '' : ' transition-transform duration-150'
+                }`
               : 'flex w-fit min-w-full flex-col gap-4'
+          }
+          style={
+            viewMode === 'single' && (panOffset.x !== 0 || panOffset.y !== 0)
+              ? { transform: `translate3d(${panOffset.x}px, ${panOffset.y}px, 0)` }
+              : undefined
           }
         >
           <ErrorBanner error={error} onDismiss={() => setError(null)} />
@@ -1006,17 +1124,17 @@ export function PdfReaderFrame({
         </div>
       </div>
 
-      {/* 3. Bottom zoom, layout, and search toolbar */}
-      {doc && (
+      {/* 3. Bottom zoom, centered page counter, search, and config panel */}
+      {(doc || infoPanel) && (
         <div
           data-testid={`${testIdPrefix}-bottom-toolbar`}
-          className={`shrink-0 border-t border-border-default bg-surface-card px-2 pt-1 sm:px-3 ${
+          className={`relative z-20 shrink-0 border-t border-border-default bg-surface-card px-2 pt-1 sm:px-3 ${
             !embedded ? 'pb-[calc(env(safe-area-inset-bottom)+0.25rem)]' : 'pb-1'
           }`}
         >
           <div className="mx-auto flex max-w-6xl flex-col gap-1">
             {/* Inline Find bar */}
-            {searchOpen && (
+            {doc && searchOpen && (
               <div className="flex flex-nowrap items-center gap-1.5 border-b border-border-default/70 pb-1">
                 <div className="relative min-w-0 flex-1">
                   <Search
@@ -1082,137 +1200,249 @@ export function PdfReaderFrame({
               </div>
             )}
 
-            {/* Single-line zoom, layout, rotate, and search row */}
-            <div
-              data-testid={`${testIdPrefix}-bottom-toolbar-row`}
-              className="flex flex-nowrap items-center justify-between gap-1.5 overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            >
-              {/* Zoom controls */}
-              <div className="inline-flex shrink-0 flex-nowrap items-center gap-1">
-                <button
-                  type="button"
-                  aria-label="Zoom out"
-                  title="Zoom out"
-                  disabled={activeScale <= ZOOM_MIN}
-                  onClick={handleZoomOut}
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-default bg-surface-subtle text-text-primary hover:border-border-strong disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                >
-                  <ZoomOut className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <span
-                  data-testid={`${testIdPrefix}-zoom-readout`}
-                  title={`Zoom: ${Math.round(activeScale * 100)}%`}
-                  className="min-w-10 shrink-0 text-center font-mono text-[11px] font-medium tabular-nums text-text-primary"
-                >
-                  {zoomLabel}
-                </span>
-                <button
-                  type="button"
-                  aria-label="Zoom in"
-                  title="Zoom in"
-                  disabled={activeScale >= ZOOM_MAX}
-                  onClick={handleZoomIn}
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-default bg-surface-subtle text-text-primary hover:border-border-strong disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                >
-                  <ZoomIn className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Fit Page"
-                  title="Fit Page"
-                  aria-pressed={fitMode === 'page'}
-                  onClick={handleFitPage}
-                  className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                    fitMode === 'page'
-                      ? 'border-accent/50 bg-accent-soft text-accent'
-                      : 'border-border-default bg-surface-subtle text-text-primary hover:border-border-strong'
-                  }`}
-                >
-                  <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span className="hidden xl:inline">Fit Page</span>
-                </button>
-                <button
-                  type="button"
-                  aria-label="Fit Width"
-                  title="Fit Width"
-                  aria-pressed={fitMode === 'width'}
-                  onClick={handleFitWidth}
-                  className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                    fitMode === 'width'
-                      ? 'border-accent/50 bg-accent-soft text-accent'
-                      : 'border-border-default bg-surface-subtle text-text-primary hover:border-border-strong'
-                  }`}
-                >
-                  <MoveHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span className="hidden xl:inline">Fit Width</span>
-                </button>
-              </div>
+            {/* Collapsible Config pane (layout mode, rotate, and Info) */}
+            {configOpen && (
+              <section
+                id={`${testIdPrefix}-config-panel`}
+                data-testid={`${testIdPrefix}-config-panel`}
+                aria-label="PDF viewer configuration"
+                className="space-y-2 border-b border-border-default/70 pb-2 pt-1"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  {doc ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div
+                        role="group"
+                        aria-label="Page layout"
+                        className="inline-flex shrink-0 flex-nowrap items-center rounded-lg border border-border-default bg-surface-subtle p-0.5"
+                      >
+                        <button
+                          type="button"
+                          aria-label="Single Page"
+                          title="Single Page"
+                          aria-pressed={viewMode === 'single'}
+                          onClick={() => setViewMode('single')}
+                          className={`inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                            viewMode === 'single'
+                              ? 'bg-surface-card text-accent shadow-xs'
+                              : 'text-text-muted hover:text-text-primary'
+                          }`}
+                        >
+                          <RectangleVertical className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Single Page</span>
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Continuous"
+                          title="Continuous"
+                          aria-pressed={viewMode === 'continuous'}
+                          onClick={() => setViewMode('continuous')}
+                          className={`inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                            viewMode === 'continuous'
+                              ? 'bg-surface-card text-accent shadow-xs'
+                              : 'text-text-muted hover:text-text-primary'
+                          }`}
+                        >
+                          <Rows3 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Continuous</span>
+                        </button>
+                      </div>
 
-              <span className="h-4 w-px shrink-0 bg-border-default" aria-hidden="true" />
+                      <button
+                        type="button"
+                        aria-label="Rotate 90° clockwise"
+                        title="Rotate view 90° clockwise"
+                        onClick={handleRotate}
+                        className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-border-default bg-surface-subtle px-2 text-xs font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                      >
+                        <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Rotate</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div />
+                  )}
 
-              {/* View mode, rotate, and find */}
-              <div className="inline-flex shrink-0 flex-nowrap items-center gap-1">
-                <div
-                  role="group"
-                  aria-label="Page layout"
-                  className="inline-flex shrink-0 flex-nowrap items-center rounded-lg border border-border-default bg-surface-subtle p-0.5"
-                >
-                  <button
-                    type="button"
-                    aria-label="Single Page"
-                    title="Single Page"
-                    aria-pressed={viewMode === 'single'}
-                    onClick={() => setViewMode('single')}
-                    className={`inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                      viewMode === 'single'
-                        ? 'bg-surface-card text-accent shadow-xs'
-                        : 'text-text-muted hover:text-text-primary'
-                    }`}
-                  >
-                    <RectangleVertical className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span className="hidden xl:inline">Single Page</span>
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Continuous"
-                    title="Continuous"
-                    aria-pressed={viewMode === 'continuous'}
-                    onClick={() => setViewMode('continuous')}
-                    className={`inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                      viewMode === 'continuous'
-                        ? 'bg-surface-card text-accent shadow-xs'
-                        : 'text-text-muted hover:text-text-primary'
-                    }`}
-                  >
-                    <Rows3 className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span className="hidden xl:inline">Continuous</span>
-                  </button>
+                  {infoPanel && (
+                    <button
+                      type="button"
+                      data-testid={`${testIdPrefix}-info-toggle`}
+                      aria-expanded={resolvedInfoOpen}
+                      aria-controls={`${testIdPrefix}-info-panel`}
+                      title={
+                        resolvedInfoOpen ? 'Hide PDF info and actions' : 'Show PDF info and actions'
+                      }
+                      onClick={() => setInfoOpenState(!resolvedInfoOpen)}
+                      className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                        resolvedInfoOpen
+                          ? 'border-accent/50 bg-accent-soft text-accent'
+                          : 'border-border-default bg-surface-subtle text-text-primary hover:border-border-strong'
+                      }`}
+                    >
+                      <Info className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Info</span>
+                    </button>
+                  )}
                 </div>
 
-                <button
-                  type="button"
-                  aria-label="Rotate 90° clockwise"
-                  title="Rotate view 90° clockwise"
-                  onClick={handleRotate}
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-default bg-surface-subtle text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                {infoPanel && resolvedInfoOpen && (
+                  <section
+                    id={`${testIdPrefix}-info-panel`}
+                    data-testid={`${testIdPrefix}-info-panel`}
+                    aria-label="PDF details and actions"
+                    className="border-t border-border-default/70 pt-2"
+                  >
+                    {infoPanel}
+                  </section>
+                )}
+              </section>
+            )}
+
+            {/* Single-line bottom row: zoom (left), page counter (center), search & config (right) */}
+            <div
+              data-testid={`${testIdPrefix}-bottom-toolbar-row`}
+              className="flex flex-nowrap items-center justify-between gap-1.5 overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-center"
+            >
+              {/* Left: Zoom controls */}
+              {doc ? (
+                <div className="inline-flex shrink-0 flex-nowrap items-center gap-1 sm:justify-self-start">
+                  <button
+                    type="button"
+                    aria-label="Zoom out"
+                    title="Zoom out"
+                    disabled={activeScale <= ZOOM_MIN}
+                    onClick={handleZoomOut}
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-default bg-surface-subtle text-text-primary hover:border-border-strong disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    <ZoomOut className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  <span
+                    data-testid={`${testIdPrefix}-zoom-readout`}
+                    title={`Zoom: ${Math.round(activeScale * 100)}%`}
+                    className="min-w-10 shrink-0 text-center font-mono text-[11px] font-medium tabular-nums text-text-primary"
+                  >
+                    {zoomLabel}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Zoom in"
+                    title="Zoom in"
+                    disabled={activeScale >= ZOOM_MAX}
+                    onClick={handleZoomIn}
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-default bg-surface-subtle text-text-primary hover:border-border-strong disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    <ZoomIn className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Fit Page"
+                    title="Fit Page"
+                    aria-pressed={fitMode === 'page'}
+                    onClick={handleFitPage}
+                    className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                      fitMode === 'page'
+                        ? 'border-accent/50 bg-accent-soft text-accent'
+                        : 'border-border-default bg-surface-subtle text-text-primary hover:border-border-strong'
+                    }`}
+                  >
+                    <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span className="hidden xl:inline">Fit Page</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Fit Width"
+                    title="Fit Width"
+                    aria-pressed={fitMode === 'width'}
+                    onClick={handleFitWidth}
+                    className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                      fitMode === 'width'
+                        ? 'border-accent/50 bg-accent-soft text-accent'
+                        : 'border-border-default bg-surface-subtle text-text-primary hover:border-border-strong'
+                    }`}
+                  >
+                    <MoveHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span className="hidden xl:inline">Fit Width</span>
+                  </button>
+                </div>
+              ) : (
+                <div />
+              )}
+
+              {/* Center: Page counter */}
+              {doc ? (
+                <div
+                  data-testid={`${testIdPrefix}-page-counter`}
+                  className="inline-flex shrink-0 flex-nowrap items-center gap-1 sm:justify-self-center"
                 >
-                  <RotateCw className="h-4 w-4" aria-hidden="true" />
-                </button>
+                  <input
+                    type="number"
+                    min={1}
+                    max={doc.numPages}
+                    aria-label="Current page"
+                    value={pageInput}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setPageInput(v);
+                      const n = Number(v);
+                      if (Number.isInteger(n) && n >= 1 && n <= doc.numPages) {
+                        goToPage(n);
+                      }
+                    }}
+                    onBlur={() => setPageInput(String(currentPage))}
+                    className="h-8 w-11 shrink-0 rounded-lg border border-border-default bg-surface-subtle px-1 text-center font-mono text-xs tabular-nums text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
+                  />
+                  <span className="shrink-0 font-mono text-xs tabular-nums text-text-muted">
+                    / {doc.numPages}
+                  </span>
+                </div>
+              ) : (
+                <div />
+              )}
+
+              {/* Right: Find & Config */}
+              <div className="inline-flex shrink-0 flex-nowrap items-center gap-1 sm:justify-self-end">
+                {doc && (
+                  <button
+                    type="button"
+                    aria-label="Find"
+                    title="Find in PDF"
+                    aria-expanded={searchOpen}
+                    onClick={() => (searchOpen ? setSearchOpen(false) : openFindBar())}
+                    className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                      searchOpen
+                        ? 'border-accent/50 bg-accent-soft text-accent'
+                        : 'border-border-default bg-surface-subtle text-text-primary hover:border-border-strong'
+                    }`}
+                  >
+                    <Search className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span className="hidden xl:inline">Find</span>
+                  </button>
+                )}
 
                 <button
                   type="button"
-                  aria-label="Find"
-                  title="Find in PDF"
-                  aria-expanded={searchOpen}
-                  onClick={() => (searchOpen ? setSearchOpen(false) : openFindBar())}
+                  data-testid={`${testIdPrefix}-config-toggle`}
+                  aria-label="Config"
+                  title={configOpen ? 'Close viewer config' : 'Open viewer config'}
+                  aria-expanded={configOpen}
+                  aria-controls={`${testIdPrefix}-config-panel`}
+                  onClick={() => {
+                    const next = !configOpen;
+                    setConfigOpen(next);
+                    if (next) {
+                      setSearchOpen(false);
+                    } else {
+                      setInfoOpenState(false);
+                    }
+                  }}
                   className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                    searchOpen
+                    configOpen
                       ? 'border-accent/50 bg-accent-soft text-accent'
                       : 'border-border-default bg-surface-subtle text-text-primary hover:border-border-strong'
                   }`}
                 >
-                  <Search className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span className="hidden xl:inline">Find</span>
+                  <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">Config</span>
                 </button>
               </div>
             </div>

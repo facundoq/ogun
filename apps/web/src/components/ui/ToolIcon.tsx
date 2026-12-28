@@ -32,6 +32,8 @@ import {
   IconFileInfo,
   IconFilePlus,
   IconFiles,
+  IconFileSpreadsheet,
+  IconFileText,
   IconFileTypePdf,
   IconFileTypography,
   IconFileZip,
@@ -69,6 +71,7 @@ import {
   IconPhotoScan,
   IconPhotoSensor2,
   IconPilcrow,
+  IconPresentation,
   IconQrcode,
   IconQuote,
   IconReceipt2,
@@ -195,6 +198,9 @@ export const TOOL_ICON_MAP = {
   'blend-mode': IconBlendMode,
   'certificate-2': IconCertificate2,
   'binary-tree': IconBinaryTree2,
+  'file-text': IconFileText,
+  'file-spreadsheet': IconFileSpreadsheet,
+  presentation: IconPresentation,
 } satisfies Record<string, Icon>;
 
 export type ToolIconName = keyof typeof TOOL_ICON_MAP;

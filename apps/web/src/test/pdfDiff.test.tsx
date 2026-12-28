@@ -501,10 +501,9 @@ describe('PdfDiffTool direct generation & text summary', () => {
       const viewerStage = within(embeddedViewer).getByTestId('pdf-diff-viewer-stage');
       expect(viewerStage.className).toContain('overflow-auto');
       expect(viewerStage.className).toContain('overscroll-contain');
-      expect(within(embeddedViewer).getByRole('button', { name: 'Continuous' })).toHaveAttribute(
-        'aria-pressed',
-        'true',
-      );
+      expect(within(embeddedViewer).queryByRole('button', { name: 'Previous page' })).toBeNull();
+      expect(within(embeddedViewer).queryByRole('button', { name: 'Next page' })).toBeNull();
+      expect(within(embeddedViewer).getByTestId('pdf-diff-viewer-page-counter')).toBeInTheDocument();
       expect(within(embeddedViewer).getByRole('button', { name: 'Fit Width' })).toHaveAttribute(
         'aria-pressed',
         'true',
@@ -530,6 +529,11 @@ describe('PdfDiffTool direct generation & text summary', () => {
       expect(getDiffPageWidth()).toBeLessThan(zoomedWidth);
       fireEvent.click(within(embeddedViewer).getByRole('button', { name: 'Fit Width' }));
       expect(zoomReadout).toHaveTextContent('Fit W');
+      fireEvent.click(within(embeddedViewer).getByRole('button', { name: 'Config' }));
+      expect(within(embeddedViewer).getByRole('button', { name: 'Continuous' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
       fireEvent.click(within(embeddedViewer).getByRole('button', { name: 'Single Page' }));
       expect(within(embeddedViewer).queryByTestId('pdf-diff-viewer-page-2')).toBeNull();
       fireEvent.click(within(embeddedViewer).getByRole('button', { name: 'Continuous' }));

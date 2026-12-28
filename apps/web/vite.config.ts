@@ -378,8 +378,18 @@ export default defineConfig(({ mode }) => {
                     '.heif',
                     '.jxl',
                     '.docx',
+                    '.odt',
+                    '.rtf',
+                    '.epub',
+                    '.md',
                     '.xlsx',
+                    '.xls',
+                    '.xlsb',
+                    '.ods',
                     '.csv',
+                    '.tsv',
+                    '.pptx',
+                    '.odp',
                     '.7z',
                     '.tar',
                     '.gz',
@@ -536,6 +546,11 @@ export default defineConfig(({ mode }) => {
       globals: true,
       setupFiles: ['./src/test/setup.ts'],
       exclude: ['e2e/**', 'electron/**', 'android/**', 'ios/**', 'node_modules/**'],
+      server: {
+        deps: {
+          inline: ['pptxtojson'],
+        },
+      },
     },
   };
 });

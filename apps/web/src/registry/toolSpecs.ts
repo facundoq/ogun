@@ -1394,6 +1394,63 @@ export const TOOL_SPECS: Record<string, ToolIoSpec> = {
     params: [],
     executionMode: 'interact',
   },
+  'doc-viewer': {
+    toolId: 'doc-viewer',
+    inputs: [
+      {
+        id: 'document',
+        label: 'Document (DOCX / ODT / RTF / EPUB / MD / HTML / TXT)',
+        type: 'document',
+        optional: true,
+        mimeTypes: ['.docx', '.docm', '.dotx', '.odt', '.fodt', '.rtf', '.epub', '.md', '.html', '.mhtml', '.txt'],
+      },
+      INTERACT_PORT(
+        'Read Document',
+        'Inspect, zoom, search, and navigate the opened document, then click Continue Workflow.',
+      ),
+    ],
+    outputs: [{ id: 'document', label: 'Viewed Document', type: 'document' }],
+    params: [],
+    executionMode: 'interact',
+  },
+  'sheet-viewer': {
+    toolId: 'sheet-viewer',
+    inputs: [
+      {
+        id: 'sheet',
+        label: 'Spreadsheet / Table (XLSX / XLS / XLSB / ODS / CSV / TSV / JSON)',
+        type: 'data',
+        optional: true,
+        mimeTypes: ['.xlsx', '.xls', '.xlsb', '.xlsm', '.ods', '.fods', '.csv', '.tsv', '.json', '.ndjson', '.yaml', '.toml', '.xml'],
+      },
+      INTERACT_PORT(
+        'Inspect Spreadsheet',
+        'Browse sheets, inspect formulas, sort or filter rows, then click Continue Workflow.',
+      ),
+    ],
+    outputs: [{ id: 'sheet', label: 'Viewed Spreadsheet', type: 'data' }],
+    params: [],
+    executionMode: 'interact',
+  },
+  'slides-viewer': {
+    toolId: 'slides-viewer',
+    inputs: [
+      {
+        id: 'deck',
+        label: 'Presentation (PPTX / ODP / Markdown / HTML)',
+        type: 'document',
+        optional: true,
+        mimeTypes: ['.pptx', '.ppsx', '.potx', '.odp', '.fodp', '.md', '.html'],
+      },
+      INTERACT_PORT(
+        'View Slides',
+        'Browse slides, speaker notes, and overview grid, then click Continue Workflow.',
+      ),
+    ],
+    outputs: [{ id: 'deck', label: 'Viewed Presentation', type: 'document' }],
+    params: [],
+    executionMode: 'interact',
+  },
   'img-compare': {
     toolId: 'img-compare',
     inputs: [
@@ -1601,10 +1658,14 @@ export function inferDataTypeFromMime(mimeType: string, filename?: string): Tool
   if (effectiveMime.startsWith('audio/') || ['mp3', 'wav', 'ogg', 'flac', 'm4a'].includes(ext)) {
     return 'audio';
   }
-  if (['csv', 'tsv', 'json', 'yaml', 'yml', 'toml', 'xml', 'xlsx'].includes(ext)) {
+  if (
+    ['csv', 'tsv', 'ssv', 'psv', 'dsv', 'json', 'ndjson', 'jsonl', 'yaml', 'yml', 'toml', 'xml', 'xlsx', 'xlsm', 'xlam', 'xltx', 'xltm', 'xlsb', 'xls', 'xla', 'ods', 'fods', 'dif', 'slk'].includes(ext)
+  ) {
     return 'data';
   }
-  if (['md', 'html', 'htm', 'docx'].includes(ext)) {
+  if (
+    ['md', 'markdown', 'mdx', 'html', 'htm', 'xhtml', 'mhtml', 'mht', 'docx', 'docm', 'dotx', 'odt', 'ott', 'fodt', 'rtf', 'epub', 'pptx', 'ppsx', 'potx', 'pptm', 'odp', 'otp', 'fodp'].includes(ext)
+  ) {
     return 'document';
   }
   if (effectiveMime.startsWith('text/') || effectiveMime === 'application/json') {

@@ -58,6 +58,9 @@ describe('Tool Registry & Core UI Primitives', () => {
         tool.id === 'design-css-gen' ||
         tool.id === 'doc-markdown' ||
         tool.id === 'doc-explorer' ||
+        tool.id === 'doc-viewer' ||
+        tool.id === 'sheet-viewer' ||
+        tool.id === 'slides-viewer' ||
         tool.id === 'img-obfuscate' ||
         tool.id === 'img-compare' ||
         tool.id === 'img-collage' ||
@@ -190,7 +193,7 @@ describe('Tool Registry & Core UI Primitives', () => {
 
     // Clear search, confirm category selector starts collapsed, expand and filter to PDF
     fireEvent.change(searchInput, { target: { value: '' } });
-    const categoryToggle = screen.getByRole('button', { name: /Category All \(96 tools available\)/i });
+    const categoryToggle = screen.getByRole('button', { name: /Category All \(99 tools available\)/i });
     expect(categoryToggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('button', { name: /^PDF$/ })).toBeNull();
 
@@ -201,12 +204,12 @@ describe('Tool Registry & Core UI Primitives', () => {
       screen.getByRole('heading', { name: 'Category PDF (16 tools available)' }),
     ).toBeInTheDocument();
 
-    // Collapse selector and confirm active filter badge + Clear resets back to 96 tools
+    // Collapse selector and confirm active filter badge + Clear resets back to 99 tools
     fireEvent.click(screen.getByRole('button', { name: /Category PDF \(16 tools available\)/i }));
     expect(screen.queryByRole('button', { name: /^PDF$/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
     expect(
-      screen.getByRole('heading', { name: 'Category All (96 tools available)' }),
+      screen.getByRole('heading', { name: 'Category All (99 tools available)' }),
     ).toBeInTheDocument();
   });
 
@@ -545,9 +548,9 @@ describe('Tool Registry & Core UI Primitives', () => {
     }
   });
 
-  it('covers all categories, 96 separated tools, native router threshold, and AI model catalog', () => {
+  it('covers all categories, 99 separated tools, native router threshold, and AI model catalog', () => {
     expect(TOOL_CATEGORIES).toHaveLength(15);
-    expect(TOOL_REGISTRY).toHaveLength(96);
+    expect(TOOL_REGISTRY).toHaveLength(99);
     expect(getToolById('img-paint').name).toBe('Pixel Image Editor & Drawing');
     expect(searchTools('sumopaint', 'image').map((t) => t.id)).toContain('img-paint');
     const categoryColorSet = new Set(

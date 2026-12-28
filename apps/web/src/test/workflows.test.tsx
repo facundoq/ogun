@@ -55,11 +55,11 @@ describe('Workflows, Tool Specs & Open With Tool', () => {
   });
 
   describe('TOOL_SPECS Registry Completeness', () => {
-    it('declares structured inputs, outputs, and defaultable params for all 96 tools', () => {
+    it('declares structured inputs, outputs, and defaultable params for all 99 tools', () => {
       const registryIds = TOOL_REGISTRY.map((t) => t.id).sort();
       const specIds = Object.keys(TOOL_SPECS).sort();
 
-      expect(registryIds).toHaveLength(96);
+      expect(registryIds).toHaveLength(99);
       expect(specIds).toEqual(registryIds);
 
       for (const tool of TOOL_REGISTRY) {
@@ -88,6 +88,9 @@ describe('Workflows, Tool Specs & Open With Tool', () => {
         'pdf-viewer',
         'pdf-sign',
         'pdf-diff',
+        'doc-viewer',
+        'sheet-viewer',
+        'slides-viewer',
         'archive-extract',
         'gif-inspector',
         'calc-stats',

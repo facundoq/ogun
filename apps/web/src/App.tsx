@@ -152,6 +152,9 @@ const TOOL_COMPONENTS: Record<string, ComponentType> = {
   'doc-explorer': lazy(() =>
     import('./tools/doc-advanced').then((m) => ({ default: m.DocExplorerTool })),
   ),
+  'doc-viewer': lazy(() => import('./tools/doc-viewer')),
+  'sheet-viewer': lazy(() => import('./tools/sheet-viewer')),
+  'slides-viewer': lazy(() => import('./tools/slides-viewer')),
 
   // Images (7)
   'img-paint': lazy(() => import('./tools/pixel-editor')),

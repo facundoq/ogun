@@ -467,6 +467,40 @@ export interface JsonPathResult {
   matchCount: number;
 }
 
+export type WorkbookCellKind = 'empty' | 'text' | 'number' | 'bool' | 'date' | 'error';
+
+export interface WorkbookCellView {
+  display: string;
+  kind: WorkbookCellKind;
+  numeric?: number;
+  formula?: string;
+}
+
+export interface WorkbookMergedRegion {
+  startRow: number;
+  startCol: number;
+  endRow: number;
+  endCol: number;
+}
+
+export interface WorkbookSheetView {
+  name: string;
+  rowCount: number;
+  colCount: number;
+  rows: WorkbookCellView[][];
+  mergedRegions: WorkbookMergedRegion[];
+  truncated: boolean;
+}
+
+export interface WorkbookView {
+  format: string;
+  formatLabel: string;
+  sheets: WorkbookSheetView[];
+  totalSheets: number;
+  sheetNames: string[];
+  truncated: boolean;
+}
+
 export type CodegenTarget =
   | 'typescript'
   | 'zod'

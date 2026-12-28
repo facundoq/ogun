@@ -77,7 +77,7 @@ export default function PdfViewerTool() {
         <ActionBar
           sourceToolId="pdf-viewer"
           outputDataType="pdf"
-          menuPlacement="bottom"
+          menuPlacement="top"
           registerWorkflowOutput={false}
           binary={{
             bytes: file.bytes,

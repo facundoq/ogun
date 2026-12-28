@@ -54,6 +54,7 @@ import type {
   TotpOptions,
   UnitConversionResult,
   UserAgentInfo,
+  WorkbookView,
   WorldClockEntry,
 } from './types';
 
@@ -527,6 +528,10 @@ export const docEngine = {
     docClient.call<JsonPathResult>('queryJsonpath', { jsonInput, query }),
   flattenJsonToCsv: (jsonInput: string) =>
     docClient.call<string>('flattenJsonToCsv', { jsonInput }),
+  inspectWorkbook: (bytes: Uint8Array, filename: string) => {
+    const { bytes: copy, transfer } = cloneBufferForTransfer(bytes);
+    return docClient.call<WorkbookView>('inspectWorkbook', { bytes: copy, filename }, transfer);
+  },
 };
 
 export const engines = {

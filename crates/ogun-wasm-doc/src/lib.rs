@@ -6,7 +6,8 @@ use ogun_doc::{
     CitationFormat, CodegenTarget, DataFormat, DocumentFormat, clean_bibtex as core_clean_bibtex,
     convert_citations as core_convert_citations, convert_document as core_convert_document,
     convert_structured_data as core_convert_data, flatten_json_to_csv as core_flatten_json_csv,
-    json_to_types as core_json_to_types, query_jsonpath as core_query_jsonpath,
+    inspect_workbook as core_inspect_workbook, json_to_types as core_json_to_types,
+    query_jsonpath as core_query_jsonpath,
 };
 use std::str::FromStr;
 use wasm_bindgen::prelude::*;
@@ -94,4 +95,11 @@ pub fn query_jsonpath(json_input: &str, query: &str) -> Result<JsValue, JsValue>
 #[wasm_bindgen]
 pub fn flatten_json_to_csv(json_input: &str) -> Result<String, JsValue> {
     core_flatten_json_csv(json_input).map_err(|e| to_js_err(&e))
+}
+
+/// Inspects a spreadsheet or structured table file into a multi-sheet grid model.
+#[wasm_bindgen]
+pub fn inspect_workbook(bytes: &[u8], filename: &str) -> Result<JsValue, JsValue> {
+    let wb = core_inspect_workbook(bytes, filename).map_err(|e| to_js_err(&e))?;
+    serde_wasm_bindgen::to_value(&wb).map_err(|e| JsValue::from_str(&e.to_string()))
 }

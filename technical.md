@@ -46,7 +46,7 @@ Measured directly from the published `v0.4.31` GitHub Release assets and local `
 
 > Mobile packages (~75–77 MiB) match the compressed offline web bundle because they reuse the OS WebView. Desktop packages (~155–198 MiB) add ~80–120 MiB for the bundled Electron (Chromium + Node.js) runtime.
 
-> **Update (post AI background-removal engine removal, 96 tools):** Removing `@imgly/background-removal`, `onnxruntime-web`, and `dist/ai-bg/` reduced the local offline web bundle (`apps/web/dist/`, 320 files including 20+ new tools & unoptimized local WASM) from **170.00 MiB raw / 74.32 MiB gzip** (`v0.4.31`) down to **93.48 MiB raw / 36.29 MiB gzip** — saving **~76.5 MiB raw / ~38.0 MiB gzip (~51%)** and cutting expected Android APK/AAB size from ~77 MiB to ~39 MiB.
+> **Update (post AI background-removal engine removal + Document/Spreadsheet/Presentation Viewers, 99 tools):** Removing `@imgly/background-removal`, `onnxruntime-web`, and `dist/ai-bg/` reduced the local offline web bundle (`apps/web/dist/`) from **170.00 MiB raw / 74.32 MiB gzip** (`v0.4.31`) down to **~94 MiB raw / ~37 MiB gzip** — cutting expected Android APK/AAB size from ~77 MiB to ~39 MiB. Dedicated offline viewers add **Document Viewer** (`/doc-viewer`: `docx-preview`, `jszip`, `marked`, `rtf-to-html-converter`, custom ODT/EPUB/MHTML readers), **Spreadsheet Viewer** (`/sheet-viewer`: Rust `calamine` multi-sheet inspector + DIF/SYLK/HTML tables), and **Presentation Viewer** (`/slides-viewer`: `pptxtojson` + ODP/Markdown/HTML decks) with strict `DOMPurify` + offline image/CSS sanitization.
 
 ### Offline Web Bundle Breakdown (`apps/web/dist/`, 295 files)
 

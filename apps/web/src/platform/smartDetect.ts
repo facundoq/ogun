@@ -371,7 +371,9 @@ export type FileCategory =
   | 'audio'
   | 'archive'
   | 'docx'
+  | 'richdoc'
   | 'spreadsheet'
+  | 'presentation'
   | 'data'
   | 'bib'
   | 'encrypted'
@@ -416,15 +418,40 @@ export function classifyFile(file: LoadedFile): FileCategory {
   if (['mp3', 'wav', 'ogg', 'flac', 'm4a', 'aac'].includes(ext) || mime.startsWith('audio/')) {
     return 'audio';
   }
-  if (ext === 'docx') return 'docx';
-  if (['xlsx', 'xls', 'ods'].includes(ext)) return 'spreadsheet';
+  if (['docx', 'docm', 'dotx'].includes(ext) || mime.includes('wordprocessingml')) return 'docx';
+  if (
+    ['odt', 'ott', 'fodt', 'rtf', 'epub', 'mhtml', 'mht'].includes(ext) ||
+    mime === 'application/vnd.oasis.opendocument.text' ||
+    mime === 'application/rtf' ||
+    mime === 'text/rtf' ||
+    mime === 'application/epub+zip'
+  ) {
+    return 'richdoc';
+  }
+  if (
+    ['pptx', 'ppsx', 'potx', 'pptm', 'odp', 'otp', 'fodp'].includes(ext) ||
+    mime.includes('presentationml') ||
+    mime === 'application/vnd.oasis.opendocument.presentation'
+  ) {
+    return 'presentation';
+  }
+  if (
+    ['xlsx', 'xlsm', 'xlam', 'xltx', 'xltm', 'xlsb', 'xls', 'xla', 'ods', 'fods', 'dif', 'slk'].includes(ext) ||
+    mime.includes('spreadsheetml') ||
+    mime === 'application/vnd.ms-excel' ||
+    mime === 'application/vnd.oasis.opendocument.spreadsheet'
+  ) {
+    return 'spreadsheet';
+  }
   if (['zip', 'tar', 'tgz', 'gz', '7z'].includes(ext) || hasAsciiPrefix(b, '7z\xBC\xAF\x27\x1C')) {
     return 'archive';
   }
   if (['age', 'enc', 'xchacha20', 'chacha20', 'openssl'].includes(ext)) return 'encrypted';
   if (['bib', 'ris'].includes(ext)) return 'bib';
-  if (['csv', 'tsv', 'json', 'yaml', 'yml', 'toml', 'xml'].includes(ext)) return 'data';
-  if (['md', 'html', 'htm', 'txt', 'js', 'ts', 'css', 'sql'].includes(ext) || mime.startsWith('text/')) {
+  if (['csv', 'tsv', 'ssv', 'psv', 'dsv', 'json', 'ndjson', 'jsonl', 'yaml', 'yml', 'toml', 'xml'].includes(ext)) {
+    return 'data';
+  }
+  if (['md', 'markdown', 'mdx', 'html', 'htm', 'xhtml', 'txt', 'log', 'rst', 'tex', 'adoc', 'org', 'srt', 'vtt', 'js', 'ts', 'css', 'sql', 'py', 'rs'].includes(ext) || mime.startsWith('text/')) {
     return 'text';
   }
   return 'binary';
@@ -581,20 +608,38 @@ export function detectFilesPayload(files: LoadedFile[]): SmartDetectionResult {
       case 'docx':
         detectedLabel = 'Word Document (.docx)';
         suggestions.push(
-          { toolId: 'doc-converter', reason: 'Convert DOCX → PDF, HTML, Markdown', badge: 'Best Match', formatHint: 'docx', priority: 100 },
+          { toolId: 'doc-viewer', reason: 'Read & search Word document with formatting', badge: 'Best Match', priority: 100 },
+          { toolId: 'doc-converter', reason: 'Convert DOCX → PDF, HTML, Markdown', formatHint: 'docx', priority: 95 },
+          { toolId: 'crypto-hash', reason: 'Compute checksum', priority: 50 },
+        );
+        break;
+      case 'richdoc':
+        detectedLabel = 'Rich Document / e-Book';
+        suggestions.push(
+          { toolId: 'doc-viewer', reason: 'Read ODT, RTF, EPUB or MHTML offline', badge: 'Best Match', priority: 100 },
           { toolId: 'crypto-hash', reason: 'Compute checksum', priority: 50 },
         );
         break;
       case 'spreadsheet':
-        detectedLabel = 'Excel Spreadsheet';
+        detectedLabel = 'Spreadsheet Workbook';
         suggestions.push(
-          { toolId: 'doc-data-converter', reason: 'Convert XLSX → CSV, JSON, YAML', badge: 'Best Match', formatHint: 'xlsx', priority: 100 },
+          { toolId: 'sheet-viewer', reason: 'Inspect sheets, formulas, sort & filter', badge: 'Best Match', priority: 100 },
+          { toolId: 'doc-data-converter', reason: 'Convert XLSX → CSV, JSON, YAML', formatHint: 'xlsx', priority: 92 },
+          { toolId: 'doc-explorer', reason: 'Explore table & query JSONPath', priority: 86 },
+        );
+        break;
+      case 'presentation':
+        detectedLabel = 'Presentation Slide Deck';
+        suggestions.push(
+          { toolId: 'slides-viewer', reason: 'Present slides, thumbnails & speaker notes', badge: 'Best Match', priority: 100 },
+          { toolId: 'crypto-hash', reason: 'Compute checksum', priority: 50 },
         );
         break;
       case 'data':
         detectedLabel = 'Structured Data File';
         suggestions.push(
-          { toolId: 'doc-data-converter', reason: 'Convert CSV / JSON / YAML / TOML / XML / XLSX', badge: 'Best Match', priority: 100 },
+          { toolId: 'sheet-viewer', reason: 'Open as sortable spreadsheet grid', badge: 'Best Match', priority: 100 },
+          { toolId: 'doc-data-converter', reason: 'Convert CSV / JSON / YAML / TOML / XML / XLSX', priority: 96 },
           { toolId: 'calc-stats', reason: 'Plot 1D/2D data & compute summary statistics', priority: 90 },
           { toolId: 'text-formatter', reason: 'Format, validate & minify', priority: 88 },
         );
@@ -616,7 +661,9 @@ export function detectFilesPayload(files: LoadedFile[]): SmartDetectionResult {
       case 'text':
         detectedLabel = 'Text / Code File';
         suggestions.push(
-          { toolId: 'doc-converter', reason: 'Convert MD / HTML / TXT → PDF / DOCX', badge: 'Best Match', priority: 95 },
+          { toolId: 'doc-viewer', reason: 'Read with outline, search & line numbers', badge: 'Best Match', priority: 98 },
+          { toolId: 'doc-converter', reason: 'Convert MD / HTML / TXT → PDF / DOCX', priority: 95 },
+          { toolId: 'doc-markdown', reason: 'Edit Markdown with live preview', priority: 92 },
           { toolId: 'text-formatter', reason: 'Format & validate code', priority: 90 },
           { toolId: 'text-counter', reason: 'Word & character stats', priority: 80 },
           { toolId: 'crypto-hash', reason: 'Compute checksum', priority: 70 },

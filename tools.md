@@ -5,7 +5,7 @@
 
 > Back to [README.md](README.md) · Live Web App: [ogun.download](https://ogun.download)
 
-Ogun Tools ships **96 local, offline-first utilities** organized into **14 categories**. Every tool runs 100% on your device (Web PWA, Android, iOS, Linux & Windows Desktop, and the `ogun` CLI) with zero server uploads.
+Ogun Tools ships **99 local, offline-first utilities** organized into **14 categories**. Every tool runs 100% on your device (Web PWA, Android, iOS, Linux & Windows Desktop, and the `ogun` CLI) with zero server uploads.
 
 ---
 
@@ -19,7 +19,7 @@ Ogun Tools ships **96 local, offline-first utilities** organized into **14 categ
 6. [Time (3)](#time-3)
 7. [Everyday (3)](#everyday-3)
 8. [Design & Color (7)](#design--color-7)
-9. [Docs & Data (6)](#docs--data-6)
+9. [Docs & Data (9)](#docs--data-9)
 10. [Images (11)](#images-11)
 11. [GIF (8)](#gif-8)
 12. [PDF (16)](#pdf-16)
@@ -130,7 +130,7 @@ Ogun Tools ships **96 local, offline-first utilities** organized into **14 categ
 
 ---
 
-## Docs & Data (6)
+## Docs & Data (9)
 
 | Tool | Route | Description | CLI Example |
 | :--- | :--- | :--- | :--- |
@@ -140,6 +140,9 @@ Ogun Tools ships **96 local, offline-first utilities** organized into **14 categ
 | **Document Converter (MD / HTML / DOCX / PDF)** | `/doc` | Convert locally between TXT, Markdown, HTML, Word (`.docx`), and PDF documents (preserving formatting and accented characters). | `ogun doc convert input.md --from markdown --to html -o out.html` |
 | **Live Markdown Editor, Preview & Export** | `/markdown` | Split-pane offline Markdown editor with sanitized live preview, heading outline, stats, and HTML/PDF/DOCX export. | *(GUI-only)* |
 | **JSON / CSV / XLSX Explorer & JSONPath Query** | `/data-explorer` | Explore structured tables & JSON trees locally, filter/sort rows, flatten nested JSON to CSV, and run JSONPath queries. | *(GUI-only)* |
+| **Document Viewer (DOCX / ODT / RTF / EPUB / MD / HTML)** | `/doc-viewer` | Read DOCX, DOCM, DOTX, ODT, FODT, RTF, Markdown, EPUB, HTML, MHTML, and text/code files offline with outline navigation, search, zoom, and safe formatting. | *(GUI-only)* |
+| **Spreadsheet Viewer (XLSX / XLS / ODS / CSV / TSV)** | `/sheet-viewer` | Inspect multi-sheet XLSX, XLSM, XLSB, XLS, ODS, FODS, CSV, TSV, JSON, NDJSON, YAML, TOML, XML, DIF, SYLK, and HTML tables locally with formulas, sorting, filters, and column stats. | *(GUI-only)* |
+| **Presentation Viewer (PPTX / ODP / Markdown Slides)** | `/slides-viewer` | Present and inspect PPTX, PPSX, POTX, ODP, FODP, Markdown slide decks, and HTML decks offline with thumbnails, overview grid, speaker notes, search, and swipe navigation. | *(GUI-only)* |
 
 ---
 
