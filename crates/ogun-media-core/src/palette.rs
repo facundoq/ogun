@@ -180,7 +180,7 @@ pub fn quantize_to_palette(frame: &RgbaFrame, palette: &[[u8; 3]], dither: bool)
                     if nx >= 0 && (nx as usize) < w && ny >= 0 && (ny as usize) < h {
                         let ni = (ny as usize) * w + (nx as usize);
                         for c in 0..3 {
-                            buf[ni][c] += err[c] * factor;
+                            buf[ni][c] = err[c].mul_add(factor, buf[ni][c]);
                         }
                     }
                 };

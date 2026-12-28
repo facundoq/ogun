@@ -146,8 +146,8 @@ pub fn rotate_degrees(frame: &RgbaFrame, degrees: f64) -> RgbaFrame {
         let dy = f64::from(y) - ncy;
         for x in 0..new_w {
             let dx = f64::from(x) - ncx;
-            let sx = dx * cos_a + dy * sin_a + cx;
-            let sy = (-dx).mul_add(sin_a, dy * cos_a) + cy;
+            let sx = dy.mul_add(sin_a, dx.mul_add(cos_a, cx));
+            let sy = (-dx).mul_add(sin_a, dy.mul_add(cos_a, cy));
             if sx >= 0.0 && sy >= 0.0 && sx <= w - 1.0 && sy <= h - 1.0 {
                 let x0 = sx.floor() as u32;
                 let y0 = sy.floor() as u32;
@@ -163,9 +163,9 @@ pub fn rotate_degrees(frame: &RgbaFrame, degrees: f64) -> RgbaFrame {
 
                 let mut px = [0u8; 4];
                 for c in 0..4 {
-                    let top = f64::from(p00[c]) * (1.0 - fx) + f64::from(p10[c]) * fx;
-                    let bot = f64::from(p01[c]) * (1.0 - fx) + f64::from(p11[c]) * fx;
-                    px[c] = (top * (1.0 - fy) + bot * fy).round().clamp(0.0, 255.0) as u8;
+                    let top = f64::from(p10[c]).mul_add(fx, f64::from(p00[c]) * (1.0 - fx));
+                    let bot = f64::from(p11[c]).mul_add(fx, f64::from(p01[c]) * (1.0 - fx));
+                    px[c] = bot.mul_add(fy, top * (1.0 - fy)).round().clamp(0.0, 255.0) as u8;
                 }
                 out.set_pixel(x, y, px);
             }
@@ -250,12 +250,12 @@ pub fn apply_shape_mask(frame: &RgbaFrame, mask: ShapeMask, radius_px: u32) -> R
                 ShapeMask::Circle => {
                     let nx = (f64::from(x) - cx) / rx;
                     let ny = (f64::from(y) - cy) / ry;
-                    nx * nx + ny * ny <= 1.0
+                    nx.mul_add(nx, ny * ny) <= 1.0
                 }
                 ShapeMask::Rounded => {
                     let dx = ((f64::from(x) - cx).abs() - (rx - r)).max(0.0);
                     let dy = ((f64::from(y) - cy).abs() - (ry - r)).max(0.0);
-                    dx * dx + dy * dy <= r * r
+                    dx.mul_add(dx, dy * dy) <= r * r
                 }
                 ShapeMask::Star => {
                     let dx = (f64::from(x) - cx) / rx;

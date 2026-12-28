@@ -146,7 +146,7 @@ pub fn convert_unit(
         };
         match t.as_str() {
             "c" => celsius,
-            "f" => celsius * 9.0 / 5.0 + 32.0,
+            "f" => celsius.mul_add(9.0 / 5.0, 32.0),
             "k" => celsius + 273.15,
             _ => {
                 return Err(OgunError::InvalidInput(format!(

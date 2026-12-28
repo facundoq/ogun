@@ -667,8 +667,8 @@ pub fn stamp_pdf(
             let font_size = (width.min(height) * 0.06).clamp(18.0, 48.0);
             let approx_w = (clean.len() as f64) * font_size * 0.55;
             let cos45 = std::f64::consts::FRAC_1_SQRT_2;
-            let cx = (approx_w * 0.5).mul_add(-cos45, x0 + width * 0.5);
-            let cy = (approx_w * 0.5).mul_add(-cos45, y0 + height * 0.5);
+            let cx = (approx_w * 0.5).mul_add(-cos45, width.mul_add(0.5, x0));
+            let cy = (approx_w * 0.5).mul_add(-cos45, height.mul_add(0.5, y0));
             ops.push_str(&format!(
                 "0.75 0.75 0.75 rg BT /{font_name} {font_size:.1} Tf {cos45:.4} {cos45:.4} -{cos45:.4} {cos45:.4} {cx:.2} {cy:.2} Tm ({clean}) Tj ET\n"
             ));
@@ -1618,8 +1618,9 @@ pub fn nup_pdf(bytes: &[u8], cols: u32, rows: u32, landscape: bool) -> Result<Bi
             let scale = (cell_w / src_w).min(cell_h / src_h);
             let draw_w = src_w * scale;
             let draw_h = src_h * scale;
-            let cell_x = margin + f64::from(col) * (cell_w + gap);
-            let cell_y = sheet_h - margin - f64::from(row + 1) * cell_h - f64::from(row) * gap;
+            let cell_x = f64::from(col).mul_add(cell_w + gap, margin);
+            let cell_y =
+                f64::from(row).mul_add(-gap, f64::from(row + 1).mul_add(-cell_h, sheet_h - margin));
             let tx = x0.mul_add(-scale, (cell_w - draw_w).mul_add(0.5, cell_x));
             let ty = y0.mul_add(-scale, (cell_h - draw_h).mul_add(0.5, cell_y));
             use std::fmt::Write as _;

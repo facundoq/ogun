@@ -6,7 +6,8 @@ apps/web/node_modules
 apps/web/dist
 apps/web/android
 apps/web/ios
-apps/web/electron
+apps/web/electron/*
+!apps/web/electron/ffmpegArgs.ts
 apps/web/playwright-report
 apps/web/test-results
 apps/web/public/wasm
