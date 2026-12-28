@@ -653,14 +653,14 @@ pub fn embed_stego_png(
     let mut bit_idx = 0usize;
     let total_packet_bits = packet.len() * 8;
     'outer: for pixel in rgba.pixels_mut() {
-        for channel in 0..3 {
+        for ch in &mut pixel.0[..3] {
             if bit_idx >= total_packet_bits {
                 break 'outer;
             }
             let byte = packet[bit_idx / 8];
             let shift = 7 - (bit_idx % 8);
             let bit = (byte >> shift) & 1;
-            pixel.0[channel] = (pixel.0[channel] & 0xFE) | bit;
+            *ch = (*ch & 0xFE) | bit;
             bit_idx += 1;
         }
     }

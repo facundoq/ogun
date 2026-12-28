@@ -478,10 +478,10 @@ describe('PdfDiffTool direct generation & text summary', () => {
       await waitFor(() => {
         expect(screen.getByText('Highlighted Diff PDF Ready')).toBeInTheDocument();
         expect(screen.getByTestId('pdf-diff-embedded-viewer')).toBeInTheDocument();
+        expect(openViewerSpy).toHaveBeenCalledTimes(1);
       });
 
       expect(genSpy).toHaveBeenCalledTimes(1);
-      expect(openViewerSpy).toHaveBeenCalledTimes(1);
       expect(openViewerSpy.mock.calls[0][0]).toBe(fakePdf);
       expect(screen.getByText('reference_diff.pdf')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
