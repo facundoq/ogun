@@ -1293,8 +1293,11 @@ fn pdf_string_to_rust(obj: &Object) -> Option<String> {
         Object::String(bytes, _) => {
             if bytes.len() >= 2 && bytes[0] == 0xFE && bytes[1] == 0xFF {
                 let u16s: Vec<u16> = bytes[2..]
-                    .chunks_exact(2)
-                    .map(|c| u16::from_be_bytes([c[0], c[1]]))
+                    .as_chunks::<2>()
+                    .0
+                    .iter()
+                    .copied()
+                    .map(u16::from_be_bytes)
                     .collect();
                 Some(String::from_utf16_lossy(&u16s))
             } else {

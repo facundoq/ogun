@@ -814,7 +814,7 @@ fn parse_fods(bytes: &[u8]) -> Result<WorkbookView> {
 }
 
 fn detect_delimiter(text: &str) -> u8 {
-    let candidates = [b',', b';', b'\t', b'|'];
+    let candidates = *b",;\t|";
     let sample_lines: Vec<&str> = text
         .lines()
         .map(str::trim)

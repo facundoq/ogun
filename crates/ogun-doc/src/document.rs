@@ -1847,9 +1847,9 @@ fn blocks_to_pdf(blocks: &[DocBlock]) -> Vec<u8> {
                     continue;
                 }
                 let col_w = CONTENT_W / (cols as f64);
-                let cell_pad_x = 5.0;
-                let cell_pad_y = 4.0;
-                let cell_text_w = (col_w - cell_pad_x * 2.0).max(24.0);
+                let cell_pad_x = 5.0f64;
+                let cell_pad_y = 4.0f64;
+                let cell_text_w = cell_pad_x.mul_add(-2.0, col_w).max(24.0);
 
                 if y < PAGE_H - MARGIN_TOP - 1.0 {
                     y -= 4.0;
@@ -1863,11 +1863,13 @@ fn blocks_to_pdf(blocks: &[DocBlock]) -> Vec<u8> {
                     for c in 0..cols {
                         let cell_runs = row.get(c).map_or(&[][..], Vec::as_slice);
                         let lines = wrap_runs_into_lines(cell_runs, 9.5, is_header, cell_text_w);
-                        let cell_h = lines
-                            .iter()
-                            .map(|l| (l.max_size_pt * 1.32).max(12.5))
-                            .sum::<f64>()
-                            + cell_pad_y * 2.0;
+                        let cell_h = cell_pad_y.mul_add(
+                            2.0,
+                            lines
+                                .iter()
+                                .map(|l| (l.max_size_pt * 1.32).max(12.5))
+                                .sum::<f64>(),
+                        );
                         row_h = row_h.max(cell_h);
                         wrapped_cells.push(lines);
                     }
