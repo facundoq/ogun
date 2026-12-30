@@ -120,9 +120,9 @@ jobs:
           sudo apt-get install -y flatpak flatpak-builder elfutils fuse3
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
           flatpak install --user --noninteractive --assumeyes flathub \
-            org.freedesktop.Platform//24.08 \
-            org.freedesktop.Sdk//24.08 \
-            org.electronjs.Electron2.BaseApp//24.08
+            org.freedesktop.Platform//26.08 \
+            org.freedesktop.Sdk//26.08 \
+            org.electronjs.Electron2.BaseApp//26.08
 
       - name: Package desktop application
         working-directory: apps/web/electron
@@ -146,7 +146,7 @@ jobs:
             echo "::error::Flatpak unexpectedly grants network access: ${FLATPAK_FILE}"
             exit 1
           fi
-          if ! grep -Eq '^runtime=org\.freedesktop\.Platform/x86_64/24\.08$' <<< "$META_OUT"; then
+          if ! grep -Eq '^runtime=org\.freedesktop\.Platform/x86_64/26\.08$' <<< "$META_OUT"; then
             echo "::error::Flatpak runtime mismatch in metadata: ${FLATPAK_FILE}"
             exit 1
           fi

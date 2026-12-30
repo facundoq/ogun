@@ -15,7 +15,7 @@ Two GitHub Actions workflows handle Play Store delivery using [`r0adkll/upload-g
 2. **Manual upload / promotion — [`.github/workflows/play-store.yml`](../.github/workflows/play-store.yml)**
    - Triggered manually from **Actions → Publish Android AAB to Play Store → Run workflow**.
    - Lets you test your credentials against an existing release tag (e.g. `v0.4.32`) or promote a release to `internal`, `alpha`, `beta`, or `production` with selectable status (`draft`, `completed`, `inProgress`, `halted`), optional staged rollout `user_fraction`, `changes_not_sent_for_review`, and custom `release_notes`.
-   - **Why it does not rebuild:** It downloads the already-signed `.aab` directly from the GitHub Release via `gh release download` and verifies both its SHA-256 checksum and `jarsigner` signature. Rebuilding inside a separate workflow would reset `github.run_number` and produce a lower Android `versionCode`, which Google Play rejects.
+   - **Why it does not rebuild:** It downloads the exact already-signed `.aab` from the GitHub Release via `gh release download` and verifies both its SHA-256 checksum and `jarsigner` signature so the uploaded bundle is bit-identical to the published release artifact.
 
 ---
 
@@ -25,7 +25,7 @@ Two GitHub Actions workflows handle Play Store delivery using [`r0adkll/upload-g
 - **Android signing secrets in GitHub Actions:** `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, and `KEY_PASSWORD` are already configured and produce signed release APKs/AABs.
 - **Bundle & policy checks in CI:**
   - Targets API level 36 (`platforms;android-36`).
-  - Uses monotonic `OGUN_VERSION_CODE: ${{ github.run_number }}` in `release.yml`.
+  - Derives a single deterministic monotonic `versionCode` from semver (`major * 1000000 + minor * 1000 + patch`, e.g., `0.4.40` → `4040`) in `build.gradle` across `release.yml`, `android.yml`, and local builds (with optional `OGUN_VERSION_CODE` override).
   - Verifies the `.aab` is signed (`jarsigner -verify` + `META-INF/*.SF` and certificate block).
   - Verifies `android.permission.INTERNET` is absent via `aapt2 dump permissions`.
 - **Automatic & manual Play Store workflows:** `.github/workflows/release.yml` (`publish-play-store`) and `.github/workflows/play-store.yml`.
@@ -123,7 +123,7 @@ After completing steps 1–5, test the integration without cutting a new tag:
 | Error / Symptom | Cause & Fix |
 | :--- | :--- |
 | `Only releases with status draft may be created on draft app` | Your app has not completed its first published review in Play Console yet. Keep `PLAY_STORE_STATUS=draft` (the default) until the app is published. |
-| `Version code <N> has already been used` | A previous release already uploaded that `versionCode`. Ensure you are pushing a new release tag (so `github.run_number` increases) or reusing a newer tag in `play-store.yml`. |
+| `Version code <N> has already been used` | A previous release already uploaded that `versionCode`. Bump the semver release tag so the derived `versionCode` (`major * 1000000 + minor * 1000 + patch`) increases. |
 | `403 The caller does not have permission` | Verify the service account email is invited in **Play Console → Users and permissions** with app-level access to `com.facundoq.ogun`, and wait a few minutes (or up to 24 h for newly created accounts) for propagation. |
 | `404 Package not found: com.facundoq.ogun` | The initial manual AAB upload for `com.facundoq.ogun` has not been completed in Play Console yet (Step 1). |
 | `Changes cannot be sent for review automatically` | Play Console requires manual review submission (e.g., pending policy declaration or draft changes). Re-run with `changes_not_sent_for_review: true` (or set repo variable `PLAY_STORE_CHANGES_NOT_SENT_FOR_REVIEW=true`). |

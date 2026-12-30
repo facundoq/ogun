@@ -1,10 +1,8 @@
 import {
   ArrowLeft,
   Check,
-  CloudDownload,
   Copy,
   Github,
-  HardDrive,
   Info,
   Lock,
   Maximize,
@@ -18,7 +16,6 @@ import {
   Star,
   Sun,
   Terminal,
-  WifiOff,
   Workflow,
   X,
 } from 'lucide-react';
@@ -129,8 +126,8 @@ function WorkflowInteractionBannerInner({ toolId }: { toolId: string }) {
   );
 }
 import { copyText, isAndroidPlatform } from '../../platform';
-import { HAS_BUNDLED_OFFLINE_ASSETS } from '../../platform/modelCache';
 import { buildToolSeo, usePageSeo } from '../../platform/seo';
+import { useIsToolActive, useToolChainBackTarget } from '../../platform/toolChain';
 import {
   isFavoriteTool,
   recordRecentTool,
@@ -140,7 +137,7 @@ import {
 import { HeaderSearchBar } from './HeaderSearchBar';
 import { OgunLogoMark } from './OgunLogo';
 import { ToolIcon } from './ToolIcon';
-import { useOnlineStatus, useTheme, type ThemeMode } from './ThemeContext';
+import { useTheme, type ThemeMode } from './ThemeContext';
 
 export const GITHUB_REPO_URL =
   import.meta.env.VITE_GITHUB_REPO_URL || 'https://github.com/facundoq/ogun';
@@ -222,14 +219,14 @@ export function GlobalAppBar({
 }: AppBarProps) {
   const [configOpen, setConfigOpen] = useState(false);
   const [wasmInfoOpen, setWasmInfoOpen] = useState(false);
-  const online = useOnlineStatus();
+  const isToolActive = useIsToolActive();
+  const chainBackTarget = useToolChainBackTarget();
+  const navigate = useNavigate();
   const {
     mode,
     setMode,
     showCliCommand,
     setShowCliCommand,
-    backgroundPreload,
-    setBackgroundPreload,
     fullscreen,
     setFullscreen,
   } = useTheme();
@@ -237,19 +234,19 @@ export function GlobalAppBar({
   const updateState = useAppUpdateState();
 
   useEffect(() => {
-    if (fullscreen) {
+    if (fullscreen || !isToolActive) {
       setConfigOpen(false);
     }
-  }, [fullscreen]);
+  }, [fullscreen, isToolActive]);
 
   useEffect(() => {
-    if (!configOpen) return;
+    if (!configOpen || !isToolActive) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setConfigOpen(false);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [configOpen]);
+  }, [configOpen, isToolActive]);
 
   const toggleConfig = () => {
     setConfigOpen((prev) => {
@@ -293,17 +290,30 @@ export function GlobalAppBar({
           }`}
         >
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            {showBack && (
-              <Link
-                to="/"
-                aria-label="Back to all tools"
-                className={`inline-flex ${
-                  compact ? 'min-h-10 min-w-10' : 'min-h-11 min-w-11'
-                } items-center justify-center rounded-xl border border-border-default bg-surface-card text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent`}
-              >
-                <ArrowLeft className="h-4 w-4" />
-              </Link>
-            )}
+            {showBack &&
+              (chainBackTarget ? (
+                <button
+                  type="button"
+                  onClick={() => navigate(-1)}
+                  aria-label={`Back to ${chainBackTarget.toolName}`}
+                  title={`Back to ${chainBackTarget.toolName}`}
+                  className={`inline-flex ${
+                    compact ? 'min-h-10 min-w-10' : 'min-h-11 min-w-11'
+                  } items-center justify-center rounded-xl border border-border-default bg-surface-card text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent`}
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                </button>
+              ) : (
+                <Link
+                  to="/"
+                  aria-label="Back to all tools"
+                  className={`inline-flex ${
+                    compact ? 'min-h-10 min-w-10' : 'min-h-11 min-w-11'
+                  } items-center justify-center rounded-xl border border-border-default bg-surface-card text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent`}
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                </Link>
+              ))}
             <Link
               to="/"
               aria-label="Ogun Tools home"
@@ -333,8 +343,8 @@ export function GlobalAppBar({
             onClick={toggleConfig}
             aria-expanded={configOpen}
             aria-controls="ogun-config-panel"
-            aria-label={online ? 'Configuration' : 'Configuration (Offline)'}
-            title={online ? 'Open configuration' : 'Open configuration (Offline mode active)'}
+            aria-label="Configuration"
+            title="Open configuration"
             className={`inline-flex ${
               compact ? 'min-h-10 min-w-10' : 'min-h-11 min-w-11'
             } shrink-0 items-center justify-center gap-2 rounded-xl border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
@@ -343,11 +353,7 @@ export function GlobalAppBar({
                 : 'border-border-default bg-surface-card text-text-primary hover:border-border-strong'
             }`}
           >
-            {online ? (
-              <Settings className="h-4 w-4 text-accent" aria-hidden="true" />
-            ) : (
-              <WifiOff className="h-4 w-4 text-status-warning" aria-hidden="true" />
-            )}
+            <Settings className="h-4 w-4 text-accent" aria-hidden="true" />
             <span className="hidden sm:inline">Config</span>
           </button>
         </div>
@@ -366,12 +372,6 @@ export function GlobalAppBar({
                 <p className="text-xs font-semibold uppercase tracking-wider text-text-primary">
                   Configuration
                 </p>
-                {!online && (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-status-warning/40 bg-status-warning/10 px-2 py-0.5 text-[11px] font-medium text-status-warning">
-                    <WifiOff className="h-3 w-3" aria-hidden="true" />
-                    Offline
-                  </span>
-                )}
               </div>
               <button
                 type="button"
@@ -477,52 +477,9 @@ export function GlobalAppBar({
                     />
                   </button>
                 </label>
-
-                {!HAS_BUNDLED_OFFLINE_ASSETS && (
-                  <label
-                    htmlFor="ogun-bg-preload-toggle"
-                    className="inline-flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border border-border-default bg-surface-card px-3.5 text-xs font-medium text-text-primary hover:border-border-strong"
-                  >
-                    <CloudDownload className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-                    <span>Preload plugins &amp; models</span>
-                    <button
-                      id="ogun-bg-preload-toggle"
-                      type="button"
-                      role="switch"
-                      aria-checked={backgroundPreload}
-                      onClick={() => setBackgroundPreload(!backgroundPreload)}
-                      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card ${
-                        backgroundPreload
-                          ? 'border-accent bg-accent'
-                          : 'border-border-strong bg-surface-subtle'
-                      }`}
-                    >
-                      <span
-                        className={`inline-block h-3.5 w-3.5 rounded-full transition-transform ${
-                          backgroundPreload
-                            ? 'translate-x-4 bg-accent-foreground'
-                            : 'translate-x-0.5 bg-text-muted'
-                        }`}
-                      />
-                    </button>
-                  </label>
-                )}
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <Link
-                  to="/offline"
-                  onClick={() => setConfigOpen(false)}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-default bg-surface-card px-3.5 text-xs font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                >
-                  {online ? (
-                    <HardDrive className="h-4 w-4 text-accent" aria-hidden="true" />
-                  ) : (
-                    <WifiOff className="h-4 w-4 text-status-warning" aria-hidden="true" />
-                  )}
-                  <span>{online ? 'Tool Plugins & Models' : 'Tool Plugins & Models (Offline)'}</span>
-                </Link>
-
                 {showAndroidApk && (
                   <a
                     href={ANDROID_APK_URL}

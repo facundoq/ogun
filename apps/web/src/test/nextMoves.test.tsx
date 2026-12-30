@@ -1,12 +1,15 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { deduplicateFilename, ThemeProvider } from '../components/ui';
+import { engines } from '../engines';
 import {
+  isAvifBytes,
   isHeicBytes,
   isJxlBytes,
+  normalizeImageInput,
   qualityToAvifCqLevel,
   resolveTargetDimensions,
 } from '../engines/imageCodecs';
@@ -32,6 +35,7 @@ import { decodeNativeSharePayload } from '../platform/nativeShareBridge';
 import { AI_MODEL_CATALOG, preloadAllInBackground, TOOL_PLUGINS } from '../platform/modelCache';
 import { applyPageSeo, buildToolSeo } from '../platform/seo';
 import { getToolById, TOOL_CATEGORIES, TOOL_REGISTRY } from '../registry/tools';
+import { PdfFromImagesTool } from '../tools/pdf-studio';
 
 const REPO_ROOT = resolve(__dirname, '../../../..');
 
@@ -114,8 +118,9 @@ describe('Highest-Leverage Upgrades: Smart Detection, Batch, Codecs, Share Targe
     ]);
     expect(multiImgRes.detectedLabel).toContain('Batch');
     expect(multiImgRes.suggestions.map((s) => s.toolId)).toEqual(
-      expect.arrayContaining(['img-convert', 'img-compress', 'img-exif', 'ai-ocr']),
+      expect.arrayContaining(['img-convert', 'img-exif', 'ai-ocr']),
     );
+    expect(getToolById('img-convert').aliases).toContain('/image-compress');
   });
 
   it('queues, scopes, and consumes tool handoffs and decodes Android share payloads cleanly', () => {
@@ -287,6 +292,8 @@ describe('Highest-Leverage Upgrades: Smart Detection, Batch, Codecs, Share Targe
     expect(releaseWorkflow).toContain('bundleRelease');
     expect(releaseWorkflow).toContain('ogun-android-${VER}.aab');
     expect(releaseWorkflow).toContain('aapt2');
+    expect(releaseWorkflow).toContain('dump badging');
+    expect(releaseWorkflow).not.toContain('OGUN_VERSION_CODE: ${{ github.run_number }}');
     expect(releaseWorkflow).toContain('android.permission.INTERNET');
     expect(releaseWorkflow).toContain('publish-play-store');
     expect(releaseWorkflow).toContain('r0adkll/upload-google-play@v1');
@@ -316,7 +323,15 @@ describe('Highest-Leverage Upgrades: Smart Detection, Batch, Codecs, Share Targe
       'utf8',
     );
     expect(androidWorkflow).toContain('aapt2');
+    expect(androidWorkflow).toContain('dump badging');
+    expect(androidWorkflow).not.toContain('OGUN_VERSION_CODE: ${{ github.run_number }}');
     expect(androidWorkflow).toContain('android.permission.INTERNET');
+
+    const androidBuildGradle = readFileSync(
+      resolve(REPO_ROOT, 'apps/web/android/app/build.gradle'),
+      'utf8',
+    );
+    expect(androidBuildGradle).toContain('major * 1000000 + minor * 1000 + patch');
 
     // Ensure CSPs block all third-party network hosts while keeping unsafe-eval for WASM runtimes
     const indexHtml = readFileSync(resolve(REPO_ROOT, 'apps/web/index.html'), 'utf8');
@@ -358,6 +373,9 @@ describe('Highest-Leverage Upgrades: Smart Detection, Batch, Codecs, Share Targe
     expect(electronCfg).not.toContain('cdn.jsdelivr.net');
     expect(electronCfg).not.toContain('unpkg.com');
     expect(electronCfg).not.toContain('api.ipify.org');
+    expect(electronCfg).toContain('Menu.setApplicationMenu(null)');
+    expect(electronCfg).toContain('win.removeMenu()');
+    expect(electronCfg).toContain('win.setMenuBarVisibility(false)');
 
     for (const model of AI_MODEL_CATALOG) {
       expect(model.url).not.toMatch(/^https?:\/\//i);
@@ -519,5 +537,117 @@ describe('Highest-Leverage Upgrades: Smart Detection, Batch, Codecs, Share Targe
     expect(
       detectZipBatchFromEntries([{ name: 'a.png', isDir: false }], 'huge.zip', ZIP_BATCH_MAX_BYTES),
     ).toBeNull();
+  });
+
+  it('detects AVIF magic bytes (including mif1+avif compatible brand) and normalizes AVIF to PNG for Images to PDF', async () => {
+    const ftypAvif = new Uint8Array([
+      0, 0, 0, 16,
+      0x66, 0x74, 0x79, 0x70, // ftyp
+      0x61, 0x76, 0x69, 0x66, // avif
+      0, 0, 0, 0,
+    ]);
+    const ftypMif1WithAvif = new Uint8Array([
+      0, 0, 0, 24,
+      0x66, 0x74, 0x79, 0x70, // ftyp
+      0x6d, 0x69, 0x66, 0x31, // mif1
+      0, 0, 0, 0,
+      0x6d, 0x69, 0x66, 0x31, // mif1
+      0x61, 0x76, 0x69, 0x66, // avif
+    ]);
+    const pngBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+    expect(isAvifBytes(ftypAvif)).toBe(true);
+    expect(isAvifBytes(ftypMif1WithAvif)).toBe(true);
+    expect(isAvifBytes(new Uint8Array([1, 2, 3]), 'photo.avif')).toBe(true);
+    expect(isAvifBytes(new Uint8Array([1, 2, 3]), 'blob', 'image/avif')).toBe(true);
+    expect(isAvifBytes(pngBytes, 'photo.png', 'image/png')).toBe(false);
+
+    const origImage = globalThis.Image;
+    const origCreateObjectURL = URL.createObjectURL;
+    const origRevokeObjectURL = URL.revokeObjectURL;
+    const origGetContext = HTMLCanvasElement.prototype.getContext;
+    const origToBlob = HTMLCanvasElement.prototype.toBlob;
+
+    URL.createObjectURL = vi.fn(() => 'blob:mock-avif');
+    URL.revokeObjectURL = vi.fn();
+    class MockImage {
+      naturalWidth = 64;
+      naturalHeight = 48;
+      width = 64;
+      height = 48;
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      set src(_val: string) {
+        queueMicrotask(() => this.onload?.());
+      }
+    }
+    globalThis.Image = MockImage as unknown as typeof Image;
+    HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
+      drawImage: vi.fn(),
+    })) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.toBlob = vi.fn(function (cb: BlobCallback, type?: string) {
+      expect(type).toBe('image/png');
+      const copy = new Uint8Array(pngBytes.byteLength);
+      copy.set(pngBytes);
+      const blob = new Blob([copy.buffer], { type: 'image/png' });
+      Object.defineProperty(blob, 'arrayBuffer', {
+        value: async () => copy.buffer.slice(0),
+      });
+      cb(blob);
+    }) as unknown as typeof HTMLCanvasElement.prototype.toBlob;
+
+    const imagesToPdfSpy = vi.spyOn(engines.pdf, 'imagesToPdf').mockResolvedValue({
+      bytes: new TextEncoder().encode('%PDF-1.7\n'),
+      mimeType: 'application/pdf',
+      suggestedExt: 'pdf',
+      stats: { pages: 1 },
+    });
+
+    let view: ReturnType<typeof render> | null = null;
+    try {
+      // mif1+avif must be normalized via AVIF path, not misrouted to HEIC
+      const normalized = await normalizeImageInput(ftypMif1WithAvif, 'photo.heif', 'image/avif');
+      expect(normalized.decodedFrom).toBe('avif');
+      expect(normalized.mimeType).toBe('image/png');
+      expect(normalized.bytes).toEqual(pngBytes);
+
+      view = render(
+        <ThemeProvider>
+          <MemoryRouter initialEntries={['/img-to-pdf']}>
+            <PdfFromImagesTool />
+          </MemoryRouter>
+        </ThemeProvider>,
+      );
+
+      const avifCopy = new Uint8Array(ftypAvif.byteLength);
+      avifCopy.set(ftypAvif);
+      const avifFile = new File([avifCopy.buffer], 'sample.avif', { type: 'image/avif' });
+      Object.defineProperty(avifFile, 'arrayBuffer', {
+        value: async () => avifCopy.buffer.slice(0),
+      });
+
+      const input = view.container.querySelector('input[type="file"]') as HTMLInputElement;
+      fireEvent.change(input, { target: { files: [avifFile] } });
+
+      const runBtn = await screen.findByRole('button', { name: 'Create PDF from Images' });
+      await waitFor(() => expect(runBtn).not.toBeDisabled());
+      fireEvent.click(runBtn);
+
+      await waitFor(() => {
+        expect(imagesToPdfSpy).toHaveBeenCalledTimes(1);
+      });
+      const passedImages = imagesToPdfSpy.mock.calls[0][0];
+      expect(passedImages).toHaveLength(1);
+      expect(passedImages[0]).toEqual(pngBytes);
+      expect(passedImages[0]).not.toEqual(ftypAvif);
+    } finally {
+      view?.unmount();
+      imagesToPdfSpy.mockRestore();
+      globalThis.Image = origImage;
+      URL.createObjectURL = origCreateObjectURL;
+      URL.revokeObjectURL = origRevokeObjectURL;
+      HTMLCanvasElement.prototype.getContext = origGetContext;
+      HTMLCanvasElement.prototype.toBlob = origToBlob;
+    }
   });
 });

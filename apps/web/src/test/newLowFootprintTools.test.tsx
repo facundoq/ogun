@@ -197,9 +197,9 @@ function installCanvasAndMediaStubs(opts?: { imgBRed?: number }) {
 }
 
 describe('20 Low-Footprint New Tools — Pure Engines & Route Registration', () => {
-  it('registers all 99 tools in App.tsx lazy route map', () => {
+  it('registers all 98 tools in App.tsx lazy route map', () => {
     const appSrc = readFileSync(resolve(__dirname, '../App.tsx'), 'utf8');
-    expect(TOOL_REGISTRY).toHaveLength(99);
+    expect(TOOL_REGISTRY).toHaveLength(98);
     for (const tool of TOOL_REGISTRY) {
       expect(appSrc, `Missing TOOL_COMPONENTS entry for ${tool.id}`).toContain(`'${tool.id}':`);
     }

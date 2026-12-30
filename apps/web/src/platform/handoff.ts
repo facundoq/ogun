@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { LoadedFile } from '../components/ui/FileDropzone';
+import { useIsToolActive } from './toolChain';
 
 export interface ToolHandoff {
   targetToolId?: string;
@@ -222,10 +223,12 @@ export interface ToolHandoffHandlers {
  * once on mount, invoking onText and/or onFiles with the pre-loaded payload.
  */
 export function useToolHandoff(toolId: string, handlers: ToolHandoffHandlers): void {
+  const isToolActive = useIsToolActive();
   const handlersRef = useRef(handlers);
   handlersRef.current = handlers;
 
   useEffect(() => {
+    if (!isToolActive) return;
     const deliver = () => {
       const handoff = consumePendingHandoff(toolId);
       if (!handoff) return;
@@ -251,5 +254,5 @@ export function useToolHandoff(toolId: string, handlers: ToolHandoffHandlers): v
     };
     window.addEventListener(TOOL_HANDOFF_EVENT, onHandoff);
     return () => window.removeEventListener(TOOL_HANDOFF_EVENT, onHandoff);
-  }, [toolId]);
+  }, [toolId, isToolActive]);
 }

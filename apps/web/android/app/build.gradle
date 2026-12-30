@@ -2,6 +2,31 @@ apply plugin: 'com.android.application'
 
 def envVersionCode = System.getenv("OGUN_VERSION_CODE")
 def envVersionName = System.getenv("OGUN_VERSION_NAME")
+def defaultVersionName = "0.4.39"
+def resolvedVersionName = (envVersionName?.trim() ?: defaultVersionName).replaceFirst(/^v/, "")
+
+def computeVersionCode = { String ver ->
+    def m = (ver =~ /^(\d+)\.(\d+)\.(\d+)/)
+    if (!m.find()) {
+        return null
+    }
+    int major = m.group(1).toInteger()
+    int minor = m.group(2).toInteger()
+    int patch = m.group(3).toInteger()
+    if (major > 2099 || minor > 999 || patch > 999) {
+        throw new GradleException("Semver out of range for Android versionCode: ${ver}")
+    }
+    int code = major * 1000000 + minor * 1000 + patch
+    return code > 0 ? code : null
+}
+
+def computedVersionCode = computeVersionCode(resolvedVersionName) ?: computeVersionCode(defaultVersionName)
+if (computedVersionCode == null) {
+    throw new GradleException(
+        "Unable to compute Android versionCode from versionName '${resolvedVersionName}' (default '${defaultVersionName}')."
+    )
+}
+def resolvedVersionCode = envVersionCode?.trim() ? envVersionCode.trim().toInteger() : computedVersionCode
 def envKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
 def envKeystorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
 def envKeyAlias = System.getenv("ANDROID_KEY_ALIAS")
@@ -27,8 +52,8 @@ android {
         applicationId "com.facundoq.ogun"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode envVersionCode ? envVersionCode.toInteger() : 43
-        versionName envVersionName ?: "0.4.39"
+        versionCode resolvedVersionCode
+        versionName resolvedVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

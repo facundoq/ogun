@@ -28,10 +28,10 @@ module.exports = {
   },
   flatpak: {
     runtime: 'org.freedesktop.Platform',
-    runtimeVersion: '24.08',
+    runtimeVersion: '26.08',
     sdk: 'org.freedesktop.Sdk',
     base: 'org.electronjs.Electron2.BaseApp',
-    baseVersion: '24.08',
+    baseVersion: '26.08',
     useWaylandFlags: true,
     finishArgs: [
       // Display (native Wayland with X11 fallback) & Chromium IPC shared memory

@@ -46,7 +46,7 @@ Measured directly from the published `v0.4.31` GitHub Release assets and local `
 
 > Mobile packages (~75–77 MiB) match the compressed offline web bundle because they reuse the OS WebView. Desktop packages (~155–198 MiB) add ~80–120 MiB for the bundled Electron (Chromium + Node.js) runtime.
 
-> **Update (post AI background-removal engine removal + Document/Spreadsheet/Presentation Viewers, 99 tools):** Removing `@imgly/background-removal`, `onnxruntime-web`, and `dist/ai-bg/` reduced the local offline web bundle (`apps/web/dist/`) from **170.00 MiB raw / 74.32 MiB gzip** (`v0.4.31`) down to **~94 MiB raw / ~37 MiB gzip** — cutting expected Android APK/AAB size from ~77 MiB to ~39 MiB. Dedicated offline viewers add **Document Viewer** (`/doc-viewer`: `docx-preview`, `jszip`, `marked`, `rtf-to-html-converter`, custom ODT/EPUB/MHTML readers), **Spreadsheet Viewer** (`/sheet-viewer`: Rust `calamine` multi-sheet inspector + DIF/SYLK/HTML tables), and **Presentation Viewer** (`/slides-viewer`: `pptxtojson` + ODP/Markdown/HTML decks) with strict `DOMPurify` + offline image/CSS sanitization.
+> **Update (post AI background-removal engine removal + Document/Spreadsheet/Presentation Viewers, 98 tools):** Removing `@imgly/background-removal`, `onnxruntime-web`, and `dist/ai-bg/` reduced the local offline web bundle (`apps/web/dist/`) from **170.00 MiB raw / 74.32 MiB gzip** (`v0.4.31`) down to **~94 MiB raw / ~37 MiB gzip** — cutting expected Android APK/AAB size from ~77 MiB to ~39 MiB. Dedicated offline viewers add **Document Viewer** (`/doc-viewer`: `docx-preview`, `jszip`, `marked`, `rtf-to-html-converter`, custom ODT/EPUB/MHTML readers), **Spreadsheet Viewer** (`/sheet-viewer`: Rust `calamine` multi-sheet inspector + DIF/SYLK/HTML tables), and **Presentation Viewer** (`/slides-viewer`: `pptxtojson` + ODP/Markdown/HTML decks) with strict `DOMPurify` + offline image/CSS sanitization.
 
 ### Offline Web Bundle Breakdown (`apps/web/dist/`, 295 files)
 
@@ -149,7 +149,7 @@ See **[tools.md](tools.md)** for the full Table of Contents, routes, description
 - **Everyday (3):** QR & Barcode Scanner, Bill & Tip Splitter, Pomodoro Focus Timer
 - **Design & Color (7):** WCAG Contrast Checker, Aspect Ratio & DPI/PPI, Color & OKLCH Converter, Image Palette Extractor, Favicon Pack Generator, SVG Optimizer (SVGO), CSS Gradient/Shadow/Glass Generator
 - **Docs & Data (6):** CSV/JSON/YAML/TOML/XML/XLSX Converter, BibTeX Cleaner & Validator, Citation Converter (APA/Chicago/IEEE/MLA/RIS/CSL), Document Converter (MD/HTML/DOCX/PDF), Live Markdown Editor & Preview, JSON/CSV/XLSX Explorer & JSONPath Query
-- **Images (11):** Pixel Image Editor & Drawing, Image Converter, Image Compressor, Image Editor, EXIF Inspector & Stripper, ID & Image Obfuscator, Local OCR, Background & Chroma Key Remover, Image Visual Compare & Pixel Diff, Photo Collage & Scrolling Stitcher, Image Steganography (LSB Secret Hider)
+- **Images (10):** Pixel Image Editor & Drawing, Image Convert & Compress, Image Editor, EXIF Inspector & Stripper, ID & Image Obfuscator, Local OCR, Background & Chroma Key Remover, Image Visual Compare & Pixel Diff, Photo Collage & Scrolling Stitcher, Image Steganography (LSB Secret Hider)
 - **GIF (8):** Player & Inspector, Reverser, Speed, Editor/Masks/FX, Palette Optimizer & Quantizer, Frame Splitter & Boomerang, GIF to Sprite Sheet, Utility GIF Creator
 - **PDF (16):** PDF Viewer, Merge, Split, Rotate, Compress, Watermark & Page Numbers, Image Extractor, PDF to Images, Page Organizer, Text Extractor & Searchable OCR PDF, Metadata Inspector & Stripper, Crop & N-Up Layout, Images to PDF, Unlocker, PDF Sign & Image Stamp, PDF Diff & Compare
 - **Archives (2):** Archive Inspector & Extractor (`.zip`, `.tar`, `.tar.gz`, `.gz`, `.7z`), Archive Creator (`.zip`, `.7z`, `.tar`, `.tar.gz`)
@@ -209,7 +209,7 @@ just pack-desktop-flatpak
 just pack-desktop-win
 just pack-desktop-mac
 
-# Install and run the Linux Flatpak bundle (zero runtime network access; uses org.freedesktop.Platform//24.08)
+# Install and run the Linux Flatpak bundle (zero runtime network access; uses org.freedesktop.Platform//26.08)
 flatpak install --user ogun-desktop-linux-x86_64.flatpak
 flatpak run com.facundoq.ogun
 

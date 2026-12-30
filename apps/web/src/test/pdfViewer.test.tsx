@@ -385,15 +385,16 @@ describe('PdfViewerTool interactions', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByTestId('pdf-viewer-toolbar')).toBeInTheDocument();
       expect(screen.getByTestId('pdf-viewer-page-1')).toBeInTheDocument();
       expect(screen.getByTestId('pdf-viewer-bottom-toolbar')).toBeInTheDocument();
     });
     expect(openSpy).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId('pdf-viewer-details')).toBeNull();
+    expect(screen.queryByTestId('pdf-viewer-toolbar')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Fullscreen' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Exit fullscreen' })).toBeNull();
 
-    // Strict visual/DOM order: top toolbar -> PDF stage -> bottom toolbar
-    const toolbar = screen.getByTestId('pdf-viewer-toolbar');
+    // Strict visual/DOM order: PDF stage -> bottom toolbar (no top toolbar without outline)
     const stage = screen.getByTestId('pdf-viewer-stage');
     const bottomToolbar = screen.getByTestId('pdf-viewer-bottom-toolbar');
     const lockedRoot = document.querySelector('[data-viewport-locked="true"]');
@@ -405,46 +406,17 @@ describe('PdfViewerTool interactions', () => {
     expect(screen.queryByRole('contentinfo')).toBeNull();
 
     expect(
-      Boolean(toolbar.compareDocumentPosition(stage) & Node.DOCUMENT_POSITION_FOLLOWING),
-    ).toBe(true);
-    expect(
-      Boolean(
-        toolbar.compareDocumentPosition(screen.getByTestId('pdf-viewer-page-1')) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
-      ),
-    ).toBe(true);
-    expect(
       Boolean(stage.compareDocumentPosition(bottomToolbar) & Node.DOCUMENT_POSITION_FOLLOWING),
     ).toBe(true);
 
-    // Single-line top and bottom toolbar rows (never wrap)
-    const toolbarRow = screen.getByTestId('pdf-viewer-toolbar-row');
-    expect(toolbarRow.className).toContain('flex-nowrap');
-    expect(toolbarRow.className).not.toContain('flex-wrap');
+    // Single-line bottom toolbar row (never wraps)
     const bottomToolbarRow = screen.getByTestId('pdf-viewer-bottom-toolbar-row');
     expect(bottomToolbarRow.className).toContain('flex-nowrap');
     expect(bottomToolbarRow.className).not.toContain('flex-wrap');
 
-    // Top toolbar holds only Fullscreen (and Outline when present); no Prev/Next buttons anywhere
+    // No Prev/Next buttons anywhere
     expect(screen.queryByRole('button', { name: 'Previous page' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Next page' })).toBeNull();
-    expect(within(toolbar).getByRole('button', { name: 'Fullscreen' })).toBeInTheDocument();
-    expect(within(toolbar).queryByRole('spinbutton', { name: 'Current page' })).toBeNull();
-    expect(within(toolbar).queryByRole('button', { name: 'Zoom in' })).toBeNull();
-    expect(within(toolbar).queryByRole('button', { name: 'Zoom out' })).toBeNull();
-    expect(within(toolbar).queryByRole('button', { name: 'Fit Page' })).toBeNull();
-    expect(within(toolbar).queryByRole('button', { name: 'Fit Width' })).toBeNull();
-    expect(within(toolbar).queryByRole('button', { name: 'Find' })).toBeNull();
-    expect(within(toolbar).queryByRole('button', { name: 'Config' })).toBeNull();
-    expect(within(toolbar).queryByRole('button', { name: 'Info' })).toBeNull();
-    expect(within(toolbar).queryByRole('button', { name: 'Rotate 90° clockwise' })).toBeNull();
-    expect(within(toolbar).queryByRole('button', { name: 'Single Page' })).toBeNull();
-    expect(within(toolbar).queryByRole('button', { name: 'Continuous' })).toBeNull();
-    expect(within(toolbar).queryByRole('button', { name: 'Save' })).toBeNull();
-    expect(within(toolbar).queryByRole('button', { name: 'Share' })).toBeNull();
-    expect(within(toolbar).queryByRole('button', { name: /Open with tool/i })).toBeNull();
-    expect(within(toolbar).queryByText('First Doc')).toBeNull();
-    expect(within(toolbar).queryByText('Ogun Author')).toBeNull();
 
     // Bottom toolbar holds zoom (left), centered page counter (center), Find & Config (right)
     const zoomInBtn = within(bottomToolbar).getByRole('button', { name: 'Zoom in' });
@@ -484,7 +456,7 @@ describe('PdfViewerTool interactions', () => {
       file: { name: 'first.pdf', type: 'application/pdf' },
     });
 
-    // Clicking Config reveals layout, rotate, and Info inside the bottom toolbar
+    // Clicking Config reveals layout, rotate, actions (Open/Save/Share/Open with Tool), and Info inside the bottom toolbar
     fireEvent.click(configToggle);
     expect(configToggle).toHaveAttribute('aria-expanded', 'true');
     const configPanel = within(bottomToolbar).getByTestId('pdf-viewer-config-panel');
@@ -493,11 +465,17 @@ describe('PdfViewerTool interactions', () => {
     expect(
       within(configPanel).getByRole('button', { name: 'Rotate 90° clockwise' }),
     ).toBeInTheDocument();
+    expect(within(configPanel).getByRole('button', { name: 'Open PDF' })).toBeInTheDocument();
+    expect(within(configPanel).getByRole('button', { name: 'Save' })).toBeInTheDocument();
+    expect(within(configPanel).getByRole('button', { name: 'Share' })).toBeInTheDocument();
+    const openWithBtn = within(configPanel).getByRole('button', { name: /Open with tool/i });
+    expect(openWithBtn).toBeInTheDocument();
+    expect(openWithBtn.querySelector('img[src*="favicon.svg"]')).not.toBeNull();
     const infoToggle = within(configPanel).getByTestId('pdf-viewer-info-toggle');
     expect(infoToggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByTestId('pdf-viewer-info-panel')).toBeNull();
 
-    // Clicking Info expands details and actions inside the bottom Config panel
+    // Clicking Info expands metadata details only (no duplicate action buttons)
     fireEvent.click(infoToggle);
     expect(infoToggle).toHaveAttribute('aria-expanded', 'true');
     const infoPanel = within(configPanel).getByTestId('pdf-viewer-info-panel');
@@ -508,12 +486,14 @@ describe('PdfViewerTool interactions', () => {
     expect(within(infoPanel).getByText('3 pages')).toBeInTheDocument();
     expect(within(infoPanel).getByText('First Doc')).toBeInTheDocument();
     expect(within(infoPanel).getByText('Ogun Author')).toBeInTheDocument();
-    expect(within(infoPanel).getByRole('button', { name: 'Open PDF' })).toBeInTheDocument();
-    expect(within(infoPanel).getByRole('button', { name: 'Save' })).toBeInTheDocument();
-    expect(within(infoPanel).getByRole('button', { name: 'Share' })).toBeInTheDocument();
-    expect(within(infoPanel).getByRole('button', { name: /Open with tool/i })).toBeInTheDocument();
+    expect(within(infoPanel).queryByRole('button', { name: 'Open PDF' })).toBeNull();
+    expect(within(infoPanel).queryByRole('button', { name: 'Save' })).toBeNull();
+    expect(within(infoPanel).queryByRole('button', { name: 'Share' })).toBeNull();
+    expect(within(infoPanel).queryByRole('button', { name: /Open with tool/i })).toBeNull();
 
-    // Save & Share
+    // Save & Share work directly from Config even with Info collapsed
+    fireEvent.click(infoToggle);
+    expect(infoToggle).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => {
       expect(saveSpy).toHaveBeenCalledWith(firstPdf.bytes, 'first.pdf', 'application/pdf');
@@ -533,10 +513,7 @@ describe('PdfViewerTool interactions', () => {
     expect(within(menu).getByText('PDF Split & Extract Pages')).toBeInTheDocument();
     expect(within(menu).queryByText('PDF Viewer')).toBeNull();
 
-    // Collapsing Info hides details panel while keeping Config open & workflow artifact registered
-    fireEvent.click(infoToggle);
-    expect(infoToggle).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByTestId('pdf-viewer-info-panel')).toBeNull();
+    // Workflow artifact remains registered
     const artifact = await getRegisteredStepOutput('pdf-viewer');
     expect(artifact).toMatchObject({
       kind: 'file',
@@ -703,7 +680,15 @@ describe('PdfViewerTool interactions', () => {
       );
     });
 
-    // Outline jump
+    // Outline jump (top toolbar renders above stage with only Outline, no Fullscreen)
+    expect(
+      Boolean(topToolbar.compareDocumentPosition(stage) & Node.DOCUMENT_POSITION_FOLLOWING),
+    ).toBe(true);
+    const topToolbarRow = screen.getByTestId('pdf-viewer-toolbar-row');
+    expect(topToolbarRow.className).toContain('flex-nowrap');
+    expect(topToolbarRow.className).not.toContain('flex-wrap');
+    expect(within(topToolbar).queryByRole('button', { name: 'Fullscreen' })).toBeNull();
+    expect(within(topToolbar).getByRole('button', { name: 'Outline' })).toBeInTheDocument();
     fireEvent.click(within(topToolbar).getByRole('button', { name: 'Outline' }));
     fireEvent.click(screen.getByRole('button', { name: /Chapter 2/ }));
     expect(pageInput.value).toBe('2');
@@ -746,17 +731,14 @@ describe('PdfViewerTool interactions', () => {
       expect(screen.getByRole('form', { name: 'Unlock password-protected PDF' })).toBeInTheDocument();
     });
 
-    // Config -> Info remains accessible in bottom toolbar even while doc is locked (doc === null)
+    // Config actions remain directly accessible in bottom toolbar even while doc is locked (doc === null)
     const lockedBottomToolbar = screen.getByTestId('pdf-viewer-bottom-toolbar');
     const lockedConfigToggle = within(lockedBottomToolbar).getByTestId('pdf-viewer-config-toggle');
     fireEvent.click(lockedConfigToggle);
     const lockedConfigPanel = within(lockedBottomToolbar).getByTestId('pdf-viewer-config-panel');
-    const lockedInfoToggle = within(lockedConfigPanel).getByTestId('pdf-viewer-info-toggle');
-    fireEvent.click(lockedInfoToggle);
-    const lockedInfoPanel = within(lockedConfigPanel).getByTestId('pdf-viewer-info-panel');
-    expect(within(lockedInfoPanel).getByRole('button', { name: 'Open PDF' })).toBeInTheDocument();
+    expect(within(lockedConfigPanel).getByRole('button', { name: 'Open PDF' })).toBeInTheDocument();
     expect(
-      within(lockedInfoPanel).getByRole('button', { name: /Open with tool/i }),
+      within(lockedConfigPanel).getByRole('button', { name: /Open with tool/i }),
     ).toBeInTheDocument();
     fireEvent.click(lockedConfigToggle);
 

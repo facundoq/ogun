@@ -200,7 +200,6 @@ jobs:
       - name: Build Android APK & AAB
         working-directory: apps/web/android
         env:
-          OGUN_VERSION_CODE: ${{ github.run_number }}
           OGUN_VERSION_NAME: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '0.0.0-dev' }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.KEY_ALIAS || secrets.ANDROID_KEY_ALIAS }}
@@ -243,6 +242,13 @@ jobs:
             exit 1
           fi
           AAPT2="${ANDROID_HOME}/build-tools/36.0.0/aapt2"
+          BADGING_LINE="$("$AAPT2" dump badging "$APK_PATH" | head -n 1)"
+          echo "$BADGING_LINE"
+          ACTUAL_VC="$(printf '%s\n' "$BADGING_LINE" | sed -n "s/.*versionCode='\([0-9][0-9]*\)'.*/\1/p")"
+          if [ -z "$ACTUAL_VC" ] || [ "$ACTUAL_VC" -le 62 ]; then
+            echo "::error::Android versionCode (${ACTUAL_VC:-missing}) must be strictly greater than 62."
+            exit 1
+          fi
           PERMS_OUT="$("$AAPT2" dump permissions "$APK_PATH")"
           echo "$PERMS_OUT"
           if grep -q "android.permission.INTERNET" <<< "$PERMS_OUT"; then
@@ -405,9 +411,9 @@ jobs:
           sudo apt-get install -y flatpak flatpak-builder elfutils fuse3
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
           flatpak install --user --noninteractive --assumeyes flathub \
-            org.freedesktop.Platform//24.08 \
-            org.freedesktop.Sdk//24.08 \
-            org.electronjs.Electron2.BaseApp//24.08
+            org.freedesktop.Platform//26.08 \
+            org.freedesktop.Sdk//26.08 \
+            org.electronjs.Electron2.BaseApp//26.08
 
       - name: Package desktop application
         working-directory: apps/web/electron
@@ -431,7 +437,7 @@ jobs:
             echo "::error::Flatpak unexpectedly grants network access: ${FLATPAK_FILE}"
             exit 1
           fi
-          if ! grep -Eq '^runtime=org\.freedesktop\.Platform/x86_64/24\.08$' <<< "$META_OUT"; then
+          if ! grep -Eq '^runtime=org\.freedesktop\.Platform/x86_64/26\.08$' <<< "$META_OUT"; then
             echo "::error::Flatpak runtime mismatch in metadata: ${FLATPAK_FILE}"
             exit 1
           fi

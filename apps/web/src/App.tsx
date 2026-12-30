@@ -1,5 +1,5 @@
-import { Fragment, lazy, Suspense, useEffect, type ComponentType } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { Fragment, lazy, Suspense, useEffect, useRef, useState, type ComponentType } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import {
   AppUpdateOverlay,
   OgunLoader,
@@ -13,7 +13,15 @@ import { isNativePlatform } from './platform';
 import { AndroidBackButtonHandler } from './platform/androidBackButton';
 import { HAS_BUNDLED_OFFLINE_ASSETS, preloadAllInBackground } from './platform/modelCache';
 import { NativeShareListener } from './platform/nativeShareBridge';
-import { TOOL_REGISTRY } from './registry/tools';
+import {
+  computeNextChainStack,
+  normalizeToolPathname,
+  ToolActiveProvider,
+  ToolChainProvider,
+  type ChainStackEntry,
+  type ToolChainBackTarget,
+} from './platform/toolChain';
+import { TOOL_REGISTRY, type ToolDescriptor } from './registry/tools';
 
 const OfflinePacksPage = lazy(() => import('./pages/OfflinePacksPage'));
 const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
@@ -160,9 +168,6 @@ const TOOL_COMPONENTS: Record<string, ComponentType> = {
   'img-paint': lazy(() => import('./tools/pixel-editor')),
   'img-convert': lazy(() =>
     import('./tools/img-studio').then((m) => ({ default: m.ImgConvertTool })),
-  ),
-  'img-compress': lazy(() =>
-    import('./tools/img-studio').then((m) => ({ default: m.ImgCompressTool })),
   ),
   'img-edit': lazy(() =>
     import('./tools/img-studio').then((m) => ({ default: m.ImgEditTool })),
@@ -342,16 +347,104 @@ function BackgroundPreloader() {
   return null;
 }
 
-export default function App() {
+const TOOL_BY_ROUTE = new Map<string, ToolDescriptor>();
+for (const tool of TOOL_REGISTRY) {
+  TOOL_BY_ROUTE.set(normalizeToolPathname(tool.path), tool);
+  for (const alias of tool.aliases) {
+    TOOL_BY_ROUTE.set(normalizeToolPathname(alias), tool);
+  }
+}
+
+export function AppRoutes({
+  toolComponents = TOOL_COMPONENTS,
+}: {
+  toolComponents?: Record<string, ComponentType>;
+} = {}) {
+  const location = useLocation();
+  const matchedTool = TOOL_BY_ROUTE.get(normalizeToolPathname(location.pathname)) ?? null;
+  const matchedComponent = matchedTool ? toolComponents[matchedTool.id] : undefined;
+  const activeToolMeta =
+    matchedTool && matchedComponent ? { id: matchedTool.id, name: matchedTool.name } : null;
+
+  const [chainState, setChainState] = useState<{
+    lastKey: string;
+    lastPathname: string;
+    stack: ChainStackEntry[];
+  }>(() => ({
+    lastKey: location.key,
+    lastPathname: location.pathname,
+    stack: computeNextChainStack([], location, activeToolMeta, 0),
+  }));
+
+  let stack = chainState.stack;
+  if (location.key !== chainState.lastKey || location.pathname !== chainState.lastPathname) {
+    const currentScrollY = typeof window !== 'undefined' ? window.scrollY : 0;
+    stack = computeNextChainStack(chainState.stack, location, activeToolMeta, currentScrollY);
+    setChainState({
+      lastKey: location.key,
+      lastPathname: location.pathname,
+      stack,
+    });
+  }
+
+  const activeEntry = stack[stack.length - 1] ?? null;
+  const backTarget: ToolChainBackTarget | null =
+    stack.length > 1
+      ? {
+          toolId: stack[stack.length - 2].toolId,
+          toolName: stack[stack.length - 2].toolName,
+          pathname: stack[stack.length - 2].pathname,
+        }
+      : null;
+
+  const prevStackLenRef = useRef(stack.length);
+  const prevActiveKeyRef = useRef(activeEntry?.key ?? null);
+
+  useEffect(() => {
+    const prevLen = prevStackLenRef.current;
+    const prevKey = prevActiveKeyRef.current;
+    prevStackLenRef.current = stack.length;
+    prevActiveKeyRef.current = activeEntry?.key ?? null;
+
+    if (activeEntry && prevKey && prevKey !== activeEntry.key && stack.length < prevLen) {
+      if (typeof window !== 'undefined') {
+        if (typeof window.scrollTo === 'function') {
+          window.scrollTo(0, activeEntry.scrollY);
+        }
+        if (typeof window.requestAnimationFrame === 'function') {
+          window.requestAnimationFrame(() => {
+            window.dispatchEvent(new Event('resize'));
+          });
+        }
+      }
+    }
+  }, [stack.length, activeEntry]);
+
   return (
-    <ThemeProvider>
-      <BackgroundPreloader />
-      <AppUpdateOverlay />
-      <SaveFeedbackToast />
-      <BrowserRouter basename={import.meta.env.BASE_URL}>
-        <AndroidBackButtonHandler />
-        <NativeShareListener />
-        <Suspense fallback={<LoadingFallback />}>
+    <ToolChainProvider backTarget={backTarget}>
+      <Suspense fallback={<LoadingFallback />}>
+        {stack.length > 0 ? (
+          <>
+            {stack.map((entry, idx) => {
+              const Component = toolComponents[entry.toolId];
+              if (!Component) return null;
+              const isActive = idx === stack.length - 1;
+              return (
+                <ToolActiveProvider key={entry.key} active={isActive}>
+                  <div
+                    style={isActive ? undefined : { display: 'none' }}
+                    hidden={!isActive}
+                    aria-hidden={!isActive || undefined}
+                    data-tool-chain-entry={entry.toolId}
+                    data-tool-chain-active={isActive ? 'true' : 'false'}
+                  >
+                    <Component />
+                  </div>
+                </ToolActiveProvider>
+              );
+            })}
+          </>
+        ) : (
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/share-target" element={<ShareTargetPage />} />
@@ -363,19 +456,11 @@ export default function App() {
             <Route path="/workflows" element={<WorkflowsPage />} />
             <Route path="/workflow" element={<Navigate to="/workflows" replace />} />
 
-            {TOOL_REGISTRY.map((tool) => {
-              const Component = TOOL_COMPONENTS[tool.id];
-              if (!Component) return null;
-              return (
-                <Fragment key={tool.id}>
-                  <Route path={tool.path} element={<Component />} />
-                  {tool.aliases.map((alias) => (
-                    <Route key={alias} path={alias} element={<Component />} />
-                  ))}
-                  <Route path={`/tools/${tool.id}`} element={<Navigate to={tool.path} replace />} />
-                </Fragment>
-              );
-            })}
+            {TOOL_REGISTRY.map((tool) => (
+              <Fragment key={tool.id}>
+                <Route path={`/tools/${tool.id}`} element={<Navigate to={tool.path} replace />} />
+              </Fragment>
+            ))}
 
             {LEGACY_TOOL_REDIRECTS.map(([from, to]) => (
               <Route key={from} path={from} element={<Navigate to={to} replace />} />
@@ -383,7 +468,22 @@ export default function App() {
 
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
-        </Suspense>
+        )}
+      </Suspense>
+    </ToolChainProvider>
+  );
+}
+
+export default function App() {
+  return (
+    <ThemeProvider>
+      <BackgroundPreloader />
+      <AppUpdateOverlay />
+      <SaveFeedbackToast />
+      <BrowserRouter basename={import.meta.env.BASE_URL}>
+        <AndroidBackButtonHandler />
+        <NativeShareListener />
+        <AppRoutes />
       </BrowserRouter>
     </ThemeProvider>
   );

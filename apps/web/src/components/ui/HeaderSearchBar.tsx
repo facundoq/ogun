@@ -2,6 +2,7 @@ import { CornerDownLeft, Search, Sparkles, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { detectTextPayload, setPendingHandoff } from '../../platform';
+import { useIsToolActive } from '../../platform/toolChain';
 import { getRecentToolIds, getToolById, resolveDirectRoute, searchTools } from '../../registry/tools';
 import { ToolIcon } from './ToolIcon';
 
@@ -13,6 +14,7 @@ interface HeaderSearchBarProps {
 export function HeaderSearchBar({ query: controlledQuery, onQueryChange }: HeaderSearchBarProps) {
   const location = useLocation();
   const navigate = useNavigate();
+  const isToolActive = useIsToolActive();
   const isHome = location.pathname === '/';
   const isControlled = controlledQuery !== undefined && onQueryChange !== undefined;
 
@@ -42,6 +44,7 @@ export function HeaderSearchBar({ query: controlledQuery, onQueryChange }: Heade
 
   // Global keyboard shortcuts: Cmd/Ctrl+K, Cmd/Ctrl+L (when desired), or '/' outside inputs
   useEffect(() => {
+    if (!isToolActive) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -64,7 +67,7 @@ export function HeaderSearchBar({ query: controlledQuery, onQueryChange }: Heade
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [isToolActive]);
 
   // Close dropdown on outside click
   useEffect(() => {

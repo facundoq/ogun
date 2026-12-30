@@ -528,31 +528,34 @@ export async function executeAutoStep(
     // ── Images & AI ──
     case 'img-convert': {
       const f = artifactToFile(input, 'image.png');
-      const format = strParam(params, 'format', 'webp');
+      const rawFormat = strParam(params, 'format', 'webp');
+      const format = rawFormat === 'mozjpeg' ? 'jpeg' : rawFormat === 'oxipng' ? 'png' : rawFormat;
       const quality = numParam(params, 'quality', 85);
       const scaleFactor = numParam(params, 'scaleFactor', 1);
-      if (format === 'avif' || format === 'jxl' || format === 'webp') {
-        const out = await encodeAdvancedImage(f.bytes, f.name, f.type, format as AdvancedImageFormat, {
-          quality,
-          scaleFactor: scaleFactor !== 1 ? scaleFactor : undefined,
-        });
-        return binaryResultToArtifact(out, f.name, 'image');
+      const maxWidth = numParam(params, 'maxWidth', 0);
+      const advancedFmt: AdvancedImageFormat | null =
+        format === 'avif' || format === 'jxl' || format === 'webp'
+          ? format
+          : format === 'jpeg'
+            ? 'mozjpeg'
+            : null;
+      if (advancedFmt) {
+        try {
+          const out = await encodeAdvancedImage(f.bytes, f.name, f.type, advancedFmt, {
+            quality,
+            scaleFactor: scaleFactor !== 1 ? scaleFactor : undefined,
+            maxWidth: maxWidth > 0 ? maxWidth : undefined,
+          });
+          return binaryResultToArtifact(out, f.name, 'image');
+        } catch {
+          // Fall back to Rust WASM encoder
+        }
       }
       const norm = await normalizeImageInput(f.bytes, f.name, f.type);
       const out = await engines.img.processImage(norm.bytes, {
         format,
         quality,
-      });
-      return binaryResultToArtifact(out, f.name, 'image');
-    }
-    case 'img-compress': {
-      const f = artifactToFile(input, 'image.png');
-      const format = strParam(params, 'format', 'webp') as AdvancedImageFormat;
-      const quality = numParam(params, 'quality', 80);
-      const maxWidth = numParam(params, 'maxWidth', 0);
-      const out = await encodeAdvancedImage(f.bytes, f.name, f.type, format, {
-        quality,
-        maxWidth: maxWidth > 0 ? maxWidth : undefined,
+        width: maxWidth > 0 ? maxWidth : undefined,
       });
       return binaryResultToArtifact(out, f.name, 'image');
     }

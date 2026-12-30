@@ -480,8 +480,7 @@ export function detectFilesPayload(files: LoadedFile[]): SmartDetectionResult {
     const hasHeic = categories.includes('heic');
     detectedLabel = hasHeic ? `${count} Images (incl. HEIC · Batch)` : `${count} Images (Batch)`;
     suggestions.push(
-      { toolId: 'img-convert', reason: `Batch convert ${count} images → ZIP`, badge: 'Batch', priority: 100 },
-      { toolId: 'img-compress', reason: `Batch compress ${count} images → ZIP`, badge: 'Batch', priority: 95 },
+      { toolId: 'img-convert', reason: `Batch convert & compress ${count} images → ZIP`, badge: 'Batch', priority: 100 },
       { toolId: 'img-exif', reason: `Batch strip EXIF from ${count} photos → ZIP`, badge: 'Batch', priority: 90 },
       { toolId: 'ai-ocr', reason: `Batch OCR text extraction (${count} images)`, badge: 'Batch', priority: 85 },
       { toolId: 'pdf-from-images', reason: `Combine ${count} images into 1 PDF`, priority: 82 },
@@ -517,8 +516,7 @@ export function detectFilesPayload(files: LoadedFile[]): SmartDetectionResult {
       case 'heic':
         detectedLabel = 'HEIC / HEIF Photo';
         suggestions.push(
-          { toolId: 'img-convert', reason: 'Convert HEIC → WebP, PNG, JPG, AVIF, JXL', badge: 'Best Match', priority: 100 },
-          { toolId: 'img-compress', reason: 'Compress to WebP, AVIF, or MozJPEG', priority: 92 },
+          { toolId: 'img-convert', reason: 'Convert & compress HEIC → WebP, AVIF, MozJPEG, PNG, JXL', badge: 'Best Match', priority: 100 },
           { toolId: 'ai-bg-remove', reason: 'Remove solid/green-screen background (Chroma Key)', priority: 84 },
           { toolId: 'ai-ocr', reason: 'Extract text with OCR', priority: 78 },
           { toolId: 'img-exif', reason: 'Inspect & strip EXIF metadata', priority: 74 },
@@ -546,8 +544,7 @@ export function detectFilesPayload(files: LoadedFile[]): SmartDetectionResult {
       case 'image':
         detectedLabel = 'Raster Image';
         suggestions.push(
-          { toolId: 'img-convert', reason: 'Convert to WebP, AVIF, JXL, PNG, JPG', badge: 'Best Match', priority: 100 },
-          { toolId: 'img-compress', reason: 'Compress with MozJPEG / WebP / AVIF / OxiPNG', priority: 95 },
+          { toolId: 'img-convert', reason: 'Convert & compress to WebP, AVIF, MozJPEG, OxiPNG, JXL', badge: 'Best Match', priority: 100 },
           { toolId: 'ai-bg-remove', reason: 'Remove solid/green-screen background (Chroma Key)', priority: 90 },
           { toolId: 'img-exif', reason: 'Inspect & strip EXIF metadata', priority: 86 },
           { toolId: 'img-paint', reason: 'Open in Pixel Image Editor & Drawing', priority: 84 },
@@ -770,17 +767,10 @@ export function detectZipBatchFromEntries(
       suggestions: [
         {
           toolId: 'img-convert',
-          reason: `Batch convert all ${count} images from ZIP`,
+          reason: `Batch convert & compress all ${count} images from ZIP`,
           badge: 'ZIP Batch',
           extractZipForBatch: true,
           priority: 105,
-        },
-        {
-          toolId: 'img-compress',
-          reason: `Batch compress all ${count} images from ZIP`,
-          badge: 'ZIP Batch',
-          extractZipForBatch: true,
-          priority: 102,
         },
         {
           toolId: 'img-exif',

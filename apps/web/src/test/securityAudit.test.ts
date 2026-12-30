@@ -164,7 +164,7 @@ describe('Security Audit Regressions', () => {
 
       // Strips unknown / prototype keys and coerces invalid param types back to safe defaults
       const parsed = parseWorkflowFile(
-        '{"format":"ogun-workflow","version":1,"workflow":{"name":"Safe","steps":[{"id":"s1","toolId":"img-compress","params":{"__proto__":{"polluted":true},"evil":"x","format":"not-a-format","quality":"high","maxWidth":9999999}}]}}',
+        '{"format":"ogun-workflow","version":1,"workflow":{"name":"Safe","steps":[{"id":"s1","toolId":"img-convert","params":{"__proto__":{"polluted":true},"evil":"x","format":"not-a-format","quality":"high","maxWidth":9999999}}]}}',
       );
       const stepParams = parsed.steps[0].params;
       expect(Object.prototype.hasOwnProperty.call(stepParams, 'evil')).toBe(false);
@@ -472,9 +472,9 @@ describe('Security Audit Regressions', () => {
       expect(iconHeight).toBeLessThanOrEqual(512);
 
       expect(builderConfig.flatpak.runtime).toBe('org.freedesktop.Platform');
-      expect(builderConfig.flatpak.runtimeVersion).toBe('24.08');
+      expect(builderConfig.flatpak.runtimeVersion).toBe('26.08');
       expect(builderConfig.flatpak.base).toBe('org.electronjs.Electron2.BaseApp');
-      expect(builderConfig.flatpak.baseVersion).toBe('24.08');
+      expect(builderConfig.flatpak.baseVersion).toBe('26.08');
 
       const { finishArgs } = builderConfig.flatpak;
       expect(Array.isArray(finishArgs)).toBe(true);
@@ -490,10 +490,17 @@ describe('Security Audit Regressions', () => {
         'utf8',
       );
       expect(releaseWorkflow).toContain('flatpak-builder');
-      expect(releaseWorkflow).toContain('org.freedesktop.Platform//24.08');
-      expect(releaseWorkflow).toContain('org.electronjs.Electron2.BaseApp//24.08');
+      expect(releaseWorkflow).toContain('org.freedesktop.Platform//26.08');
+      expect(releaseWorkflow).toContain('org.electronjs.Electron2.BaseApp//26.08');
       expect(releaseWorkflow).toContain('^shared=.*network');
       expect(releaseWorkflow).toContain('*.flatpak');
+
+      const desktopWorkflow = readFileSync(
+        resolve(REPO_ROOT, '.github/workflows/desktop.yml'),
+        'utf8',
+      );
+      expect(desktopWorkflow).toContain('org.freedesktop.Platform//26.08');
+      expect(desktopWorkflow).toContain('org.electronjs.Electron2.BaseApp//26.08');
     });
   });
 });

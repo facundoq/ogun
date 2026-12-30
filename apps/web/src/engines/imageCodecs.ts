@@ -10,6 +10,32 @@ function hasAsciiAt(bytes: Uint8Array, text: string, offset: number): boolean {
   return true;
 }
 
+export function isAvifBytes(bytes: Uint8Array, filename?: string, mimeType?: string): boolean {
+  if (hasAsciiAt(bytes, 'ftyp', 4) && bytes.byteLength >= 12) {
+    const majorBrand = String.fromCharCode(bytes[8], bytes[9], bytes[10], bytes[11]).toLowerCase();
+    if (majorBrand === 'avif' || majorBrand === 'avis') {
+      return true;
+    }
+    const boxSize =
+      ((bytes[0] << 24) | (bytes[1] << 16) | (bytes[2] << 8) | bytes[3]) >>> 0;
+    const scanEnd = Math.min(boxSize >= 16 ? boxSize : bytes.byteLength, bytes.byteLength, 256);
+    for (let offset = 16; offset + 4 <= scanEnd; offset += 4) {
+      const compatBrand = String.fromCharCode(
+        bytes[offset],
+        bytes[offset + 1],
+        bytes[offset + 2],
+        bytes[offset + 3],
+      ).toLowerCase();
+      if (compatBrand === 'avif' || compatBrand === 'avis') {
+        return true;
+      }
+    }
+  }
+  const ext = filename?.split('.').pop()?.toLowerCase();
+  if (ext === 'avif') return true;
+  return (mimeType || '').toLowerCase() === 'image/avif';
+}
+
 export function isHeicBytes(bytes: Uint8Array, filename?: string, mimeType?: string): boolean {
   if (hasAsciiAt(bytes, 'ftyp', 4) && bytes.byteLength >= 12) {
     const brand = String.fromCharCode(bytes[8], bytes[9], bytes[10], bytes[11]).toLowerCase();
@@ -41,14 +67,24 @@ export function isJxlBytes(bytes: Uint8Array, filename?: string, mimeType?: stri
 }
 
 /**
- * Decodes HEIC/HEIF or JXL inputs locally into PNG bytes using established WASM decoders
- * (`heic-to/csp` and `@jsquash/jxl`) so every image tool can process them transparently.
+ * Decodes AVIF, HEIC/HEIF, or JXL inputs locally into PNG bytes (via native browser decoding
+ * for AVIF and established WASM decoders `heic-to/csp` / `@jsquash/jxl` for HEIC/JXL) so every
+ * image and PDF tool can process them transparently.
  */
 export async function normalizeImageInput(
   bytes: Uint8Array,
   filename?: string,
   mimeType?: string,
-): Promise<{ bytes: Uint8Array; mimeType: string; decodedFrom?: 'heic' | 'jxl' }> {
+): Promise<{ bytes: Uint8Array; mimeType: string; decodedFrom?: 'avif' | 'heic' | 'jxl' }> {
+  if (isAvifBytes(bytes, filename, mimeType)) {
+    const pngBytes = await browserDecodeToPngBytes(bytes, 'image/avif');
+    return {
+      bytes: pngBytes,
+      mimeType: 'image/png',
+      decodedFrom: 'avif',
+    };
+  }
+
   if (isHeicBytes(bytes, filename, mimeType)) {
     const { heicTo } = await import('heic-to/csp');
     const copy = new Uint8Array(bytes.byteLength);
@@ -81,6 +117,36 @@ export async function normalizeImageInput(
     bytes,
     mimeType: mimeType || 'image/png',
   };
+}
+
+async function browserDecodeToPngBytes(bytes: Uint8Array, mimeType: string): Promise<Uint8Array> {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  const srcUrl = URL.createObjectURL(new Blob([copy.buffer], { type: mimeType }));
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('Failed to decode image in browser'));
+      el.src = srcUrl;
+    });
+    const width = img.naturalWidth || img.width;
+    const height = img.naturalHeight || img.height;
+    if (width <= 0 || height <= 0) {
+      throw new Error('Failed to decode image dimensions');
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas 2D context unavailable');
+    ctx.drawImage(img, 0, 0, width, height);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) throw new Error('Failed to encode decoded image as PNG');
+    return new Uint8Array(await blob.arrayBuffer());
+  } finally {
+    URL.revokeObjectURL(srcUrl);
+  }
 }
 
 async function imageDataToPngBytes(imageData: ImageData): Promise<Uint8Array> {

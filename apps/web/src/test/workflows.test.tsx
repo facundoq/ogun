@@ -55,11 +55,11 @@ describe('Workflows, Tool Specs & Open With Tool', () => {
   });
 
   describe('TOOL_SPECS Registry Completeness', () => {
-    it('declares structured inputs, outputs, and defaultable params for all 99 tools', () => {
+    it('declares structured inputs, outputs, and defaultable params for all 98 tools', () => {
       const registryIds = TOOL_REGISTRY.map((t) => t.id).sort();
       const specIds = Object.keys(TOOL_SPECS).sort();
 
-      expect(registryIds).toHaveLength(99);
+      expect(registryIds).toHaveLength(98);
       expect(specIds).toEqual(registryIds);
 
       for (const tool of TOOL_REGISTRY) {
@@ -117,8 +117,8 @@ describe('Workflows, Tool Specs & Open With Tool', () => {
       expect(isDataTypeCompatible('text', 'pdf')).toBe(false);
 
       const imageTargets = getCompatibleTargetTools('image', 'img-obfuscate').map((t) => t.id);
-      expect(imageTargets).toContain('img-compress');
       expect(imageTargets).toContain('img-convert');
+      expect(imageTargets).toContain('img-edit');
       expect(imageTargets).toContain('pdf-from-images');
       expect(imageTargets).toContain('img-paint');
       expect(imageTargets).not.toContain('img-obfuscate');
@@ -127,7 +127,7 @@ describe('Workflows, Tool Specs & Open With Tool', () => {
     it('validates multi-step chains and flags incompatible adjacent steps', () => {
       const validImageChain = validateWorkflowChain([
         createWorkflowStep('img-obfuscate'),
-        createWorkflowStep('img-compress'),
+        createWorkflowStep('img-convert'),
         createWorkflowStep('pdf-from-images'),
       ]);
       expect(validImageChain.valid).toBe(true);
@@ -149,7 +149,7 @@ describe('Workflows, Tool Specs & Open With Tool', () => {
       expect(mismatchedChain.edges[0].reason).toMatch(/cannot feed/i);
 
       const noDataInputChain = validateWorkflowChain([
-        createWorkflowStep('img-compress'),
+        createWorkflowStep('img-convert'),
         createWorkflowStep('crypto-id'),
       ]);
       expect(noDataInputChain.valid).toBe(false);
@@ -166,7 +166,7 @@ describe('Workflows, Tool Specs & Open With Tool', () => {
       wf.description = 'Test pipeline';
       wf.steps = [
         createWorkflowStep('img-obfuscate', { note: 'Mask card number' }),
-        createWorkflowStep('img-compress', { params: { format: 'webp', quality: 75 } }),
+        createWorkflowStep('img-convert', { params: { format: 'webp', quality: 75 } }),
       ];
 
       const saved = saveWorkflow(wf);
@@ -363,13 +363,13 @@ describe('Workflows, Tool Specs & Open With Tool', () => {
       const menu = screen.getByRole('menu', { name: /Compatible target tools/i });
       expect(within(menu).queryByText('ID & Image Obfuscator')).toBeNull();
 
-      const compressItem = within(menu).getByRole('menuitem', { name: /Image Compressor/i });
-      fireEvent.click(compressItem);
+      const convertItem = within(menu).getByRole('menuitem', { name: /Image Convert & Compress/i });
+      fireEvent.click(convertItem);
 
       await waitFor(() => {
-        expect(latestPath).toBe('/image-compress');
+        expect(latestPath).toBe('/image');
       });
-      const handoff = consumePendingHandoff('img-compress');
+      const handoff = consumePendingHandoff('img-convert');
       expect(handoff?.source).toBe('tool-chain');
       expect(handoff?.files?.[0].name).toBe('id_obfuscated.png');
 
@@ -399,7 +399,7 @@ describe('Workflows, Tool Specs & Open With Tool', () => {
       const wf = createNewWorkflow('ID Signoff Flow');
       wf.steps = [
         createWorkflowStep('img-obfuscate', { note: 'Blur the ID number then continue.' }),
-        createWorkflowStep('img-compress'),
+        createWorkflowStep('img-convert'),
       ];
       await act(async () => {
         startWorkflowRun(wf, { kind: 'none', dataType: 'none' });

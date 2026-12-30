@@ -180,10 +180,10 @@ test.describe('GIF, Image & Design Tools', () => {
     await expect(page.getByAltText('Uploaded image preview: swatch.png')).toBeVisible();
     await expect(page.getByText('#00FF00')).toBeVisible({ timeout: 15_000 });
 
-    // 2. Image Converter (format-only, no matte buttons, click-to-toggle Before/After)
+    // 2. Image Convert & Compress (format-only, no matte buttons, click-to-toggle Before/After)
     await page.goto('/image');
     await expect(
-      page.getByRole('heading', { level: 1, name: 'Image Converter' }),
+      page.getByRole('heading', { level: 1, name: 'Image Convert & Compress' }),
     ).toBeVisible();
     await page.locator('input[type="file"]').setInputFiles({
       name: 'pixel.png',
@@ -210,10 +210,10 @@ test.describe('GIF, Image & Design Tools', () => {
       'true',
     );
 
-    // 2b. Image Compressor (independent tool at /image-compress)
+    // 2b. /image-compress alias resolves to unified Image Convert & Compress tool
     await page.goto('/image-compress');
     await expect(
-      page.getByRole('heading', { level: 1, name: 'Image Compressor' }),
+      page.getByRole('heading', { level: 1, name: 'Image Convert & Compress' }),
     ).toBeVisible();
     await page.locator('input[type="file"]').setInputFiles({
       name: 'photo.png',

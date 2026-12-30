@@ -4,9 +4,7 @@ import {
   Info,
   List,
   Lock,
-  Maximize,
   Maximize2,
-  Minimize,
   MoveHorizontal,
   RectangleVertical,
   RotateCw,
@@ -32,6 +30,7 @@ import {
 } from 'react';
 import { ErrorBanner, OgunLoader } from '../../components/ui';
 import { useTheme } from '../../components/ui/ThemeContext';
+import { useIsToolActive } from '../../platform/toolChain';
 import './pdfViewer.css';
 import {
   ZOOM_MAX,
@@ -92,7 +91,7 @@ export interface PdfReaderFrameProps {
   defaultFitMode?: PdfFitMode;
   heightClassName?: string;
   globalKeyboardShortcuts?: boolean;
-  showFullscreenToggle?: boolean;
+  configActions?: ReactNode;
   infoPanel?: ReactNode;
   infoOpen?: boolean;
   onInfoOpenChange?: (open: boolean) => void;
@@ -274,7 +273,7 @@ export function PdfReaderFrame({
   defaultFitMode = 'page',
   heightClassName = 'h-[68dvh] min-h-[420px] max-h-[800px]',
   globalKeyboardShortcuts,
-  showFullscreenToggle = false,
+  configActions,
   infoPanel,
   infoOpen,
   onInfoOpenChange,
@@ -283,7 +282,8 @@ export function PdfReaderFrame({
   testIdPrefix = 'pdf-viewer',
   onDocumentChange,
 }: PdfReaderFrameProps) {
-  const { fullscreen, toggleFullscreen } = useTheme();
+  const { fullscreen } = useTheme();
+  const isToolActive = useIsToolActive();
   const useGlobalShortcuts = globalKeyboardShortcuts ?? !embedded;
 
   const [doc, setDoc] = useState<PdfViewerDocument | null>(null);
@@ -720,11 +720,11 @@ export function PdfReaderFrame({
   );
 
   useEffect(() => {
-    if (!doc || !useGlobalShortcuts) return;
+    if (!doc || !useGlobalShortcuts || !isToolActive) return;
     const listener = (e: KeyboardEvent) => handleShortcutKeyDown(e);
     window.addEventListener('keydown', listener);
     return () => window.removeEventListener('keydown', listener);
-  }, [doc, useGlobalShortcuts, handleShortcutKeyDown]);
+  }, [doc, useGlobalShortcuts, isToolActive, handleShortcutKeyDown]);
 
   const computeDampedPan = useCallback(
     (dx: number, dy: number) => {
@@ -914,7 +914,7 @@ export function PdfReaderFrame({
       }
     >
       {/* 1. Top reading toolbar */}
-      {doc && (outline.length > 0 || showFullscreenToggle) && (
+      {doc && outline.length > 0 && (
         <div
           data-testid={`${testIdPrefix}-toolbar`}
           className={`relative z-20 shrink-0 border-b border-border-default bg-surface-card px-2 pb-1 sm:px-3 ${
@@ -927,7 +927,7 @@ export function PdfReaderFrame({
               data-testid={`${testIdPrefix}-toolbar-row`}
               className="flex flex-nowrap items-center justify-end gap-1.5 overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
-              {/* Outline & Fullscreen */}
+              {/* Outline */}
               <div className="inline-flex shrink-0 flex-nowrap items-center gap-1">
                 {outline.length > 0 && (
                   <button
@@ -944,28 +944,6 @@ export function PdfReaderFrame({
                   >
                     <List className="h-3.5 w-3.5" aria-hidden="true" />
                     <span className="hidden sm:inline">Outline</span>
-                  </button>
-                )}
-
-                {showFullscreenToggle && (
-                  <button
-                    type="button"
-                    aria-label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
-                    aria-pressed={fullscreen}
-                    title={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-                    onClick={toggleFullscreen}
-                    className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                      fullscreen
-                        ? 'border-accent/50 bg-accent-soft text-accent'
-                        : 'border-border-default bg-surface-subtle text-text-primary hover:border-border-strong'
-                    }`}
-                  >
-                    {fullscreen ? (
-                      <Minimize className="h-3.5 w-3.5" aria-hidden="true" />
-                    ) : (
-                      <Maximize className="h-3.5 w-3.5" aria-hidden="true" />
-                    )}
-                    <span className="hidden sm:inline">{fullscreen ? 'Exit' : 'Fullscreen'}</span>
                   </button>
                 )}
               </div>
@@ -1011,7 +989,11 @@ export function PdfReaderFrame({
               ? 'cursor-grabbing select-none '
               : 'cursor-grab select-none '
             : ''
-        }bg-surface-subtle/70 p-1.5 sm:p-2`}
+        }bg-surface-subtle/70 p-1.5 sm:p-2${
+          fullscreen && !embedded && outline.length === 0
+            ? ' pt-[calc(env(safe-area-inset-top)+0.375rem)]'
+            : ''
+        }`}
       >
         <div
           className={
@@ -1125,7 +1107,7 @@ export function PdfReaderFrame({
       </div>
 
       {/* 3. Bottom zoom, centered page counter, search, and config panel */}
-      {(doc || infoPanel) && (
+      {(doc || configActions || infoPanel) && (
         <div
           data-testid={`${testIdPrefix}-bottom-toolbar`}
           className={`relative z-20 shrink-0 border-t border-border-default bg-surface-card px-2 pt-1 sm:px-3 ${
@@ -1269,9 +1251,7 @@ export function PdfReaderFrame({
                       data-testid={`${testIdPrefix}-info-toggle`}
                       aria-expanded={resolvedInfoOpen}
                       aria-controls={`${testIdPrefix}-info-panel`}
-                      title={
-                        resolvedInfoOpen ? 'Hide PDF info and actions' : 'Show PDF info and actions'
-                      }
+                      title={resolvedInfoOpen ? 'Hide PDF info' : 'Show PDF info'}
                       onClick={() => setInfoOpenState(!resolvedInfoOpen)}
                       className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                         resolvedInfoOpen
@@ -1285,11 +1265,20 @@ export function PdfReaderFrame({
                   )}
                 </div>
 
+                {configActions && (
+                  <div
+                    data-testid={`${testIdPrefix}-config-actions`}
+                    className="border-t border-border-default/70 pt-2"
+                  >
+                    {configActions}
+                  </div>
+                )}
+
                 {infoPanel && resolvedInfoOpen && (
                   <section
                     id={`${testIdPrefix}-info-panel`}
                     data-testid={`${testIdPrefix}-info-panel`}
-                    aria-label="PDF details and actions"
+                    aria-label="PDF details"
                     className="border-t border-border-default/70 pt-2"
                   >
                     {infoPanel}

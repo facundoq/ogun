@@ -337,7 +337,7 @@ export const STARTER_WORKFLOW_TEMPLATES: Omit<WorkflowDefinition, 'createdAt' | 
         id: 'tpl-step-1',
         note: 'Redact sensitive ID regions and apply your watermark, then click Continue Workflow.',
       }),
-      createWorkflowStep('img-compress', {
+      createWorkflowStep('img-convert', {
         id: 'tpl-step-2',
         params: { format: 'webp', quality: 80, maxWidth: 1600 },
       }),
@@ -384,7 +384,7 @@ export const STARTER_WORKFLOW_TEMPLATES: Omit<WorkflowDefinition, 'createdAt' | 
           watermark: '',
         },
       }),
-      createWorkflowStep('img-compress', {
+      createWorkflowStep('img-convert', {
         id: 'tpl-photo-3',
         params: { format: 'webp', quality: 80, maxWidth: 0 },
       }),

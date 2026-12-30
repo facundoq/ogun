@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useIsToolActive } from './toolChain';
 import { CATEGORY_LABELS, type ToolDescriptor } from '../registry/tools';
 
 export const SITE_ORIGIN = 'https://ogun.download';
@@ -106,11 +107,13 @@ export function applyPageSeo(config: PageSeoConfig): void {
 }
 
 export function usePageSeo(config: PageSeoConfig): void {
+  const isToolActive = useIsToolActive();
   const keywordsKey = config.keywords?.join(',') ?? '';
   const jsonLdStr = config.jsonLd ? JSON.stringify(config.jsonLd) : '';
 
   useEffect(() => {
+    if (!isToolActive) return;
     applyPageSeo(config);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [config.title, config.description, config.path, keywordsKey, jsonLdStr]);
+  }, [isToolActive, config.title, config.description, config.path, keywordsKey, jsonLdStr]);
 }

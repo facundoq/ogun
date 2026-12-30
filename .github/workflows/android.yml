@@ -112,7 +112,6 @@ jobs:
       - name: Run Android unit tests and build APKs & AAB
         working-directory: apps/web/android
         env:
-          OGUN_VERSION_CODE: ${{ github.run_number }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.KEY_ALIAS || secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.ANDROID_KEY_PASSWORD }}
@@ -153,6 +152,13 @@ jobs:
             exit 1
           fi
           AAPT2="${ANDROID_HOME}/build-tools/36.0.0/aapt2"
+          BADGING_LINE="$("$AAPT2" dump badging "$APK_PATH" | head -n 1)"
+          echo "$BADGING_LINE"
+          ACTUAL_VC="$(printf '%s\n' "$BADGING_LINE" | sed -n "s/.*versionCode='\([0-9][0-9]*\)'.*/\1/p")"
+          if [ -z "$ACTUAL_VC" ] || [ "$ACTUAL_VC" -le 62 ]; then
+            echo "::error::Android versionCode (${ACTUAL_VC:-missing}) must be strictly greater than 62."
+            exit 1
+          fi
           PERMS_OUT="$("$AAPT2" dump permissions "$APK_PATH")"
           echo "$PERMS_OUT"
           if grep -q "android.permission.INTERNET" <<< "$PERMS_OUT"; then

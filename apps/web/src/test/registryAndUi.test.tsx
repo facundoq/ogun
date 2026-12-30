@@ -144,9 +144,15 @@ describe('Tool Registry & Core UI Primitives', () => {
       configPanel.compareDocumentPosition(screen.getByRole('main')) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    const offlineLink = within(configPanel).getByRole('link', { name: /Tool Plugins & Models/i });
+    // Offline plugin/model management controls and offline badge are removed from Config
+    expect(
+      within(configPanel).queryByRole('link', { name: /Tool Plugins & Models/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(configPanel).queryByRole('switch', { name: /Preload plugins & models/i }),
+    ).not.toBeInTheDocument();
+    expect(within(configPanel).queryByText('Offline')).not.toBeInTheDocument();
     const githubLink = within(configPanel).getByRole('link', { name: /GitHub/i });
-    expect(offlineLink).toHaveAttribute('href', '/offline');
     // Android APK download button is hidden on non-Android platforms
     expect(within(configPanel).queryByRole('link', { name: /Android APK/i })).not.toBeInTheDocument();
     expect(githubLink).toHaveAttribute('href', GITHUB_REPO_URL);
@@ -162,13 +168,28 @@ describe('Tool Registry & Core UI Primitives', () => {
     fireEvent.click(wasmInfoBtn);
     expect(wasmInfoBtn).toHaveAttribute('aria-expanded', 'true');
     expect(within(configPanel).getByRole('note')).toHaveTextContent(/sandboxed bytecode/i);
-    const preloadSwitch = within(configPanel).getByRole('switch', {
-      name: /Preload plugins & models/i,
-    });
-    expect(preloadSwitch).toHaveAttribute('aria-checked', 'true');
     expect(within(configPanel).getByRole('button', { name: 'Dark' })).toBeInTheDocument();
     expect(within(configPanel).getByRole('button', { name: 'Light' })).toBeInTheDocument();
     expect(within(configPanel).getByRole('button', { name: 'System' })).toBeInTheDocument();
+
+    // Even when navigator.onLine is false, Config button & panel show normal UI (no offline badge)
+    const origOnLine = Object.getOwnPropertyDescriptor(window.navigator, 'onLine');
+    try {
+      Object.defineProperty(window.navigator, 'onLine', {
+        configurable: true,
+        get: () => false,
+      });
+      fireEvent(window, new Event('offline'));
+      expect(screen.getByRole('button', { name: 'Configuration' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Configuration \(Offline\)/i })).toBeNull();
+      expect(within(configPanel).queryByText('Offline')).not.toBeInTheDocument();
+    } finally {
+      if (origOnLine) {
+        Object.defineProperty(window.navigator, 'onLine', origOnLine);
+      }
+      fireEvent(window, new Event('online'));
+    }
+
     fireEvent.click(configBtn);
     expect(screen.queryByRole('region', { name: 'Configuration' })).not.toBeInTheDocument();
 
@@ -193,7 +214,7 @@ describe('Tool Registry & Core UI Primitives', () => {
 
     // Clear search, confirm category selector starts collapsed, expand and filter to PDF
     fireEvent.change(searchInput, { target: { value: '' } });
-    const categoryToggle = screen.getByRole('button', { name: /Category All \(99 tools available\)/i });
+    const categoryToggle = screen.getByRole('button', { name: /Category All \(98 tools available\)/i });
     expect(categoryToggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('button', { name: /^PDF$/ })).toBeNull();
 
@@ -204,12 +225,12 @@ describe('Tool Registry & Core UI Primitives', () => {
       screen.getByRole('heading', { name: 'Category PDF (16 tools available)' }),
     ).toBeInTheDocument();
 
-    // Collapse selector and confirm active filter badge + Clear resets back to 99 tools
+    // Collapse selector and confirm active filter badge + Clear resets back to 98 tools
     fireEvent.click(screen.getByRole('button', { name: /Category PDF \(16 tools available\)/i }));
     expect(screen.queryByRole('button', { name: /^PDF$/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
     expect(
-      screen.getByRole('heading', { name: 'Category All (99 tools available)' }),
+      screen.getByRole('heading', { name: 'Category All (98 tools available)' }),
     ).toBeInTheDocument();
   });
 
@@ -548,9 +569,9 @@ describe('Tool Registry & Core UI Primitives', () => {
     }
   });
 
-  it('covers all categories, 99 separated tools, native router threshold, and AI model catalog', () => {
+  it('covers all categories, 98 separated tools, native router threshold, and AI model catalog', () => {
     expect(TOOL_CATEGORIES).toHaveLength(15);
-    expect(TOOL_REGISTRY).toHaveLength(99);
+    expect(TOOL_REGISTRY).toHaveLength(98);
     expect(getToolById('img-paint').name).toBe('Pixel Image Editor & Drawing');
     expect(searchTools('sumopaint', 'image').map((t) => t.id)).toContain('img-paint');
     const categoryColorSet = new Set(

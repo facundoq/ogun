@@ -57,6 +57,7 @@ import {
 } from 'react';
 import { ErrorBanner, OpenWithToolMenu, ToolShell, useTheme } from '../../components/ui';
 import { saveFile, shareFile, useToolHandoff } from '../../platform';
+import { useIsToolActive } from '../../platform/toolChain';
 import { getToolById } from '../../registry/tools';
 import { useWorkflowStepOutput } from '../../workflows';
 import { CanvasModals, type ActiveModal } from './CanvasModals';
@@ -280,6 +281,7 @@ function applyCanvasOntoLayerWithMask(
 export default function PixelEditorTool() {
   const tool = getToolById('img-paint');
   const { fullscreen, toggleFullscreen } = useTheme();
+  const isToolActive = useIsToolActive();
 
   const [docSize, setDocSize] = useState({ width: INITIAL_W, height: INITIAL_H });
   const [layers, setLayers] = useState<Layer[]>(() =>
@@ -1340,6 +1342,7 @@ export default function PixelEditorTool() {
 
   // ── Keyboard Shortcuts ──
   useEffect(() => {
+    if (!isToolActive) return;
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       const inInput =
@@ -1457,6 +1460,7 @@ export default function PixelEditorTool() {
       window.removeEventListener('keyup', onKeyUp);
     };
   }, [
+    isToolActive,
     handleUndo,
     handleRedo,
     handleSelectAll,

@@ -30,7 +30,7 @@ test.describe('Smart Drop Hub, Batch ZIP Processing, Next-Gen Codecs, AI BG & Sh
     await expect(page.getByText('Grace Hopper')).toBeVisible({ timeout: 15_000 });
   });
 
-  test('Home Page batch image drop hands off to Image Converter and downloads a valid ZIP', async ({
+  test('Home Page batch image drop hands off to Image Convert & Compress and downloads a valid ZIP', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -43,7 +43,7 @@ test.describe('Smart Drop Hub, Batch ZIP Processing, Next-Gen Codecs, AI BG & Sh
     ]);
 
     await expect(dropHub.getByText('Detected: 2 Images (Batch)')).toBeVisible();
-    await dropHub.getByRole('button', { name: /Image Converter/i }).click();
+    await dropHub.getByRole('button', { name: /Image Convert & Compress/i }).click();
     await expect(page).toHaveURL(/\/image$/);
 
     await expect(page.getByText('Batch Converted (2 Images)')).toBeVisible({ timeout: 15_000 });
@@ -60,7 +60,7 @@ test.describe('Smart Drop Hub, Batch ZIP Processing, Next-Gen Codecs, AI BG & Sh
     expect(Array.from(zipBytes.subarray(0, 4))).toEqual([0x50, 0x4b, 0x03, 0x04]);
   });
 
-  test('Image Compressor supports Squoosh MozJPEG & AVIF codecs and multi-file batch ZIP', async ({
+  test('Image Convert & Compress alias /image-compress supports Squoosh MozJPEG & AVIF codecs and multi-file batch ZIP', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -70,16 +70,16 @@ test.describe('Smart Drop Hub, Batch ZIP Processing, Next-Gen Codecs, AI BG & Sh
       { name: 'one.png', mimeType: 'image/png', buffer: TINY_GREEN_PNG },
       { name: 'two.png', mimeType: 'image/png', buffer: TINY_GREEN_PNG },
     ]);
-    await expect(page.getByText('Batch Compressed (2 Images)')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Batch Converted (2 Images)')).toBeVisible({ timeout: 15_000 });
 
-    // Switch to Squoosh MozJPEG codec
-    await page.getByRole('radio', { name: 'MozJPEG' }).click();
-    await expect(page.getByText('one_compressed.jpg')).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByText('two_compressed.jpg')).toBeVisible();
+    // Switch to Squoosh MozJPEG codec via JPG format
+    await page.getByRole('radio', { name: 'JPG', exact: true }).click();
+    await expect(page.getByText('one.jpg')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText('two.jpg')).toBeVisible();
 
     // Switch to Squoosh AVIF codec
     await page.getByRole('radio', { name: 'AVIF' }).click();
-    await expect(page.getByText('one_compressed.avif')).toBeVisible({ timeout: 25_000 });
+    await expect(page.getByText('one.avif')).toBeVisible({ timeout: 25_000 });
   });
 
   test('EXIF Stripper and PDF Rotate run multi-file batch mode with ZIP export', async ({ page }) => {
@@ -235,7 +235,7 @@ test.describe('Smart Drop Hub, Batch ZIP Processing, Next-Gen Codecs, AI BG & Sh
     await expect(zipHub.getByText('Detected: ZIP of 2 Images (Batch)')).toBeVisible({
       timeout: 15_000,
     });
-    await zipHub.getByRole('button', { name: /Image Converter/i }).click();
+    await zipHub.getByRole('button', { name: /Image Convert & Compress/i }).click();
     await expect(page).toHaveURL(/\/image$/);
     await expect(page.getByText('Batch Converted (2 Images)')).toBeVisible({ timeout: 15_000 });
   });

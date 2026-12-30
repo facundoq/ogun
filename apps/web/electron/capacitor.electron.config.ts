@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { BrowserWindow, session } from 'electron';
+import { BrowserWindow, Menu, session } from 'electron';
 import { defineConfig } from '@capawesome/capacitor-electron/config';
 
 let preloadRegistered = false;
@@ -32,7 +32,19 @@ export default defineConfig({
           session.defaultSession.registerPreloadScript({ type: 'frame', filePath: preloadPath });
         }
       }
-      return new BrowserWindow(options);
+      const isMac = process.platform === 'darwin';
+      if (!isMac) {
+        Menu.setApplicationMenu(null);
+      }
+      const win = new BrowserWindow({
+        ...options,
+        autoHideMenuBar: !isMac,
+      });
+      if (!isMac) {
+        win.setMenuBarVisibility(false);
+        win.removeMenu();
+      }
+      return win;
     },
   },
 });

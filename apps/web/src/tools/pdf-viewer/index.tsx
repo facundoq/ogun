@@ -48,6 +48,31 @@ export default function PdfViewerTool() {
     }
   };
 
+  const configActions = file ? (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <button
+        type="button"
+        onClick={() => fileInputRef.current?.click()}
+        className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-primary transition-colors hover:border-border-strong hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      >
+        <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />
+        <span>Open PDF</span>
+      </button>
+
+      <ActionBar
+        sourceToolId="pdf-viewer"
+        outputDataType="pdf"
+        menuPlacement="top"
+        registerWorkflowOutput={false}
+        binary={{
+          bytes: file.bytes,
+          filename: file.name,
+          mimeType: 'application/pdf',
+        }}
+      />
+    </div>
+  ) : null;
+
   const infoPanel = file ? (
     <div className="space-y-2.5">
       <div className="flex min-w-0 items-center gap-2">
@@ -62,29 +87,6 @@ export default function PdfViewerTool() {
             {doc.numPages} {doc.numPages === 1 ? 'page' : 'pages'}
           </span>
         )}
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-primary transition-colors hover:border-border-strong hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-        >
-          <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Open PDF</span>
-        </button>
-
-        <ActionBar
-          sourceToolId="pdf-viewer"
-          outputDataType="pdf"
-          menuPlacement="top"
-          registerWorkflowOutput={false}
-          binary={{
-            bytes: file.bytes,
-            filename: file.name,
-            mimeType: 'application/pdf',
-          }}
-        />
       </div>
 
       {doc && (
@@ -207,7 +209,7 @@ export default function PdfViewerTool() {
         defaultViewMode="single"
         defaultFitMode="page"
         globalKeyboardShortcuts
-        showFullscreenToggle
+        configActions={configActions}
         infoPanel={infoPanel}
         infoOpen={infoOpen}
         onInfoOpenChange={setInfoOpen}
@@ -223,7 +225,6 @@ export default function PdfViewerTool() {
       tool={TOOL}
       layout="studio"
       fixedViewport={Boolean(file)}
-      hideFloatingFullscreenExit={Boolean(doc)}
       inputPanel={body}
       outputPanel={null}
     />

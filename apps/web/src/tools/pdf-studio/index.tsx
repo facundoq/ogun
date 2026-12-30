@@ -18,6 +18,7 @@ import {
   type LoadedFile,
 } from '../../components/ui';
 import { engines, type BinaryResult, type PdfInfo, type ToolProgress } from '../../engines';
+import { normalizeImageInput } from '../../engines/imageCodecs';
 import { formatBytes, inferMimeFromFilename, saveFile, useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
 
@@ -389,12 +390,13 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
           }
           break;
         }
-        case 'fromImages':
-          out = await engines.pdf.imagesToPdf(
-            files.map((f) => f.bytes),
-            fitPage,
+        case 'fromImages': {
+          const normalizedImages = await Promise.all(
+            files.map(async (f) => (await normalizeImageInput(f.bytes, f.name, f.type)).bytes),
           );
+          out = await engines.pdf.imagesToPdf(normalizedImages, fitPage);
           break;
+        }
         case 'unlock':
           out = await engines.pdf.unlock(files[0].bytes, password);
           break;
@@ -448,13 +450,13 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
     <>
       <OptionGroup title={op === 'fromImages' ? 'Source Images' : 'Source PDF'}>
         <FileDropzone
-          accept={op === 'fromImages' ? 'image/*' : 'application/pdf,.pdf'}
+          accept={op === 'fromImages' ? 'image/*,.avif,.heic,.heif,.jxl' : 'application/pdf,.pdf'}
           multiple={allowMultiple}
           label={
             op === 'merge'
               ? 'Add PDF files to merge (drop one or multiple)'
               : op === 'fromImages'
-                ? 'Add PNG / JPG images to bundle into PDF'
+                ? 'Add images (PNG, JPG, WebP, AVIF, HEIC, JXL) to bundle into PDF'
                 : supportsBatchZip
                   ? 'Drop one or multiple PDF documents (batch ZIP for 2+)'
                   : 'Drop a PDF document or browse'

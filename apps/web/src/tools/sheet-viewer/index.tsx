@@ -30,6 +30,7 @@ import {
 import { engines } from '../../engines';
 import type { WorkbookCellView, WorkbookView } from '../../engines/types';
 import { copyText, formatBytes, readRawFilesToLoaded, saveFile, useToolHandoff } from '../../platform';
+import { useIsToolActive } from '../../platform/toolChain';
 import { getToolById } from '../../registry/tools';
 import { useWorkflowStepOutput } from '../../workflows';
 import {
@@ -62,6 +63,7 @@ function fmtStatNum(val: number): string {
 
 export default function SheetViewerTool() {
   const { fullscreen, toggleFullscreen } = useTheme();
+  const isToolActive = useIsToolActive();
   const [file, setFile] = useState<LoadedFile | null>(null);
   const [workbook, setWorkbook] = useState<WorkbookView | null>(null);
   const [loading, setLoading] = useState(false);
@@ -168,7 +170,7 @@ export default function SheetViewerTool() {
 
   // Ctrl/Cmd+F shortcut
   useEffect(() => {
-    if (!workbook) return;
+    if (!workbook || !isToolActive) return;
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
         e.preventDefault();
@@ -180,7 +182,7 @@ export default function SheetViewerTool() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [workbook]);
+  }, [workbook, isToolActive]);
 
   const activeSheet = workbook?.sheets[activeSheetIdx] ?? workbook?.sheets[0] ?? null;
 

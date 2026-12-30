@@ -355,7 +355,7 @@ describe('Android Open With & Fullscreen Mode', () => {
     expect(screen.queryByTestId('floating-fullscreen-exit')).not.toBeInTheDocument();
   });
 
-  it('provides a dedicated Fullscreen button in PDF Viewer without duplicating the floating exit button', async () => {
+  it('omits the top Fullscreen button in PDF Viewer and uses the global Config toggle with floating exit', async () => {
     vi.spyOn(pdfViewerEngine, 'openPdfDocument').mockResolvedValue(createMockViewerDoc());
 
     const { container } = render(
@@ -371,20 +371,20 @@ describe('Android Open With & Fullscreen Mode', () => {
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     fireEvent.change(input, { target: { files: [makeFile(PDF_BYTES, 'book.pdf', 'application/pdf')] } });
 
-    const btn = await screen.findByRole('button', { name: 'Fullscreen' });
-    fireEvent.click(btn);
+    await screen.findByTestId('pdf-viewer-page-1');
+    expect(screen.queryByRole('button', { name: 'Fullscreen' })).toBeNull();
+    expect(screen.queryByTestId('pdf-viewer-toolbar')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: /Configuration/i }));
+    fireEvent.click(screen.getByRole('switch', { name: /Fullscreen mode/i }));
 
     await waitFor(() => {
       expect(document.documentElement.dataset.fullscreen).toBe('true');
-      expect(screen.getByRole('button', { name: 'Exit fullscreen' })).toHaveAttribute(
-        'aria-pressed',
-        'true',
-      );
+      expect(screen.getByTestId('floating-fullscreen-exit')).toBeInTheDocument();
     });
-    expect(screen.queryByTestId('floating-fullscreen-exit')).not.toBeInTheDocument();
     expect(screen.queryByRole('banner')).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Exit fullscreen' }));
+    fireEvent.click(screen.getByTestId('floating-fullscreen-exit'));
     await waitFor(() => {
       expect(document.documentElement.dataset.fullscreen).toBeUndefined();
     });

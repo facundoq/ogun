@@ -1169,37 +1169,56 @@ export const TOOL_REGISTRY: ToolDescriptor[] = [
   },
   {
     id: 'img-convert',
-    name: 'Image Converter',
+    name: 'Image Convert & Compress',
     category: 'image',
     icon: 'photo-down',
-    description: 'Convert single or batch images locally across WebP, AVIF, JXL, PNG, JPG, GIF, BMP, ICO, and HEIC inputs.',
+    description:
+      'Convert, compress, and resize single or batch images locally across WebP, AVIF, JXL, MozJPEG, OxiPNG, GIF, BMP, ICO, and HEIC inputs.',
     path: '/image',
-    aliases: ['/img', '/photo', '/webp', '/image-convert', '/heic', '/avif'],
+    aliases: [
+      '/img',
+      '/photo',
+      '/webp',
+      '/image-convert',
+      '/heic',
+      '/avif',
+      '/image-compress',
+      '/compress-image',
+      '/img-compress',
+    ],
     engineDomain: 'img',
-    keywords: ['image', 'convert', 'format', 'webp', 'avif', 'jxl', 'heic', 'heif', 'png', 'jpg', 'jpeg', 'gif', 'bmp', 'ico', 'batch'],
-    acceptedMimeTypes: ['image/*'],
-    cliTemplate: (opts = {}) =>
-      `ogun img convert photo.png --format ${opts.format ?? 'webp'} -o out.${opts.format ?? 'webp'}`,
-  },
-  {
-    id: 'img-compress',
-    name: 'Image Compressor',
-    category: 'image',
-    icon: 'minimize',
-    description: 'Compress single or batch images locally with WebP, AVIF, MozJPEG, JXL, and OxiPNG codecs plus HEIC support.',
-    path: '/image-compress',
-    aliases: ['/compress-image', '/img-compress'],
-    engineDomain: 'img',
-    keywords: ['image', 'compress', 'optimize', 'shrink', 'quality', 'jpeg', 'mozjpeg', 'webp', 'avif', 'jxl', 'oxipng', 'heic', 'batch', 'size'],
+    keywords: [
+      'image',
+      'convert',
+      'compress',
+      'optimize',
+      'shrink',
+      'quality',
+      'size',
+      'resize',
+      'format',
+      'webp',
+      'avif',
+      'jxl',
+      'heic',
+      'heif',
+      'png',
+      'oxipng',
+      'jpg',
+      'jpeg',
+      'mozjpeg',
+      'gif',
+      'bmp',
+      'ico',
+      'batch',
+    ],
     acceptedMimeTypes: ['image/*'],
     cliTemplate: (opts = {}) => {
-      const parts = [
-        'ogun img convert photo.jpg',
-        `--format ${opts.format ?? 'webp'}`,
-        `--quality ${opts.quality ?? 75}`,
-      ];
+      const fmt = opts.format ?? 'webp';
+      const parts = ['ogun img convert photo.png', `--format ${fmt}`];
+      if (opts.quality) parts.push(`--quality ${opts.quality}`);
       if (opts.width) parts.push(`--width ${opts.width}`);
-      parts.push(`-o out.${opts.format ?? 'webp'}`);
+      parts.push(`-o out.${fmt}`);
       return parts.join(' ');
     },
   },

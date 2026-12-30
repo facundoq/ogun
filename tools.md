@@ -5,7 +5,7 @@
 
 > Back to [README.md](README.md) · Live Web App: [ogun.download](https://ogun.download)
 
-Ogun Tools ships **99 local, offline-first utilities** organized into **14 categories**. Every tool runs 100% on your device (Web PWA, Android, iOS, Linux & Windows Desktop, and the `ogun` CLI) with zero server uploads.
+Ogun Tools ships **98 local, offline-first utilities** organized into **14 categories**. Every tool runs 100% on your device (Web PWA, Android, iOS, Linux & Windows Desktop, and the `ogun` CLI) with zero server uploads.
 
 ---
 
@@ -20,7 +20,7 @@ Ogun Tools ships **99 local, offline-first utilities** organized into **14 categ
 7. [Everyday (3)](#everyday-3)
 8. [Design & Color (7)](#design--color-7)
 9. [Docs & Data (9)](#docs--data-9)
-10. [Images (11)](#images-11)
+10. [Images (10)](#images-10)
 11. [GIF (8)](#gif-8)
 12. [PDF (16)](#pdf-16)
 13. [Archives (2)](#archives-2)
@@ -146,13 +146,12 @@ Ogun Tools ships **99 local, offline-first utilities** organized into **14 categ
 
 ---
 
-## Images (11)
+## Images (10)
 
 | Tool | Route | Description | CLI Example |
 | :--- | :--- | :--- | :--- |
 | **Pixel Image Editor & Drawing** | `/paint` | Full pixel-level drawing and image studio with layers, 16 blend modes, pencil/brush/marker/spray/smudge/blur/eraser tools, kaleidoscope symmetry, marquee/lasso/magic-wand selections, transforms, filters, and PNG/JPEG/WebP + multi-layer project export. | — *(Interactive GUI only)* |
-| **Image Converter** | `/image` | Convert single or batch images locally across WebP, AVIF, JXL, PNG, JPG, GIF, BMP, ICO, and HEIC inputs with ZIP batch export. | `ogun img convert photo.png --format webp -o out.webp` |
-| **Image Compressor** | `/image-compress` | Compress single or batch images locally with WebP, AVIF, MozJPEG, JXL, and OxiPNG codecs plus HEIC input support. | `ogun img convert photo.jpg --format webp --quality 75 -o out.webp` |
+| **Image Convert & Compress** | `/image` | Convert, compress, and resize single or batch images locally across WebP, AVIF, JXL, MozJPEG, OxiPNG, GIF, BMP, ICO, and HEIC inputs with ZIP batch export (alias: `/image-compress`). | `ogun img convert photo.png --format webp --quality 85 -o out.webp` |
 | **Image Editor** | `/image-edit` | Resize, rotate, flip, adjust brightness & contrast, apply filters, shape masks, borders, and watermarks locally (including HEIC inputs). | `ogun img convert photo.png -o edited.png` |
 | **EXIF Metadata Inspector & Stripper** | `/exif` | Inspect embedded camera/GPS metadata and strip EXIF tags from single or batch photos into a ZIP before sharing. | `ogun img strip-exif photo.jpg -o clean.jpg` |
 | **ID & Image Obfuscator** | `/obfuscate` | Protect scanned IDs and sensitive documents locally by blurring, pixelating, or blacking out regions and stamping custom diagonal security watermarks. | — *(Interactive GUI only)* |

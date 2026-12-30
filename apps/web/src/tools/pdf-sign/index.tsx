@@ -34,6 +34,7 @@ import {
   type LoadedFile,
 } from '../../components/ui';
 import { engines, type PdfInfo } from '../../engines';
+import { normalizeImageInput } from '../../engines/imageCodecs';
 import { saveFile, shareFile, useToolHandoff } from '../../platform';
 import { getToolById } from '../../registry/tools';
 import { useWorkflowStepOutput } from '../../workflows';
@@ -544,7 +545,11 @@ export default function PdfSignTool() {
 
   const renderSignedPdfBytes = useCallback(async () => {
     if (!pdfFile || !activeImageBytes) return null;
-    const out = await engines.pdf.stampImage(pdfFile.bytes, activeImageBytes, {
+    const stampBytes =
+      sigMode === 'upload' && uploadedImg
+        ? (await normalizeImageInput(activeImageBytes, uploadedImg.name, uploadedImg.type)).bytes
+        : activeImageBytes;
+    const out = await engines.pdf.stampImage(pdfFile.bytes, stampBytes, {
       page,
       xRatio: clampedX,
       yRatio: clampedY,
@@ -555,7 +560,7 @@ export default function PdfSignTool() {
       filename: outFilename,
       mimeType: out.mimeType,
     };
-  }, [pdfFile, activeImageBytes, page, clampedX, clampedY, widthRatio, outFilename]);
+  }, [pdfFile, activeImageBytes, sigMode, uploadedImg, page, clampedX, clampedY, widthRatio, outFilename]);
 
   useWorkflowStepOutput('pdf-sign', async () => {
     const out = await renderSignedPdfBytes();

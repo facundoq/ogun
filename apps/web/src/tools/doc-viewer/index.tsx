@@ -31,6 +31,7 @@ import {
   highlightSearchInContainer,
 } from '../../engines/officeSanitize';
 import { copyText, formatBytes, readRawFilesToLoaded, saveFile, useToolHandoff } from '../../platform';
+import { useIsToolActive } from '../../platform/toolChain';
 import { getToolById } from '../../registry/tools';
 import { useWorkflowStepOutput } from '../../workflows';
 import { parseDocumentFile, type ParsedDocument } from './docViewerEngine';
@@ -57,6 +58,7 @@ const FONT_CLASS: Record<FontPreset, string> = {
 
 export default function DocViewerTool() {
   const { fullscreen, toggleFullscreen } = useTheme();
+  const isToolActive = useIsToolActive();
   const [file, setFile] = useState<LoadedFile | null>(null);
   const [parsed, setParsed] = useState<ParsedDocument | null>(null);
   const [loading, setLoading] = useState(false);
@@ -172,7 +174,7 @@ export default function DocViewerTool() {
 
   // Ctrl/Cmd+F shortcut
   useEffect(() => {
-    if (!parsed) return;
+    if (!parsed || !isToolActive) return;
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
         e.preventDefault();
@@ -184,7 +186,7 @@ export default function DocViewerTool() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [parsed]);
+  }, [parsed, isToolActive]);
 
   const handleOpenRawFiles = async (raw: FileList | File[]) => {
     const loaded = await readRawFilesToLoaded(raw);

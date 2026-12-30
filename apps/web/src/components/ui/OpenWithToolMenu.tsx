@@ -1,7 +1,9 @@
-import { ArrowRightLeft, ChevronDown, Search, Workflow } from 'lucide-react';
+import { ChevronDown, Search, Workflow } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useInRouterContext, useLocation, useNavigate } from 'react-router-dom';
 import { setPendingHandoff } from '../../platform/handoff';
+import type { ToolChainRouteState } from '../../platform/toolChain';
+import { getToolById } from '../../registry/tools';
 import {
   DATA_TYPE_LABELS,
   getCompatibleTargetTools,
@@ -11,7 +13,7 @@ import {
   type ToolDataType,
 } from '../../registry/toolSpecs';
 import { type WorkflowArtifact } from '../../workflows/types';
-import { OgunLoader } from './OgunLogo';
+import { OgunLoader, OgunLogoMark } from './OgunLogo';
 import { ToolIcon } from './ToolIcon';
 
 export interface OpenWithBinaryPayload {
@@ -177,7 +179,13 @@ function OpenWithToolMenuInner({
       }
 
       setOpen(false);
-      navigate(targetPath);
+      const chainState: ToolChainRouteState = {
+        ogunToolChain: true,
+        fromPath: location.pathname,
+        fromToolId: resolvedSourceToolId,
+        fromToolName: resolvedSourceToolId ? getToolById(resolvedSourceToolId).name : undefined,
+      };
+      navigate(targetPath, { state: chainState });
     } finally {
       setBusy(false);
     }
@@ -224,7 +232,9 @@ function OpenWithToolMenuInner({
         {busy ? (
           <OgunLoader size="xs" />
         ) : (
-          <ArrowRightLeft className={compact || borderless ? 'h-3.5 w-3.5' : 'h-4 w-4'} aria-hidden="true" />
+          <OgunLogoMark
+            className={compact || borderless ? 'h-3.5 w-3.5 rounded-sm' : 'h-4 w-4 rounded-sm'}
+          />
         )}
         <span>{buttonText}</span>
         <ChevronDown

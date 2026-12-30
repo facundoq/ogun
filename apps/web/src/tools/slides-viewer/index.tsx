@@ -38,6 +38,7 @@ import {
   type LoadedFile,
 } from '../../components/ui';
 import { formatBytes, readRawFilesToLoaded, saveFile, useToolHandoff } from '../../platform';
+import { useIsToolActive } from '../../platform/toolChain';
 import { getToolById } from '../../registry/tools';
 import { useWorkflowStepOutput } from '../../workflows';
 import { SlideCanvas } from './SlideCanvas';
@@ -61,6 +62,7 @@ const WHEEL_COOLDOWN_MS = 280;
 
 export default function SlidesViewerTool() {
   const { fullscreen, toggleFullscreen } = useTheme();
+  const isToolActive = useIsToolActive();
   const [file, setFile] = useState<LoadedFile | null>(null);
   const [deck, setDeck] = useState<PresentationDeck | null>(null);
   const [loading, setLoading] = useState(false);
@@ -214,7 +216,7 @@ export default function SlidesViewerTool() {
 
   // Keyboard navigation
   useEffect(() => {
-    if (!deck) return;
+    if (!deck || !isToolActive) return;
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
         e.preventDefault();
@@ -261,7 +263,7 @@ export default function SlidesViewerTool() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [deck, currentSlide, totalSlides, goToSlide]);
+  }, [deck, isToolActive, currentSlide, totalSlides, goToSlide]);
 
   const handleOpenRawFiles = async (raw: FileList | File[]) => {
     const loaded = await readRawFilesToLoaded(raw);
