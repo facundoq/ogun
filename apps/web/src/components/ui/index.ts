@@ -23,6 +23,7 @@ export {
 } from './OpenWithToolMenu';
 export { PreviewCanvas } from './PreviewCanvas';
 export { ProgressOverlay } from './ProgressOverlay';
+export { RecentFilesSection } from './RecentFilesSection';
 export { ResultStatBar, type StatItem } from './ResultStatBar';
 export { SaveFeedbackToast } from './SaveFeedbackToast';
 export { SegmentedControl, type SegmentedOption } from './SegmentedControl';

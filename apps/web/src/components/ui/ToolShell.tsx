@@ -125,7 +125,14 @@ function WorkflowInteractionBannerInner({ toolId }: { toolId: string }) {
     </div>
   );
 }
-import { copyText, isAndroidPlatform } from '../../platform';
+import { copyText, formatBytes, isAndroidPlatform } from '../../platform';
+import {
+  clearRecentFiles,
+  computeRecentFilesStats,
+  listRecentFiles,
+  RECENT_FILES_UPDATED_EVENT,
+  type RecentFilesStats,
+} from '../../platform/recentFiles';
 import { buildToolSeo, usePageSeo } from '../../platform/seo';
 import { useIsToolActive, useToolChainBackTarget } from '../../platform/toolChain';
 import {
@@ -219,6 +226,12 @@ export function GlobalAppBar({
 }: AppBarProps) {
   const [configOpen, setConfigOpen] = useState(false);
   const [wasmInfoOpen, setWasmInfoOpen] = useState(false);
+  const [recentStats, setRecentStats] = useState<RecentFilesStats>({
+    entryCount: 0,
+    linkedCount: 0,
+    savedCount: 0,
+    storedBytes: 0,
+  });
   const isToolActive = useIsToolActive();
   const chainBackTarget = useToolChainBackTarget();
   const navigate = useNavigate();
@@ -229,9 +242,27 @@ export function GlobalAppBar({
     setShowCliCommand,
     fullscreen,
     setFullscreen,
+    recentFilesMaxMb,
+    setRecentFilesMaxMb,
   } = useTheme();
   const showAndroidApk = isAndroidPlatform();
   const updateState = useAppUpdateState();
+
+  useEffect(() => {
+    if (!configOpen) return;
+    let active = true;
+    const loadStats = () => {
+      void listRecentFiles().then((items) => {
+        if (active) setRecentStats(computeRecentFilesStats(items));
+      });
+    };
+    loadStats();
+    window.addEventListener(RECENT_FILES_UPDATED_EVENT, loadStats);
+    return () => {
+      active = false;
+      window.removeEventListener(RECENT_FILES_UPDATED_EVENT, loadStats);
+    };
+  }, [configOpen]);
 
   useEffect(() => {
     if (fullscreen || !isToolActive) {
@@ -477,6 +508,39 @@ export function GlobalAppBar({
                     />
                   </button>
                 </label>
+
+                <div className="inline-flex min-h-11 flex-wrap items-center gap-2 rounded-xl border border-border-default bg-surface-card px-3.5 text-xs font-medium text-text-primary">
+                  <label htmlFor="ogun-recent-max-select" className="text-text-muted">
+                    Recent files max
+                  </label>
+                  <select
+                    id="ogun-recent-max-select"
+                    aria-label="Recent files max storage"
+                    value={String(recentFilesMaxMb)}
+                    onChange={(e) => setRecentFilesMaxMb(Number(e.target.value))}
+                    className="rounded-lg border border-border-default bg-surface-subtle px-2 py-1 font-mono text-xs text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
+                  >
+                    <option value="0">0 MB (links only)</option>
+                    <option value="25">25 MB</option>
+                    <option value="50">50 MB</option>
+                    <option value="100">100 MB</option>
+                    <option value="250">250 MB</option>
+                    <option value="500">500 MB</option>
+                    <option value="1024">1 GB</option>
+                  </select>
+                  <span className="font-mono text-[11px] tabular-nums text-text-muted">
+                    {formatBytes(recentStats.storedBytes)} used
+                  </span>
+                  {recentStats.entryCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => void clearRecentFiles()}
+                      className="rounded-md border border-border-default bg-surface-subtle px-2 py-0.5 text-[11px] font-medium text-text-muted hover:border-border-strong hover:text-status-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">

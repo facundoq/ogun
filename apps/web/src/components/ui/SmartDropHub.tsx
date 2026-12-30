@@ -24,6 +24,7 @@ import {
   type ToolHandoff,
   type ZipBatchAnalysis,
 } from '../../platform';
+import { recordRecentInput, registerFileHandle } from '../../platform/recentFiles';
 import { CATEGORY_COLORS, getToolById } from '../../registry/tools';
 import type { LoadedFile } from './FileDropzone';
 import { ToolIcon } from './ToolIcon';
@@ -98,11 +99,23 @@ export function SmartDropHub() {
   }, [applyIncoming]);
 
   const handleLoadedFiles = useCallback(
-    async (raw: FileList | File[]) => {
+    async (raw: FileList | File[], handles?: Array<FileSystemFileHandle | null>) => {
       if (!raw || raw.length === 0) return;
       const loaded = await readRawFilesToLoaded(raw);
       if (loaded.length === 0) return;
+      if (handles) {
+        loaded.forEach((item, idx) => {
+          registerFileHandle(item.bytes, handles[idx]);
+        });
+      }
       if (isSinglePdfPayload(loaded)) {
+        const pdfTool = getToolById('pdf-viewer');
+        void recordRecentInput({
+          toolId: pdfTool.id,
+          toolName: pdfTool.name,
+          toolPath: pdfTool.path,
+          file: loaded[0],
+        });
         setSmartDropSnapshot({ text: '', files: loaded, source: 'smart-drop' });
         setPendingHandoff({
           targetToolId: 'pdf-viewer',
@@ -278,6 +291,14 @@ export function SmartDropHub() {
       return;
     }
 
+    if (files.length > 0) {
+      void recordRecentInput({
+        toolId: tool.id,
+        toolName: tool.name,
+        toolPath: tool.path,
+        file: files[0],
+      });
+    }
     setPendingHandoff({
       targetToolId: suggestion.toolId,
       text: files.length === 0 && text.trim().length > 0 ? text : undefined,
@@ -329,7 +350,30 @@ export function SmartDropHub() {
         e.preventDefault();
         setDragging(false);
         if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-          void handleLoadedFiles(e.dataTransfer.files);
+          const rawFiles = Array.from(e.dataTransfer.files);
+          const items = e.dataTransfer.items;
+          const handlePromises: Promise<FileSystemFileHandle | null>[] = [];
+          if (items) {
+            for (let i = 0; i < items.length; i++) {
+              const item = items[i] as DataTransferItem & {
+                getAsFileSystemHandle?: () => Promise<FileSystemHandle | null>;
+              };
+              if (item.kind !== 'file') continue;
+              if (typeof item.getAsFileSystemHandle === 'function') {
+                handlePromises.push(
+                  item
+                    .getAsFileSystemHandle()
+                    .then((h) => (h && h.kind === 'file' ? (h as FileSystemFileHandle) : null))
+                    .catch(() => null),
+                );
+              } else {
+                handlePromises.push(Promise.resolve(null));
+              }
+            }
+          }
+          void Promise.all(handlePromises).then((handles) =>
+            handleLoadedFiles(rawFiles, handles.length > 0 ? handles : undefined),
+          );
         }
       }}
       className={`mb-7 rounded-2xl border-2 transition-colors ${

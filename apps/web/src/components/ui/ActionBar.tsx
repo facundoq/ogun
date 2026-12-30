@@ -2,11 +2,13 @@ import { Check, Copy, Download, Share2 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useInRouterContext, useLocation } from 'react-router-dom';
 import { copyText, saveFile, shareFile } from '../../platform';
+import { scheduleRecordRecentOutput } from '../../platform/recentFiles';
 import {
   getToolIdByPath,
   inferDataTypeFromMime,
   type ToolDataType,
 } from '../../registry/toolSpecs';
+import { getToolById } from '../../registry/tools';
 import { registerWorkflowStepOutput } from '../../workflows/session';
 import { OgunLoader } from './OgunLogo';
 import { OpenWithToolMenu } from './OpenWithToolMenu';
@@ -84,6 +86,17 @@ function ActionBarWorkflowSync({
       registerWorkflowStepOutput(resolvedToolId, null);
     };
   }, [resolvedToolId, hasBinary, hasCopy]);
+
+  useEffect(() => {
+    if (!resolvedToolId || !binary || binary.bytes.byteLength === 0) return;
+    const tool = getToolById(resolvedToolId);
+    scheduleRecordRecentOutput({
+      toolId: tool.id,
+      toolName: tool.name,
+      toolPath: tool.path,
+      output: binary,
+    });
+  }, [resolvedToolId, binary?.bytes, binary?.filename, binary?.mimeType]);
 
   return null;
 }

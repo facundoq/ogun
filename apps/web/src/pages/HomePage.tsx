@@ -1,7 +1,14 @@
 import { ArrowRight, ChevronDown, Lock, Star } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AppFooter, GlobalAppBar, OgunLogoMark, SmartDropHub, ToolIcon } from '../components/ui';
+import {
+  AppFooter,
+  GlobalAppBar,
+  OgunLogoMark,
+  RecentFilesSection,
+  SmartDropHub,
+  ToolIcon,
+} from '../components/ui';
 import { isWebPlatform } from '../platform';
 import { DEFAULT_DESCRIPTION, DEFAULT_TITLE, SITE_ORIGIN, usePageSeo } from '../platform/seo';
 import {
@@ -153,6 +160,9 @@ export default function HomePage() {
 
         {/* Prominent Drop / Paste Anything Smart Hub */}
         <SmartDropHub />
+
+        {/* Recent Files (links + previews, or bounded local copies) */}
+        {!query && category === 'all' && <RecentFilesSection />}
 
         {/* Categories & Tool Grid */}
         <section className="mb-10">

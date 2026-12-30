@@ -1,6 +1,10 @@
 import { FileText, FileUp, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useInRouterContext, useLocation } from 'react-router-dom';
 import { formatBytes } from '../../platform';
+import { recordRecentInput, registerFileHandle } from '../../platform/recentFiles';
+import { getToolIdByPath } from '../../registry/toolSpecs';
+import { getToolById } from '../../registry/tools';
 
 export interface LoadedFile {
   name: string;
@@ -56,6 +60,41 @@ function inferImageMime(file: LoadedFile | null | undefined): string | null {
   return mime;
 }
 
+interface DataTransferItemWithHandle extends DataTransferItem {
+  getAsFileSystemHandle?: () => Promise<FileSystemHandle | null>;
+}
+
+async function extractDropHandles(
+  dataTransfer: DataTransfer | null,
+  limit?: number,
+): Promise<Array<FileSystemFileHandle | null>> {
+  const items = dataTransfer?.items;
+  if (!items || items.length === 0) return [];
+  const results: Array<FileSystemFileHandle | null> = [];
+  for (let i = 0; i < items.length; i++) {
+    if (limit !== undefined && results.length >= limit) break;
+    const item = items[i] as DataTransferItemWithHandle;
+    if (item.kind !== 'file') continue;
+    if (typeof item.getAsFileSystemHandle !== 'function') {
+      results.push(null);
+      continue;
+    }
+    try {
+      const h = await item.getAsFileSystemHandle();
+      results.push(h && h.kind === 'file' ? (h as FileSystemFileHandle) : null);
+    } catch {
+      results.push(null);
+    }
+  }
+  return results;
+}
+
+function RecentInputRouterSync({ pathnameRef }: { pathnameRef: { current: string | null } }) {
+  const location = useLocation();
+  pathnameRef.current = location.pathname;
+  return null;
+}
+
 export function FileDropzone({
   accept,
   label = 'Drop a file here or browse',
@@ -72,6 +111,22 @@ export function FileDropzone({
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [dragging, setDragging] = useState(false);
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
+  const inRouter = useInRouterContext();
+  const pathnameRef = useRef<string | null>(null);
+  const recordInput = useCallback((loadedList: LoadedFile[]) => {
+    if (!pathnameRef.current || loadedList.length === 0) return;
+    const toolId = getToolIdByPath(pathnameRef.current);
+    if (!toolId) return;
+    const tool = getToolById(toolId);
+    const first = loadedList[0];
+    if (!first) return;
+    void recordRecentInput({
+      toolId: tool.id,
+      toolName: tool.name,
+      toolPath: tool.path,
+      file: first,
+    });
+  }, []);
 
   useEffect(() => {
     const mime = inferImageMime(file);
@@ -87,12 +142,17 @@ export function FileDropzone({
   }, [file]);
 
   const readFiles = useCallback(
-    async (rawList: FileList | File[]) => {
+    async (rawList: FileList | File[], handles?: Array<FileSystemFileHandle | null>) => {
       const arr = Array.from(rawList);
       if (arr.length === 0) return;
       const loadedList = await Promise.all(
-        arr.map(async (raw) => {
+        arr.map(async (raw, idx) => {
           const buf = await raw.arrayBuffer();
+          const bytes = new Uint8Array(buf);
+          const handle = handles?.[idx] ?? null;
+          if (handle) {
+            registerFileHandle(bytes, handle);
+          }
           const name = raw.name || 'pasted-file';
           const inferred =
             raw.type && raw.type !== 'application/octet-stream'
@@ -102,10 +162,11 @@ export function FileDropzone({
             name,
             size: raw.size,
             type: inferred,
-            bytes: new Uint8Array(buf),
+            bytes,
           };
         }),
       );
+      recordInput(loadedList);
       if (multiple && onFiles) {
         onFiles(loadedList);
       } else if (multiple) {
@@ -114,7 +175,7 @@ export function FileDropzone({
         onFile(loadedList[0]);
       }
     },
-    [multiple, onFile, onFiles],
+    [multiple, onFile, onFiles, recordInput],
   );
 
   useEffect(() => {
@@ -140,19 +201,22 @@ export function FileDropzone({
   }, [enablePaste, multiple, readFiles]);
 
   const hiddenInput = (
-    <input
-      ref={inputRef}
-      type="file"
-      accept={accept}
-      multiple={multiple}
-      className="hidden"
-      onChange={(e) => {
-        if (e.target.files && e.target.files.length > 0) {
-          void readFiles(multiple ? e.target.files : [e.target.files[0]]);
-        }
-        e.target.value = '';
-      }}
-    />
+    <>
+      {inRouter && <RecentInputRouterSync pathnameRef={pathnameRef} />}
+      <input
+        ref={inputRef}
+        type="file"
+        accept={accept}
+        multiple={multiple}
+        className="hidden"
+        onChange={(e) => {
+          if (e.target.files && e.target.files.length > 0) {
+            void readFiles(multiple ? e.target.files : [e.target.files[0]]);
+          }
+          e.target.value = '';
+        }}
+      />
+    </>
   );
 
   if (variant === 'compact') {
@@ -173,7 +237,10 @@ export function FileDropzone({
           e.preventDefault();
           setDragging(false);
           if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-            void readFiles(multiple ? e.dataTransfer.files : [e.dataTransfer.files[0]]);
+            const rawFiles = Array.from(e.dataTransfer.files);
+            const selected = multiple ? rawFiles : [rawFiles[0]];
+            const handlesPromise = extractDropHandles(e.dataTransfer, multiple ? undefined : 1);
+            void handlesPromise.then((handles) => readFiles(selected, handles));
           }
         }}
         className={`flex min-h-24 items-stretch rounded-xl border transition-colors ${
@@ -267,7 +334,10 @@ export function FileDropzone({
           e.preventDefault();
           setDragging(false);
           if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-            void readFiles(multiple ? e.dataTransfer.files : [e.dataTransfer.files[0]]);
+            const rawFiles = Array.from(e.dataTransfer.files);
+            const selected = multiple ? rawFiles : [rawFiles[0]];
+            const handlesPromise = extractDropHandles(e.dataTransfer, multiple ? undefined : 1);
+            void handlesPromise.then((handles) => readFiles(selected, handles));
           }
         }}
         className={`flex min-h-32 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed p-5 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-canvas ${

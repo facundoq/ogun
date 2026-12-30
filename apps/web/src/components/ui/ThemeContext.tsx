@@ -1,5 +1,10 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { applyFullscreenMode } from '../../platform/ogunSystem';
+import {
+  DEFAULT_RECENT_FILES_MAX_MB,
+  getRecentFilesMaxMb,
+  setRecentFilesMaxMb as persistRecentFilesMaxMb,
+} from '../../platform/recentFiles';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 
@@ -15,6 +20,8 @@ interface ThemeContextValue {
   fullscreen: boolean;
   setFullscreen: (enabled: boolean) => void;
   toggleFullscreen: () => void;
+  recentFilesMaxMb: number;
+  setRecentFilesMaxMb: (mb: number) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -56,6 +63,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   });
 
   const [fullscreen, setFullscreenState] = useState<boolean>(false);
+  const [recentFilesMaxMb, setRecentFilesMaxMbState] = useState<number>(() => {
+    try {
+      return getRecentFilesMaxMb();
+    } catch {
+      return DEFAULT_RECENT_FILES_MAX_MB;
+    }
+  });
   const hasEnteredFullscreenRef = useRef(false);
   const browserFullscreenActiveRef = useRef(false);
 
@@ -150,6 +164,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const setBackgroundPreload = (enabled: boolean) => setBackgroundPreloadState(enabled);
   const setFullscreen = (enabled: boolean) => setFullscreenState(enabled);
   const toggleFullscreen = () => setFullscreenState((prev) => !prev);
+  const setRecentFilesMaxMb = (mb: number) => {
+    const next = persistRecentFilesMaxMb(mb);
+    setRecentFilesMaxMbState(next);
+  };
 
   return (
     <ThemeContext.Provider
@@ -165,6 +183,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         fullscreen,
         setFullscreen,
         toggleFullscreen,
+        recentFilesMaxMb,
+        setRecentFilesMaxMb,
       }}
     >
       {children}
