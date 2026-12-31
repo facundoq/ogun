@@ -1,0 +1,63 @@
+{
+  "dropzone": {
+    "defaultLabel": "Bir dosyayı buraya bırakın veya göz atın",
+    "removeFile": "Dosyayı kaldır",
+    "removeLabel": "{{label}} dosyasını kaldır",
+    "previewAlt": "Yüklenen görsel önizlemesi: {{name}}"
+  },
+  "error": {
+    "dismiss": "Hatayı kapat",
+    "InvalidInput": "Giriş değerlerinizi kontrol edin veya farklı bir dosya deneyin.",
+    "UnsupportedFormat": "Dosyanın bu araç için desteklenen formatlardan biriyle eşleştiğinden emin olun.",
+    "Cancelled": "İşlem tamamlanmadan önce iptal edildi.",
+    "Processing": "Yerel motor bu girdiyi işlemeyi tamamlayamadı.",
+    "Io": "Yerel dosya verileri okunamadı veya yazılamadı."
+  },
+  "progress": {
+    "estimatingEta": "ETA hesaplanıyor…",
+    "finishing": "Tamamlanıyor…",
+    "eta": "ETA {{duration}}",
+    "processingLocally": "Yerel olarak işleniyor...",
+    "working": "Çalışıyor...",
+    "cancel": "İptal"
+  },
+  "saveToast": {
+    "saved": "{{filename}} kaydedildi",
+    "savedTo": "{{location}} konumuna kaydedildi",
+    "dismiss": "Kaydedilen dosya bildirimini kapat"
+  },
+  "batch": {
+    "queueTitle": "Toplu İşlem Kuyruğu: {{count}} dosya ({{size}})",
+    "clearAll": "Tümünü temizle",
+    "removeFile": "{{name}} dosyasını kaldır",
+    "downloadFile": "{{name}} dosyasını indir",
+    "save": "Kaydet"
+  },
+  "commandPalette": {
+    "dialogAria": "Araç ara",
+    "inputAria": "ogun araçlarında ara",
+    "placeholder": "ogun araçlarında ara (örn. hash, uuid, gif, reverse)...",
+    "close": "Komut paletini kapat",
+    "noMatches": "\"{{query}}\" ile eşleşen araç bulunamadı."
+  },
+  "textWorkbench": {
+    "inputLabel": "Girdi",
+    "outputLabel": "Çıktı",
+    "placeholder": "Metni buraya yazın veya yapıştırın...",
+    "paste": "Yapıştır",
+    "clear": "Temizle",
+    "copy": "Kopyala",
+    "copied": "Kopyalandı",
+    "copiedStatus": "Çıktı panoya kopyalandı",
+    "save": "Kaydet",
+    "lines": "{{count}} satır",
+    "chars": "{{count}} karakter",
+    "errorAtLine": "{{line}}. satırda hata",
+    "errorAtLineCol": "{{line}}. satır, {{column}}. sütunda hata"
+  },
+  "optionGroup": {
+    "technicalDetails": "Teknik ayrıntılar",
+    "technicalDetailsFor": "{{title}} için teknik ayrıntılar",
+    "advancedOptions": "Gelişmiş Seçenekler"
+  }
+}

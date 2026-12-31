@@ -1,4 +1,5 @@
 import { Download, Trash2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { formatBytes, saveFile } from '../../platform';
 import type { LoadedFile } from './FileDropzone';
 
@@ -36,6 +37,7 @@ export function BatchInputList({
   onRemove: (index: number) => void;
   onClearAll: () => void;
 }) {
+  const { t } = useTranslation('ui');
   if (files.length <= 1) return null;
   const totalBytes = files.reduce((sum, f) => sum + f.size, 0);
 
@@ -43,14 +45,14 @@ export function BatchInputList({
     <div className="flex flex-col gap-2 rounded-xl border border-border-default bg-surface-subtle p-3">
       <div className="flex items-center justify-between gap-2 text-xs">
         <span className="font-semibold text-accent">
-          Batch Queue: {files.length} files ({formatBytes(totalBytes)})
+          {t('batch.queueTitle', { count: files.length, size: formatBytes(totalBytes) })}
         </span>
         <button
           type="button"
           onClick={onClearAll}
           className="font-medium text-text-muted hover:text-status-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded px-1"
         >
-          Clear all
+          {t('batch.clearAll')}
         </button>
       </div>
       <ul className="max-h-48 overflow-auto flex flex-col gap-1.5 font-mono text-xs">
@@ -66,7 +68,7 @@ export function BatchInputList({
             <button
               type="button"
               onClick={() => onRemove(idx)}
-              aria-label={`Remove ${f.name}`}
+              aria-label={t('batch.removeFile', { name: f.name })}
               className="shrink-0 text-text-muted hover:text-status-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded p-0.5"
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -79,6 +81,7 @@ export function BatchInputList({
 }
 
 export function BatchOutputList({ items }: { items: BatchOutputEntry[] }) {
+  const { t } = useTranslation('ui');
   if (items.length === 0) return null;
   return (
     <ul className="max-h-72 overflow-auto flex flex-col gap-1.5 font-mono text-xs tabular-nums">
@@ -94,7 +97,7 @@ export function BatchOutputList({ items }: { items: BatchOutputEntry[] }) {
           >
             <div className="min-w-0">
               <p className="truncate font-medium text-text-primary">{item.filename}</p>
-              <p className="text-[11px] text-text-muted">
+              <p className="text-[11px] text-text-muted" dir="ltr">
                 {formatBytes(item.beforeBytes)} → {formatBytes(item.bytes.byteLength)}
                 {item.beforeBytes > 0 && ` (${deltaPct > 0 ? '+' : ''}${deltaPct}%)`}
                 {item.note ? ` · ${item.note}` : ''}
@@ -103,11 +106,11 @@ export function BatchOutputList({ items }: { items: BatchOutputEntry[] }) {
             <button
               type="button"
               onClick={() => void saveFile(item.bytes, item.filename, item.mimeType)}
-              aria-label={`Download ${item.filename}`}
-              className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-border-default bg-surface-card px-2.5 text-xs font-medium text-text-primary hover:border-accent"
+              aria-label={t('batch.downloadFile', { name: item.filename })}
+              title={t('batch.save')}
+              className="inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-lg border border-border-default bg-surface-card text-text-primary hover:border-accent"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              Save
             </button>
           </li>
         );

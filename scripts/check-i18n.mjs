@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const LOCALES_DIR = resolve(process.cwd(), 'apps/web/src/i18n/locales');
 const SOURCE_LOCALE = 'en';
+const NAMESPACES = ['common.json', 'registry.json', 'ui.json', 'pages.json'];
 const PLURAL_SUFFIXES = ['_zero', '_one', '_two', '_few', '_many', '_other'];
 
 function flattenKeys(obj, prefix = '', out = new Map()) {
@@ -34,8 +35,13 @@ function extractPlaceholders(str) {
   return found;
 }
 
-function main() {
-  const sourcePath = join(LOCALES_DIR, SOURCE_LOCALE, 'common.json');
+function validateNamespace(nsFile, locales) {
+  const sourcePath = join(LOCALES_DIR, SOURCE_LOCALE, nsFile);
+  if (!existsSync(sourcePath)) {
+    console.error(`[FAIL] Missing source namespace: ${sourcePath}`);
+    return true;
+  }
+
   const sourceMap = flattenKeys(JSON.parse(readFileSync(sourcePath, 'utf8')));
   const sourceBaseKeys = new Map();
   for (const [key, val] of sourceMap.entries()) {
@@ -43,18 +49,20 @@ function main() {
     if (!sourceBaseKeys.has(base)) sourceBaseKeys.set(base, extractPlaceholders(val));
   }
 
-  const entries = readdirSync(LOCALES_DIR)
-    .filter((name) => name !== SOURCE_LOCALE && statSync(join(LOCALES_DIR, name)).isDirectory())
-    .sort();
-
   let hasError = false;
-  for (const locale of entries) {
-    const filePath = join(LOCALES_DIR, locale, 'common.json');
+  for (const locale of locales) {
+    const filePath = join(LOCALES_DIR, locale, nsFile);
+    if (!existsSync(filePath)) {
+      console.error(`[FAIL] ${locale}/${nsFile}: missing file`);
+      hasError = true;
+      continue;
+    }
+
     let parsed;
     try {
       parsed = JSON.parse(readFileSync(filePath, 'utf8'));
     } catch (err) {
-      console.error(`[FAIL] ${locale}: invalid JSON (${err.message})`);
+      console.error(`[FAIL] ${locale}/${nsFile}: invalid JSON (${err.message})`);
       hasError = true;
       continue;
     }
@@ -91,19 +99,41 @@ function main() {
 
     if (missingKeys.length > 0 || unknownKeys.length > 0 || placeholderMismatches.length > 0) {
       hasError = true;
-      console.error(`[FAIL] ${locale} (${coverage}% coverage):`);
-      if (missingKeys.length > 0) console.error(`  missing: ${missingKeys.join(', ')}`);
-      if (unknownKeys.length > 0) console.error(`  unknown: ${unknownKeys.join(', ')}`);
+      console.error(`[FAIL] ${locale}/${nsFile} (${coverage}% coverage):`);
+      if (missingKeys.length > 0) {
+        console.error(
+          `  missing (${missingKeys.length}): ${missingKeys.slice(0, 10).join(', ')}${missingKeys.length > 10 ? '…' : ''}`,
+        );
+      }
+      if (unknownKeys.length > 0) {
+        console.error(
+          `  unknown (${unknownKeys.length}): ${unknownKeys.slice(0, 10).join(', ')}${unknownKeys.length > 10 ? '…' : ''}`,
+        );
+      }
       for (const m of placeholderMismatches) {
         console.error(
           `  placeholders @ ${m.key}: missing=[${m.missingPh.join(',')}] extra=[${m.extraPh.join(',')}]`,
         );
       }
     } else {
-      console.log(`[OK] ${locale}: 100% coverage (${localeMap.size} keys, placeholders verified)`);
+      console.log(`[OK] ${locale}/${nsFile}: 100% (${localeMap.size} keys)`);
     }
   }
 
+  return hasError;
+}
+
+function main() {
+  const locales = readdirSync(LOCALES_DIR)
+    .filter((name) => name !== SOURCE_LOCALE && statSync(join(LOCALES_DIR, name)).isDirectory())
+    .sort();
+
+  let hasError = false;
+  for (const ns of NAMESPACES) {
+    if (validateNamespace(ns, locales)) hasError = true;
+  }
+
+  console.log(`\nChecked ${locales.length} non-English locales across ${NAMESPACES.join(', ')}.`);
   if (hasError) process.exit(1);
 }
 

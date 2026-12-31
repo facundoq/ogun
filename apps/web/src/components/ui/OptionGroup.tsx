@@ -1,5 +1,6 @@
 import { ChevronDown, Info } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 
 interface OptionGroupProps {
   title?: string;
@@ -10,6 +11,7 @@ interface OptionGroupProps {
 }
 
 export function OptionGroup({ title, description, info, children }: OptionGroupProps) {
+  const { t } = useTranslation('ui');
   const [infoOpen, setInfoOpen] = useState(false);
   const infoId = useId();
 
@@ -27,8 +29,8 @@ export function OptionGroup({ title, description, info, children }: OptionGroupP
                 onClick={() => setInfoOpen((o) => !o)}
                 aria-expanded={infoOpen}
                 aria-controls={infoId}
-                aria-label={`Technical details for ${title}`}
-                title="Technical details"
+                aria-label={t('optionGroup.technicalDetailsFor', { title })}
+                title={t('optionGroup.technicalDetails')}
                 className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                   infoOpen
                     ? 'border-accent/50 bg-accent-soft text-accent'
@@ -62,11 +64,13 @@ interface AdvancedAccordionProps {
 }
 
 export function AdvancedAccordion({
-  title = 'Advanced Options',
+  title,
   defaultOpen = false,
   children,
 }: AdvancedAccordionProps) {
+  const { t } = useTranslation('ui');
   const [open, setOpen] = useState(defaultOpen);
+  const resolvedTitle = title ?? t('optionGroup.advancedOptions');
 
   return (
     <div className="rounded-xl border border-border-default bg-surface-subtle/60">
@@ -74,9 +78,9 @@ export function AdvancedAccordion({
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="flex min-h-11 w-full items-center justify-between px-3.5 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-text-muted hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-xl"
+        className="flex min-h-11 w-full items-center justify-between px-3.5 py-2.5 text-start text-xs font-semibold uppercase tracking-wider text-text-muted hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-xl"
       >
-        <span>{title}</span>
+        <span>{resolvedTitle}</span>
         <ChevronDown
           className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`}
           aria-hidden="true"

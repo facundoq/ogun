@@ -1,0 +1,412 @@
+{
+  "categories": {
+    "crypto": "Crypto at Seguridad",
+    "text": "Teksto at Code",
+    "math": "Matematika",
+    "network": "Network",
+    "dev": "Software Development",
+    "time": "Oras",
+    "everyday": "Pang-araw-araw",
+    "design": "Disenyo at Kulay",
+    "doc": "Dokumento at Data",
+    "image": "Mga Larawan",
+    "gif": "GIF",
+    "pdf": "PDF",
+    "archive": "Mga Archive",
+    "media": "Video at Audio"
+  },
+  "tools": {
+    "crypto-hash": {
+      "name": "Hash at Checksum Generator",
+      "description": "Kwentahin at i-verify ang mga hash na BLAKE3, SHA-256, SHA-512, SHA-1, at MD5 nang lokal para sa text o mga file."
+    },
+    "crypto-id": {
+      "name": "UUID, ULID at NanoID Generator",
+      "description": "Gumawa ng maramihang UUID v4/v7, ULID, at custom na NanoID nang lokal na walang tawag sa network."
+    },
+    "crypto-password": {
+      "name": "Password, Passphrase at PIN Generator",
+      "description": "Gumawa ng mga cryptographically secure na password, Diceware passphrase, at numeric na PIN na may entropy stats."
+    },
+    "crypto-jwt": {
+      "name": "JWT Decoder at Inspector",
+      "description": "I-decode ang mga JWT header/payload, suriin ang countdown ng expiration, at i-verify ang mga lagdang HS256/384/512 nang offline."
+    },
+    "crypto-encode": {
+      "name": "Base64, Base58, Hex at URL Encoder",
+      "description": "I-encode o i-decode ang text at binary files sa Base64, Base64URL, Base58, Hex, URL encoding, at Data URI."
+    },
+    "crypto-encrypt": {
+      "name": "Lokal na Pag-encrypt ng File",
+      "description": "I-encrypt at i-decrypt ang mga sensitibong file o tala nang lokal gamit ang Age, AES-256-GCM, XChaCha20-Poly1305, ChaCha20-Poly1305, o OpenSSL AES-256-CBC."
+    },
+    "crypto-keygen": {
+      "name": "SSH Keypair Generator (Ed25519)",
+      "description": "Gumawa ng mga lokal na OpenSSH Ed25519 public/private keypair at SHA-256 fingerprint nang offline."
+    },
+    "crypto-totp": {
+      "name": "TOTP / 2FA Code Generator at otpauth Tester",
+      "description": "Gumawa ng mga live na RFC 6238 TOTP code, suriin ang mga otpauth:// URI, at mag-export ng QR code nang pansamantala offline."
+    },
+    "crypto-cert": {
+      "name": "X.509 / TLS Certificate at PEM Inspector",
+      "description": "Suriin ang mga PEM certificate chain at DER X.509 cert nang offline — subject, issuer, SAN, expiry, at mga fingerprint."
+    },
+    "text-formatter": {
+      "name": "Code at Data Formatter",
+      "description": "I-pretty-print at i-minify ang JSON, YAML, XML, SQL, JS/TS, HTML, CSS, at CSV nang offline."
+    },
+    "text-counter": {
+      "name": "Word at Character Counter",
+      "description": "Live na sukatan ng Unicode grapheme, salita, karakter, pangungusap, talata, linya, at oras ng pagbasa/pagsasalita."
+    },
+    "text-case": {
+      "name": "Case Converter",
+      "description": "Agad na i-convert ang text sa 10 case ng pagsulat at code: camelCase, PascalCase, snake_case, kebab-case, at iba pa."
+    },
+    "text-diff": {
+      "name": "Text at File Diff Checker",
+      "description": "Ikumpara ang dalawang bloke ng text gamit ang Myers o Patience diff algorithm at kopyahin ang mga unified patch."
+    },
+    "text-regex": {
+      "name": "Regex Tester at AST Explainer",
+      "description": "Subukan ang mga Rust o JS regular expression na may capture groups, replacement preview, at paliwanag sa AST."
+    },
+    "text-cron": {
+      "name": "Cron Parser at Schedule Preview",
+      "description": "Isalin ang mga cron expression sa simpleng wika at suriin ang mga paparating na oras ng pagpapatakbo sa UTC."
+    },
+    "text-lines": {
+      "name": "Line Sorter at Deduplicator",
+      "description": "Pagbukud-bukurin ang mga linya nang alpabetiko o numeriko, tanggalin ang mga doble, i-trim ang whitespace, at alisin ang mga blangkong linya nang live."
+    },
+    "text-replace": {
+      "name": "Hanapin at Palitan",
+      "description": "Maghanap at magpalit ng plain text o regular expression nang live na may agarang preview."
+    },
+    "text-slug": {
+      "name": "URL Slug at Safe Filename Generator",
+      "description": "Gawing malinis na URL slug at cross-platform na ligtas na filename ang mga pamagat at Unicode string."
+    },
+    "text-accents": {
+      "name": "Accent at Diacritics Stripper",
+      "description": "Alisin ang mga accent at diacritic mula sa Unicode text upang makagawa ng malinis na ASCII output."
+    },
+    "text-lorem": {
+      "name": "Lorem Ipsum at Mock JSON Generator",
+      "description": "Gumawa ng mga placeholder na talata, pangungusap, salita, o naka-istrukturang mock JSON dataset nang offline."
+    },
+    "text-md-table": {
+      "name": "CSV patungong Markdown Table",
+      "description": "I-convert ang CSV o tabular na data sa maayos at nakahanay na GitHub-flavored Markdown table."
+    },
+    "calc-scientific": {
+      "name": "Scientific Calculator",
+      "description": "Suriin ang mga scientific math expression na may trig, logarithm, root, power, at constant nang lokal."
+    },
+    "calc-units": {
+      "name": "Unit Converter",
+      "description": "I-convert ang haba, bigat, temperatura, volume, bilis, sukat, digital data, at oras nang offline."
+    },
+    "calc-stats": {
+      "name": "Statistical Toolbox",
+      "description": "Mag-plot ng 1D/2D dataset (histogram + KDE, box plot, ECDF, scatter + linear regression, residuals) at kwentahin ang mean, median, quartile, std dev, variance, correlation, at outlier nang lokal."
+    },
+    "calc-compound": {
+      "name": "Compound Interest Calculator",
+      "description": "Kwentahin ang paglago ng compound interest na may regular na kontribusyon, dalas ng compounding, APY, pagsasaayos sa inflation, interactive na chart, at pag-export ng CSV schedule nang lokal."
+    },
+    "calc-loan": {
+      "name": "Loan, Mortgage at Amortization Calculator",
+      "description": "Kwentahin ang bayad sa loan/mortgage, natipid na interes sa dagdag na bayad, payoff chart, at CSV amortization schedule nang lokal."
+    },
+    "calc-subnet": {
+      "name": "CIDR at Subnet Calculator",
+      "description": "Kwentahin ang IPv4 at IPv6 CIDR subnet, host range, broadcast address, netmask, at wildcard."
+    },
+    "net-url": {
+      "name": "URL Parser, Punycode, HTML Entities at UA Inspector",
+      "description": "Suriin ang mga URL at query param, tuklasin ang Punycode/IDN homograph, i-escape ang HTML entities, mag-browse ng HTTP codes, at i-parse ang User-Agent nang offline."
+    },
+    "calc-programmer": {
+      "name": "Programmer at Bitwise Calculator",
+      "description": "I-convert ang mga integer sa DEC, HEX, BIN, at OCT at magsagawa ng bitwise AND, OR, XOR, NOT, at shift ops."
+    },
+    "calc-chmod": {
+      "name": "Chmod / Unix Permission Calculator",
+      "description": "Interactive na Unix permission matrix na nagko-convert sa pagitan ng octal (755) at symbolic (rwxr-xr-x)."
+    },
+    "barcode-generate": {
+      "name": "QR Code at Barcode Generator",
+      "description": "Gumawa ng malilinaw na SVG at PNG na QR, Code 128, EAN-13, UPC-A, at DataMatrix code nang offline."
+    },
+    "dev-hex": {
+      "name": "Hex Viewer, Strings at Magic-Byte Inspector",
+      "description": "Suriin ang mga hindi kilalang binary na may offset hex/ASCII dump, magic-byte file detection, Shannon entropy, at pagkuha ng printable strings."
+    },
+    "dev-json-types": {
+      "name": "JSON patungong Typed Code Generator",
+      "description": "Hinuin ang TypeScript interface, Zod schema, Rust serde struct, Go struct, Python dataclass, o JSON Schema mula sa JSON nang offline."
+    },
+    "calc-date": {
+      "name": "Date Difference Calculator",
+      "description": "Kwentahin ang eksaktong agwat ng araw, linggo, at ISO week sa pagitan ng dalawang petsa sa kalendaryo."
+    },
+    "calc-timestamp": {
+      "name": "Unix Timestamp Converter",
+      "description": "I-convert ang Unix epoch seconds, ISO-8601 UTC string, at RFC-2822 na petsa na may ISO week number."
+    },
+    "calc-clock": {
+      "name": "World Clock at Timezones",
+      "description": "Ikumpara ang anumang timestamp o kasalukuyang oras nang sabay-sabay sa mga pangunahing pandaigdigang IANA timezone."
+    },
+    "barcode-scan": {
+      "name": "QR at Barcode Scanner",
+      "description": "I-decode ang mga QR code at 1D/2D barcode nang direkta mula sa mga lokal na larawan nang walang pag-upload."
+    },
+    "calc-bill": {
+      "name": "Bill at Tip Splitter",
+      "description": "Hatiin ang bill sa restaurant o grupo na may buwis, porsyento ng tip, diskwento, at halaga bawat tao."
+    },
+    "calc-pomodoro": {
+      "name": "Pomodoro Focus Timer",
+      "description": "Walang abalang offline na Pomodoro focus timer na may napapasadyang haba ng session at lokal na bilang."
+    },
+    "design-contrast": {
+      "name": "WCAG Contrast Checker",
+      "description": "Suriin ang contrast ratio ng kulay ng foreground/background kumpara sa antas ng accessibility na WCAG AA at AAA."
+    },
+    "design-aspect": {
+      "name": "Aspect Ratio at DPI/PPI Calculator",
+      "description": "Kwentahin ang pinasimpleng aspect ratio, decimal ratio, megapixel, at screen pixel density (PPI)."
+    },
+    "design-color": {
+      "name": "Color at OKLCH Converter",
+      "description": "I-convert ang mga kulay sa mga color space na HEX, RGB, HSL, CMYK, at OKLCH nang lokal."
+    },
+    "design-palette": {
+      "name": "Image Palette Extractor",
+      "description": "Kumuha ng mga nangingibabaw na palette ng kulay mula sa anumang larawan na may swatch na HEX, RGB, HSL, at OKLCH."
+    },
+    "design-favicon": {
+      "name": "Favicon at App Icon Pack Generator",
+      "description": "Gawing kumpletong ZIP bundle ng web/iOS/Android favicon at site.webmanifest ang anumang larawan."
+    },
+    "design-svgo": {
+      "name": "SVG Optimizer (SVGO)",
+      "description": "I-minify at i-optimize ang SVG markup nang offline gamit ang SVGO, tinatanggal ang editor metadata at komento."
+    },
+    "design-css-gen": {
+      "name": "CSS Gradient, Shadow at Glass Generator",
+      "description": "Visual na CSS generator para sa linear/radial/conic gradient, box shadow, border radius, at glassmorphism na may Tailwind snippet."
+    },
+    "doc-data-converter": {
+      "name": "Structured Data Converter (CSV / JSON / YAML / XLSX)",
+      "description": "I-convert nang pabalik-balik ang CSV, TSV, JSON, YAML, TOML, XML, at Excel (.xlsx) nang offline."
+    },
+    "doc-bibtex": {
+      "name": "BibTeX Cleaner at Validator",
+      "description": "Linisin, tanggalin ang doble, pagbukud-bukurin, at i-validate ang mga BibTeX bibliography entry nang live at offline."
+    },
+    "doc-citations": {
+      "name": "Citation Converter (APA, Chicago, IEEE, MLA, RIS at CSL)",
+      "description": "I-convert ang BibTeX, RIS, o CSL-JSON nang live sa APA, Chicago, IEEE, MLA, Harvard, Vancouver, RIS, o CSL-JSON nang offline."
+    },
+    "doc-converter": {
+      "name": "Document Converter (MD / HTML / DOCX / PDF)",
+      "description": "I-convert nang lokal sa pagitan ng mga dokumentong TXT, Markdown, HTML, Word (.docx), at PDF."
+    },
+    "doc-markdown": {
+      "name": "Live Markdown Editor, Preview at Export",
+      "description": "Split-pane na offline Markdown editor na may ligtas na live preview, heading outline, stats, at export sa HTML/PDF/DOCX."
+    },
+    "doc-explorer": {
+      "name": "JSON / CSV / XLSX Explorer at JSONPath Query",
+      "description": "Suriin ang mga structured table at JSON tree nang lokal, i-filter/pagbukud-bukurin ang mga row, i-flatten ang nested JSON sa CSV, at magpatakbo ng JSONPath query."
+    },
+    "doc-viewer": {
+      "name": "Document Viewer (DOCX / ODT / RTF / EPUB / MD / HTML)",
+      "description": "Basahin ang DOCX, DOCM, DOTX, ODT, FODT, RTF, Markdown, EPUB, HTML, MHTML, at text o code file nang offline na may outline navigation, paghahanap, zoom, at ligtas na pag-format."
+    },
+    "sheet-viewer": {
+      "name": "Spreadsheet Viewer (XLSX / XLS / ODS / CSV / TSV)",
+      "description": "Suriin ang multi-sheet na XLSX, XLSM, XLSB, XLS, ODS, FODS, CSV, TSV, JSON, NDJSON, YAML, TOML, XML, DIF, SYLK, at HTML table nang lokal na may formula, pag-uuri, filter, at column stats."
+    },
+    "slides-viewer": {
+      "name": "Presentation Viewer (PPTX / ODP / Markdown Slides)",
+      "description": "Ipresenta at suriin ang PPTX, PPSX, POTX, ODP, FODP, Markdown slide deck, at HTML deck nang offline na may thumbnail, overview grid, speaker notes, paghahanap, at swipe navigation."
+    },
+    "img-paint": {
+      "name": "Pixel Image Editor at Pagguhit",
+      "description": "Kumpletong pixel-level drawing at image studio na may layers, blend modes, brushes, symmetry, selections, transforms, at pixel filters."
+    },
+    "img-convert": {
+      "name": "I-convert at I-compress ang Larawan",
+      "description": "I-convert, i-compress, at baguhin ang laki ng isa o batch na larawan nang lokal sa mga input na WebP, AVIF, JXL, MozJPEG, OxiPNG, GIF, BMP, ICO, at HEIC."
+    },
+    "img-edit": {
+      "name": "Editor ng Larawan",
+      "description": "Baguhin ang laki, i-rotate, i-flip, ayusin ang liwanag at contrast, maglapat ng filter, shape mask, border, at watermark nang lokal."
+    },
+    "img-exif": {
+      "name": "EXIF Metadata Inspector at Stripper",
+      "description": "Suriin ang naka-embed na metadata ng camera/GPS at alisin ang mga EXIF tag nang walang pagbaba ng kalidad bago magbahagi ng larawan."
+    },
+    "img-obfuscate": {
+      "name": "ID at Image Obfuscator",
+      "description": "Protektahan ang mga na-scan na ID at sensitibong dokumento nang lokal sa pamamagitan ng pag-blur, pag-pixelate, o pagtakip ng itim at paglagay ng diagonal na security watermark."
+    },
+    "ai-ocr": {
+      "name": "Lokal na OCR (Larawan patungong Teksto)",
+      "description": "Kumuha ng text mula sa mga screenshot, resibo, at na-scan na pahina nang lokal at offline."
+    },
+    "ai-bg-remove": {
+      "name": "Chroma Key Background Remover",
+      "description": "Alisin ang solid o green/blue-screen na background nang lokal sa pamamagitan ng agarang Chroma Key na may pixel color sampling at transparent PNG export."
+    },
+    "img-compare": {
+      "name": "Visual Compare at Pixel Diff ng Larawan",
+      "description": "Ikumpara ang dalawang larawan nang magkatabi gamit ang interactive na split slider, blink toggle, at pixelmatch diff heatmap."
+    },
+    "img-collage": {
+      "name": "Photo Collage at Scrolling Stitcher",
+      "description": "Pagsamahin ang maraming larawan bilang napapasadyang grid collage o patayo/pahalang na pinagdugtong na strip nang offline."
+    },
+    "img-stego": {
+      "name": "Image Steganography (LSB Secret Hider)",
+      "description": "Itago o ibunyag ang mga lihim na mensahe sa loob ng lossless na PNG RGB least-significant bits na may opsyonal na AES-256-GCM encryption."
+    },
+    "gif-inspector": {
+      "name": "GIF Player at Inspector",
+      "description": "Hakbangin ang bawat frame, suriin ang mga delay, FPS, transparency, at mga naka-embed na color palette."
+    },
+    "gif-reverse": {
+      "name": "GIF Reverser",
+      "description": "Baligtarin ang pagkakasunod-sunod ng frame ng animated GIF nang lokal na may agarang before/after comparison."
+    },
+    "gif-speed": {
+      "name": "Bilis ng GIF",
+      "description": "Pabilisin o pabagalin ang mga animated GIF ayon sa multiplier o target FPS na may minimum delay floor."
+    },
+    "gif-edit": {
+      "name": "GIF Editor, Masks at FX",
+      "description": "Maglapat ng shape mask, Polaroid frame, rotation, filter, glitch FX, chroma key, caption, at timer sa mga GIF."
+    },
+    "gif-optimize": {
+      "name": "GIF Palette Optimizer at Quantizer",
+      "description": "I-optimize ang laki ng GIF at i-quantize ang mga palette gamit ang Floyd-Steinberg dithering o mga preset na GameBoy/PICO-8/CGA."
+    },
+    "gif-frames": {
+      "name": "GIF Frame Splitter at Boomerang",
+      "description": "Gumawa ng walang putol na boomerang loop, bawasan ang mga frame, o i-export ang bawat frame bilang PNG ZIP archive."
+    },
+    "gif-spritesheet": {
+      "name": "GIF patungong Sprite Sheet",
+      "description": "I-pack ang lahat ng frame ng isang animated GIF sa iisang PNG sprite sheet grid na may custom na column."
+    },
+    "gif-create": {
+      "name": "Utility GIF Creator",
+      "description": "Gumawa ng animated gradient, solid, noise, may label na placeholder, o 1×1 transparent spacer na GIF."
+    },
+    "pdf-viewer": {
+      "name": "PDF Viewer",
+      "description": "Magbasa, mag-zoom, maghanap, at magsuri ng mga dokumentong PDF nang 100% lokal — pagkatapos ay buksan sa iba pang PDF tool."
+    },
+    "pdf-merge": {
+      "name": "Pagsamahin ang PDF",
+      "description": "Pagsamahin ang maraming dokumentong PDF sa iisang file nang 100% lokal."
+    },
+    "pdf-split": {
+      "name": "Hatiin ang PDF at Kumuha ng Pahina",
+      "description": "Kumuha ng mga partikular na saklaw ng pahina (hal. 1-3,5) mula sa anumang dokumentong PDF nang offline."
+    },
+    "pdf-rotate": {
+      "name": "I-rotate ang PDF",
+      "description": "I-rotate ang mga pahina ng PDF nang 90°, 180°, o 270° nang lokal nang hindi nire-re-encode ang nilalaman."
+    },
+    "pdf-compress": {
+      "name": "I-compress ang PDF",
+      "description": "I-compress ang mga PDF object stream upang paliitin ang laki ng file ng dokumento nang lokal."
+    },
+    "pdf-stamp": {
+      "name": "PDF Watermark at Numero ng Pahina",
+      "description": "Maglagay ng diagonal na text watermark at numero ng pahina sa footer sa bawat pahina ng PDF."
+    },
+    "pdf-images": {
+      "name": "PDF Image Extractor",
+      "description": "Kunin ang mga raw na naka-embed na larawan sa loob ng dokumentong PDF at ilagay sa nada-download na ZIP archive."
+    },
+    "pdf-to-images": {
+      "name": "PDF patungong Larawan (I-render ang Pahina)",
+      "description": "I-render ang buong pahina ng PDF (text, table, vector graphics) bilang mga larawang PNG, JPEG, o WebP sa 72–300 DPI at i-export bilang ZIP."
+    },
+    "pdf-organize": {
+      "name": "Tagapag-ayos ng Pahina ng PDF",
+      "description": "Ayusin muli, burahin, i-duplicate, i-rotate ang mga indibidwal na pahina, magsingit ng blangkong A4 page, o baligtarin ang pagkakasunod ng pahina nang visual at offline."
+    },
+    "pdf-text": {
+      "name": "PDF Text Extractor at Nahahanap na OCR PDF",
+      "description": "Kunin ang naka-embed na text bawat pahina papuntang TXT/Markdown, o magpatakbo ng lokal na Tesseract OCR sa mga na-scan na pahina upang maglagay ng nahahanap na text layer."
+    },
+    "pdf-metadata": {
+      "name": "PDF Metadata Inspector at Privacy Stripper",
+      "description": "Suriin at i-edit ang mga field ng PDF /Info, markahan ang JavaScript/attachment/XMP, at linisin ang tracking metadata nang offline."
+    },
+    "pdf-layout": {
+      "name": "PDF Crop at N-Up Layout",
+      "description": "Gupitin ang margin ng pahina gamit ang percentage crop control o pagsamahin ang 2-up / 4-up na pahina ng PDF sa iisang papel nang lokal."
+    },
+    "pdf-from-images": {
+      "name": "Mga Larawan patungong PDF",
+      "description": "Pagsamahin ang mga larawang PNG o JPG sa isang multi-page na dokumentong PDF (A4 portrait o kasya sa laki ng larawan)."
+    },
+    "pdf-unlock": {
+      "name": "PDF Unlocker",
+      "description": "I-decrypt ang PDF na protektado ng password nang lokal gamit ang iyong password upang makagawa ng naka-unlock na kopya."
+    },
+    "pdf-sign": {
+      "name": "Lagdaan ang PDF at Image Stamp",
+      "description": "Maglagay ng lagda, logo, o image stamp kahit saan sa pahina ng PDF nang lokal na may live preview at suporta sa transparent PNG."
+    },
+    "pdf-diff": {
+      "name": "PDF Diff at Paghahambing",
+      "description": "Ikumpara ang dalawang dokumentong PDF nang 100% lokal, gumawa ng naka-highlight na diff PDF na nagpapakita ng nadagdag at binagong nilalaman, at suriin ang buod ng text diff."
+    },
+    "archive-extract": {
+      "name": "Archive Inspector at Extractor",
+      "description": "Suriin ang file tree at pumili ng mga file na ie-extract mula sa mga archive na .zip, .tar, .tar.gz, .gz, at .7z."
+    },
+    "archive-create": {
+      "name": "Tagagawa ng Archive (ZIP / 7Z / TAR / TAR.GZ)",
+      "description": "I-pack at i-compress ang mga lokal na file sa mga archive na .zip, .7z, .tar.gz, o .tar nang 100% offline."
+    },
+    "video-convert": {
+      "name": "Video Format Converter",
+      "description": "I-transcode ang mga video clip nang lokal na may mapipiling container (MP4, WebM, MKV, MOV, AVI, WMV, GIF), codec (H.264, VP8, MPEG-4, Stream Copy), custom na resolution, at pag-alis ng audio."
+    },
+    "video-crop": {
+      "name": "Video Crop at Social Resizer",
+      "description": "I-crop at baguhin ang laki ng video para sa mga preset na 9:16 Reels/TikTok, 1:1 parisukat, o 16:9 widescreen nang lokal."
+    },
+    "video-trim": {
+      "name": "Video Trimmer at Size Compressor",
+      "description": "Putulin ang mga video clip ayon sa oras ng simula at tagal at mag-target ng eksaktong laki sa MB nang lokal."
+    },
+    "audio-extract": {
+      "name": "Audio Extractor at Converter",
+      "description": "Kunin ang mga audio track mula sa video o i-convert ang mga audio file sa MP3, WAV, OGG, FLAC, at M4A nang lokal."
+    },
+    "audio-edit": {
+      "name": "Audio Trimmer, Merger, Speed at Normalizer",
+      "description": "I-preview ang mga waveform, putulin, pagsamahin ang maraming audio clip, baguhin ang tempo, magdagdag ng fade, at i-normalize ang lakas nang lokal."
+    },
+    "video-frames": {
+      "name": "Video Frame Extractor at Contact Sheet",
+      "description": "Kumuha agad ng isang high-res na frame, mag-export ng maraming frame bilang PNG/JPG ZIP, o gumawa ng thumbnail contact sheet nang lokal."
+    },
+    "video-edit": {
+      "name": "Video Merger, Speed, Reverse at Rotate",
+      "description": "Pagdugtungin ang mga video clip, baguhin ang bilis (0.25×–4×), baligtarin ang maiikling clip, at i-rotate o i-flip ang mga video nang offline."
+    }
+  }
+}

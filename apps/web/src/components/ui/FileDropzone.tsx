@@ -1,5 +1,6 @@
 import { FileText, FileUp, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useInRouterContext, useLocation } from 'react-router-dom';
 import { formatBytes } from '../../platform';
 import { recordRecentInput, registerFileHandle } from '../../platform/recentFiles';
@@ -97,7 +98,7 @@ function RecentInputRouterSync({ pathnameRef }: { pathnameRef: { current: string
 
 export function FileDropzone({
   accept,
-  label = 'Drop a file here or browse',
+  label,
   hint,
   file,
   onFile,
@@ -108,6 +109,8 @@ export function FileDropzone({
   variant = 'default',
   testId,
 }: FileDropzoneProps) {
+  const { t } = useTranslation('ui');
+  const resolvedLabel = label ?? t('dropzone.defaultLabel');
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [dragging, setDragging] = useState(false);
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
@@ -260,7 +263,7 @@ export function FileDropzone({
           >
             <div className="inline-flex items-center gap-1.5 text-sm font-medium text-text-primary">
               <FileUp className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
-              <span>{label}</span>
+              <span>{resolvedLabel}</span>
             </div>
             {hint && <span className="text-xs text-text-muted">{hint}</span>}
           </button>
@@ -269,16 +272,16 @@ export function FileDropzone({
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
-              className="flex min-w-0 flex-1 cursor-pointer flex-col gap-1.5 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="flex min-w-0 flex-1 cursor-pointer flex-col gap-1.5 rounded-lg text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <span className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">
-                {label}
+                {resolvedLabel}
               </span>
               {imagePreviewUrl && (
                 <div className="ogun-checkerboard flex items-center justify-center rounded-lg border border-border-default p-1.5">
                   <img
                     src={imagePreviewUrl}
-                    alt={`Uploaded image preview: ${file.name}`}
+                    alt={t('dropzone.previewAlt', { name: file.name })}
                     className="max-h-24 w-auto max-w-full rounded-md object-contain"
                   />
                 </div>
@@ -299,8 +302,10 @@ export function FileDropzone({
               <button
                 type="button"
                 onClick={onClear}
-                aria-label={label ? `Remove ${label}` : 'Remove file'}
-                title="Remove file"
+                aria-label={
+                  label ? t('dropzone.removeLabel', { label }) : t('dropzone.removeFile')
+                }
+                title={t('dropzone.removeFile')}
                 className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-text-muted hover:bg-surface-subtle hover:text-status-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
@@ -350,7 +355,7 @@ export function FileDropzone({
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface-subtle text-accent">
           <FileUp className="h-5 w-5" aria-hidden="true" />
         </div>
-        <p className="text-sm font-medium text-text-primary">{label}</p>
+        <p className="text-sm font-medium text-text-primary">{resolvedLabel}</p>
         {hint && <p className="max-w-xs text-xs text-text-muted">{hint}</p>}
       </div>
 
@@ -360,7 +365,7 @@ export function FileDropzone({
             <div className="ogun-checkerboard flex items-center justify-center rounded-lg border border-border-default p-2">
               <img
                 src={imagePreviewUrl}
-                alt={`Uploaded image preview: ${file.name}`}
+                alt={t('dropzone.previewAlt', { name: file.name })}
                 className="max-h-40 w-auto max-w-full rounded-md object-contain"
               />
             </div>
@@ -376,7 +381,7 @@ export function FileDropzone({
               <button
                 type="button"
                 onClick={onClear}
-                aria-label="Remove file"
+                aria-label={t('dropzone.removeFile')}
                 className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-text-muted hover:bg-surface-subtle hover:text-status-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <X className="h-4 w-4" />

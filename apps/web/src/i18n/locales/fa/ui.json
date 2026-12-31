@@ -1,0 +1,63 @@
+{
+  "dropzone": {
+    "defaultLabel": "فایلی را اینجا رها کنید یا انتخاب نمایید",
+    "removeFile": "حذف فایل",
+    "removeLabel": "حذف {{label}}",
+    "previewAlt": "پیش‌نمایش تصویر بارگذاری‌شده: {{name}}"
+  },
+  "error": {
+    "dismiss": "بستن خطا",
+    "InvalidInput": "مقادیر ورودی را بررسی کنید یا فایل دیگری را امتحان کنید.",
+    "UnsupportedFormat": "مطمئن شوید فایل با یکی از قالب‌های پشتیبانی‌شده برای این ابزار مطابقت دارد.",
+    "Cancelled": "عملیات پیش از تکمیل لغو شد.",
+    "Processing": "موتور محلی نتوانست پردازش این ورودی را به پایان برساند.",
+    "Io": "خواندن یا نوشتن داده‌های فایل محلی امکان‌پذیر نبود."
+  },
+  "progress": {
+    "estimatingEta": "در حال برآورد ETA…",
+    "finishing": "در حال اتمام…",
+    "eta": "ETA {{duration}}",
+    "processingLocally": "در حال پردازش محلی...",
+    "working": "در حال انجام...",
+    "cancel": "لغو"
+  },
+  "saveToast": {
+    "saved": "{{filename}} ذخیره شد",
+    "savedTo": "در {{location}} ذخیره شد",
+    "dismiss": "بستن اعلان فایل ذخیره‌شده"
+  },
+  "batch": {
+    "queueTitle": "صف پردازش دسته‌ای: {{count}} فایل ({{size}})",
+    "clearAll": "پاک کردن همه",
+    "removeFile": "حذف {{name}}",
+    "downloadFile": "دانلود {{name}}",
+    "save": "ذخیره"
+  },
+  "commandPalette": {
+    "dialogAria": "جستجوی ابزارها",
+    "inputAria": "جستجوی ابزارهای ogun",
+    "placeholder": "جستجوی ابزارهای ogun (مثلاً hash، uuid، gif، reverse)...",
+    "close": "بستن پنجره دستورات",
+    "noMatches": "هیچ ابزاری مطابق با \"{{query}}\" یافت نشد."
+  },
+  "textWorkbench": {
+    "inputLabel": "ورودی",
+    "outputLabel": "خروجی",
+    "placeholder": "متن را اینجا تایپ یا جای‌گذاری کنید...",
+    "paste": "جای‌گذاری",
+    "clear": "پاک کردن",
+    "copy": "کپی",
+    "copied": "کپی شد",
+    "copiedStatus": "خروجی در کلیپ‌بورد کپی شد",
+    "save": "ذخیره",
+    "lines": "{{count}} خط",
+    "chars": "{{count}} نویسه",
+    "errorAtLine": "خطا در خط {{line}}",
+    "errorAtLineCol": "خطا در خط {{line}}، ستون {{column}}"
+  },
+  "optionGroup": {
+    "technicalDetails": "جزئیات فنی",
+    "technicalDetailsFor": "جزئیات فنی برای {{title}}",
+    "advancedOptions": "گزینه‌های پیشرفته"
+  }
+}

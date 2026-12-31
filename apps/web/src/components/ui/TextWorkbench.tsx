@@ -1,5 +1,6 @@
 import { Check, ClipboardPaste, Copy, Download, Trash2 } from 'lucide-react';
 import { Fragment, useId, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { copyText, saveFile } from '../../platform';
 import { OpenWithToolMenu } from './OpenWithToolMenu';
 
@@ -63,18 +64,22 @@ interface TextWorkbenchProps {
 }
 
 export function TextWorkbench({
-  inputLabel = 'Input',
-  outputLabel = 'Output',
+  inputLabel,
+  outputLabel,
   inputValue,
   onInputChange,
   outputValue,
-  placeholder = 'Type or paste text here...',
+  placeholder,
   readOnlyInput = false,
   downloadFilename = 'output.txt',
   rows = 8,
   singlePane = false,
   errorLocation = null,
 }: TextWorkbenchProps) {
+  const { t } = useTranslation('ui');
+  const resolvedInputLabel = inputLabel ?? t('textWorkbench.inputLabel');
+  const resolvedOutputLabel = outputLabel ?? t('textWorkbench.outputLabel');
+  const resolvedPlaceholder = placeholder ?? t('textWorkbench.placeholder');
   const [copied, setCopied] = useState(false);
   const backdropRef = useRef<HTMLDivElement | null>(null);
   const inputId = useId();
@@ -126,7 +131,7 @@ export function TextWorkbench({
             htmlFor={inputId}
             className="text-xs font-semibold uppercase tracking-wider text-text-muted"
           >
-            {inputLabel}
+            {resolvedInputLabel}
           </label>
           <div className="flex items-center gap-1">
             {!readOnlyInput && onInputChange && (
@@ -137,7 +142,7 @@ export function TextWorkbench({
                   className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-text-muted hover:bg-surface-subtle hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   <ClipboardPaste className="h-3.5 w-3.5" />
-                  Paste
+                  {t('textWorkbench.paste')}
                 </button>
                 <button
                   type="button"
@@ -145,7 +150,7 @@ export function TextWorkbench({
                   className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-text-muted hover:bg-surface-subtle hover:text-status-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
-                  Clear
+                  {t('textWorkbench.clear')}
                 </button>
               </>
             )}
@@ -231,7 +236,7 @@ export function TextWorkbench({
                 backdropRef.current.scrollLeft = e.currentTarget.scrollLeft;
               }
             }}
-            placeholder={placeholder}
+            placeholder={resolvedPlaceholder}
             rows={rows}
             spellCheck={false}
             className="relative z-10 w-full flex-1 resize-y bg-transparent p-3.5 font-mono text-sm leading-6 text-text-primary placeholder:text-text-muted focus:outline-none"
@@ -239,16 +244,21 @@ export function TextWorkbench({
         </div>
         <div className="flex items-center justify-between gap-2 border-t border-border-default px-3.5 py-1.5 font-mono text-[11px] tabular-nums text-text-muted">
           <span>
-            {lineCount} lines
+            {t('textWorkbench.lines', { count: lineCount })}
             {hasHighlight && errorLocation && (
-              <span className="ml-2 font-semibold text-status-danger">
-                · Error at line {errorLocation.line}
-                {errorLocation.column !== undefined ? `, col ${errorLocation.column}` : ''}
+              <span className="ms-2 font-semibold text-status-danger">
+                ·{' '}
+                {errorLocation.column !== undefined
+                  ? t('textWorkbench.errorAtLineCol', {
+                      line: errorLocation.line,
+                      column: errorLocation.column,
+                    })
+                  : t('textWorkbench.errorAtLine', { line: errorLocation.line })}
               </span>
             )}
           </span>
           <span>
-            {inputValue.length} chars · {byteLen} B
+            {t('textWorkbench.chars', { count: inputValue.length })} · {byteLen} B
           </span>
         </div>
       </div>
@@ -260,7 +270,7 @@ export function TextWorkbench({
               htmlFor={outputId}
               className="text-xs font-semibold uppercase tracking-wider text-text-muted"
             >
-              {outputLabel}
+              {resolvedOutputLabel}
             </label>
             <div className="flex items-center gap-1">
               <button
@@ -271,22 +281,23 @@ export function TextWorkbench({
                 {copied ? (
                   <>
                     <Check className="h-3.5 w-3.5 text-status-success" />
-                    <span className="text-status-success">Copied</span>
+                    <span className="text-status-success">{t('textWorkbench.copied')}</span>
                   </>
                 ) : (
                   <>
                     <Copy className="h-3.5 w-3.5" />
-                    Copy
+                    {t('textWorkbench.copy')}
                   </>
                 )}
               </button>
               <button
                 type="button"
                 onClick={handleDownload}
-                className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-text-muted hover:bg-surface-subtle hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                aria-label={t('textWorkbench.save')}
+                title={t('textWorkbench.save')}
+                className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg text-text-muted hover:bg-surface-subtle hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <Download className="h-3.5 w-3.5" />
-                Save
               </button>
               {outputValue ? (
                 <OpenWithToolMenu text={outputValue} dataType="text" compact />
@@ -302,11 +313,15 @@ export function TextWorkbench({
             className="w-full flex-1 resize-y bg-surface-subtle/40 p-3.5 font-mono text-sm text-text-primary focus:outline-none"
           />
           <span role="status" aria-live="polite" className="sr-only">
-            {copied ? 'Output copied to clipboard' : ''}
+            {copied ? t('textWorkbench.copiedStatus') : ''}
           </span>
           <div className="flex items-center justify-between border-t border-border-default px-3.5 py-1.5 font-mono text-[11px] tabular-nums text-text-muted">
-            <span>{outputValue.length === 0 ? 0 : outputValue.split(/\r?\n/).length} lines</span>
-            <span>{outputValue.length} chars</span>
+            <span>
+              {t('textWorkbench.lines', {
+                count: outputValue.length === 0 ? 0 : outputValue.split(/\r?\n/).length,
+              })}
+            </span>
+            <span>{t('textWorkbench.chars', { count: outputValue.length })}</span>
           </div>
         </div>
       )}

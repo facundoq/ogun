@@ -1,0 +1,412 @@
+{
+  "categories": {
+    "crypto": "Kripto ve Güvenlik",
+    "text": "Metin ve Kod",
+    "math": "Matematik",
+    "network": "Ağ",
+    "dev": "Yazılım Geliştirme",
+    "time": "Zaman",
+    "everyday": "Günlük",
+    "design": "Tasarım ve Renk",
+    "doc": "Belgeler ve Veri",
+    "image": "Görseller",
+    "gif": "GIF",
+    "pdf": "PDF",
+    "archive": "Arşivler",
+    "media": "Video ve Ses"
+  },
+  "tools": {
+    "crypto-hash": {
+      "name": "Hash ve Sağlama Toplamı Üretici",
+      "description": "Metin veya dosyalar için BLAKE3, SHA-256, SHA-512, SHA-1 ve MD5 özetlerini yerel olarak hesaplayın ve doğrulayın."
+    },
+    "crypto-id": {
+      "name": "UUID, ULID ve NanoID Üretici",
+      "description": "Ağ çağrısı olmadan yerel olarak toplu UUID v4/v7, ULID ve özel NanoID üretin."
+    },
+    "crypto-password": {
+      "name": "Parola, Parola İfadesi ve PIN Üretici",
+      "description": "Entropi istatistikleriyle kriptografik olarak güvenli parolalar, Diceware parola ifadeleri ve sayısal PIN'ler oluşturun."
+    },
+    "crypto-jwt": {
+      "name": "JWT Çözücü ve İnceleyici",
+      "description": "JWT üstbilgilerini/içeriklerini çözün, süre sonu geri sayımlarını inceleyin ve HS256/384/512 imzalarını çevrimdışı doğrulayın."
+    },
+    "crypto-encode": {
+      "name": "Base64, Base58, Hex ve URL Kodlayıcı",
+      "description": "Metin ve ikili dosyaları Base64, Base64URL, Base58, Hex, URL kodlama ve Data URI biçimlerine kodlayın veya çözün."
+    },
+    "crypto-encrypt": {
+      "name": "Yerel Dosya Şifreleme",
+      "description": "Hassas dosyaları veya notları Age, AES-256-GCM, XChaCha20-Poly1305, ChaCha20-Poly1305 veya OpenSSL AES-256-CBC ile yerel olarak şifreleyin ve çözün."
+    },
+    "crypto-keygen": {
+      "name": "SSH Anahtar Çifti Üretici (Ed25519)",
+      "description": "Yerel OpenSSH Ed25519 açık/özel anahtar çiftlerini ve SHA-256 parmak izlerini çevrimdışı oluşturun."
+    },
+    "crypto-totp": {
+      "name": "TOTP / 2FA Kod Üretici ve otpauth Test Aracı",
+      "description": "Canlı RFC 6238 TOTP kodları üretin, otpauth:// URI'lerini inceleyin ve QR kodlarını çevrimdışı ve geçici olarak dışa aktarın."
+    },
+    "crypto-cert": {
+      "name": "X.509 / TLS Sertifika ve PEM İnceleyici",
+      "description": "PEM sertifika zincirlerini ve DER X.509 sertifikalarını çevrimdışı inceleyin: konu, veren, SANs, son kullanma tarihi ve parmak izleri."
+    },
+    "text-formatter": {
+      "name": "Kod ve Veri Biçimlendirici",
+      "description": "JSON, YAML, XML, SQL, JS/TS, HTML, CSS ve CSV verilerini çevrimdışı biçimlendirin ve küçültün."
+    },
+    "text-counter": {
+      "name": "Kelime ve Karakter Sayacı",
+      "description": "Canlı Unicode grafem, kelime, karakter, cümle, paragraf, satır ve okuma/konuşma süresi ölçümleri."
+    },
+    "text-case": {
+      "name": "Büyük/Küçük Harf Dönüştürücü",
+      "description": "Metni 10 yazım ve kod stili arasında anında dönüştürün: camelCase, PascalCase, snake_case, kebab-case ve daha fazlası."
+    },
+    "text-diff": {
+      "name": "Metin ve Dosya Fark (Diff) Kontrolü",
+      "description": "İki metin bloğunu Myers veya Patience diff algoritmalarıyla karşılaştırın ve birleştirilmiş yamaları kopyalayın."
+    },
+    "text-regex": {
+      "name": "Regex Test Aracı ve AST Açıklayıcı",
+      "description": "Rust veya JS düzenli ifadelerini yakalama grupları, değiştirme önizlemesi ve AST açıklamasıyla test edin."
+    },
+    "text-cron": {
+      "name": "Cron Ayrıştırıcı ve Zamanlama Önizleme",
+      "description": "Cron ifadelerini anlaşılır bir açıklamaya çevirin ve yaklaşan UTC çalışma zaman damgalarını inceleyin."
+    },
+    "text-lines": {
+      "name": "Satır Sıralayıcı ve Tekilleştirici",
+      "description": "Satırları alfabetik veya sayısal sıralayın, yinelenenleri kaldırın, boşlukları kırpın ve boş satırları canlı temizleyin."
+    },
+    "text-replace": {
+      "name": "Bul ve Değiştir",
+      "description": "Düz metni veya düzenli ifadeleri anlık önizleme ile canlı olarak arayın ve değiştirin."
+    },
+    "text-slug": {
+      "name": "URL Slug ve Güvenli Dosya Adı Üretici",
+      "description": "Başlıkları ve Unicode dizelerini temiz URL slug'larına ve platformlar arası güvenli dosya adlarına dönüştürün."
+    },
+    "text-accents": {
+      "name": "Vurgu ve Diyakritik Temizleyici",
+      "description": "Temiz ASCII çıktısı üretmek için Unicode metninden vurgu ve diyakritik işaretleri kaldırın."
+    },
+    "text-lorem": {
+      "name": "Lorem Ipsum ve Örnek JSON Üretici",
+      "description": "Çevrimdışı olarak yer tutucu paragraflar, cümleler, kelimeler veya yapılandırılmış örnek JSON veri kümeleri oluşturun."
+    },
+    "text-md-table": {
+      "name": "CSV'den Markdown Tablosuna",
+      "description": "CSV veya tablo verilerini düzgün hizalanmış GitHub Flavored Markdown tablolarına dönüştürün."
+    },
+    "calc-scientific": {
+      "name": "Bilimsel Hesap Makinesi",
+      "description": "Trigonometri, logaritma, kök, üs ve sabitlerle bilimsel matematik ifadelerini yerel olarak hesaplayın."
+    },
+    "calc-units": {
+      "name": "Birim Dönüştürücü",
+      "description": "Uzunluk, ağırlık, sıcaklık, hacim, hız, alan, dijital veri ve zaman birimlerini çevrimdışı dönüştürün."
+    },
+    "calc-stats": {
+      "name": "İstatistik Araç Kutusu",
+      "description": "1D/2D veri kümelerini (histogram + KDE, kutu grafiği, ECDF, dağılım + doğrusal regresyon, artıklar) çizin ve ortalama, medyan, çeyrekler, standart sapma, varyans, korelasyon ve aykırı değerleri yerel olarak hesaplayın."
+    },
+    "calc-compound": {
+      "name": "Bileşik Faiz Hesaplayıcı",
+      "description": "Düzenli katkılar, bileşik dönem sıklıkları, APY, enflasyon düzeltmesi, etkileşimli grafikler ve CSV tablo dışa aktarımıyla bileşik faiz büyümesini yerel olarak hesaplayın."
+    },
+    "calc-loan": {
+      "name": "Kredi, Konut Kredisi ve Amortisman Hesaplayıcı",
+      "description": "Kredi/konut kredisi ödemelerini, ek ödeme faiz tasarruflarını, geri ödeme grafiklerini ve CSV amortisman tablolarını yerel olarak hesaplayın."
+    },
+    "calc-subnet": {
+      "name": "CIDR ve Alt Ağ Hesaplayıcı",
+      "description": "IPv4 ve IPv6 CIDR alt ağlarını, ana bilgisayar aralıklarını, yayın adreslerini, ağ maskelerini ve joker maskelerini hesaplayın."
+    },
+    "net-url": {
+      "name": "URL Ayrıştırıcı, Punycode, HTML Varlıkları ve UA İnceleyici",
+      "description": "URL'leri ve sorgu parametrelerini ayrıştırın, Punycode/IDN homograflarını tespit edin, HTML varlıklarını kaçışlayın, HTTP kodlarına göz atın ve User-Agent değerlerini çevrimdışı çözümleyin."
+    },
+    "calc-programmer": {
+      "name": "Programcı ve Bit Düzeyinde Hesap Makinesi",
+      "description": "Tam sayıları DEC, HEX, BIN ve OCT arasında dönüştürün ve bit düzeyinde AND, OR, XOR, NOT ve kaydırma işlemleri yapın."
+    },
+    "calc-chmod": {
+      "name": "Chmod / Unix İzin Hesaplayıcı",
+      "description": "Sekizli (755) ve sembolik (rwxr-xr-x) gösterim arasında dönüştürme yapan etkileşimli Unix izin matrisi."
+    },
+    "barcode-generate": {
+      "name": "QR Kod ve Barkod Üretici",
+      "description": "Çevrimdışı olarak net SVG ve PNG QR, Code 128, EAN-13, UPC-A ve DataMatrix kodları oluşturun."
+    },
+    "dev-hex": {
+      "name": "Hex Görüntüleyici, Dizeler ve Magic-Byte İnceleyici",
+      "description": "Bilinmeyen ikili dosyaları ofset hex/ASCII dökümü, magic-byte dosya algılama, Shannon entropisi ve yazdırılabilir dize çıkarma ile inceleyin."
+    },
+    "dev-json-types": {
+      "name": "JSON'dan Tipli Kod Üretici",
+      "description": "JSON'dan çevrimdışı olarak TypeScript arayüzleri, Zod şemaları, Rust serde struct'ları, Go struct'ları, Python dataclass'ları veya JSON Schema türetin."
+    },
+    "calc-date": {
+      "name": "Tarih Farkı Hesaplayıcı",
+      "description": "Herhangi iki takvim tarihi arasındaki kesin gün, hafta ve ISO hafta farkını hesaplayın."
+    },
+    "calc-timestamp": {
+      "name": "Unix Zaman Damgası Dönüştürücü",
+      "description": "Unix epoch saniyelerini, ISO-8601 UTC dizelerini ve ISO hafta numaralı RFC-2822 tarihlerini dönüştürün."
+    },
+    "calc-clock": {
+      "name": "Dünya Saati ve Saat Dilimleri",
+      "description": "Herhangi bir zaman damgasını veya güncel saati başlıca küresel IANA saat dilimlerinde aynı anda karşılaştırın."
+    },
+    "barcode-scan": {
+      "name": "QR ve Barkod Tarayıcı",
+      "description": "QR kodlarını ve 1D/2D barkodları yükleme yapmadan doğrudan yerel görsellerden çözün."
+    },
+    "calc-bill": {
+      "name": "Hesap ve Bahşiş Bölücü",
+      "description": "Restoran veya grup hesaplarını vergi, bahşiş oranı, indirim ve kişi başı tutarlarla bölün."
+    },
+    "calc-pomodoro": {
+      "name": "Pomodoro Odak Zamanlayıcı",
+      "description": "Özelleştirilebilir oturum süresi ve yerel sayaç ile dikkati dağıtmayan çevrimdışı Pomodoro zamanlayıcısı."
+    },
+    "design-contrast": {
+      "name": "WCAG Kontrast Kontrolü",
+      "description": "Ön plan/arka plan renk kontrast oranlarını WCAG AA ve AAA erişilebilirlik düzeylerine göre kontrol edin."
+    },
+    "design-aspect": {
+      "name": "En Boy Oranı ve DPI/PPI Hesaplayıcı",
+      "description": "Sadeleştirilmiş en boy oranlarını, ondalık oranları, megapikselleri ve ekran piksel yoğunluğunu (PPI) hesaplayın."
+    },
+    "design-color": {
+      "name": "Renk ve OKLCH Dönüştürücü",
+      "description": "Renkleri yerel olarak HEX, RGB, HSL, CMYK ve OKLCH renk uzayları arasında dönüştürün."
+    },
+    "design-palette": {
+      "name": "Görselden Renk Paleti Çıkarıcı",
+      "description": "Herhangi bir görselden HEX, RGB, HSL ve OKLCH örnekleriyle baskın renk paletlerini çıkarın."
+    },
+    "design-favicon": {
+      "name": "Favicon ve Uygulama Simgesi Paketi Üretici",
+      "description": "Herhangi bir kaynak görseli web/iOS/Android favicon'ları ve site.webmanifest içeren eksiksiz bir ZIP paketine dönüştürün."
+    },
+    "design-svgo": {
+      "name": "SVG İyileştirici (SVGO)",
+      "description": "SVGO ile SVG işaretlemesini çevrimdışı küçültün ve optimize edin; düzenleyici üst verilerini ve yorumları temizleyin."
+    },
+    "design-css-gen": {
+      "name": "CSS Gradyan, Gölge ve Cam Üretici",
+      "description": "Tailwind kod parçacıklarıyla doğrusal/radyal/konik gradyanlar, kutu gölgeleri, kenarlık yarıçapı ve cam efekti için görsel CSS üreticisi."
+    },
+    "doc-data-converter": {
+      "name": "Yapılandırılmış Veri Dönüştürücü (CSV / JSON / YAML / XLSX)",
+      "description": "CSV, TSV, JSON, YAML, TOML, XML ve Excel (.xlsx) arasında çevrimdışı olarak çift yönlü dönüştürme yapın."
+    },
+    "doc-bibtex": {
+      "name": "BibTeX Temizleyici ve Doğrulayıcı",
+      "description": "BibTeX kaynakça girdilerini canlı ve çevrimdışı olarak temizleyin, tekilleştirin, sıralayın ve doğrulayın."
+    },
+    "doc-citations": {
+      "name": "Alıntı Dönüştürücü (APA, Chicago, IEEE, MLA, RIS ve CSL)",
+      "description": "BibTeX, RIS veya CSL-JSON verilerini çevrimdışı olarak APA, Chicago, IEEE, MLA, Harvard, Vancouver, RIS veya CSL-JSON biçimine dönüştürün."
+    },
+    "doc-converter": {
+      "name": "Belge Dönüştürücü (MD / HTML / DOCX / PDF)",
+      "description": "TXT, Markdown, HTML, Word (.docx) ve PDF belgeleri arasında yerel olarak dönüştürme yapın."
+    },
+    "doc-markdown": {
+      "name": "Canlı Markdown Düzenleyici, Önizleme ve Dışa Aktarma",
+      "description": "Güvenli canlı önizleme, başlık anahattı, istatistikler ve HTML/PDF/DOCX dışa aktarmalı bölünmüş ekran çevrimdışı Markdown düzenleyici."
+    },
+    "doc-explorer": {
+      "name": "JSON / CSV / XLSX Gezgini ve JSONPath Sorgulama",
+      "description": "Yapılandırılmış tabloları ve JSON ağaçlarını yerel olarak inceleyin, satırları filtreleyin/sıralayın, iç içe JSON'u CSV'ye düzleştirin ve JSONPath sorguları çalıştırın."
+    },
+    "doc-viewer": {
+      "name": "Belge Görüntüleyici (DOCX / ODT / RTF / EPUB / MD / HTML)",
+      "description": "DOCX, DOCM, DOTX, ODT, FODT, RTF, Markdown, EPUB, HTML, MHTML ve metin veya kod dosyalarını anahat gezinmesi, arama, yakınlaştırma ve güvenli biçimlendirme ile çevrimdışı okuyun."
+    },
+    "sheet-viewer": {
+      "name": "Hesap Tablosu Görüntüleyici (XLSX / XLS / ODS / CSV / TSV)",
+      "description": "Çok sayfalı XLSX, XLSM, XLSB, XLS, ODS, FODS, CSV, TSV, JSON, NDJSON, YAML, TOML, XML, DIF, SYLK ve HTML tablolarını formüller, sıralama, filtreler ve sütun istatistikleriyle yerel olarak inceleyin."
+    },
+    "slides-viewer": {
+      "name": "Sunum Görüntüleyici (PPTX / ODP / Markdown Slaytları)",
+      "description": "PPTX, PPSX, POTX, ODP, FODP, Markdown slayt destelerini ve HTML sunumlarını küçük resimler, genel bakış ızgarası, konuşmacı notları, arama ve kaydırma gezinmesiyle çevrimdışı sunun ve inceleyin."
+    },
+    "img-paint": {
+      "name": "Piksel Görsel Düzenleyici ve Çizim",
+      "description": "Katmanlar, karıştırma modları, fırçalar, simetri, seçimler, dönüştürmeler ve piksel filtreleriyle tam kapsamlı piksel çizim ve görsel stüdyosu."
+    },
+    "img-convert": {
+      "name": "Görsel Dönüştürme ve Sıkıştırma",
+      "description": "WebP, AVIF, JXL, MozJPEG, OxiPNG, GIF, BMP, ICO ve HEIC girdilerinde tekli veya toplu görselleri yerel olarak dönüştürün, sıkıştırın ve yeniden boyutlandırın."
+    },
+    "img-edit": {
+      "name": "Görsel Düzenleyici",
+      "description": "Yerel olarak boyutlandırın, döndürün, çevirin, parlaklık ve kontrast ayarlayın, filtre, şekil maskesi, kenarlık ve filigran uygulayın."
+    },
+    "img-exif": {
+      "name": "EXIF Üst Veri İnceleyici ve Temizleyici",
+      "description": "Fotoğrafları paylaşmadan önce gömülü kamera/GPS üst verilerini inceleyin ve EXIF etiketlerini kayıpsız temizleyin."
+    },
+    "img-obfuscate": {
+      "name": "Kimlik ve Görsel Gizleyici",
+      "description": "Taranmış kimlikleri ve hassas belgeleri bölgeleri bulanıklaştırarak, pikselleştirerek veya karartarak ve özel çapraz güvenlik filigranları basarak yerel olarak koruyun."
+    },
+    "ai-ocr": {
+      "name": "Yerel OCR (Görselden Metne)",
+      "description": "Ekran görüntülerinden, fişlerden ve taranmış sayfalardan metni yerel ve çevrimdışı olarak çıkarın."
+    },
+    "ai-bg-remove": {
+      "name": "Chroma Key Arka Plan Kaldırıcı",
+      "description": "Düz veya yeşil/mavi perde arka planları piksel renk örneklemesi ve şeffaf PNG dışa aktarımıyla anlık Chroma Key kullanarak yerel olarak kaldırın."
+    },
+    "img-compare": {
+      "name": "Görsel Karşılaştırma ve Piksel Farkı",
+      "description": "İki görseli etkileşimli bölme kaydırıcısı, kırpma anahtarı ve pixelmatch fark ısı haritasıyla yan yana karşılaştırın."
+    },
+    "img-collage": {
+      "name": "Fotoğraf Kolajı ve Kayan Ekran Görüntüsü Birleştirici",
+      "description": "Birden fazla görseli çevrimdışı olarak özelleştirilebilir ızgara kolajlarında veya dikey/yatay şeritlerde birleştirin."
+    },
+    "img-stego": {
+      "name": "Görsel Steganografi (LSB Gizli Veri Saklama)",
+      "description": "İsteğe bağlı AES-256-GCM şifrelemesiyle gizli mesajları kayıpsız PNG RGB en düşük anlamlı bitleri (LSB) içine gizleyin veya açığa çıkarın."
+    },
+    "gif-inspector": {
+      "name": "GIF Oynatıcı ve İnceleyici",
+      "description": "Kare kare ilerleyin; gecikmeleri, FPS'yi, saydamlığı ve gömülü renk paletlerini inceleyin."
+    },
+    "gif-reverse": {
+      "name": "GIF Ters Çevirici",
+      "description": "Animasyonlu GIF kare sırasını anlık öncesi/sonrası karşılaştırmasıyla yerel olarak tersine çevirin."
+    },
+    "gif-speed": {
+      "name": "GIF Hızı",
+      "description": "Animasyonlu GIF'leri minimum gecikme tabanıyla çarpan veya hedef FPS değerine göre hızlandırın ya da yavaşlatın."
+    },
+    "gif-edit": {
+      "name": "GIF Düzenleyici, Maskeler ve Efektler",
+      "description": "GIF'lere şekil maskeleri, Polaroid çerçeveler, döndürme, filtreler, glitch efektleri, chroma key, yazılar ve sayaçlar uygulayın."
+    },
+    "gif-optimize": {
+      "name": "GIF Palet İyileştirici ve Nicemleyici",
+      "description": "Floyd-Steinberg dithering veya GameBoy/PICO-8/CGA hazır ayarlarıyla GIF boyutunu optimize edin ve paletleri nicemleyin."
+    },
+    "gif-frames": {
+      "name": "GIF Kare Ayırıcı ve Bumerang",
+      "description": "Kusursuz bumerang döngüleri oluşturun, kareleri seyreltin veya her kareyi PNG ZIP arşivi olarak dışa aktarın."
+    },
+    "gif-spritesheet": {
+      "name": "GIF'ten Sprite Sayfasına",
+      "description": "Animasyonlu bir GIF'in tüm karelerini özel sütun sayısıyla tek bir PNG sprite sayfası ızgarasına paketleyin."
+    },
+    "gif-create": {
+      "name": "Yardımcı GIF Oluşturucu",
+      "description": "Animasyonlu gradyan, düz renk, gürültü, etiketli yer tutucu veya 1×1 şeffaf ayırıcı GIF'ler oluşturun."
+    },
+    "pdf-viewer": {
+      "name": "PDF Görüntüleyici",
+      "description": "PDF belgelerini %100 yerel olarak okuyun, yakınlaştırın, arayın ve inceleyin — ardından başka herhangi bir PDF aracında açın."
+    },
+    "pdf-merge": {
+      "name": "PDF Birleştirme",
+      "description": "Birden fazla PDF belgesini %100 yerel olarak tek bir dosyada birleştirin."
+    },
+    "pdf-split": {
+      "name": "PDF Bölme ve Sayfa Çıkarma",
+      "description": "Herhangi bir PDF belgesinden belirli sayfa aralıklarını (örn. 1-3,5) çevrimdışı çıkarın."
+    },
+    "pdf-rotate": {
+      "name": "PDF Döndürme",
+      "description": "PDF sayfalarını içeriği yeniden kodlamadan yerel olarak 90°, 180° veya 270° döndürün."
+    },
+    "pdf-compress": {
+      "name": "PDF Sıkıştırma",
+      "description": "Belge dosya boyutunu küçültmek için PDF nesne akışlarını yerel olarak sıkıştırın."
+    },
+    "pdf-stamp": {
+      "name": "PDF Filigran ve Sayfa Numaraları",
+      "description": "Bir PDF'in her sayfasına çapraz metin filigranları ve altbilgi sayfa numaraları ekleyin."
+    },
+    "pdf-images": {
+      "name": "PDF Görsel Çıkarıcı",
+      "description": "Bir PDF belgesinin içinde depolanan ham gömülü fotoğraf/görsel varlıklarını indirilebilir bir ZIP arşivine çıkarın."
+    },
+    "pdf-to-images": {
+      "name": "PDF'den Görsellere (Sayfa İşleme)",
+      "description": "Tam PDF sayfalarını (metin, tablolar, vektör grafikler) 72–300 DPI değerinde PNG, JPEG veya WebP görsellerine dönüştürün ve ZIP olarak dışa aktarın."
+    },
+    "pdf-organize": {
+      "name": "PDF Sayfa Düzenleyici",
+      "description": "Sayfaları çevrimdışı ve görsel olarak yeniden sıralayın, silin, çoğaltın, ayrı ayrı döndürün, boş A4 sayfası ekleyin veya sayfa sırasını tersine çevirin."
+    },
+    "pdf-text": {
+      "name": "PDF Metin Çıkarıcı ve Aranabilir OCR PDF",
+      "description": "Gömülü metni sayfa bazında TXT/Markdown olarak çıkarın veya aranabilir metin katmanı eklemek için taranmış sayfalarda yerel Tesseract OCR çalıştırın."
+    },
+    "pdf-metadata": {
+      "name": "PDF Üst Veri İnceleyici ve Gizlilik Temizleyici",
+      "description": "PDF /Info alanlarını inceleyin ve düzenleyin, JavaScript/ekler/XMP öğelerini işaretleyin ve izleme üst verilerini çevrimdışı temizleyin."
+    },
+    "pdf-layout": {
+      "name": "PDF Kırpma ve N-Up Düzeni",
+      "description": "Yüzde kırpma kontrolleriyle sayfa kenar boşluklarını kırpın veya 2'li / 4'lü PDF sayfalarını yerel olarak tek yaprağa yerleştirin."
+    },
+    "pdf-from-images": {
+      "name": "Görsellerden PDF'e",
+      "description": "PNG veya JPG görsellerini çok sayfalı bir PDF belgesinde (dikey A4 veya görsel boyutuna göre) paketleyin."
+    },
+    "pdf-unlock": {
+      "name": "PDF Kilit Açıcı",
+      "description": "Kilidi açılmış bir kopya oluşturmak için parolanızı kullanarak parola korumalı bir PDF'in şifresini yerel olarak çözün."
+    },
+    "pdf-sign": {
+      "name": "PDF İmzalama ve Görsel Damga",
+      "description": "Canlı önizleme ve şeffaf PNG desteğiyle bir imza, logo veya damga görselini yerel olarak bir PDF sayfasının herhangi bir yerine yerleştirin."
+    },
+    "pdf-diff": {
+      "name": "PDF Fark ve Karşılaştırma",
+      "description": "İki PDF belgesini %100 yerel olarak karşılaştırın, eklenen ve değiştirilen içeriği vurgulayan bir fark PDF'i oluşturun ve çıkarılan metin fark özetini inceleyin."
+    },
+    "archive-extract": {
+      "name": "Arşiv İnceleyici ve Çıkarıcı",
+      "description": ".zip, .tar, .tar.gz, .gz ve .7z arşivlerinin dosya ağaçlarını inceleyin ve seçtiğiniz dosyaları çıkarın."
+    },
+    "archive-create": {
+      "name": "Arşiv Oluşturucu (ZIP / 7Z / TAR / TAR.GZ)",
+      "description": "Yerel dosyaları %100 çevrimdışı olarak .zip, .7z, .tar.gz veya .tar arşivlerine paketleyin ve sıkıştırın."
+    },
+    "video-convert": {
+      "name": "Video Format Dönüştürücü",
+      "description": "Seçilebilir kapsayıcılar (MP4, WebM, MKV, MOV, AVI, WMV, GIF), kodekler (H.264, VP8, MPEG-4, Stream Copy), özel çözünürlük ve ses kaldırma ile video kliplerini yerel olarak dönüştürün."
+    },
+    "video-crop": {
+      "name": "Video Kırpma ve Sosyal Medya Boyutlandırıcı",
+      "description": "Videoları 9:16 Reels/TikTok, 1:1 kare veya 16:9 geniş ekran hazır ayarlarına göre yerel olarak kırpın ve boyutlandırın."
+    },
+    "video-trim": {
+      "name": "Video Kırpma ve Boyut Sıkıştırıcı",
+      "description": "Video kliplerini başlangıç zamanı ve süreye göre kırpın ve yerel olarak tam bir MB bütçesi hedefleyin."
+    },
+    "audio-extract": {
+      "name": "Ses Çıkarıcı ve Dönüştürücü",
+      "description": "Videolardan ses parçalarını çıkarın veya ses dosyalarını yerel olarak MP3, WAV, OGG, FLAC ve M4A formatlarına dönüştürün."
+    },
+    "audio-edit": {
+      "name": "Ses Kırpma, Birleştirme, Hız ve Normalleştirme",
+      "description": "Dalga formlarını önizleyin, kırpın, birden fazla ses klibini birleştirin, tempoyu ayarlayın, geçiş efektleri ekleyin ve ses yüksekliğini yerel olarak normalleştirin."
+    },
+    "video-frames": {
+      "name": "Video Kare Çıkarıcı ve Temas Sayfası",
+      "description": "Tekil yüksek çözünürlüklü kareleri anında yakalayın, kare serilerini PNG/JPG ZIP olarak dışa aktarın veya yerel olarak küçük resim temas sayfaları oluşturun."
+    },
+    "video-edit": {
+      "name": "Video Birleştirme, Hız, Ters Çevirme ve Döndürme",
+      "description": "Video kliplerini birleştirin, hızı değiştirin (0.25×–4×), kısa klipleri ters çevirin ve videoları çevrimdışı döndürün veya çevirin."
+    }
+  }
+}

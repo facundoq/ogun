@@ -1,7 +1,13 @@
 import { Search, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { getRecentToolIds, searchTools } from '../../registry/tools';
+import {
+  getLocalizedCategoryLabel,
+  getLocalizedToolDescription,
+  getLocalizedToolName,
+} from '../../i18n';
+import { CATEGORY_LABELS, getRecentToolIds, searchTools } from '../../registry/tools';
 import { ToolIcon } from './ToolIcon';
 
 interface CommandPaletteProps {
@@ -10,6 +16,7 @@ interface CommandPaletteProps {
 }
 
 export function CommandPalette({ open, onClose }: CommandPaletteProps) {
+  const { t, i18n } = useTranslation(['ui', 'registry']);
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -20,7 +27,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     if (query.trim().length > 0) return matched;
     const recents = new Set(getRecentToolIds());
     return [...matched].sort((a, b) => Number(recents.has(b.id)) - Number(recents.has(a.id)));
-  }, [query]);
+  }, [query, i18n.language]);
 
   useEffect(() => {
     if (open) {
@@ -45,7 +52,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Search tools"
+      aria-label={t('commandPalette.dialogAria')}
       className="fixed inset-0 z-50 flex items-start justify-center bg-surface-canvas/75 px-4 pt-16 sm:pt-24 backdrop-blur-xs"
       onClick={onClose}
     >
@@ -58,7 +65,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
           <input
             ref={inputRef}
             type="text"
-            aria-label="Search ogun tools"
+            aria-label={t('commandPalette.inputAria')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
@@ -75,13 +82,13 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                 openTool(results[selectedIndex].path);
               }
             }}
-            placeholder="Search ogun tools (e.g. hash, uuid, gif, reverse)..."
+            placeholder={t('commandPalette.placeholder')}
             className="w-full bg-transparent text-sm text-text-primary placeholder:text-text-muted focus:outline-none"
           />
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close command palette"
+            aria-label={t('commandPalette.close')}
             className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg text-text-muted hover:bg-surface-subtle hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <X className="h-4 w-4" />
@@ -91,7 +98,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
         <ul className="max-h-80 overflow-y-auto p-2">
           {results.length === 0 ? (
             <li className="px-3 py-8 text-center text-sm text-text-muted">
-              No tools matching "{query}".
+              {t('commandPalette.noMatches', { query })}
             </li>
           ) : (
             results.map((tool, idx) => {
@@ -102,7 +109,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                     type="button"
                     onClick={() => openTool(tool.path)}
                     onMouseEnter={() => setSelectedIndex(idx)}
-                    className={`flex min-h-12 w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors ${
+                    className={`flex min-h-12 w-full items-center gap-3 rounded-xl px-3 py-2 text-start transition-colors ${
                       active
                         ? 'bg-accent-soft text-text-primary'
                         : 'text-text-primary hover:bg-surface-subtle'
@@ -110,11 +117,13 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                   >
                     <ToolIcon name={tool.icon} category={tool.category} size="sm" badge />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{tool.name}</p>
-                      <p className="truncate text-xs text-text-muted">{tool.description}</p>
+                      <p className="truncate text-sm font-medium">{getLocalizedToolName(tool)}</p>
+                      <p className="truncate text-xs text-text-muted">
+                        {getLocalizedToolDescription(tool)}
+                      </p>
                     </div>
                     <span className="rounded-lg border border-border-default bg-surface-subtle px-2 py-0.5 font-mono text-[11px] uppercase text-text-muted">
-                      {tool.category}
+                      {getLocalizedCategoryLabel(tool.category, CATEGORY_LABELS[tool.category])}
                     </span>
                   </button>
                 </li>

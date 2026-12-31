@@ -1,0 +1,412 @@
+{
+  "categories": {
+    "crypto": "Crypto & Security",
+    "text": "Text & Code",
+    "math": "Math",
+    "network": "Network",
+    "dev": "Software Development",
+    "time": "Time",
+    "everyday": "Everyday",
+    "design": "Design & Color",
+    "doc": "Docs & Data",
+    "image": "Images",
+    "gif": "GIF",
+    "pdf": "PDF",
+    "archive": "Archives",
+    "media": "Video & Audio"
+  },
+  "tools": {
+    "crypto-hash": {
+      "name": "Hash & Checksum Generator",
+      "description": "Compute and verify BLAKE3, SHA-256, SHA-512, SHA-1, and MD5 hashes locally for text or files."
+    },
+    "crypto-id": {
+      "name": "UUID, ULID & NanoID Generator",
+      "description": "Generate bulk UUID v4/v7, ULIDs, and custom NanoIDs locally with zero network calls."
+    },
+    "crypto-password": {
+      "name": "Password, Passphrase & PIN Generator",
+      "description": "Generate cryptographically secure passwords, Diceware passphrases, and numeric PINs with entropy stats."
+    },
+    "crypto-jwt": {
+      "name": "JWT Decoder & Inspector",
+      "description": "Decode JWT headers/payloads, inspect expiration countdowns, and verify HS256/384/512 signatures offline."
+    },
+    "crypto-encode": {
+      "name": "Base64, Base58, Hex & URL Encoder",
+      "description": "Encode or decode text and binary files into Base64, Base64URL, Base58, Hex, URL encoding, and Data URIs."
+    },
+    "crypto-encrypt": {
+      "name": "Local File Encryption",
+      "description": "Encrypt and decrypt sensitive files or notes locally with Age, AES-256-GCM, XChaCha20-Poly1305, ChaCha20-Poly1305, or OpenSSL AES-256-CBC."
+    },
+    "crypto-keygen": {
+      "name": "SSH Keypair Generator (Ed25519)",
+      "description": "Generate local OpenSSH Ed25519 public/private keypairs and SHA-256 fingerprints offline."
+    },
+    "crypto-totp": {
+      "name": "TOTP / 2FA Code Generator & otpauth Tester",
+      "description": "Generate live RFC 6238 TOTP codes, inspect otpauth:// URIs, and export QR codes ephemerally offline."
+    },
+    "crypto-cert": {
+      "name": "X.509 / TLS Certificate & PEM Inspector",
+      "description": "Inspect PEM certificate chains and DER X.509 certs offline — subject, issuer, SANs, expiry, and fingerprints."
+    },
+    "text-formatter": {
+      "name": "Code & Data Formatter",
+      "description": "Pretty-print and minify JSON, YAML, XML, SQL, JS/TS, HTML, CSS, and CSV offline."
+    },
+    "text-counter": {
+      "name": "Word & Character Counter",
+      "description": "Live Unicode grapheme, word, character, sentence, paragraph, line, and reading/speaking time metrics."
+    },
+    "text-case": {
+      "name": "Case Converter",
+      "description": "Convert text instantly across 10 writing and code cases: camelCase, PascalCase, snake_case, kebab-case, and more."
+    },
+    "text-diff": {
+      "name": "Text & File Diff Checker",
+      "description": "Compare two text blocks with Myers or Patience diff algorithms and copy unified patches."
+    },
+    "text-regex": {
+      "name": "Regex Tester & AST Explainer",
+      "description": "Test Rust or JS regular expressions with capture groups, replacement preview, and AST explanation."
+    },
+    "text-cron": {
+      "name": "Cron Parser & Schedule Preview",
+      "description": "Translate cron expressions to plain English and inspect upcoming UTC execution timestamps."
+    },
+    "text-lines": {
+      "name": "Line Sorter & Deduplicator",
+      "description": "Sort lines alphabetically or numerically, deduplicate, trim whitespace, and remove blank lines live."
+    },
+    "text-replace": {
+      "name": "Find & Replace",
+      "description": "Search and replace plain text or regular expressions live with instant preview."
+    },
+    "text-slug": {
+      "name": "URL Slug & Safe Filename Generator",
+      "description": "Turn titles and Unicode strings into clean URL slugs and cross-platform safe filenames."
+    },
+    "text-accents": {
+      "name": "Accent & Diacritics Stripper",
+      "description": "Strip accents and diacritics from Unicode text to produce clean ASCII output."
+    },
+    "text-lorem": {
+      "name": "Lorem Ipsum & Mock JSON Generator",
+      "description": "Generate placeholder paragraphs, sentences, words, or structured mock JSON datasets offline."
+    },
+    "text-md-table": {
+      "name": "CSV to Markdown Table",
+      "description": "Convert CSV or tabular data into cleanly aligned GitHub-flavored Markdown tables."
+    },
+    "calc-scientific": {
+      "name": "Scientific Calculator",
+      "description": "Evaluate scientific math expressions with trig, logarithms, roots, powers, and constants locally."
+    },
+    "calc-units": {
+      "name": "Unit Converter",
+      "description": "Convert length, weight, temperature, volume, speed, area, digital data, and time units offline."
+    },
+    "calc-stats": {
+      "name": "Statistical Toolbox",
+      "description": "Plot 1D/2D datasets (histogram + KDE, box plot, ECDF, scatter + linear regression, residuals) and compute mean, median, quartiles, std dev, variance, correlation, and outliers locally."
+    },
+    "calc-compound": {
+      "name": "Compound Interest Calculator",
+      "description": "Calculate compound interest growth with regular contributions, compounding frequencies, APY, inflation adjustment, interactive charts, and CSV schedule export locally."
+    },
+    "calc-loan": {
+      "name": "Loan, Mortgage & Amortization Calculator",
+      "description": "Calculate loan/mortgage payments, extra-payment interest savings, payoff charts, and CSV amortization schedules locally."
+    },
+    "calc-subnet": {
+      "name": "CIDR & Subnet Calculator",
+      "description": "Compute IPv4 and IPv6 CIDR subnets, host ranges, broadcast addresses, netmasks, and wildcards."
+    },
+    "net-url": {
+      "name": "URL Parser, Punycode, HTML Entities & UA Inspector",
+      "description": "Dissect URLs & query params, detect Punycode/IDN homographs, escape HTML entities, browse HTTP codes, and parse User-Agents offline."
+    },
+    "calc-programmer": {
+      "name": "Programmer & Bitwise Calculator",
+      "description": "Convert integers across DEC, HEX, BIN, and OCT and run bitwise AND, OR, XOR, NOT, and shift ops."
+    },
+    "calc-chmod": {
+      "name": "Chmod / Unix Permission Calculator",
+      "description": "Interactive Unix permission matrix converting between octal (755) and symbolic (rwxr-xr-x)."
+    },
+    "barcode-generate": {
+      "name": "QR Code & Barcode Generator",
+      "description": "Generate crisp SVG and PNG QR, Code 128, EAN-13, UPC-A, and DataMatrix codes offline."
+    },
+    "dev-hex": {
+      "name": "Hex Viewer, Strings & Magic-Byte Inspector",
+      "description": "Inspect unknown binaries with offset hex/ASCII dump, magic-byte file detection, Shannon entropy, and printable strings extraction."
+    },
+    "dev-json-types": {
+      "name": "JSON to Typed Code Generator",
+      "description": "Infer TypeScript interfaces, Zod schemas, Rust serde structs, Go structs, Python dataclasses, or JSON Schema from JSON offline."
+    },
+    "calc-date": {
+      "name": "Date Difference Calculator",
+      "description": "Calculate exact day, week, and ISO week differences between any two calendar dates."
+    },
+    "calc-timestamp": {
+      "name": "Unix Timestamp Converter",
+      "description": "Convert Unix epoch seconds, ISO-8601 UTC strings, and RFC-2822 dates with ISO week numbers."
+    },
+    "calc-clock": {
+      "name": "World Clock & Timezones",
+      "description": "Compare any timestamp or current time simultaneously across major global IANA timezones."
+    },
+    "barcode-scan": {
+      "name": "QR & Barcode Scanner",
+      "description": "Decode QR codes and 1D/2D barcodes directly from local images without uploading."
+    },
+    "calc-bill": {
+      "name": "Bill & Tip Splitter",
+      "description": "Split restaurant or group bills with tax, tip percentage, discounts, and per-person totals."
+    },
+    "calc-pomodoro": {
+      "name": "Pomodoro Focus Timer",
+      "description": "Distraction-free offline Pomodoro focus timer with customizable session length and local count."
+    },
+    "design-contrast": {
+      "name": "WCAG Contrast Checker",
+      "description": "Check foreground/background color contrast ratios against WCAG AA and AAA accessibility levels."
+    },
+    "design-aspect": {
+      "name": "Aspect Ratio & DPI/PPI Calculator",
+      "description": "Compute simplified aspect ratios, decimal ratios, megapixels, and screen pixel density (PPI)."
+    },
+    "design-color": {
+      "name": "Color & OKLCH Converter",
+      "description": "Convert colors across HEX, RGB, HSL, CMYK, and OKLCH color spaces locally."
+    },
+    "design-palette": {
+      "name": "Image Palette Extractor",
+      "description": "Extract dominant color palettes from any image with HEX, RGB, HSL, and OKLCH swatches."
+    },
+    "design-favicon": {
+      "name": "Favicon & App Icon Pack Generator",
+      "description": "Turn any source image into a complete ZIP bundle of web/iOS/Android favicons and site.webmanifest."
+    },
+    "design-svgo": {
+      "name": "SVG Optimizer (SVGO)",
+      "description": "Minify and optimize SVG markup offline with SVGO, stripping editor metadata and comments."
+    },
+    "design-css-gen": {
+      "name": "CSS Gradient, Shadow & Glass Generator",
+      "description": "Visual CSS generator for linear/radial/conic gradients, box shadows, border radius, and glassmorphism with Tailwind snippets."
+    },
+    "doc-data-converter": {
+      "name": "Structured Data Converter (CSV / JSON / YAML / XLSX)",
+      "description": "Convert bidirectionally between CSV, TSV, JSON, YAML, TOML, XML, and Excel (.xlsx) offline."
+    },
+    "doc-bibtex": {
+      "name": "BibTeX Cleaner & Validator",
+      "description": "Clean, deduplicate, sort, and validate BibTeX bibliography entries live offline."
+    },
+    "doc-citations": {
+      "name": "Citation Converter (APA, Chicago, IEEE, MLA, RIS & CSL)",
+      "description": "Convert BibTeX, RIS, or CSL-JSON live into APA, Chicago, IEEE, MLA, Harvard, Vancouver, RIS, or CSL-JSON offline."
+    },
+    "doc-converter": {
+      "name": "Document Converter (MD / HTML / DOCX / PDF)",
+      "description": "Convert locally between TXT, Markdown, HTML, Word (.docx), and PDF documents."
+    },
+    "doc-markdown": {
+      "name": "Live Markdown Editor, Preview & Export",
+      "description": "Split-pane offline Markdown editor with sanitized live preview, heading outline, stats, and HTML/PDF/DOCX export."
+    },
+    "doc-explorer": {
+      "name": "JSON / CSV / XLSX Explorer & JSONPath Query",
+      "description": "Explore structured tables & JSON trees locally, filter/sort rows, flatten nested JSON to CSV, and run JSONPath queries."
+    },
+    "doc-viewer": {
+      "name": "Document Viewer (DOCX / ODT / RTF / EPUB / MD / HTML)",
+      "description": "Read DOCX, DOCM, DOTX, ODT, FODT, RTF, Markdown, EPUB, HTML, MHTML, and text or code files offline with outline navigation, search, zoom, and safe formatting."
+    },
+    "sheet-viewer": {
+      "name": "Spreadsheet Viewer (XLSX / XLS / ODS / CSV / TSV)",
+      "description": "Inspect multi-sheet XLSX, XLSM, XLSB, XLS, ODS, FODS, CSV, TSV, JSON, NDJSON, YAML, TOML, XML, DIF, SYLK, and HTML tables locally with formulas, sorting, filters, and column stats."
+    },
+    "slides-viewer": {
+      "name": "Presentation Viewer (PPTX / ODP / Markdown Slides)",
+      "description": "Present and inspect PPTX, PPSX, POTX, ODP, FODP, Markdown slide decks, and HTML decks offline with thumbnails, overview grid, speaker notes, search, and swipe navigation."
+    },
+    "img-paint": {
+      "name": "Pixel Image Editor & Drawing",
+      "description": "Full pixel-level drawing and image studio with layers, blend modes, brushes, symmetry, selections, transforms, and pixel filters."
+    },
+    "img-convert": {
+      "name": "Image Convert & Compress",
+      "description": "Convert, compress, and resize single or batch images locally across WebP, AVIF, JXL, MozJPEG, OxiPNG, GIF, BMP, ICO, and HEIC inputs."
+    },
+    "img-edit": {
+      "name": "Image Editor",
+      "description": "Resize, rotate, flip, adjust brightness & contrast, apply filters, shape masks, borders, and watermarks locally."
+    },
+    "img-exif": {
+      "name": "EXIF Metadata Inspector & Stripper",
+      "description": "Inspect embedded camera/GPS metadata and strip EXIF tags losslessly before sharing photos."
+    },
+    "img-obfuscate": {
+      "name": "ID & Image Obfuscator",
+      "description": "Protect scanned IDs and sensitive documents locally by blurring, pixelating, or blacking out regions and stamping custom diagonal security watermarks."
+    },
+    "ai-ocr": {
+      "name": "Local OCR (Image to Text)",
+      "description": "Extract text from screenshots, receipts, and scanned pages locally and offline."
+    },
+    "ai-bg-remove": {
+      "name": "Chroma Key Background Remover",
+      "description": "Remove solid or green/blue-screen backgrounds locally via instant Chroma Key with pixel color sampling and transparent PNG export."
+    },
+    "img-compare": {
+      "name": "Image Visual Compare & Pixel Diff",
+      "description": "Compare two images side-by-side with an interactive split slider, blink toggle, and pixelmatch diff heatmap."
+    },
+    "img-collage": {
+      "name": "Photo Collage & Scrolling Stitcher",
+      "description": "Combine multiple images into customizable grid collages or vertical/horizontal stitched strips offline."
+    },
+    "img-stego": {
+      "name": "Image Steganography (LSB Secret Hider)",
+      "description": "Hide or reveal secret messages inside lossless PNG RGB least-significant bits with optional AES-256-GCM encryption."
+    },
+    "gif-inspector": {
+      "name": "GIF Player & Inspector",
+      "description": "Step frame-by-frame, inspect delays, FPS, transparency, and embedded color palettes."
+    },
+    "gif-reverse": {
+      "name": "GIF Reverser",
+      "description": "Reverse animated GIF frame order locally with instant before/after comparison."
+    },
+    "gif-speed": {
+      "name": "GIF Speed",
+      "description": "Speed up or slow down animated GIFs by multiplier or target FPS with minimum delay floor."
+    },
+    "gif-edit": {
+      "name": "GIF Editor, Masks & FX",
+      "description": "Apply shape masks, Polaroid frames, rotation, filters, glitch FX, chroma key, captions, and timers to GIFs."
+    },
+    "gif-optimize": {
+      "name": "GIF Palette Optimizer & Quantizer",
+      "description": "Optimize GIF size and quantize palettes with Floyd-Steinberg dithering or GameBoy/PICO-8/CGA presets."
+    },
+    "gif-frames": {
+      "name": "GIF Frame Splitter & Boomerang",
+      "description": "Create seamless boomerang loops, decimate frames, or export every frame as a PNG ZIP archive."
+    },
+    "gif-spritesheet": {
+      "name": "GIF to Sprite Sheet",
+      "description": "Pack all frames of an animated GIF into a single PNG sprite sheet grid with custom columns."
+    },
+    "gif-create": {
+      "name": "Utility GIF Creator",
+      "description": "Generate animated gradient, solid, noise, labeled placeholder, or 1×1 transparent spacer GIFs."
+    },
+    "pdf-viewer": {
+      "name": "PDF Viewer",
+      "description": "Read, zoom, search, and inspect PDF documents 100% locally — then open them in any other PDF tool."
+    },
+    "pdf-merge": {
+      "name": "PDF Merge",
+      "description": "Combine multiple PDF documents into a single file 100% locally."
+    },
+    "pdf-split": {
+      "name": "PDF Split & Extract Pages",
+      "description": "Extract specific page ranges (e.g. 1-3,5) from any PDF document offline."
+    },
+    "pdf-rotate": {
+      "name": "PDF Rotate",
+      "description": "Rotate PDF pages by 90°, 180°, or 270° locally without re-encoding content."
+    },
+    "pdf-compress": {
+      "name": "PDF Compress",
+      "description": "Compress PDF object streams to shrink document file size locally."
+    },
+    "pdf-stamp": {
+      "name": "PDF Watermark & Page Numbers",
+      "description": "Stamp diagonal text watermarks and footer page numbers onto every page of a PDF."
+    },
+    "pdf-images": {
+      "name": "PDF Image Extractor",
+      "description": "Extract raw embedded photo/image assets stored inside a PDF document into a downloadable ZIP archive."
+    },
+    "pdf-to-images": {
+      "name": "PDF to Images (Render Pages)",
+      "description": "Render full PDF pages (text, tables, vector graphics) into PNG, JPEG, or WebP images at 72–300 DPI and export as ZIP."
+    },
+    "pdf-organize": {
+      "name": "PDF Page Organizer",
+      "description": "Reorder, delete, duplicate, rotate individual pages, insert blank A4 pages, or reverse PDF page order visually offline."
+    },
+    "pdf-text": {
+      "name": "PDF Text Extractor & Searchable OCR PDF",
+      "description": "Extract embedded text per page to TXT/Markdown, or run local Tesseract OCR on scanned pages to embed a searchable text layer."
+    },
+    "pdf-metadata": {
+      "name": "PDF Metadata Inspector & Privacy Stripper",
+      "description": "Inspect and edit PDF /Info fields, flag JavaScript/attachments/XMP, and strip tracking metadata cleanly offline."
+    },
+    "pdf-layout": {
+      "name": "PDF Crop & N-Up Layout",
+      "description": "Trim page margins with percentage crop controls or impose 2-up / 4-up PDF pages onto single sheets locally."
+    },
+    "pdf-from-images": {
+      "name": "Images to PDF",
+      "description": "Bundle PNG or JPG images into a multi-page PDF document (A4 portrait or fitted to image size)."
+    },
+    "pdf-unlock": {
+      "name": "PDF Unlocker",
+      "description": "Decrypt a password-protected PDF locally using your password to produce an unlocked copy."
+    },
+    "pdf-sign": {
+      "name": "PDF Sign & Image Stamp",
+      "description": "Place a signature, logo, or stamp image anywhere on a PDF page locally with live preview and transparent PNG support."
+    },
+    "pdf-diff": {
+      "name": "PDF Diff & Compare",
+      "description": "Compare two PDF documents 100% locally, generate a highlighted diff PDF showing added and modified content, and review an extracted text diff summary."
+    },
+    "archive-extract": {
+      "name": "Archive Inspector & Extractor",
+      "description": "Inspect file trees and selectively extract files from .zip, .tar, .tar.gz, .gz, and .7z archives."
+    },
+    "archive-create": {
+      "name": "Archive Creator (ZIP / 7Z / TAR / TAR.GZ)",
+      "description": "Pack and compress local files into .zip, .7z, .tar.gz, or .tar archives 100% offline."
+    },
+    "video-convert": {
+      "name": "Video Format Converter",
+      "description": "Transcode video clips locally with selectable containers (MP4, WebM, MKV, MOV, AVI, WMV, GIF), codecs (H.264, VP8, MPEG-4, Stream Copy), custom resolution, and audio removal."
+    },
+    "video-crop": {
+      "name": "Video Crop & Social Resizer",
+      "description": "Crop and resize videos for 9:16 Reels/TikTok, 1:1 square, or 16:9 widescreen presets locally."
+    },
+    "video-trim": {
+      "name": "Video Trimmer & Size Compressor",
+      "description": "Trim video clips by start time & duration and target an exact MB budget locally."
+    },
+    "audio-extract": {
+      "name": "Audio Extractor & Converter",
+      "description": "Extract audio tracks from videos or convert audio files to MP3, WAV, OGG, FLAC, and M4A locally."
+    },
+    "audio-edit": {
+      "name": "Audio Trimmer, Merger, Speed & Normalizer",
+      "description": "Preview waveforms, trim, merge multiple audio clips, adjust tempo, add fades, and normalize loudness locally."
+    },
+    "video-frames": {
+      "name": "Video Frame Extractor & Contact Sheet",
+      "description": "Grab single high-res frames instantly, export frame bursts as PNG/JPG ZIP, or generate thumbnail contact sheets locally."
+    },
+    "video-edit": {
+      "name": "Video Merger, Speed, Reverse & Rotate",
+      "description": "Concatenate video clips, change speed (0.25×–4×), reverse short clips, and rotate or flip videos offline."
+    }
+  }
+}

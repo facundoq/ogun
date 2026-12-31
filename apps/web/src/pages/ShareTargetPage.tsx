@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { OgunLoader, type LoadedFile } from '../components/ui';
 import {
@@ -63,6 +64,7 @@ export async function consumeCachedShareTargetPayload(): Promise<{
 }
 
 export default function ShareTargetPage() {
+  const { t } = useTranslation('pages');
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
@@ -121,7 +123,7 @@ export default function ShareTargetPage() {
 
   return (
     <div className="flex min-h-dvh items-center justify-center bg-surface-canvas p-6">
-      <OgunLoader size="lg" label="Receiving shared content locally..." />
+      <OgunLoader size="lg" label={t('shareTarget.receiving')} />
     </div>
   );
 }

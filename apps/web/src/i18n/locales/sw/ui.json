@@ -1,0 +1,63 @@
+{
+  "dropzone": {
+    "defaultLabel": "Dondosha faili hapa au vinjari",
+    "removeFile": "Ondoa faili",
+    "removeLabel": "Ondoa {{label}}",
+    "previewAlt": "Hakikisho la picha iliyopakiwa: {{name}}"
+  },
+  "error": {
+    "dismiss": "Funga kosa",
+    "InvalidInput": "Kagua thamani ulizoingiza au jaribu faili nyingine.",
+    "UnsupportedFormat": "Hakikisha faili inalingana na mojawapo ya miundo inayoungwa mkono kwa zana hii.",
+    "Cancelled": "Operesheni ilighairiwa kabla ya kukamilika.",
+    "Processing": "Injini ya ndani haikuweza kumaliza kuchakata ingizo hili.",
+    "Io": "Haikuweza kusoma au kuandika data ya faili kwenye kifaa."
+  },
+  "progress": {
+    "estimatingEta": "Inakadiria ETA…",
+    "finishing": "Inamalizia…",
+    "eta": "ETA {{duration}}",
+    "processingLocally": "Inachakata kwenye kifaa...",
+    "working": "Inafanya kazi...",
+    "cancel": "Ghairi"
+  },
+  "saveToast": {
+    "saved": "Imehifadhiwa {{filename}}",
+    "savedTo": "Imehifadhiwa katika {{location}}",
+    "dismiss": "Funga arifa ya faili iliyohifadhiwa"
+  },
+  "batch": {
+    "queueTitle": "Foleni ya Kundi: faili {{count}} ({{size}})",
+    "clearAll": "Futa zote",
+    "removeFile": "Ondoa {{name}}",
+    "downloadFile": "Pakua {{name}}",
+    "save": "Hifadhi"
+  },
+  "commandPalette": {
+    "dialogAria": "Tafuta zana",
+    "inputAria": "Tafuta zana za ogun",
+    "placeholder": "Tafuta zana za ogun (k.m. hash, uuid, gif, reverse)...",
+    "close": "Funga dirisha la amri",
+    "noMatches": "Hakuna zana zinazolingana na \"{{query}}\"."
+  },
+  "textWorkbench": {
+    "inputLabel": "Ingizo",
+    "outputLabel": "Matokeo",
+    "placeholder": "Andika au bandika maandishi hapa...",
+    "paste": "Bandika",
+    "clear": "Futa",
+    "copy": "Nakili",
+    "copied": "Imenakiliwa",
+    "copiedStatus": "Matokeo yamenakiliwa kwenye ubao wa kunakili",
+    "save": "Hifadhi",
+    "lines": "mistari {{count}}",
+    "chars": "herufi {{count}}",
+    "errorAtLine": "Kosa kwenye mstari wa {{line}}",
+    "errorAtLineCol": "Kosa kwenye mstari wa {{line}}, safu wima {{column}}"
+  },
+  "optionGroup": {
+    "technicalDetails": "Maelezo ya kiufundi",
+    "technicalDetailsFor": "Maelezo ya kiufundi kwa {{title}}",
+    "advancedOptions": "Chaguo za Kina"
+  }
+}

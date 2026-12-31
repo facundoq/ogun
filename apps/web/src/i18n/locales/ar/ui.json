@@ -1,0 +1,63 @@
+{
+  "dropzone": {
+    "defaultLabel": "أسقط ملفًا هنا أو تصفّح",
+    "removeFile": "إزالة الملف",
+    "removeLabel": "إزالة {{label}}",
+    "previewAlt": "معاينة الصورة المرفوعة: {{name}}"
+  },
+  "error": {
+    "dismiss": "إخفاء الخطأ",
+    "InvalidInput": "تحقّق من القيم المدخلة أو جرّب ملفًا آخر.",
+    "UnsupportedFormat": "تأكّد من أن الملف يطابق أحد التنسيقات المدعومة لهذه الأداة.",
+    "Cancelled": "أُلغيت العملية قبل اكتمالها.",
+    "Processing": "تعذّر على المحرك المحلي إكمال معالجة هذا المدخل.",
+    "Io": "تعذّرت قراءة بيانات الملف المحلي أو كتابتها."
+  },
+  "progress": {
+    "estimatingEta": "جارٍ تقدير ETA…",
+    "finishing": "جارٍ الإنهاء…",
+    "eta": "ETA {{duration}}",
+    "processingLocally": "جارٍ المعالجة محليًا...",
+    "working": "جارٍ العمل...",
+    "cancel": "إلغاء"
+  },
+  "saveToast": {
+    "saved": "تم حفظ {{filename}}",
+    "savedTo": "تم الحفظ في {{location}}",
+    "dismiss": "إخفاء إشعار الملف المحفوظ"
+  },
+  "batch": {
+    "queueTitle": "قائمة الانتظار المجمّعة: {{count}} ملفات ({{size}})",
+    "clearAll": "مسح الكل",
+    "removeFile": "إزالة {{name}}",
+    "downloadFile": "تنزيل {{name}}",
+    "save": "حفظ"
+  },
+  "commandPalette": {
+    "dialogAria": "البحث في الأدوات",
+    "inputAria": "البحث في أدوات ogun",
+    "placeholder": "ابحث في أدوات ogun (مثل hash، uuid، gif، reverse)...",
+    "close": "إغلاق لوحة الأوامر",
+    "noMatches": "لا توجد أدوات تطابق \"{{query}}\"."
+  },
+  "textWorkbench": {
+    "inputLabel": "الإدخال",
+    "outputLabel": "الإخراج",
+    "placeholder": "اكتب النص أو الصقه هنا...",
+    "paste": "لصق",
+    "clear": "مسح",
+    "copy": "نسخ",
+    "copied": "تم النسخ",
+    "copiedStatus": "تم نسخ الإخراج إلى الحافظة",
+    "save": "حفظ",
+    "lines": "{{count}} أسطر",
+    "chars": "{{count}} أحرف",
+    "errorAtLine": "خطأ في السطر {{line}}",
+    "errorAtLineCol": "خطأ في السطر {{line}}، العمود {{column}}"
+  },
+  "optionGroup": {
+    "technicalDetails": "التفاصيل التقنية",
+    "technicalDetailsFor": "التفاصيل التقنية لـ {{title}}",
+    "advancedOptions": "خيارات متقدمة"
+  }
+}

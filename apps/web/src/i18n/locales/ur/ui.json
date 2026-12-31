@@ -1,0 +1,63 @@
+{
+  "dropzone": {
+    "defaultLabel": "فائل یہاں ڈراپ کریں یا براؤز کریں",
+    "removeFile": "فائل ہٹائیں",
+    "removeLabel": "{{label}} ہٹائیں",
+    "previewAlt": "اپلوڈ کردہ تصویر کا پیش نظارہ: {{name}}"
+  },
+  "error": {
+    "dismiss": "خرابی بند کریں",
+    "InvalidInput": "اپنی درج کردہ اقدار چیک کریں یا کوئی دوسری فائل آزمائیں۔",
+    "UnsupportedFormat": "یقینی بنائیں کہ فائل اس ٹول کے تعاون یافتہ فارمیٹس میں سے کسی ایک سے مطابقت رکھتی ہے۔",
+    "Cancelled": "کارروائی مکمل ہونے سے پہلے منسوخ کر دی گئی۔",
+    "Processing": "مقامی انجن اس ان پٹ کی پروسیسنگ مکمل نہیں کر سکا۔",
+    "Io": "مقامی فائل کا ڈیٹا پڑھا یا لکھا نہیں جا سکا۔"
+  },
+  "progress": {
+    "estimatingEta": "ETA کا اندازہ لگایا جا رہا ہے…",
+    "finishing": "مکمل کیا جا رہا ہے…",
+    "eta": "ETA {{duration}}",
+    "processingLocally": "مقامی طور پر پروسیسنگ جاری ہے...",
+    "working": "کام جاری ہے...",
+    "cancel": "منسوخ کریں"
+  },
+  "saveToast": {
+    "saved": "{{filename}} محفوظ ہو گیا",
+    "savedTo": "{{location}} میں محفوظ کیا گیا",
+    "dismiss": "محفوظ شدہ فائل کی اطلاع بند کریں"
+  },
+  "batch": {
+    "queueTitle": "بیچ قطار: {{count}} فائلیں ({{size}})",
+    "clearAll": "سب صاف کریں",
+    "removeFile": "{{name}} ہٹائیں",
+    "downloadFile": "{{name}} ڈاؤن لوڈ کریں",
+    "save": "محفوظ کریں"
+  },
+  "commandPalette": {
+    "dialogAria": "ٹولز تلاش کریں",
+    "inputAria": "ogun ٹولز تلاش کریں",
+    "placeholder": "ogun ٹولز تلاش کریں (مثلاً hash, uuid, gif, reverse)...",
+    "close": "کمانڈ پیلیٹ بند کریں",
+    "noMatches": "\"{{query}}\" سے کوئی ٹول نہیں ملا۔"
+  },
+  "textWorkbench": {
+    "inputLabel": "ان پٹ",
+    "outputLabel": "آؤٹ پٹ",
+    "placeholder": "یہاں متن ٹائپ یا پیسٹ کریں...",
+    "paste": "پیسٹ کریں",
+    "clear": "صاف کریں",
+    "copy": "کاپی کریں",
+    "copied": "کاپی ہو گیا",
+    "copiedStatus": "آؤٹ پٹ کلپ بورڈ پر کاپی ہو گیا",
+    "save": "محفوظ کریں",
+    "lines": "{{count}} سطریں",
+    "chars": "{{count}} حروف",
+    "errorAtLine": "سطر {{line}} پر خرابی",
+    "errorAtLineCol": "سطر {{line}}، کالم {{column}} پر خرابی"
+  },
+  "optionGroup": {
+    "technicalDetails": "تکنیکی تفصیلات",
+    "technicalDetailsFor": "{{title}} کے لیے تکنیکی تفصیلات",
+    "advancedOptions": "اعلیٰ اختیارات"
+  }
+}

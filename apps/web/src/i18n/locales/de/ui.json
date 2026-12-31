@@ -1,0 +1,63 @@
+{
+  "dropzone": {
+    "defaultLabel": "Datei hier ablegen oder auswählen",
+    "removeFile": "Datei entfernen",
+    "removeLabel": "{{label}} entfernen",
+    "previewAlt": "Vorschau des hochgeladenen Bildes: {{name}}"
+  },
+  "error": {
+    "dismiss": "Fehlermeldung schließen",
+    "InvalidInput": "Überprüfe deine Eingabewerte oder versuche es mit einer anderen Datei.",
+    "UnsupportedFormat": "Stelle sicher, dass die Datei einem der von diesem Werkzeug unterstützten Formate entspricht.",
+    "Cancelled": "Der Vorgang wurde vor Abschluss abgebrochen.",
+    "Processing": "Die lokale Engine konnte die Verarbeitung dieser Eingabe nicht abschließen.",
+    "Io": "Die lokalen Dateidaten konnten nicht gelesen oder geschrieben werden."
+  },
+  "progress": {
+    "estimatingEta": "ETA wird geschätzt…",
+    "finishing": "Wird abgeschlossen…",
+    "eta": "ETA {{duration}}",
+    "processingLocally": "Wird lokal verarbeitet...",
+    "working": "Wird bearbeitet...",
+    "cancel": "Abbrechen"
+  },
+  "saveToast": {
+    "saved": "{{filename}} gespeichert",
+    "savedTo": "Gespeichert unter {{location}}",
+    "dismiss": "Benachrichtigung über gespeicherte Datei schließen"
+  },
+  "batch": {
+    "queueTitle": "Stapelverarbeitung: {{count}} Dateien ({{size}})",
+    "clearAll": "Alle löschen",
+    "removeFile": "{{name}} entfernen",
+    "downloadFile": "{{name}} herunterladen",
+    "save": "Speichern"
+  },
+  "commandPalette": {
+    "dialogAria": "Werkzeuge suchen",
+    "inputAria": "Ogun-Werkzeuge suchen",
+    "placeholder": "Ogun-Werkzeuge suchen (z. B. hash, uuid, gif, reverse)...",
+    "close": "Befehlspalette schließen",
+    "noMatches": "Keine Werkzeuge für „{{query}}“ gefunden."
+  },
+  "textWorkbench": {
+    "inputLabel": "Eingabe",
+    "outputLabel": "Ausgabe",
+    "placeholder": "Text hier eingeben oder einfügen...",
+    "paste": "Einfügen",
+    "clear": "Leeren",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "copiedStatus": "Ausgabe in die Zwischenablage kopiert",
+    "save": "Speichern",
+    "lines": "{{count}} Zeilen",
+    "chars": "{{count}} Zeichen",
+    "errorAtLine": "Fehler in Zeile {{line}}",
+    "errorAtLineCol": "Fehler in Zeile {{line}}, Spalte {{column}}"
+  },
+  "optionGroup": {
+    "technicalDetails": "Technische Details",
+    "technicalDetailsFor": "Technische Details zu {{title}}",
+    "advancedOptions": "Erweiterte Optionen"
+  }
+}

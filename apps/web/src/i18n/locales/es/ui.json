@@ -1,0 +1,63 @@
+{
+  "dropzone": {
+    "defaultLabel": "Suelta un archivo aquí o examina",
+    "removeFile": "Quitar archivo",
+    "removeLabel": "Quitar {{label}}",
+    "previewAlt": "Vista previa de la imagen subida: {{name}}"
+  },
+  "error": {
+    "dismiss": "Cerrar error",
+    "InvalidInput": "Revisa los valores de entrada o prueba con otro archivo.",
+    "UnsupportedFormat": "Asegúrate de que el archivo coincida con uno de los formatos admitidos por esta herramienta.",
+    "Cancelled": "La operación se canceló antes de completarse.",
+    "Processing": "El motor local no pudo terminar de procesar esta entrada.",
+    "Io": "No se pudieron leer ni escribir los datos del archivo local."
+  },
+  "progress": {
+    "estimatingEta": "Estimando ETA…",
+    "finishing": "Finalizando…",
+    "eta": "ETA {{duration}}",
+    "processingLocally": "Procesando localmente...",
+    "working": "Trabajando...",
+    "cancel": "Cancelar"
+  },
+  "saveToast": {
+    "saved": "Guardado {{filename}}",
+    "savedTo": "Guardado en {{location}}",
+    "dismiss": "Cerrar notificación de archivo guardado"
+  },
+  "batch": {
+    "queueTitle": "Cola por lotes: {{count}} archivos ({{size}})",
+    "clearAll": "Limpiar todo",
+    "removeFile": "Quitar {{name}}",
+    "downloadFile": "Descargar {{name}}",
+    "save": "Guardar"
+  },
+  "commandPalette": {
+    "dialogAria": "Buscar herramientas",
+    "inputAria": "Buscar herramientas de Ogun",
+    "placeholder": "Buscar herramientas de Ogun (p. ej. hash, uuid, gif, reverse)...",
+    "close": "Cerrar paleta de comandos",
+    "noMatches": "No hay herramientas que coincidan con \"{{query}}\"."
+  },
+  "textWorkbench": {
+    "inputLabel": "Entrada",
+    "outputLabel": "Salida",
+    "placeholder": "Escribe o pega texto aquí...",
+    "paste": "Pegar",
+    "clear": "Limpiar",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "copiedStatus": "Salida copiada al portapapeles",
+    "save": "Guardar",
+    "lines": "{{count}} líneas",
+    "chars": "{{count}} caracteres",
+    "errorAtLine": "Error en la línea {{line}}",
+    "errorAtLineCol": "Error en la línea {{line}}, col {{column}}"
+  },
+  "optionGroup": {
+    "technicalDetails": "Detalles técnicos",
+    "technicalDetailsFor": "Detalles técnicos de {{title}}",
+    "advancedOptions": "Opciones avanzadas"
+  }
+}

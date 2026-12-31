@@ -10,6 +10,11 @@ import {
   SmartDropHub,
   ToolIcon,
 } from '../components/ui';
+import {
+  getLocalizedCategoryLabel,
+  getLocalizedToolDescription,
+  getLocalizedToolName,
+} from '../i18n';
 import { isWebPlatform } from '../platform';
 import { DEFAULT_DESCRIPTION, DEFAULT_TITLE, SITE_ORIGIN, usePageSeo } from '../platform/seo';
 import {
@@ -24,7 +29,7 @@ import {
 } from '../registry/tools';
 
 export default function HomePage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation(['common', 'registry']);
   usePageSeo({
     title: DEFAULT_TITLE,
     description: DEFAULT_DESCRIPTION,
@@ -57,7 +62,7 @@ export default function HomePage() {
   const trimmedQuery = query.trim();
   const filtered = useMemo(
     () => (trimmedQuery ? searchTools(trimmedQuery) : []),
-    [trimmedQuery],
+    [trimmedQuery, i18n.language],
   );
 
   return (
@@ -152,7 +157,7 @@ export default function HomePage() {
                   className="inline-flex min-h-9 max-w-[calc(50%-0.25rem)] items-center gap-1.5 rounded-xl border border-status-warning/50 bg-surface-card px-2.5 py-1.5 text-xs font-medium leading-tight text-text-primary hover:border-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:min-h-10 sm:max-w-none sm:gap-2 sm:px-3 sm:text-sm"
                 >
                   <ToolIcon name={tool.icon} category={tool.category} size="sm" />
-                  <span className="min-w-0 break-words">{tool.name}</span>
+                  <span className="min-w-0 break-words">{getLocalizedToolName(tool)}</span>
                   <Star
                     className="h-3.5 w-3.5 shrink-0 fill-current text-status-warning"
                     aria-hidden="true"
@@ -195,7 +200,12 @@ export default function HomePage() {
                               <span aria-hidden="true" className="text-xs leading-none">
                                 {CATEGORY_EMOJIS[tool.category]}
                               </span>
-                              <span>{CATEGORY_LABELS[tool.category]}</span>
+                              <span>
+                                {getLocalizedCategoryLabel(
+                                  tool.category,
+                                  CATEGORY_LABELS[tool.category],
+                                )}
+                              </span>
                             </span>
                             <button
                               type="button"
@@ -203,8 +213,8 @@ export default function HomePage() {
                               aria-pressed={isFav}
                               aria-label={
                                 isFav
-                                  ? t('home.removeFavorite', { tool: tool.name })
-                                  : t('home.addFavorite', { tool: tool.name })
+                                  ? t('home.removeFavorite', { tool: getLocalizedToolName(tool) })
+                                  : t('home.addFavorite', { tool: getLocalizedToolName(tool) })
                               }
                               title={
                                 isFav
@@ -229,10 +239,12 @@ export default function HomePage() {
                           className="mt-3 block rounded-lg after:absolute after:inset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                         >
                           <h3 className="text-base font-semibold tracking-tight text-text-primary transition-colors">
-                            {tool.name}
+                            {getLocalizedToolName(tool)}
                           </h3>
                         </Link>
-                        <p className="mt-1.5 text-sm text-text-muted">{tool.description}</p>
+                        <p className="mt-1.5 text-sm text-text-muted">
+                          {getLocalizedToolDescription(tool)}
+                        </p>
                       </div>
 
                       <div className="mt-4 flex items-center justify-between border-t border-border-default pt-3 text-xs font-medium text-text-muted">

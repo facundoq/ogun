@@ -26,6 +26,8 @@ import { Link, useInRouterContext, useNavigate } from 'react-router-dom';
 import {
   detectSystemLocale,
   getLocaleMeta,
+  getLocalizedToolDescription,
+  getLocalizedToolName,
   SUPPORTED_LOCALES,
   type LocalePreference,
 } from '../../i18n';
@@ -773,7 +775,7 @@ export function ToolShell({
   fixedViewport = false,
   hideFloatingFullscreenExit = false,
 }: ToolShellProps) {
-  const { t } = useTranslation();
+  const { t } = useTranslation(['common', 'registry']);
   const { showCliCommand, fullscreen } = useTheme();
   const hideChrome = fixedViewport || fullscreen;
   const [favorite, setFavorite] = useState(() => isFavoriteTool(tool.id));
@@ -833,7 +835,7 @@ export function ToolShell({
       >
         {/* Tool Header */}
         {hideChrome ? (
-          <h1 className="sr-only">{tool.name}</h1>
+          <h1 className="sr-only">{getLocalizedToolName(tool)}</h1>
         ) : (
           <div className={layout === 'studio' ? 'px-3 py-2' : 'mb-5'}>
             <div className="flex items-center justify-between gap-3">
@@ -844,7 +846,7 @@ export function ToolShell({
                     layout === 'studio' ? 'text-lg sm:text-xl' : 'text-xl sm:text-2xl'
                   }`}
                 >
-                  {tool.name}
+                  {getLocalizedToolName(tool)}
                 </h1>
               </div>
               <button
@@ -872,7 +874,7 @@ export function ToolShell({
                   : 'mt-1 text-sm text-text-muted'
               }
             >
-              {tool.description}
+              {getLocalizedToolDescription(tool)}
             </p>
           </div>
         )}

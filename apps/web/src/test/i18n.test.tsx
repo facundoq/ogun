@@ -5,6 +5,11 @@ import { ThemeProvider } from '../components/ui';
 import {
   applyLocalePreference,
   detectSystemLocale,
+  getLocalizedToolName,
+  hasBundledLocalePack,
+  hasBundledPagesPack,
+  hasBundledRegistryPack,
+  hasBundledUiPack,
   i18n,
   LOCALE_STORAGE_KEY,
   matchLocaleTag,
@@ -13,6 +18,8 @@ import {
   SUPPORTED_LOCALES,
 } from '../i18n';
 import HomePage from '../pages/HomePage';
+import PrivacyPolicyPage from '../pages/PrivacyPolicyPage';
+import { getToolById, searchTools } from '../registry/tools';
 
 describe('i18n foundation (30 languages)', () => {
   afterEach(async () => {
@@ -58,6 +65,69 @@ describe('i18n foundation (30 languages)', () => {
     expect(i18n.t('pdfViewer.pagesCount', { count: 2 })).toBe('صفحتان');
     expect(i18n.t('pdfViewer.pagesCount', { count: 5 })).toBe('5 صفحات');
     expect(i18n.t('pdfViewer.pagesCount', { count: 15 })).toBe('15 صفحة');
+  });
+
+  it('bundles common, registry, ui, and pages packs for all 30 locales', () => {
+    for (const locale of SUPPORTED_LOCALES) {
+      expect(hasBundledLocalePack(locale.code), `missing common for ${locale.code}`).toBe(true);
+      expect(hasBundledRegistryPack(locale.code), `missing registry for ${locale.code}`).toBe(true);
+      expect(hasBundledUiPack(locale.code), `missing ui for ${locale.code}`).toBe(true);
+      expect(hasBundledPagesPack(locale.code), `missing pages for ${locale.code}`).toBe(true);
+    }
+  });
+
+  it('shows the English-binding notice on PrivacyPolicyPage only for non-English locales', async () => {
+    const view = render(
+      <ThemeProvider>
+        <MemoryRouter initialEntries={['/privacy']}>
+          <PrivacyPolicyPage />
+        </MemoryRouter>
+      </ThemeProvider>,
+    );
+    expect(screen.queryByRole('note')).toBeNull();
+    view.unmount();
+
+    await applyLocalePreference('es', { persist: false });
+    render(
+      <ThemeProvider>
+        <MemoryRouter initialEntries={['/privacy']}>
+          <PrivacyPolicyPage />
+        </MemoryRouter>
+      </ThemeProvider>,
+    );
+    expect(screen.getByRole('note')).toHaveTextContent(/versión en inglés/i);
+  });
+
+  it('sets RTL for ar/ur/fa, supports Russian plurals, and powers multilingual tool search', async () => {
+    for (const rtl of ['ar', 'ur', 'fa'] as const) {
+      await applyLocalePreference(rtl, { persist: false });
+      expect(document.documentElement.dir).toBe('rtl');
+      expect(document.documentElement.lang).toBe(rtl);
+    }
+
+    await applyLocalePreference('ru', { persist: false });
+    expect(document.documentElement.dir).toBe('ltr');
+    expect(i18n.t('pdfViewer.pagesCount', { count: 1 })).not.toBe(
+      i18n.t('pdfViewer.pagesCount', { count: 5 }),
+    );
+    expect(i18n.t('pdfViewer.pagesCount', { count: 3 })).not.toBe(
+      i18n.t('pdfViewer.pagesCount', { count: 5 }),
+    );
+
+    // Multilingual search matches localized names/descriptions AND canonical English paths/names
+    await applyLocalePreference('es', { persist: false });
+    const hashTool = getToolById('crypto-hash');
+    const esHashName = getLocalizedToolName(hashTool);
+    expect(esHashName).not.toBe(hashTool.name);
+    expect(searchTools(esHashName.split(' ')[0]).map((t) => t.id)).toContain('crypto-hash');
+    expect(searchTools('/hash').map((t) => t.id)).toContain('crypto-hash');
+    expect(searchTools('Hash').map((t) => t.id)).toContain('crypto-hash');
+
+    await applyLocalePreference('ja', { persist: false });
+    const jaPdfMerge = getLocalizedToolName(getToolById('pdf-merge'));
+    expect(jaPdfMerge).not.toBe('PDF Merge');
+    expect(searchTools(jaPdfMerge).map((t) => t.id)).toContain('pdf-merge');
+    expect(searchTools('/pdf-merge').map((t) => t.id)).toContain('pdf-merge');
   });
 
   it('lets users change language from the Config panel and persists the selection', async () => {

@@ -2,6 +2,7 @@ import { ArrowRight, ClipboardPaste, FileUp, Loader2, Sparkles, X } from 'lucide
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { getLocalizedToolName } from '../../i18n';
 import { engines } from '../../engines';
 import {
   clearSmartDropSnapshot,
@@ -34,7 +35,7 @@ import { ToolIcon } from './ToolIcon';
 const zipExtractionCache = new WeakMap<Uint8Array, LoadedFile[]>();
 
 export function SmartDropHub() {
-  const { t } = useTranslation();
+  const { t } = useTranslation(['common', 'registry']);
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const resultsRef = useRef<HTMLDivElement | null>(null);
@@ -559,7 +560,7 @@ export function SmartDropHub() {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
                       <span className="truncate text-sm font-semibold text-text-primary">
-                        {tool.name}
+                        {getLocalizedToolName(tool)}
                       </span>
                       {suggestion.badge && (
                         <span

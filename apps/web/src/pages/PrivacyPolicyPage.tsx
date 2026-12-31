@@ -1,4 +1,5 @@
 import { Ban, EyeOff, HardDrive, ShieldCheck, WifiOff } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { AppFooter, GlobalAppBar, OptionGroup } from '../components/ui';
 import { GITHUB_REPO_URL } from '../components/ui/ToolShell';
 import { usePageSeo } from '../platform/seo';
@@ -8,6 +9,7 @@ export const PRIVACY_CONTACT_EMAIL = 'contact@ogun.download';
 export const ANDROID_PACKAGE_ID = 'com.facundoq.ogun';
 
 export default function PrivacyPolicyPage() {
+  const { t, i18n } = useTranslation('pages');
   usePageSeo({
     title: 'Privacy Policy — Ogun Tools',
     description:
@@ -43,7 +45,7 @@ export default function PrivacyPolicyPage() {
           </span>
           <div>
             <h1 className="text-2xl font-semibold tracking-tight text-text-primary">
-              Privacy Policy
+              {t('privacy.title')}
             </h1>
             <p className="mt-1 text-sm text-text-muted">
               Applies to the <strong className="font-semibold text-text-primary">Ogun Tools</strong>{' '}
@@ -60,8 +62,17 @@ export default function PrivacyPolicyPage() {
           </div>
         </div>
 
+        {i18n.language !== 'en' && (
+          <div
+            role="note"
+            className="mb-5 rounded-xl border border-accent/40 bg-accent-soft/50 px-4 py-2.5 text-xs font-medium text-text-primary"
+          >
+            {t('privacy.translationNotice')}
+          </div>
+        )}
+
         <section
-          aria-label="Privacy guarantees at a glance"
+          aria-label={t('privacy.guaranteesAria')}
           className="mb-5 grid gap-3 sm:grid-cols-2"
         >
           <div className="flex items-start gap-3 rounded-2xl border border-border-default bg-surface-card p-4">
@@ -69,10 +80,9 @@ export default function PrivacyPolicyPage() {
               <EyeOff className="h-4 w-4" aria-hidden="true" />
             </span>
             <div>
-              <h2 className="text-sm font-semibold text-text-primary">No Trackers</h2>
+              <h2 className="text-sm font-semibold text-text-primary">{t('privacy.noTrackers')}</h2>
               <p className="mt-0.5 text-xs leading-relaxed text-text-muted">
-                No analytics, telemetry, crash-reporting SDKs, behavioral tracking, or device
-                fingerprinting.
+                {t('privacy.noTrackersDesc')}
               </p>
             </div>
           </div>
@@ -82,9 +92,9 @@ export default function PrivacyPolicyPage() {
               <Ban className="h-4 w-4" aria-hidden="true" />
             </span>
             <div>
-              <h2 className="text-sm font-semibold text-text-primary">No Ads</h2>
+              <h2 className="text-sm font-semibold text-text-primary">{t('privacy.noAds')}</h2>
               <p className="mt-0.5 text-xs leading-relaxed text-text-muted">
-                No advertising networks, ad SDKs, personalized ads, IDFA, or Android Advertising ID.
+                {t('privacy.noAdsDesc')}
               </p>
             </div>
           </div>
@@ -94,10 +104,9 @@ export default function PrivacyPolicyPage() {
               <HardDrive className="h-4 w-4" aria-hidden="true" />
             </span>
             <div>
-              <h2 className="text-sm font-semibold text-text-primary">Local App Sandbox Only</h2>
+              <h2 className="text-sm font-semibold text-text-primary">{t('privacy.sandbox')}</h2>
               <p className="mt-0.5 text-xs leading-relaxed text-text-muted">
-                User data, preferences, and saved workflows are stored only locally in the app
-                sandbox on your device.
+                {t('privacy.sandboxDesc')}
               </p>
             </div>
           </div>
@@ -107,17 +116,16 @@ export default function PrivacyPolicyPage() {
               <WifiOff className="h-4 w-4" aria-hidden="true" />
             </span>
             <div>
-              <h2 className="text-sm font-semibold text-text-primary">Contacts No Servers</h2>
+              <h2 className="text-sm font-semibold text-text-primary">{t('privacy.noServers')}</h2>
               <p className="mt-0.5 text-xs leading-relaxed text-text-muted">
-                The Android and iOS apps run completely offline and contact no servers, cloud APIs,
-                or remote backends.
+                {t('privacy.noServersDesc')}
               </p>
             </div>
           </div>
         </section>
 
         <div className="flex flex-col gap-4 text-sm leading-relaxed text-text-muted">
-          <OptionGroup title="1. Summary — Zero Data Collection">
+          <OptionGroup title={t('privacy.sec1')}>
             <p>
               <strong className="font-semibold text-text-primary">Ogun Tools</strong> is an open-source,
               100% local, offline-first utility suite. On Android and iOS, Ogun Tools has{' '}
@@ -147,7 +155,7 @@ export default function PrivacyPolicyPage() {
             </ul>
           </OptionGroup>
 
-          <OptionGroup title="2. Data Collection, Use, and Sharing">
+          <OptionGroup title={t('privacy.sec2')}>
             <p>
               <strong className="font-semibold text-text-primary">Personal &amp; Sensitive Data:</strong>{' '}
               Ogun Tools does not collect, access, or process personal information (such as your name,
@@ -160,7 +168,7 @@ export default function PrivacyPolicyPage() {
             </p>
           </OptionGroup>
 
-          <OptionGroup title="3. Device Permissions & Local App Sandbox Storage">
+          <OptionGroup title={t('privacy.sec3')}>
             <p>
               Certain optional tools request standard device capabilities solely to perform the
               action you initiate, entirely on-device:
@@ -189,7 +197,7 @@ export default function PrivacyPolicyPage() {
             </ul>
           </OptionGroup>
 
-          <OptionGroup title="4. Contacts No Servers — 100% Offline Operation">
+          <OptionGroup title={t('privacy.sec4')}>
             <p>
               The Ogun Tools Android and iOS apps{' '}
               <strong className="font-semibold text-text-primary">contact no servers</strong>.
@@ -205,14 +213,14 @@ export default function PrivacyPolicyPage() {
             </p>
           </OptionGroup>
 
-          <OptionGroup title="5. Children&apos;s Privacy">
+          <OptionGroup title={t('privacy.sec5')}>
             <p>
               Ogun Tools does not knowingly collect personal information from anyone, including children
               under the age of 13 (or the applicable age of digital consent in your jurisdiction).
             </p>
           </OptionGroup>
 
-          <OptionGroup title="6. Open-Source Transparency &amp; Changes">
+          <OptionGroup title={t('privacy.sec6')}>
             <p>
               Ogun Tools is open source. You can inspect the complete source code at{' '}
               <a
@@ -235,7 +243,7 @@ export default function PrivacyPolicyPage() {
             </p>
           </OptionGroup>
 
-          <OptionGroup title="7. Contact">
+          <OptionGroup title={t('privacy.sec7')}>
             <p>
               If you have any questions about this Privacy Policy or Ogun Tools&apos;s privacy practices,
               please contact the developer at{' '}

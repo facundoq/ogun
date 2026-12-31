@@ -1,0 +1,412 @@
+{
+  "categories": {
+    "crypto": "暗号・セキュリティ",
+    "text": "テキスト・コード",
+    "math": "数学・計算",
+    "network": "ネットワーク",
+    "dev": "ソフトウェア開発",
+    "time": "時間・日付",
+    "everyday": "日常",
+    "design": "デザイン・カラー",
+    "doc": "ドキュメント・データ",
+    "image": "画像",
+    "gif": "GIF",
+    "pdf": "PDF",
+    "archive": "アーカイブ",
+    "media": "動画・音声"
+  },
+  "tools": {
+    "crypto-hash": {
+      "name": "ハッシュ・チェックサム生成",
+      "description": "テキストやファイルの BLAKE3、SHA-256、SHA-512、SHA-1、MD5 ハッシュをローカルで計算・検証します。"
+    },
+    "crypto-id": {
+      "name": "UUID / ULID / NanoID 生成",
+      "description": "ネットワーク通信なしで UUID v4/v7、ULID、カスタム NanoID をローカルで一括生成します。"
+    },
+    "crypto-password": {
+      "name": "パスワード・パスフレーズ・PIN 生成",
+      "description": "暗号学的に安全なパスワード、Diceware パスフレーズ、数字 PIN をエントロピー統計付きで生成します。"
+    },
+    "crypto-jwt": {
+      "name": "JWT デコーダー & インスペクター",
+      "description": "JWT のヘッダー・ペイロードをデコードし、有効期限カウントダウンの確認や HS256/384/512 署名のオフライン検証を行います。"
+    },
+    "crypto-encode": {
+      "name": "Base64 / Base58 / Hex / URL エンコーダー",
+      "description": "テキストやバイナリファイルを Base64、Base64URL、Base58、Hex、URL エンコード、Data URI に変換・復元します。"
+    },
+    "crypto-encrypt": {
+      "name": "ローカルファイル暗号化",
+      "description": "Age、AES-256-GCM、XChaCha20-Poly1305、ChaCha20-Poly1305、OpenSSL AES-256-CBC で機密ファイルやメモをローカル暗号化・復号します。"
+    },
+    "crypto-keygen": {
+      "name": "SSH キーペア生成 (Ed25519)",
+      "description": "OpenSSH Ed25519 の公開鍵・秘密鍵ペアと SHA-256 フィンガープリントをオフラインで生成します。"
+    },
+    "crypto-totp": {
+      "name": "TOTP / 2FA コード生成 & otpauth テスター",
+      "description": "RFC 6238 の TOTP コードをリアルタイム生成し、otpauth:// URI の確認や QR コードの一時オフライン出力ができます。"
+    },
+    "crypto-cert": {
+      "name": "X.509 / TLS 証明書 & PEM インスペクター",
+      "description": "PEM 証明書チェーンや DER X.509 証明書のサブジェクト、発行者、SAN、有効期限、フィンガープリントをオフラインで確認します。"
+    },
+    "text-formatter": {
+      "name": "コード・データフォーマッター",
+      "description": "JSON、YAML、XML、SQL、JS/TS、HTML、CSS、CSV をオフラインで整形・圧縮します。"
+    },
+    "text-counter": {
+      "name": "文字数・単語数カウンター",
+      "description": "Unicode 書記素、単語、文字、文、段落、行、読書時間・発話時間をリアルタイム計測します。"
+    },
+    "text-case": {
+      "name": "大文字・小文字 / ケース変換",
+      "description": "camelCase、PascalCase、snake_case、kebab-case など10種類の表記形式へ瞬時に変換します。"
+    },
+    "text-diff": {
+      "name": "テキスト・ファイル差分チェッカー",
+      "description": "Myers または Patience アルゴリズムで2つのテキストを比較し、Unified パッチをコピーできます。"
+    },
+    "text-regex": {
+      "name": "正規表現テスター & AST 解説",
+      "description": "Rust / JS 正規表現をキャプチャグループ、置換プレビュー、AST 解説付きでテストします。"
+    },
+    "text-cron": {
+      "name": "Cron 式パーサー & 実行予定プレビュー",
+      "description": "Cron 式をわかりやすい表現に翻訳し、今後の UTC 実行日時を確認します。"
+    },
+    "text-lines": {
+      "name": "行ソート & 重複削除",
+      "description": "行をアルファベット順・数値順に並べ替え、重複削除、空白トリム、空行削除をリアルタイム実行します。"
+    },
+    "text-replace": {
+      "name": "検索・置換",
+      "description": "通常テキストや正規表現をリアルタイムプレビュー付きで検索・置換します。"
+    },
+    "text-slug": {
+      "name": "URL スラッグ & 安全なファイル名生成",
+      "description": "タイトルや Unicode 文字列からクリーンな URL スラッグやクロスプラットフォーム対応の安全なファイル名を生成します。"
+    },
+    "text-accents": {
+      "name": "アクセント・発音区別記号の除去",
+      "description": "Unicode テキストからアクセントや発音区別記号を取り除き、クリーンな ASCII 文字列を生成します。"
+    },
+    "text-lorem": {
+      "name": "Lorem Ipsum & モック JSON 生成",
+      "description": "ダミーの段落・文・単語や、構造化されたモック JSON データセットをオフラインで生成します。"
+    },
+    "text-md-table": {
+      "name": "CSV → Markdown テーブル変換",
+      "description": "CSV や表形式のデータをきれいに整列された GitHub 形式の Markdown テーブルに変換します。"
+    },
+    "calc-scientific": {
+      "name": "関数電卓",
+      "description": "三角関数、対数、平方根、累乗、定数を含む科学計算式をローカルで評価します。"
+    },
+    "calc-units": {
+      "name": "単位変換",
+      "description": "長さ、重さ、温度、体積、速度、面積、データ容量、時間の単位をオフラインで変換します。"
+    },
+    "calc-stats": {
+      "name": "統計ツールボックス",
+      "description": "1D/2D データの描画（ヒストグラム + KDE、箱ひげ図、ECDF、散布図 + 線形回帰、残差）と平均・中央値・四分位数・標準偏差・分散・相関・外れ値の計算をローカルで行います。"
+    },
+    "calc-compound": {
+      "name": "複利計算機",
+      "description": "定期積立、複利頻度、APY、インフレ調整、インタラクティブグラフ、CSV スケジュール出力をローカルで計算します。"
+    },
+    "calc-loan": {
+      "name": "ローン・住宅ローン・返済計画計算機",
+      "description": "ローン・住宅ローンの返済額、繰上返済による利息節約額、完済グラフ、CSV 返済予定表をローカルで計算します。"
+    },
+    "calc-subnet": {
+      "name": "CIDR & サブネット計算機",
+      "description": "IPv4 および IPv6 の CIDR サブネット、ホスト範囲、ブロードキャストアドレス、ネットマスク、ワイルドカードを計算します。"
+    },
+    "net-url": {
+      "name": "URL パーサー / Punycode / HTML エンティティ / UA インスペクター",
+      "description": "URL とクエリパラメータの解析、Punycode/IDN ホモグラフ検出、HTML エンティティのエスケープ、HTTP ステータスコード一覧、User-Agent 解析をオフラインで行います。"
+    },
+    "calc-programmer": {
+      "name": "プログラマー電卓・ビット演算",
+      "description": "整数を DEC、HEX、BIN、OCT 間で変換し、AND、OR、XOR、NOT、シフトなどのビット演算を実行します。"
+    },
+    "calc-chmod": {
+      "name": "Chmod / Unix パーミッション計算機",
+      "description": "8進数 (755) とシンボル表記 (rwxr-xr-x) を相互変換できる対話型 Unix 権限マトリクスです。"
+    },
+    "barcode-generate": {
+      "name": "QR コード & バーコード生成",
+      "description": "鮮明な SVG / PNG の QR、Code 128、EAN-13、UPC-A、DataMatrix コードをオフラインで生成します。"
+    },
+    "dev-hex": {
+      "name": "Hex ビューアー / 文字列抽出 / マジックバイト解析",
+      "description": "オフセット付き Hex/ASCII ダンプ、マジックバイトによるファイル判定、シャノンエントロピー、印字可能文字列の抽出でバイナリを解析します。"
+    },
+    "dev-json-types": {
+      "name": "JSON → 型定義コード生成",
+      "description": "JSON から TypeScript インターフェース、Zod スキーマ、Rust serde 構造体、Go 構造体、Python dataclass、JSON Schema をオフラインで推論生成します。"
+    },
+    "calc-date": {
+      "name": "日付差分計算機",
+      "description": "任意の2つの日付の正確な日数差、週数差、ISO 週番号差を計算します。"
+    },
+    "calc-timestamp": {
+      "name": "Unix タイムスタンプ変換",
+      "description": "Unix エポック秒、ISO-8601 UTC 文字列、RFC-2822 日付を ISO 週番号付きで相互変換します。"
+    },
+    "calc-clock": {
+      "name": "世界時計 & タイムゾーン",
+      "description": "任意のタイムスタンプや現在時刻を世界の主要 IANA タイムゾーン間で同時に比較します。"
+    },
+    "barcode-scan": {
+      "name": "QR & バーコードスキャナー",
+      "description": "ローカル画像からアップロードなしで QR コードや 1D/2D バーコードを直接読み取ります。"
+    },
+    "calc-bill": {
+      "name": "割り勘・チップ計算機",
+      "description": "税金、チップ率、割引を含めて食事代やグループ会計を1人あたりの金額に計算します。"
+    },
+    "calc-pomodoro": {
+      "name": "ポモドーロ集中タイマー",
+      "description": "セッション時間やローカル完了回数をカスタマイズできる、オフラインのシンプルな集中タイマーです。"
+    },
+    "design-contrast": {
+      "name": "WCAG コントラストチェッカー",
+      "description": "前景色と背景色のコントラスト比を WCAG AA / AAA のアクセシビリティ基準で検証します。"
+    },
+    "design-aspect": {
+      "name": "アスペクト比 & DPI/PPI 計算機",
+      "description": "簡約アスペクト比、小数比率、メガピクセル数、画面の画素密度 (PPI) を計算します。"
+    },
+    "design-color": {
+      "name": "カラー & OKLCH 変換",
+      "description": "HEX、RGB、HSL、CMYK、OKLCH の各色空間をローカルで相互変換します。"
+    },
+    "design-palette": {
+      "name": "画像カラーパレット抽出",
+      "description": "任意の画像から主要なカラーパレットを HEX、RGB、HSL、OKLCH スウォッチ付きで抽出します。"
+    },
+    "design-favicon": {
+      "name": "ファビコン & アプリアイコンパック生成",
+      "description": "1枚の画像から Web / iOS / Android 用ファビコンと site.webmanifest をまとめた ZIP パックを生成します。"
+    },
+    "design-svgo": {
+      "name": "SVG 最適化 (SVGO)",
+      "description": "SVGO で SVG マークアップをオフラインで圧縮・最適化し、エディタのメタデータやコメントを削除します。"
+    },
+    "design-css-gen": {
+      "name": "CSS グラデーション・シャドウ・グラス生成",
+      "description": "線形・放射状・扇形グラデーション、ボックスシャドウ、角丸、グラスモーフィズムを視覚的に作成し、Tailwind スニペットも取得できます。"
+    },
+    "doc-data-converter": {
+      "name": "構造化データ変換 (CSV / JSON / YAML / XLSX)",
+      "description": "CSV、TSV、JSON、YAML、TOML、XML、Excel (.xlsx) をオフラインで相互変換します。"
+    },
+    "doc-bibtex": {
+      "name": "BibTeX クリーナー & バリデーター",
+      "description": "BibTeX 文献エントリの整形、重複削除、並べ替え、検証をオフラインでリアルタイム実行します。"
+    },
+    "doc-citations": {
+      "name": "引用形式変換 (APA / Chicago / IEEE / MLA / RIS / CSL)",
+      "description": "BibTeX、RIS、CSL-JSON をオフラインで APA、Chicago、IEEE、MLA、Harvard、Vancouver、RIS、CSL-JSON にリアルタイム変換します。"
+    },
+    "doc-converter": {
+      "name": "ドキュメント変換 (MD / HTML / DOCX / PDF)",
+      "description": "TXT、Markdown、HTML、Word (.docx)、PDF ドキュメントをローカルで相互変換します。"
+    },
+    "doc-markdown": {
+      "name": "Markdown エディタ・プレビュー・書き出し",
+      "description": "サニタイズ済みライブプレビュー、見出しアウトライン、統計、HTML/PDF/DOCX 書き出しを備えたオフライン分割画面エディタです。"
+    },
+    "doc-explorer": {
+      "name": "JSON / CSV / XLSX エクスプローラー & JSONPath クエリ",
+      "description": "構造化テーブルや JSON ツリーのローカル閲覧、フィルタ・ソート、ネスト JSON の CSV 平坦化、JSONPath クエリ実行ができます。"
+    },
+    "doc-viewer": {
+      "name": "ドキュメントビューアー (DOCX / ODT / RTF / EPUB / MD / HTML)",
+      "description": "DOCX、DOCM、DOTX、ODT、FODT、RTF、Markdown、EPUB、HTML、MHTML、テキスト・コードファイルを目次・検索・ズーム付きで安全にオフライン閲覧します。"
+    },
+    "sheet-viewer": {
+      "name": "スプレッドシートビューアー (XLSX / XLS / ODS / CSV / TSV)",
+      "description": "複数シートの XLSX、XLSM、XLSB、XLS、ODS、FODS、CSV、TSV、JSON、NDJSON、YAML、TOML、XML、DIF、SYLK、HTML テーブルを数式・ソート・フィルタ・列統計付きでローカル確認します。"
+    },
+    "slides-viewer": {
+      "name": "プレゼンテーションビューアー (PPTX / ODP / Markdown スライド)",
+      "description": "PPTX、PPSX、POTX、ODP、FODP、Markdown スライド、HTML デッキをサムネイル・一覧グリッド・発表者ノート・検索・スワイプ操作付きでオフライン表示します。"
+    },
+    "img-paint": {
+      "name": "ピクセル画像エディタ & ペイント",
+      "description": "レイヤー、描画モード、ブラシ、対称描画、選択範囲、変形、ピクセルフィルタを備えた本格的な描画・画像編集スタジオです。"
+    },
+    "img-convert": {
+      "name": "画像変換 & 圧縮",
+      "description": "単一・複数画像を WebP、AVIF、JXL、MozJPEG、OxiPNG、GIF、BMP、ICO、HEIC 入力に対応してローカルで変換・圧縮・リサイズします。"
+    },
+    "img-edit": {
+      "name": "画像エディタ",
+      "description": "リサイズ、回転、反転、明るさ・コントラスト調整、フィルタ、図形マスク、枠線、透かしをローカルで適用します。"
+    },
+    "img-exif": {
+      "name": "EXIF メタデータ確認 & 削除",
+      "description": "写真を共有する前に、埋め込まれたカメラ・GPS メタデータを確認し、EXIF タグを可逆で削除します。"
+    },
+    "img-obfuscate": {
+      "name": "本人確認書類 & 画像マスキング",
+      "description": "スキャンした身分証や機密書類の任意範囲をぼかし・モザイク・黒塗りで保護し、カスタムの斜め透かしをローカルで追加します。"
+    },
+    "ai-ocr": {
+      "name": "ローカル OCR (画像からテキスト抽出)",
+      "description": "スクリーンショット、レシート、スキャンページからテキストをローカル・オフラインで抽出します。"
+    },
+    "ai-bg-remove": {
+      "name": "クロマキー背景透過",
+      "description": "色サンプリングと透過 PNG 書き出しを備えた即時クロマキーで、単色やグリーン・ブルーバック背景をローカルで除去します。"
+    },
+    "img-compare": {
+      "name": "画像ビジュアル比較 & ピクセル差分",
+      "description": "対話型スプリットスライダー、点滅切り替え、pixelmatch 差分ヒートマップで2枚の画像を並べて比較します。"
+    },
+    "img-collage": {
+      "name": "写真コラージュ & スクロール連結",
+      "description": "複数の画像をカスタム可能なグリッドコラージュや縦・横連結画像にオフラインで結合します。"
+    },
+    "img-stego": {
+      "name": "画像ステガノグラフィー (LSB 隠しメッセージ)",
+      "description": "任意の AES-256-GCM 暗号化を使って、可逆 PNG の RGB 最下位ビットに秘密メッセージを埋め込み・抽出します。"
+    },
+    "gif-inspector": {
+      "name": "GIF プレイヤー & インスペクター",
+      "description": "コマ送り再生しながら、遅延時間、FPS、透過情報、埋め込みカラーパレットを確認します。"
+    },
+    "gif-reverse": {
+      "name": "GIF 逆再生",
+      "description": "アニメーション GIF のフレーム順序をローカルで反転し、変換前後を即座に比較します。"
+    },
+    "gif-speed": {
+      "name": "GIF 再生速度変更",
+      "description": "倍率や目標 FPS、最小遅延時間の下限を指定してアニメーション GIF の速度を変更します。"
+    },
+    "gif-edit": {
+      "name": "GIF エディタ・マスク・FX",
+      "description": "図形マスク、ポラロイド風フレーム、回転、フィルタ、グリッチ FX、クロマキー、字幕、タイマーを GIF に適用します。"
+    },
+    "gif-optimize": {
+      "name": "GIF パレット最適化 & 減色",
+      "description": "Floyd-Steinberg ディザリングや GameBoy/PICO-8/CGA プリセットで GIF サイズを最適化し、パレットを減色します。"
+    },
+    "gif-frames": {
+      "name": "GIF フレーム分割 & ブーメラン",
+      "description": "滑らかなブーメランループの作成、フレーム間引き、全フレームの PNG ZIP 書き出しを行います。"
+    },
+    "gif-spritesheet": {
+      "name": "GIF → スプライトシート変換",
+      "description": "アニメーション GIF の全フレームを指定列数の1枚の PNG スプライトシートグリッドにまとめます。"
+    },
+    "gif-create": {
+      "name": "ユーティリティ GIF 作成",
+      "description": "グラデーション、単色、ノイズ、ラベル付きプレースホルダー、1×1 透過スペーサー GIF を生成します。"
+    },
+    "pdf-viewer": {
+      "name": "PDF ビューアー",
+      "description": "PDF ドキュメントを 100% ローカルで閲覧、拡大縮小、検索、確認し、他の PDF ツールへそのまま受け渡せます。"
+    },
+    "pdf-merge": {
+      "name": "PDF 結合",
+      "description": "複数の PDF ドキュメントを 100% ローカルで1つのファイルに結合します。"
+    },
+    "pdf-split": {
+      "name": "PDF 分割 & ページ抽出",
+      "description": "任意の PDF から指定したページ範囲（例: 1-3,5）をオフラインで抽出します。"
+    },
+    "pdf-rotate": {
+      "name": "PDF 回転",
+      "description": "コンテンツを再エンコードせずに PDF ページを 90°、180°、270° 回転します。"
+    },
+    "pdf-compress": {
+      "name": "PDF 圧縮",
+      "description": "PDF のオブジェクトストリームを圧縮してファイルサイズをローカルで削減します。"
+    },
+    "pdf-stamp": {
+      "name": "PDF 透かし & ページ番号",
+      "description": "PDF の全ページに斜めテキストの透かしとフッターのページ番号を追加します。"
+    },
+    "pdf-images": {
+      "name": "PDF 画像抽出",
+      "description": "PDF ドキュメント内に埋め込まれた写真・画像データを抽出し、ZIP アーカイブとしてダウンロードします。"
+    },
+    "pdf-to-images": {
+      "name": "PDF → 画像変換 (ページ描画)",
+      "description": "PDF のページ全体（文字、表、ベクター図形）を 72–300 DPI の PNG、JPEG、WebP 画像に変換し、ZIP で書き出します。"
+    },
+    "pdf-organize": {
+      "name": "PDF ページ整理",
+      "description": "ページの並べ替え、削除、複製、個別回転、白紙 A4 ページ挿入、逆順配置をオフラインで視覚的に行います。"
+    },
+    "pdf-text": {
+      "name": "PDF テキスト抽出 & 検索可能 OCR PDF",
+      "description": "埋め込みテキストをページ単位で TXT/Markdown に抽出するか、スキャンページにローカル Tesseract OCR を実行して検索可能なテキスト層を埋め込みます。"
+    },
+    "pdf-metadata": {
+      "name": "PDF メタデータ確認 & プライバシー削除",
+      "description": "PDF の /Info フィールドの確認・編集、JavaScript / 添付ファイル / XMP の検出、追跡用メタデータの削除をオフラインで行います。"
+    },
+    "pdf-layout": {
+      "name": "PDF トリミング & N-Up レイアウト",
+      "description": "パーセント指定で余白を切り抜いたり、2面・4面付けの N-Up PDF をローカルで作成したりできます。"
+    },
+    "pdf-from-images": {
+      "name": "画像 → PDF 変換",
+      "description": "PNG や JPG 画像を複数ページの PDF ドキュメント（A4 縦または画像サイズ合わせ）にまとめます。"
+    },
+    "pdf-unlock": {
+      "name": "PDF ロック解除",
+      "description": "パスワードを使って保護された PDF をローカルで復号し、ロック解除済みのコピーを生成します。"
+    },
+    "pdf-sign": {
+      "name": "PDF 署名 & 画像スタンプ",
+      "description": "ライブプレビューと透過 PNG 対応で、署名・ロゴ・スタンプ画像を PDF ページの好きな位置にローカル配置します。"
+    },
+    "pdf-diff": {
+      "name": "PDF 差分・比較",
+      "description": "2つの PDF ドキュメントを 100% ローカルで比較し、追加・変更箇所を強調表示した差分 PDF と抽出テキストの差分サマリーを生成します。"
+    },
+    "archive-extract": {
+      "name": "アーカイブ確認 & 展開",
+      "description": ".zip、.tar、.tar.gz、.gz、.7z アーカイブのファイルツリーを確認し、必要なファイルだけを選択して展開します。"
+    },
+    "archive-create": {
+      "name": "アーカイブ作成 (ZIP / 7Z / TAR / TAR.GZ)",
+      "description": "ローカルファイルを 100% オフラインで .zip、.7z、.tar.gz、.tar アーカイブに圧縮・梱包します。"
+    },
+    "video-convert": {
+      "name": "動画形式変換",
+      "description": "コンテナ（MP4、WebM、MKV、MOV、AVI、WMV、GIF）、コーデック（H.264、VP8、MPEG-4、ストリームコピー）、解像度、音声削除を選んでローカルで動画を変換します。"
+    },
+    "video-crop": {
+      "name": "動画トリミング & SNS リサイズ",
+      "description": "9:16 Reels/TikTok、1:1 正方形、16:9 ワイド画面プリセットに合わせて動画をローカルで切り抜き・リサイズします。"
+    },
+    "video-trim": {
+      "name": "動画カット & 容量圧縮",
+      "description": "開始時間と長さで動画をカットし、目標とする MB 容量に合わせてローカルで圧縮します。"
+    },
+    "audio-extract": {
+      "name": "音声抽出 & 変換",
+      "description": "動画から音声トラックを抽出するか、音声ファイルを MP3、WAV、OGG、FLAC、M4A にローカル変換します。"
+    },
+    "audio-edit": {
+      "name": "音声カット・結合・速度・音量正規化",
+      "description": "波形プレビュー、カット、複数クリップ結合、テンポ変更、フェード追加、ラウドネス正規化をローカルで行います。"
+    },
+    "video-frames": {
+      "name": "動画フレーム抽出 & コンタクトシート",
+      "description": "高解像度フレームの即時保存、連番フレームの PNG/JPG ZIP 書き出し、サムネイル一覧シート作成をローカルで行います。"
+    },
+    "video-edit": {
+      "name": "動画結合・速度・逆再生・回転",
+      "description": "動画クリップの連結、速度変更 (0.25×–4×)、短いクリップの逆再生、回転・反転をオフラインで行います。"
+    }
+  }
+}

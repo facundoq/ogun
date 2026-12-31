@@ -16,6 +16,7 @@ import {
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { getLocalizedToolName } from '../../i18n';
 import { formatBytes, setPendingHandoff } from '../../platform';
 import {
   clearRecentFiles,
@@ -61,7 +62,7 @@ function ArtifactThumb({ meta }: { meta: RecentFileArtifactMeta }) {
 }
 
 export function RecentFilesSection() {
-  const { t } = useTranslation();
+  const { t } = useTranslation(['common', 'registry']);
   const navigate = useNavigate();
   const { recentFilesMaxMb } = useTheme();
   const [entries, setEntries] = useState<RecentFileEntry[]>([]);
@@ -220,7 +221,9 @@ export function RecentFilesSection() {
                     )}
 
                     <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-text-muted">
-                      <span className="truncate">{entry.toolName}</span>
+                      <span className="truncate">
+                        {getLocalizedToolName({ id: entry.toolId, name: entry.toolName })}
+                      </span>
                       <span>·</span>
                       <span className="shrink-0 tabular-nums">
                         {formatRelativeTime(entry.updatedAt)}

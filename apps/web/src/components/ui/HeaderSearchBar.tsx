@@ -2,6 +2,7 @@ import { CornerDownLeft, Search, Sparkles, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { getLocalizedToolDescription, getLocalizedToolName } from '../../i18n';
 import { detectTextPayload, setPendingHandoff } from '../../platform';
 import { useIsToolActive } from '../../platform/toolChain';
 import { getRecentToolIds, getToolById, resolveDirectRoute, searchTools } from '../../registry/tools';
@@ -13,7 +14,7 @@ interface HeaderSearchBarProps {
 }
 
 export function HeaderSearchBar({ query: controlledQuery, onQueryChange }: HeaderSearchBarProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation(['common', 'registry']);
   const location = useLocation();
   const navigate = useNavigate();
   const isToolActive = useIsToolActive();
@@ -118,7 +119,7 @@ export function HeaderSearchBar({ query: controlledQuery, onQueryChange }: Heade
         return ra - rb;
       })
       .slice(0, 8);
-  }, [filterText]);
+  }, [filterText, i18n.language]);
 
   const totalOptions = results.length + (smartMatch ? 1 : 0);
 
@@ -266,7 +267,7 @@ export function HeaderSearchBar({ query: controlledQuery, onQueryChange }: Heade
                       <p className="truncate text-sm font-semibold">
                         {t('search.openSmartMatch', {
                           label: smartMatch.detectedLabel,
-                          tool: smartMatch.tool.name,
+                          tool: getLocalizedToolName(smartMatch.tool),
                         })}
                       </p>
                     </div>
@@ -298,8 +299,10 @@ export function HeaderSearchBar({ query: controlledQuery, onQueryChange }: Heade
                   >
                     <ToolIcon name={tool.icon} category={tool.category} size="sm" badge />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{tool.name}</p>
-                      <p className="truncate text-xs text-text-muted">{tool.description}</p>
+                      <p className="truncate text-sm font-medium">{getLocalizedToolName(tool)}</p>
+                      <p className="truncate text-xs text-text-muted">
+                        {getLocalizedToolDescription(tool)}
+                      </p>
                     </div>
                     <span
                       dir="ltr"

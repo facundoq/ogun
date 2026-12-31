@@ -1,0 +1,63 @@
+{
+  "dropzone": {
+    "defaultLabel": "এখানে একটি ফাইল ড্রপ করুন বা ব্রাউজ করুন",
+    "removeFile": "ফাইল সরান",
+    "removeLabel": "{{label}} সরান",
+    "previewAlt": "আপলোড করা ছবির প্রিভিউ: {{name}}"
+  },
+  "error": {
+    "dismiss": "ত্রুটি বন্ধ করুন",
+    "InvalidInput": "আপনার ইনপুট মানগুলো যাচাই করুন অথবা অন্য একটি ফাইল চেষ্টা করুন।",
+    "UnsupportedFormat": "নিশ্চিত করুন যে ফাইলটি এই টুলের সমর্থিত ফরম্যাটের একটির সাথে মেলে।",
+    "Cancelled": "সম্পন্ন হওয়ার আগেই কাজটি বাতিল করা হয়েছে।",
+    "Processing": "লোকাল ইঞ্জিন এই ইনপুটটি প্রক্রিয়াকরণ শেষ করতে পারেনি।",
+    "Io": "লোকাল ফাইলের ডেটা পড়া বা লেখা যায়নি।"
+  },
+  "progress": {
+    "estimatingEta": "ETA অনুমান করা হচ্ছে…",
+    "finishing": "শেষ হচ্ছে…",
+    "eta": "ETA {{duration}}",
+    "processingLocally": "লোকালি প্রক্রিয়াকরণ হচ্ছে...",
+    "working": "কাজ চলছে...",
+    "cancel": "বাতিল করুন"
+  },
+  "saveToast": {
+    "saved": "{{filename}} সেভ হয়েছে",
+    "savedTo": "{{location}}-এ সেভ হয়েছে",
+    "dismiss": "ফাইল সেভ হওয়ার বিজ্ঞপ্তি বন্ধ করুন"
+  },
+  "batch": {
+    "queueTitle": "ব্যাচ কিউ: {{count}}টি ফাইল ({{size}})",
+    "clearAll": "সব মুছুন",
+    "removeFile": "{{name}} সরান",
+    "downloadFile": "{{name}} ডাউনলোড করুন",
+    "save": "সেভ করুন"
+  },
+  "commandPalette": {
+    "dialogAria": "টুল খুঁজুন",
+    "inputAria": "ogun tools খুঁজুন",
+    "placeholder": "ogun tools খুঁজুন (যেমন hash, uuid, gif, reverse)...",
+    "close": "কমান্ড প্যালেট বন্ধ করুন",
+    "noMatches": "\"{{query}}\"-এর সাথে মেলে এমন কোনো টুল পাওয়া যায়নি।"
+  },
+  "textWorkbench": {
+    "inputLabel": "ইনপুট",
+    "outputLabel": "আউটপুট",
+    "placeholder": "এখানে টেক্সট লিখুন বা পেস্ট করুন...",
+    "paste": "পেস্ট করুন",
+    "clear": "মুছুন",
+    "copy": "কপি করুন",
+    "copied": "কপি হয়েছে",
+    "copiedStatus": "আউটপুট ক্লিপবোর্ডে কপি হয়েছে",
+    "save": "সেভ করুন",
+    "lines": "{{count}} লাইন",
+    "chars": "{{count}} অক্ষর",
+    "errorAtLine": "{{line}} নং লাইনে ত্রুটি",
+    "errorAtLineCol": "{{line}} নং লাইন, {{column}} নং কলামে ত্রুটি"
+  },
+  "optionGroup": {
+    "technicalDetails": "প্রযুক্তিগত বিবরণ",
+    "technicalDetailsFor": "{{title}}-এর প্রযুক্তিগত বিবরণ",
+    "advancedOptions": "উন্নত বিকল্পসমূহ"
+  }
+}

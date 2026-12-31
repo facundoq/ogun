@@ -1,0 +1,412 @@
+{
+  "categories": {
+    "crypto": "Crypto & Beveiliging",
+    "text": "Tekst & Code",
+    "math": "Wiskunde",
+    "network": "Netwerk",
+    "dev": "Softwareontwikkeling",
+    "time": "Tijd",
+    "everyday": "Dagelijks",
+    "design": "Ontwerp & Kleur",
+    "doc": "Docs & Data",
+    "image": "Afbeeldingen",
+    "gif": "GIF",
+    "pdf": "PDF",
+    "archive": "Archieven",
+    "media": "Video & Audio"
+  },
+  "tools": {
+    "crypto-hash": {
+      "name": "Hash- & checksumgenerator",
+      "description": "Bereken en verifieer BLAKE3-, SHA-256-, SHA-512-, SHA-1- en MD5-hashes lokaal voor tekst of bestanden."
+    },
+    "crypto-id": {
+      "name": "UUID-, ULID- & NanoID-generator",
+      "description": "Genereer in bulk UUID v4/v7, ULID's en aangepaste NanoID's lokaal zonder netwerkverzoeken."
+    },
+    "crypto-password": {
+      "name": "Wachtwoord-, wachtzin- & pincodegenerator",
+      "description": "Genereer cryptografisch veilige wachtwoorden, Diceware-wachtzinnen en numerieke pincodes met entropiestatistieken."
+    },
+    "crypto-jwt": {
+      "name": "JWT-decoder & -inspecteur",
+      "description": "Decodeer JWT-headers/payloads, bekijk de aftelling tot verlopen en verifieer HS256/384/512-handtekeningen offline."
+    },
+    "crypto-encode": {
+      "name": "Base64-, Base58-, Hex- & URL-encoder",
+      "description": "Codeer of decodeer tekst en binaire bestanden in Base64, Base64URL, Base58, Hex, URL-codering en Data URI's."
+    },
+    "crypto-encrypt": {
+      "name": "Lokale bestandsversleuteling",
+      "description": "Versleutel en ontsleutel gevoelige bestanden of notities lokaal met Age, AES-256-GCM, XChaCha20-Poly1305, ChaCha20-Poly1305 of OpenSSL AES-256-CBC."
+    },
+    "crypto-keygen": {
+      "name": "SSH-sleutelpaargenerator (Ed25519)",
+      "description": "Genereer lokaal publieke/privé OpenSSH Ed25519-sleutelparen en SHA-256-vingerafdrukken offline."
+    },
+    "crypto-totp": {
+      "name": "TOTP-/2FA-codegenerator & otpauth-tester",
+      "description": "Genereer live RFC 6238 TOTP-codes, inspecteer otpauth://-URI's en exporteer tijdelijke QR-codes offline."
+    },
+    "crypto-cert": {
+      "name": "X.509-/TLS-certificaat- & PEM-inspecteur",
+      "description": "Inspecteer offline PEM-certificaatketens en DER X.509-certificaten — onderwerp, uitgever, SAN's, vervaldatum en vingerafdrukken."
+    },
+    "text-formatter": {
+      "name": "Code- & dataformatter",
+      "description": "Formatteer en minificeer JSON, YAML, XML, SQL, JS/TS, HTML, CSS en CSV offline."
+    },
+    "text-counter": {
+      "name": "Woorden- & tekenteller",
+      "description": "Live statistieken voor Unicode-grafemen, woorden, tekens, zinnen, alinea's, regels en lees-/spreektijd."
+    },
+    "text-case": {
+      "name": "Hoofdletter-/kleineletter-omzetter",
+      "description": "Zet tekst direct om tussen 10 schrijf- en codeerstijlen: camelCase, PascalCase, snake_case, kebab-case en meer."
+    },
+    "text-diff": {
+      "name": "Tekst- & bestandsdiff-vergelijker",
+      "description": "Vergelijk twee tekstblokken met Myers- of Patience-diffalgoritmen en kopieer unified patches."
+    },
+    "text-regex": {
+      "name": "Regex-tester & AST-uitlegger",
+      "description": "Test Rust- of JS-reguliere expressies met capture groups, vervangingsvoorbeeld en AST-uitleg."
+    },
+    "text-cron": {
+      "name": "Cron-parser & schemavoorbeeld",
+      "description": "Vertaal cron-expressies naar leesbare taal en bekijk komende UTC-uitvoeringstijdstippen."
+    },
+    "text-lines": {
+      "name": "Regelsorteerder & ontdubbelaar",
+      "description": "Sorteer regels alfabetisch of numeriek, verwijder duplicaten, trim witruimte en haal lege regels live weg."
+    },
+    "text-replace": {
+      "name": "Zoeken & vervangen",
+      "description": "Zoek en vervang platte tekst of reguliere expressies live met direct voorbeeld."
+    },
+    "text-slug": {
+      "name": "URL-slug- & veilige bestandsnaamgenerator",
+      "description": "Zet titels en Unicode-strings om in schone URL-slugs en platformonafhankelijke veilige bestandsnamen."
+    },
+    "text-accents": {
+      "name": "Accenten- & diakritische tekensverwijderaar",
+      "description": "Verwijder accenten en diakritische tekens uit Unicode-tekst voor schone ASCII-uitvoer."
+    },
+    "text-lorem": {
+      "name": "Lorem Ipsum- & mock-JSON-generator",
+      "description": "Genereer alinea's, zinnen, woorden als opvultekst of gestructureerde mock-JSON-datasets offline."
+    },
+    "text-md-table": {
+      "name": "CSV naar Markdown-tabel",
+      "description": "Converteer CSV- of tabelgegevens naar strak uitgelijnde GitHub-flavored Markdown-tabellen."
+    },
+    "calc-scientific": {
+      "name": "Wetenschappelijke rekenmachine",
+      "description": "Bereken wetenschappelijke wiskundige expressies met goniometrie, logaritmen, wortels, machten en constanten lokaal."
+    },
+    "calc-units": {
+      "name": "Eenhedenconverter",
+      "description": "Converteer offline eenheden voor lengte, gewicht, temperatuur, volume, snelheid, oppervlakte, digitale data en tijd."
+    },
+    "calc-stats": {
+      "name": "Statistische gereedschapskist",
+      "description": "Plot 1D/2D-datasets (histogram + KDE, boxplot, ECDF, spreidingsdiagram + lineaire regressie, residuen) en bereken gemiddelde, mediaan, kwartielen, standaardafwijking, variantie, correlatie en uitschieters lokaal."
+    },
+    "calc-compound": {
+      "name": "Rente-op-rente-calculator",
+      "description": "Bereken samengestelde rente met periodieke inleg, rentefrequenties, APY, inflatiecorrectie, interactieve grafieken en CSV-export lokaal."
+    },
+    "calc-loan": {
+      "name": "Lening-, hypotheek- & aflossingscalculator",
+      "description": "Bereken maandlasten van leningen/hypotheken, rentebesparing door extra aflossingen, grafieken en CSV-aflossingsschema's lokaal."
+    },
+    "calc-subnet": {
+      "name": "CIDR- & subnetcalculator",
+      "description": "Bereken IPv4- en IPv6 CIDR-subnetten, hostbereiken, broadcastadressen, netmasks en wildcards."
+    },
+    "net-url": {
+      "name": "URL-parser, Punycode, HTML-entiteiten & UA-inspecteur",
+      "description": "Ontleed URL's en queryparameters, detecteer Punycode/IDN-homografen, escape HTML-entiteiten, bekijk HTTP-codes en parseer User-Agents offline."
+    },
+    "calc-programmer": {
+      "name": "Programmeurs- & bitwise rekenmachine",
+      "description": "Converteer gehele getallen tussen DEC, HEX, BIN en OCT en voer bitwise AND-, OR-, XOR-, NOT- en shift-operaties uit."
+    },
+    "calc-chmod": {
+      "name": "Chmod- / Unix-rechtencalculator",
+      "description": "Interactieve Unix-rechtenmatrix die omzet tussen octale (755) en symbolische (rwxr-xr-x) notatie."
+    },
+    "barcode-generate": {
+      "name": "QR-code- & barcodegenerator",
+      "description": "Genereer scherpe SVG- en PNG-codes voor QR, Code 128, EAN-13, UPC-A en DataMatrix offline."
+    },
+    "dev-hex": {
+      "name": "Hex-viewer, strings & magic-byte-inspecteur",
+      "description": "Inspecteer onbekende binaire bestanden met hex/ASCII-dump, magic-byte-detectie, Shannon-entropie en extractie van afdrukbare strings."
+    },
+    "dev-json-types": {
+      "name": "JSON-naar-getypeerde-codegenerator",
+      "description": "Leid offline TypeScript-interfaces, Zod-schema's, Rust serde-structs, Go-structs, Python-dataclasses of JSON Schema af uit JSON."
+    },
+    "calc-date": {
+      "name": "Datumverschilcalculator",
+      "description": "Bereken exacte verschillen in dagen, weken en ISO-weken tussen twee kalenderdatums."
+    },
+    "calc-timestamp": {
+      "name": "Unix-tijdstempelconverter",
+      "description": "Converteer Unix epoch-seconden, ISO-8601 UTC-strings en RFC-2822-datums met ISO-weeknummers."
+    },
+    "calc-clock": {
+      "name": "Wereldklok & tijdzones",
+      "description": "Vergelijk elk tijdstempel of de huidige tijd gelijktijdig in belangrijke wereldwijde IANA-tijdzones."
+    },
+    "barcode-scan": {
+      "name": "QR- & barcodescanner",
+      "description": "Decodeer QR-codes en 1D/2D-barcodes rechtstreeks uit lokale afbeeldingen zonder te uploaden."
+    },
+    "calc-bill": {
+      "name": "Rekening- & fooisplitser",
+      "description": "Splits restaurant- of groepsrekeningen met btw, fooipercentage, kortingen en totaal per persoon."
+    },
+    "calc-pomodoro": {
+      "name": "Pomodoro-focustimer",
+      "description": "Afleidingsvrije offline Pomodoro-focustimer met instelbare sessieduur en lokale teller."
+    },
+    "design-contrast": {
+      "name": "WCAG-contrastcontrole",
+      "description": "Controleer kleurcontrastverhoudingen van voor- en achtergrond volgens WCAG AA- en AAA-toegankelijkheidsniveaus."
+    },
+    "design-aspect": {
+      "name": "Beeldverhouding- & DPI/PPI-calculator",
+      "description": "Bereken vereenvoudigde beeldverhoudingen, decimale verhoudingen, megapixels en schermpixeldichtheid (PPI)."
+    },
+    "design-color": {
+      "name": "Kleur- & OKLCH-converter",
+      "description": "Converteer kleuren lokaal tussen HEX-, RGB-, HSL-, CMYK- en OKLCH-kleurruimten."
+    },
+    "design-palette": {
+      "name": "Afbeeldingspalet-extractor",
+      "description": "Extraheer dominante kleurenpaletten uit elke afbeelding met HEX-, RGB-, HSL- en OKLCH-stalen."
+    },
+    "design-favicon": {
+      "name": "Favicon- & app-pictogrammenpakketgenerator",
+      "description": "Zet elke bronafbeelding om in een compleet ZIP-pakket met web/iOS/Android-favicons en site.webmanifest."
+    },
+    "design-svgo": {
+      "name": "SVG-optimalisatie (SVGO)",
+      "description": "Minificeer en optimaliseer SVG-code offline met SVGO door editormetadata en opmerkingen te strippen."
+    },
+    "design-css-gen": {
+      "name": "CSS-verloop-, schaduw- & glasgenerator",
+      "description": "Visuele CSS-generator voor lineaire/radiale/conische verlopen, schaduwen, afrondingen en glassmorphism met Tailwind-snippets."
+    },
+    "doc-data-converter": {
+      "name": "Gestructureerde dataconverter (CSV / JSON / YAML / XLSX)",
+      "description": "Converteer in beide richtingen tussen CSV, TSV, JSON, YAML, TOML, XML en Excel (.xlsx) offline."
+    },
+    "doc-bibtex": {
+      "name": "BibTeX-opschoner & -validator",
+      "description": "Schoon BibTeX-bibliografievermeldingen op, ontdubbel, sorteer en valideer ze live offline."
+    },
+    "doc-citations": {
+      "name": "Citatenconverter (APA, Chicago, IEEE, MLA, RIS & CSL)",
+      "description": "Converteer BibTeX, RIS of CSL-JSON live naar APA, Chicago, IEEE, MLA, Harvard, Vancouver, RIS of CSL-JSON offline."
+    },
+    "doc-converter": {
+      "name": "Documentconverter (MD / HTML / DOCX / PDF)",
+      "description": "Converteer lokaal tussen TXT, Markdown, HTML, Word (.docx) en PDF-documenten."
+    },
+    "doc-markdown": {
+      "name": "Live Markdown-editor, voorbeeld & export",
+      "description": "Offline Markdown-editor met gesplitst scherm, opgeschoonde live weergave, koppenoverzicht, statistieken en HTML/PDF/DOCX-export."
+    },
+    "doc-explorer": {
+      "name": "JSON- / CSV- / XLSX-verkenner & JSONPath-query",
+      "description": "Verken gestructureerde tabellen en JSON-bomen lokaal, filter/sorteer rijen, maak geneste JSON plat naar CSV en voer JSONPath-query's uit."
+    },
+    "doc-viewer": {
+      "name": "Documentviewer (DOCX / ODT / RTF / EPUB / MD / HTML)",
+      "description": "Lees DOCX, DOCM, DOTX, ODT, FODT, RTF, Markdown, EPUB, HTML, MHTML en tekst- of codebestanden offline met inhoudsopgave, zoeken, zoom en veilige opmaak."
+    },
+    "sheet-viewer": {
+      "name": "Spreadsheetviewer (XLSX / XLS / ODS / CSV / TSV)",
+      "description": "Inspecteer spreadsheets (XLSX, XLSM, XLSB, XLS, ODS, FODS, CSV, TSV, JSON, NDJSON, YAML, TOML, XML, DIF, SYLK en HTML-tabellen) lokaal met formules, sorteren, filters en kolomstatistieken."
+    },
+    "slides-viewer": {
+      "name": "Presentatieviewer (PPTX / ODP / Markdown-dia's)",
+      "description": "Presenteer en inspecteer PPTX, PPSX, POTX, ODP, FODP, Markdown- en HTML-presentaties offline met miniaturen, overzichtsgrid, sprekersnotities, zoeken en veegnavigatie."
+    },
+    "img-paint": {
+      "name": "Pixel-afbeeldingseditor & tekenen",
+      "description": "Volledige teken- en afbeeldingsstudio op pixelniveau met lagen, overvloeimodi, penselen, symmetrie, selecties, transformaties en pixelfilters."
+    },
+    "img-convert": {
+      "name": "Afbeeldingen converteren & comprimeren",
+      "description": "Converteer, comprimeer en verklein enkele of meerdere afbeeldingen lokaal tussen WebP, AVIF, JXL, MozJPEG, OxiPNG, GIF, BMP, ICO en HEIC-invoer."
+    },
+    "img-edit": {
+      "name": "Afbeeldingseditor",
+      "description": "Formaat wijzigen, roteren, spiegelen, helderheid en contrast aanpassen, filters, vormmaskers, randen en watermerken lokaal toepassen."
+    },
+    "img-exif": {
+      "name": "EXIF-metadatainspecteur & -verwijderaar",
+      "description": "Inspecteer ingebedde camera-/GPS-metadata en verwijder EXIF-tags zonder kwaliteitsverlies voordat je foto's deelt."
+    },
+    "img-obfuscate": {
+      "name": "ID- & afbeeldingsobfuscator",
+      "description": "Bescherm gescande identiteitsbewijzen en gevoelige documenten lokaal door regio's te vervagen, te pixelen of zwart te maken en diagonale watermerken te plaatsen."
+    },
+    "ai-ocr": {
+      "name": "Lokale OCR (afbeelding naar tekst)",
+      "description": "Haal tekst uit schermafbeeldingen, bonnetjes en gescande pagina's lokaal en offline."
+    },
+    "ai-bg-remove": {
+      "name": "Chroma Key-achtergrondverwijderaar",
+      "description": "Verwijder effen of groen-/blauwschermachtergronden lokaal met directe Chroma Key, kleursampling en transparante PNG-export."
+    },
+    "img-compare": {
+      "name": "Visuele afbeeldingsvergelijking & pixel-diff",
+      "description": "Vergelijk twee afbeeldingen naast elkaar met een interactieve splitschuifregelaar, knipperstand en pixelmatch diff-heatmap."
+    },
+    "img-collage": {
+      "name": "Fotocollage & scroll-samenvoeger",
+      "description": "Combineer meerdere afbeeldingen in aanpasbare collage-rasters of verticaal/horizontaal aan elkaar geplakte stroken offline."
+    },
+    "img-stego": {
+      "name": "Afbeeldingssteganografie (LSB-geheimen)",
+      "description": "Verberg of onthul geheime berichten in de minst significante RGB-bits van lossless PNG's met optionele AES-256-GCM-versleuteling."
+    },
+    "gif-inspector": {
+      "name": "GIF-speler & -inspecteur",
+      "description": "Stap frame voor frame door GIF's en inspecteer vertragingen, FPS, transparantie en ingebedde kleurenpaletten."
+    },
+    "gif-reverse": {
+      "name": "GIF-omkeerder",
+      "description": "Keer de framevolgorde van geanimeerde GIF's lokaal om met directe voor/na-vergelijking."
+    },
+    "gif-speed": {
+      "name": "GIF-snelheid",
+      "description": "Versnel of vertraag geanimeerde GIF's met een factor of doel-FPS met minimale vertraging."
+    },
+    "gif-edit": {
+      "name": "GIF-editor, maskers & FX",
+      "description": "Pas vormmaskers, Polaroid-kaders, rotatie, filters, glitch-FX, chroma key, bijschriften en timers toe op GIF's."
+    },
+    "gif-optimize": {
+      "name": "GIF-paletoptimalisatie & -kwantiseerder",
+      "description": "Optimaliseer GIF-grootte en kwantiseer paletten met Floyd-Steinberg-dithering of GameBoy/PICO-8/CGA-voorinstellingen."
+    },
+    "gif-frames": {
+      "name": "GIF-framesplitser & boemerang",
+      "description": "Maak vloeiende boemeranglussen, sla frames over of exporteer elk frame als een PNG ZIP-archief."
+    },
+    "gif-spritesheet": {
+      "name": "GIF naar sprite sheet",
+      "description": "Verpak alle frames van een geanimeerde GIF in één PNG sprite sheet-raster met aangepaste kolommen."
+    },
+    "gif-create": {
+      "name": "Hulp-GIF-maker",
+      "description": "Genereer geanimeerde verloop-, effen-, ruis-, gelabelde tijdelijke aanduiding- of 1×1 transparante tussen-GIF's."
+    },
+    "pdf-viewer": {
+      "name": "PDF-viewer",
+      "description": "Lees, zoom, zoek en inspecteer PDF-documenten 100% lokaal — en open ze daarna in elke andere PDF-tool."
+    },
+    "pdf-merge": {
+      "name": "PDF samenvoegen",
+      "description": "Combineer meerdere PDF-documenten 100% lokaal in één bestand."
+    },
+    "pdf-split": {
+      "name": "PDF splitsen & pagina's extraheren",
+      "description": "Extraheer specifieke paginabereiken (bijv. 1-3,5) offline uit elk PDF-document."
+    },
+    "pdf-rotate": {
+      "name": "PDF roteren",
+      "description": "Roteer PDF-pagina's 90°, 180° of 270° lokaal zonder de inhoud opnieuw te coderen."
+    },
+    "pdf-compress": {
+      "name": "PDF comprimeren",
+      "description": "Comprimeer PDF-objectstreams om de bestandsgrootte lokaal te verkleinen."
+    },
+    "pdf-stamp": {
+      "name": "PDF-watermerk & paginanummers",
+      "description": "Stempel diagonale tekstwatermerken en paginanummers in de voettekst op elke pagina van een PDF."
+    },
+    "pdf-images": {
+      "name": "PDF-afbeeldingsextractor",
+      "description": "Extraheer onbewerkte ingebedde foto's en afbeeldingen uit een PDF-document naar een downloadbaar ZIP-archief."
+    },
+    "pdf-to-images": {
+      "name": "PDF naar afbeeldingen (pagina's renderen)",
+      "description": "Render volledige PDF-pagina's (tekst, tabellen, vectorafbeeldingen) naar PNG-, JPEG- of WebP-afbeeldingen met 72–300 DPI en exporteer als ZIP."
+    },
+    "pdf-organize": {
+      "name": "PDF-pagina-organisator",
+      "description": "Herschik, verwijder, dupliceer of roteer individuele pagina's, voeg lege A4-pagina's in of keer de PDF-paginavolgorde visueel offline om."
+    },
+    "pdf-text": {
+      "name": "PDF-tekstextractor & doorzoekbare OCR-PDF",
+      "description": "Extraheer ingebedde tekst per pagina naar TXT/Markdown, of voer lokale Tesseract-OCR uit op gescande pagina's om een doorzoekbare tekstlaag toe te voegen."
+    },
+    "pdf-metadata": {
+      "name": "PDF-metadatainspecteur & privacy-opschoner",
+      "description": "Inspecteer en bewerk PDF /Info-velden, markeer JavaScript/bijlagen/XMP en verwijder trackingmetadata schoon offline."
+    },
+    "pdf-layout": {
+      "name": "PDF bijsnijden & N-Up-indeling",
+      "description": "Snijd paginamarges bij met percentageknoppen of plaats 2 of 4 PDF-pagina's lokaal op één vel."
+    },
+    "pdf-from-images": {
+      "name": "Afbeeldingen naar PDF",
+      "description": "Bundel PNG- of JPG-afbeeldingen in een PDF-document met meerdere pagina's (A4 staand of passend op afbeeldingsgrootte)."
+    },
+    "pdf-unlock": {
+      "name": "PDF-ontgrendelaar",
+      "description": "Ontsleutel een met wachtwoord beveiligde PDF lokaal met je wachtwoord om een ontgrendelde kopie te maken."
+    },
+    "pdf-sign": {
+      "name": "PDF ondertekenen & afbeeldingsstempel",
+      "description": "Plaats een handtekening, logo of stempel overal op een PDF-pagina lokaal met live voorbeeld en transparante PNG-ondersteuning."
+    },
+    "pdf-diff": {
+      "name": "PDF-diff & vergelijken",
+      "description": "Vergelijk twee PDF-documenten 100% lokaal, genereer een gemarkeerde diff-PDF met toegevoegde en gewijzigde inhoud en bekijk de tekstverschillen."
+    },
+    "archive-extract": {
+      "name": "Archiefinspecteur & -extractor",
+      "description": "Inspecteer bestandsbomen en extraheer selectief bestanden uit .zip-, .tar-, .tar.gz-, .gz- en .7z-archieven."
+    },
+    "archive-create": {
+      "name": "Archiefmaker (ZIP / 7Z / TAR / TAR.GZ)",
+      "description": "Verpak en comprimeer lokale bestanden 100% offline in .zip-, .7z-, .tar.gz- of .tar-archieven."
+    },
+    "video-convert": {
+      "name": "Videoformaatconverter",
+      "description": "Transcodeer videoclips lokaal met selecteerbare containers (MP4, WebM, MKV, MOV, AVI, WMV, GIF), codecs (H.264, VP8, MPEG-4, Stream Copy), aangepaste resolutie en audioverwijdering."
+    },
+    "video-crop": {
+      "name": "Video bijsnijden & social-resizer",
+      "description": "Snijd video's bij en schaal ze lokaal naar 9:16 Reels/TikTok, 1:1 vierkant of 16:9 breedbeeld."
+    },
+    "video-trim": {
+      "name": "Videotrimmer & -groottecompressor",
+      "description": "Knip videoclips op starttijd en duur en richt lokaal op een exacte MB-grootte."
+    },
+    "audio-extract": {
+      "name": "Audio-extractor & -converter",
+      "description": "Haal audiotracks uit video's of converteer audiobestanden lokaal naar MP3, WAV, OGG, FLAC en M4A."
+    },
+    "audio-edit": {
+      "name": "Audiotrimmer, samenvoeger, snelheid & normalisator",
+      "description": "Bekijk golfvormen, knip, voeg meerdere audioclips samen, pas het tempo aan, voeg fades toe en normaliseer het volume lokaal."
+    },
+    "video-frames": {
+      "name": "Videoframe-extractor & contactblad",
+      "description": "Haal direct losse frames in hoge resolutie op, exporteer reeksen als PNG/JPG ZIP of genereer lokaal contactbladen."
+    },
+    "video-edit": {
+      "name": "Video samenvoegen, snelheid, omkeren & roteren",
+      "description": "Voeg videoclips samen, wijzig de snelheid (0,25×–4×), keer korte clips om en roteer of spiegel video's offline."
+    }
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "dropzone": {
+    "defaultLabel": "इथे फाइल ड्रॉप करा किंवा ब्राउझ करा",
+    "removeFile": "फाइल काढा",
+    "removeLabel": "{{label}} काढा",
+    "previewAlt": "अपलोड केलेल्या इमेजचे पूर्वावलोकन: {{name}}"
+  },
+  "error": {
+    "dismiss": "त्रुटी बंद करा",
+    "InvalidInput": "तुमची इनपुट मूल्ये तपासा किंवा दुसरी फाइल वापरून पहा.",
+    "UnsupportedFormat": "फाइल या टूलसाठी समर्थित फॉरमॅटपैकी एकाशी जुळत असल्याची खात्री करा.",
+    "Cancelled": "पूर्ण होण्यापूर्वीच प्रक्रिया रद्द करण्यात आली.",
+    "Processing": "लोकल इंजिन या इनपुटवर प्रक्रिया पूर्ण करू शकले नाही.",
+    "Io": "लोकल फाइल डेटा वाचता किंवा लिहिता आला नाही."
+  },
+  "progress": {
+    "estimatingEta": "ETA चा अंदाज घेत आहे…",
+    "finishing": "पूर्ण होत आहे…",
+    "eta": "ETA {{duration}}",
+    "processingLocally": "लोकली प्रक्रिया सुरू आहे...",
+    "working": "काम सुरू आहे...",
+    "cancel": "रद्द करा"
+  },
+  "saveToast": {
+    "saved": "{{filename}} जतन केले",
+    "savedTo": "{{location}} येथे जतन केले",
+    "dismiss": "जतन केलेल्या फाइलची सूचना बंद करा"
+  },
+  "batch": {
+    "queueTitle": "बॅच रांग: {{count}} फायली ({{size}})",
+    "clearAll": "सर्व साफ करा",
+    "removeFile": "{{name}} काढा",
+    "downloadFile": "{{name}} डाउनलोड करा",
+    "save": "जतन करा"
+  },
+  "commandPalette": {
+    "dialogAria": "टूल्स शोधा",
+    "inputAria": "ogun tools शोधा",
+    "placeholder": "ogun tools शोधा (उदा. hash, uuid, gif, reverse)...",
+    "close": "कमांड पॅलेट बंद करा",
+    "noMatches": "\"{{query}}\" शी जुळणारे कोणतेही टूल आढळले नाही."
+  },
+  "textWorkbench": {
+    "inputLabel": "इनपुट",
+    "outputLabel": "आउटपुट",
+    "placeholder": "इथे मजकूर टाइप करा किंवा पेस्ट करा...",
+    "paste": "पेस्ट करा",
+    "clear": "साफ करा",
+    "copy": "कॉपी करा",
+    "copied": "कॉपी झाले",
+    "copiedStatus": "आउटपुट क्लिपबोर्डवर कॉपी झाले",
+    "save": "जतन करा",
+    "lines": "{{count}} ओळी",
+    "chars": "{{count}} अक्षरे",
+    "errorAtLine": "ओळ {{line}} वर त्रुटी",
+    "errorAtLineCol": "ओळ {{line}}, स्तंभ {{column}} वर त्रुटी"
+  },
+  "optionGroup": {
+    "technicalDetails": "तांत्रिक तपशील",
+    "technicalDetailsFor": "{{title}} साठी तांत्रिक तपशील",
+    "advancedOptions": "प्रगत पर्याय"
+  }
+}

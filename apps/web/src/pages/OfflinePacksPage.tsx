@@ -1,5 +1,6 @@
 import { CheckCircle2, CloudDownload, Cpu, HardDrive, RefreshCw, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AppFooter, ErrorBanner, GlobalAppBar } from '../components/ui';
 import { formatBytes } from '../platform';
 import { usePageSeo } from '../platform/seo';
@@ -28,6 +29,7 @@ interface PackStatus {
 }
 
 export default function OfflinePacksPage() {
+  const { t } = useTranslation('pages');
   usePageSeo({
     title: 'Tool Plugins & Offline AI Models — Ogun Tools',
     description:
@@ -197,13 +199,10 @@ export default function OfflinePacksPage() {
             <div className="flex items-center gap-2">
               <HardDrive className="h-5 w-5 text-accent" />
               <h1 className="text-xl sm:text-2xl font-semibold tracking-tight">
-                Tool Plugins
+                {t('offline.title')}
               </h1>
             </div>
-            <p className="mt-1 text-sm text-text-muted">
-              Per-domain local engines that preload automatically in the background on the web so
-              every tool works instantaneously offline.
-            </p>
+            <p className="mt-1 text-sm text-text-muted">{t('offline.description')}</p>
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -214,7 +213,7 @@ export default function OfflinePacksPage() {
               className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent px-4 text-sm font-semibold text-accent-foreground hover:opacity-90 disabled:opacity-50"
             >
               <CloudDownload className="h-4 w-4" />
-              {busyDomain === 'all' ? 'Downloading...' : 'Download All for Offline Use'}
+              {busyDomain === 'all' ? t('offline.downloading') : t('offline.downloadAll')}
             </button>
             <button
               type="button"
@@ -223,7 +222,7 @@ export default function OfflinePacksPage() {
               className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-default bg-surface-card px-3.5 text-sm font-medium text-text-primary hover:border-border-strong hover:text-status-danger disabled:opacity-50"
             >
               <Trash2 className="h-4 w-4" />
-              Clear Cache
+              {t('offline.clearCache')}
             </button>
           </div>
         </div>
@@ -231,10 +230,8 @@ export default function OfflinePacksPage() {
         <ErrorBanner error={error} onDismiss={() => setError(null)} />
 
         <div className="mb-4 flex items-center justify-between rounded-xl border border-border-default bg-surface-subtle px-4 py-2.5 font-mono text-xs tabular-nums">
-          <span>
-            Cached: {cachedCount} / {TOOL_PLUGINS.length} plugins
-          </span>
-          <span>Storage used: {formatBytes(totalBytes)}</span>
+          <span>{t('offline.cachedCount', { cached: cachedCount, total: TOOL_PLUGINS.length })}</span>
+          <span>{t('offline.storageUsed', { size: formatBytes(totalBytes) })}</span>
         </div>
 
         <div className="flex flex-col gap-3">
@@ -252,7 +249,7 @@ export default function OfflinePacksPage() {
                     {isCached && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-surface-subtle px-2 py-0.5 font-mono text-[11px] font-medium text-status-success">
                         <CheckCircle2 className="h-3 w-3" />
-                        Cached {st?.bytes ? `· ${formatBytes(st.bytes)}` : ''}
+                        {t('offline.cached')} {st?.bytes ? `· ${formatBytes(st.bytes)}` : ''}
                       </span>
                     )}
                   </div>
@@ -268,7 +265,7 @@ export default function OfflinePacksPage() {
                   <RefreshCw
                     className={`h-3.5 w-3.5 ${busyDomain === pack.domain ? 'animate-spin' : ''}`}
                   />
-                  {isCached ? 'Refresh' : 'Download'}
+                  {isCached ? t('offline.refresh') : t('offline.download')}
                 </button>
               </div>
             );
@@ -282,13 +279,13 @@ export default function OfflinePacksPage() {
               <div className="flex items-center gap-2">
                 <Cpu className="h-5 w-5 text-accent" />
                 <h2 className="text-lg font-semibold tracking-tight">
-                  On-Demand AI & Media Models
+                  {t('offline.modelsTitle')}
                 </h2>
               </div>
               <p className="mt-1 text-sm text-text-muted">
                 {HAS_BUNDLED_OFFLINE_ASSETS
-                  ? 'All Tesseract OCR language packs and the FFmpeg WASM core are bundled inside this app for 100% offline use with zero third-party CDNs.'
-                  : 'All OCR language packs and the FFmpeg WASM core are self-hosted by Ogun Tools (zero third-party CDNs) and stay cached locally for offline use.'}
+                  ? t('offline.modelsBundledDesc')
+                  : t('offline.modelsWebDesc')}
               </p>
             </div>
             <button
@@ -298,7 +295,7 @@ export default function OfflinePacksPage() {
               className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-border-default bg-surface-card px-3.5 text-sm font-medium text-text-primary hover:border-border-strong hover:text-status-danger disabled:opacity-50"
             >
               <Trash2 className="h-4 w-4" />
-              Clear Models
+              {t('offline.clearModels')}
             </button>
           </div>
 
@@ -325,7 +322,7 @@ export default function OfflinePacksPage() {
                       {(bundled || isCached) && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-surface-subtle px-2 py-0.5 font-mono text-[11px] font-medium text-status-success">
                           <CheckCircle2 className="h-3 w-3" />
-                          {bundled ? 'Bundled Offline' : 'Cached Offline'}
+                          {bundled ? t('offline.bundledOffline') : t('offline.cachedOffline')}
                         </span>
                       )}
                     </div>
@@ -354,14 +351,16 @@ export default function OfflinePacksPage() {
                         className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border-default bg-surface-subtle px-3.5 text-xs font-semibold text-text-primary hover:border-border-strong disabled:opacity-50"
                       >
                         <CloudDownload className="h-3.5 w-3.5" />
-                        {isCached ? 'Re-download' : `Download (${formatModelSize(model)})`}
+                        {isCached
+                          ? t('offline.redownload')
+                          : t('offline.downloadSize', { size: formatModelSize(model) })}
                       </button>
                       {isCached && (
                         <button
                           type="button"
                           onClick={() => void handleDeleteModel(model)}
                           disabled={busyDomain !== null}
-                          aria-label={`Delete ${model.name}`}
+                          aria-label={t('offline.deleteModel', { name: model.name })}
                           className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border-default bg-surface-card px-3 text-xs text-text-muted hover:text-status-danger disabled:opacity-50"
                         >
                           <Trash2 className="h-3.5 w-3.5" />

@@ -1,0 +1,412 @@
+{
+  "categories": {
+    "crypto": "Krypto & Sicherheit",
+    "text": "Text & Code",
+    "math": "Mathematik",
+    "network": "Netzwerk",
+    "dev": "Softwareentwicklung",
+    "time": "Zeit",
+    "everyday": "Alltag",
+    "design": "Design & Farbe",
+    "doc": "Dokumente & Daten",
+    "image": "Bilder",
+    "gif": "GIF",
+    "pdf": "PDF",
+    "archive": "Archive",
+    "media": "Video & Audio"
+  },
+  "tools": {
+    "crypto-hash": {
+      "name": "Hash- & Prüfsummen-Generator",
+      "description": "Berechne und überprüfe BLAKE3-, SHA-256-, SHA-512-, SHA-1- und MD5-Hashes lokal für Texte oder Dateien."
+    },
+    "crypto-id": {
+      "name": "UUID-, ULID- & NanoID-Generator",
+      "description": "Erzeuge UUID v4/v7, ULIDs und benutzerdefinierte NanoIDs stapelweise lokal ohne Netzwerkaufrufe."
+    },
+    "crypto-password": {
+      "name": "Passwort-, Passphrasen- & PIN-Generator",
+      "description": "Erzeuge kryptografisch sichere Passwörter, Diceware-Passphrasen und numerische PINs samt Entropie-Statistiken."
+    },
+    "crypto-jwt": {
+      "name": "JWT-Decoder & Inspektor",
+      "description": "Dekodiere JWT-Header und -Payloads, prüfe Ablauf-Countdowns und verifiziere HS256/384/512-Signaturen offline."
+    },
+    "crypto-encode": {
+      "name": "Base64-, Base58-, Hex- & URL-Encoder",
+      "description": "Kodiere oder dekodiere Text und Binärdateien in Base64, Base64URL, Base58, Hex, URL-Kodierung und Data-URIs."
+    },
+    "crypto-encrypt": {
+      "name": "Lokale Dateiverschlüsselung",
+      "description": "Verschlüssele und entschlüssele sensible Dateien oder Notizen lokal mit Age, AES-256-GCM, XChaCha20-Poly1305, ChaCha20-Poly1305 oder OpenSSL AES-256-CBC."
+    },
+    "crypto-keygen": {
+      "name": "SSH-Schlüsselpaar-Generator (Ed25519)",
+      "description": "Erzeuge lokale OpenSSH-Ed25519-Schlüsselpaare (öffentlich/privat) und SHA-256-Fingerabdrücke offline."
+    },
+    "crypto-totp": {
+      "name": "TOTP- / 2FA-Code-Generator & otpauth-Tester",
+      "description": "Erzeuge aktuelle TOTP-Codes nach RFC 6238, prüfe otpauth://-URIs und exportiere QR-Codes flüchtig und offline."
+    },
+    "crypto-cert": {
+      "name": "X.509- / TLS-Zertifikats- & PEM-Inspektor",
+      "description": "Prüfe PEM-Zertifikatsketten und DER-X.509-Zertifikate offline — Inhaber, Aussteller, SANs, Ablaufdatum und Fingerabdrücke."
+    },
+    "text-formatter": {
+      "name": "Code- & Datenformatierer",
+      "description": "Formatiere und minifiziere JSON, YAML, XML, SQL, JS/TS, HTML, CSS und CSV offline."
+    },
+    "text-counter": {
+      "name": "Wort- & Zeichenzähler",
+      "description": "Echtzeit-Statistiken zu Unicode-Graphemen, Wörtern, Zeichen, Sätzen, Absätzen, Zeilen sowie Lese- und Sprechzeit."
+    },
+    "text-case": {
+      "name": "Schreibweisen-Konverter",
+      "description": "Wandle Text sofort in 10 Schreib- und Code-Stile um: camelCase, PascalCase, snake_case, kebab-case und mehr."
+    },
+    "text-diff": {
+      "name": "Text- & Datei-Diff-Checker",
+      "description": "Vergleiche zwei Textblöcke mit Myers- oder Patience-Diff-Algorithmen und kopiere Unified Patches."
+    },
+    "text-regex": {
+      "name": "Regex-Tester & AST-Erklärer",
+      "description": "Teste Rust- oder JS-Regexes mit Capture-Gruppen, Ersetzungsvorschau und AST-Erklärung."
+    },
+    "text-cron": {
+      "name": "Cron-Parser & Zeitplan-Vorschau",
+      "description": "Übersetze cron-Ausdrücke in verständliches Englisch und prüfe kommende UTC-Ausführungszeiten."
+    },
+    "text-lines": {
+      "name": "Zeilen sortieren & deduplizieren",
+      "description": "Sortiere Zeilen alphabetisch oder numerisch, entferne Duplikate, kürze Leerzeichen und lösche Leerzeilen live."
+    },
+    "text-replace": {
+      "name": "Suchen & Ersetzen",
+      "description": "Suche und ersetze Klartext oder reguläre Ausdrücke live mit sofortiger Vorschau."
+    },
+    "text-slug": {
+      "name": "URL-Slug- & sicherer Dateinamen-Generator",
+      "description": "Verwandle Titel und Unicode-Texte in saubere URL-Slugs und plattformübergreifend sichere Dateinamen."
+    },
+    "text-accents": {
+      "name": "Akzent- & Diakritika-Entferner",
+      "description": "Entferne Akzente und diakritische Zeichen aus Unicode-Text für eine saubere ASCII-Ausgabe."
+    },
+    "text-lorem": {
+      "name": "Lorem-Ipsum- & Mock-JSON-Generator",
+      "description": "Erzeuge Platzhalter-Absätze, Sätze, Wörter oder strukturierte Mock-JSON-Datensätze offline."
+    },
+    "text-md-table": {
+      "name": "CSV zu Markdown-Tabelle",
+      "description": "Wandle CSV- oder Tabellendaten in sauber ausgerichtete GitHub-Flavored-Markdown-Tabellen um."
+    },
+    "calc-scientific": {
+      "name": "Wissenschaftlicher Taschenrechner",
+      "description": "Berechne wissenschaftliche Ausdrücke mit Trigonometrie, Logarithmen, Wurzeln, Potenzen und Konstanten lokal."
+    },
+    "calc-units": {
+      "name": "Einheitenumrechner",
+      "description": "Rechne Länge, Gewicht, Temperatur, Volumen, Geschwindigkeit, Fläche, Datenmengen und Zeit offline um."
+    },
+    "calc-stats": {
+      "name": "Statistik-Toolbox",
+      "description": "Plotte 1D/2D-Datensätze (Histogramm + KDE, Boxplot, ECDF, Streudiagramm + lineare Regression, Residuen) und berechne Mittelwert, Median, Quartile, Standardabweichung, Varianz, Korrelation und Ausreißer lokal."
+    },
+    "calc-compound": {
+      "name": "Zinseszinsrechner",
+      "description": "Berechne Zinseszinswachstum mit regelmäßigen Einzahlungen, Zinsintervallen, APY, Inflationsausgleich, interaktiven Diagrammen und CSV-Export lokal."
+    },
+    "calc-loan": {
+      "name": "Kredit-, Hypotheken- & Tilgungsrechner",
+      "description": "Berechne Kredit- und Hypothekenraten, Zinsersparnisse durch Sondertilgungen, Tilgungsdiagramme und CSV-Tilgungspläne lokal."
+    },
+    "calc-subnet": {
+      "name": "CIDR- & Subnetz-Rechner",
+      "description": "Berechne IPv4- und IPv6-CIDR-Subnetze, Host-Bereiche, Broadcast-Adressen, Netzmasken und Wildcards."
+    },
+    "net-url": {
+      "name": "URL-Parser, Punycode, HTML-Entitäten & UA-Inspektor",
+      "description": "Zerlege URLs und Query-Parameter, erkenne Punycode/IDN-Homographen, maskiere HTML-Entitäten, schlage HTTP-Codes nach und parse User-Agents offline."
+    },
+    "calc-programmer": {
+      "name": "Programmierer- & Bit-Rechner",
+      "description": "Wandle Ganzzahlen zwischen DEC, HEX, BIN und OCT um und führe bitweise AND-, OR-, XOR-, NOT- und Shift-Operationen aus."
+    },
+    "calc-chmod": {
+      "name": "Chmod- / Unix-Rechte-Rechner",
+      "description": "Interaktive Unix-Berechtigungsmatrix zur Umrechnung zwischen oktaler (755) und symbolischer (rwxr-xr-x) Darstellung."
+    },
+    "barcode-generate": {
+      "name": "QR-Code- & Barcode-Generator",
+      "description": "Erzeuge gestochen scharfe SVG- und PNG-Codes für QR, Code 128, EAN-13, UPC-A und DataMatrix offline."
+    },
+    "dev-hex": {
+      "name": "Hex-Viewer, Strings & Magic-Byte-Inspektor",
+      "description": "Analysiere unbekannte Binärdateien mit Offset-Hex/ASCII-Dump, Magic-Byte-Dateierkennung, Shannon-Entropie und Extraktion druckbarer Strings."
+    },
+    "dev-json-types": {
+      "name": "JSON-zu-Typcode-Generator",
+      "description": "Leite TypeScript-Interfaces, Zod-Schemas, Rust-serde-Structs, Go-Structs, Python-Dataclasses oder JSON Schema offline aus JSON ab."
+    },
+    "calc-date": {
+      "name": "Datumsdifferenz-Rechner",
+      "description": "Berechne die exakte Differenz in Tagen, Wochen und ISO-Wochen zwischen zwei beliebigen Kalenderdaten."
+    },
+    "calc-timestamp": {
+      "name": "Unix-Zeitstempel-Konverter",
+      "description": "Wandle Unix-Epoch-Sekunden, ISO-8601-UTC-Strings und RFC-2822-Daten samt ISO-Kalenderwochen um."
+    },
+    "calc-clock": {
+      "name": "Weltuhr & Zeitzonen",
+      "description": "Vergleiche jeden Zeitstempel oder die aktuelle Uhrzeit gleichzeitig über wichtige weltweite IANA-Zeitzonen."
+    },
+    "barcode-scan": {
+      "name": "QR- & Barcode-Scanner",
+      "description": "Dekodiere QR-Codes und 1D/2D-Barcodes direkt aus lokalen Bildern ohne Upload."
+    },
+    "calc-bill": {
+      "name": "Rechnungs- & Trinkgeld-Aufteiler",
+      "description": "Teile Restaurant- oder Gruppenrechnungen mit Steuern, Trinkgeld-Prozentsatz, Rabatten und Pro-Kopf-Betrag."
+    },
+    "calc-pomodoro": {
+      "name": "Pomodoro-Fokus-Timer",
+      "description": "Ablenkungsfreier Offline-Pomodoro-Timer mit anpassbarer Sitzungsdauer und lokalem Zähler."
+    },
+    "design-contrast": {
+      "name": "WCAG-Kontrastprüfer",
+      "description": "Prüfe Kontrastverhältnisse zwischen Vorder- und Hintergrundfarbe nach den Barrierefreiheitsstufen WCAG AA und AAA."
+    },
+    "design-aspect": {
+      "name": "Seitenverhältnis- & DPI/PPI-Rechner",
+      "description": "Berechne gekürzte Seitenverhältnisse, Dezimalverhältnisse, Megapixel und Bildschirmpixeldichte (PPI)."
+    },
+    "design-color": {
+      "name": "Farb- & OKLCH-Konverter",
+      "description": "Wandle Farben lokal zwischen den Farbräumen HEX, RGB, HSL, CMYK und OKLCH um."
+    },
+    "design-palette": {
+      "name": "Bild-Farbpaletten-Extraktor",
+      "description": "Extrahiere dominante Farbpaletten aus jedem Bild mit HEX-, RGB-, HSL- und OKLCH-Farbfeldern."
+    },
+    "design-favicon": {
+      "name": "Favicon- & App-Icon-Paket-Generator",
+      "description": "Erstelle aus jedem Quellbild ein vollständiges ZIP-Paket aus Web-, iOS- und Android-Favicons sowie site.webmanifest."
+    },
+    "design-svgo": {
+      "name": "SVG-Optimierer (SVGO)",
+      "description": "Minifiziere und optimiere SVG-Markup offline mit SVGO und entferne Editor-Metadaten sowie Kommentare."
+    },
+    "design-css-gen": {
+      "name": "CSS-Verlaufs-, Schatten- & Glas-Generator",
+      "description": "Visueller CSS-Generator für lineare/radiale/konische Verläufe, Schlagschatten, abgerundete Ecken und Glassmorphismus mit Tailwind-Snippets."
+    },
+    "doc-data-converter": {
+      "name": "Strukturierter Datenkonverter (CSV / JSON / YAML / XLSX)",
+      "description": "Konvertiere offline bidirektional zwischen CSV, TSV, JSON, YAML, TOML, XML und Excel (.xlsx)."
+    },
+    "doc-bibtex": {
+      "name": "BibTeX-Bereiniger & -Validator",
+      "description": "Bereinige, dedupliziere, sortiere und validiere BibTeX-Literaturverzeichnis-Einträge live und offline."
+    },
+    "doc-citations": {
+      "name": "Zitations-Konverter (APA, Chicago, IEEE, MLA, RIS & CSL)",
+      "description": "Konvertiere BibTeX, RIS oder CSL-JSON live offline in APA, Chicago, IEEE, MLA, Harvard, Vancouver, RIS oder CSL-JSON."
+    },
+    "doc-converter": {
+      "name": "Dokumentkonverter (MD / HTML / DOCX / PDF)",
+      "description": "Konvertiere lokal zwischen TXT-, Markdown-, HTML-, Word- (.docx) und PDF-Dokumenten."
+    },
+    "doc-markdown": {
+      "name": "Live-Markdown-Editor, Vorschau & Export",
+      "description": "Geteilter Offline-Markdown-Editor mit sicherer Live-Vorschau, Überschriften-Gliederung, Statistiken und HTML/PDF/DOCX-Export."
+    },
+    "doc-explorer": {
+      "name": "JSON- / CSV- / XLSX-Explorer & JSONPath-Abfrage",
+      "description": "Erkunde strukturierte Tabellen und JSON-Bäume lokal, filtere und sortiere Zeilen, glätte verschachteltes JSON zu CSV und führe JSONPath-Abfragen aus."
+    },
+    "doc-viewer": {
+      "name": "Dokumentenbetrachter (DOCX / ODT / RTF / EPUB / MD / HTML)",
+      "description": "Lies DOCX, DOCM, DOTX, ODT, FODT, RTF, Markdown, EPUB, HTML, MHTML sowie Text- oder Codedateien offline mit Gliederungsnavigation, Suche, Zoom und sicherer Formatierung."
+    },
+    "sheet-viewer": {
+      "name": "Tabellenbetrachter (XLSX / XLS / ODS / CSV / TSV)",
+      "description": "Prüfe XLSX-, XLSM-, XLSB-, XLS-, ODS-, FODS-, CSV-, TSV-, JSON-, NDJSON-, YAML-, TOML-, XML-, DIF-, SYLK- und HTML-Tabellen mit mehreren Blättern lokal samt Formeln, Sortierung, Filtern und Spaltenstatistiken."
+    },
+    "slides-viewer": {
+      "name": "Präsentationsbetrachter (PPTX / ODP / Markdown-Folien)",
+      "description": "Präsentiere und prüfe PPTX-, PPSX-, POTX-, ODP-, FODP-, Markdown- und HTML-Folien offline mit Vorschaubildern, Übersichtsgrid, Vortragsnotizen, Suche und Wisch-Navigation."
+    },
+    "img-paint": {
+      "name": "Pixel-Bildeditor & Zeichnen",
+      "description": "Vollständiges Pixel-Zeichen- und Bildstudio mit Ebenen, Mischmodi, Pinseln, Symmetrie, Auswahlen, Transformationen und Pixelfiltern."
+    },
+    "img-convert": {
+      "name": "Bilder konvertieren & komprimieren",
+      "description": "Konvertiere, komprimiere und skaliere einzelne Bilder oder Stapel lokal zwischen WebP, AVIF, JXL, MozJPEG, OxiPNG, GIF, BMP, ICO und HEIC-Eingaben."
+    },
+    "img-edit": {
+      "name": "Bildeditor",
+      "description": "Skaliere, drehe, spiegele, passe Helligkeit & Kontrast an und wende Filter, Formmasken, Rahmen sowie Wasserzeichen lokal an."
+    },
+    "img-exif": {
+      "name": "EXIF-Metadaten-Inspektor & -Entferner",
+      "description": "Prüfe eingebettete Kamera-/GPS-Metadaten und entferne EXIF-Tags verlustfrei vor dem Teilen von Fotos."
+    },
+    "img-obfuscate": {
+      "name": "Ausweis- & Bild-Unkenntlichmacher",
+      "description": "Schütze gescannte Ausweise und sensible Dokumente lokal durch Weichzeichnen, Verpixeln oder Schwärzen sowie diagonale Sicherheitswasserzeichen."
+    },
+    "ai-ocr": {
+      "name": "Lokale OCR (Bild zu Text)",
+      "description": "Extrahiere Text aus Screenshots, Belegen und gescannten Seiten lokal und offline."
+    },
+    "ai-bg-remove": {
+      "name": "Chroma-Key-Hintergrundentferner",
+      "description": "Entferne einfarbige oder Green-/Bluescreen-Hintergründe lokal per sofortigem Chroma Key mit Farbpipette und transparentem PNG-Export."
+    },
+    "img-compare": {
+      "name": "Visueller Bildvergleich & Pixel-Diff",
+      "description": "Vergleiche zwei Bilder nebeneinander mit interaktivem Schieberegler, Blink-Umschalter und pixelmatch-Diff-Heatmap."
+    },
+    "img-collage": {
+      "name": "Fotocollage & Scroll-Stitcher",
+      "description": "Kombiniere mehrere Bilder offline zu anpassbaren Raster-Collagen oder vertikal bzw. horizontal zusammengesetzten Streifen."
+    },
+    "img-stego": {
+      "name": "Bild-Steganografie (LSB-Geheimnisversteck)",
+      "description": "Verstecke oder enthülle geheime Nachrichten in den niederwertigsten RGB-Bits verlustfreier PNGs mit optionaler AES-256-GCM-Verschlüsselung."
+    },
+    "gif-inspector": {
+      "name": "GIF-Player & -Inspektor",
+      "description": "Wechsle Bild für Bild und prüfe Verzögerungen, FPS, Transparenz sowie eingebettete Farbpaletten."
+    },
+    "gif-reverse": {
+      "name": "GIF umkehren",
+      "description": "Kehre die Bildreihenfolge animierter GIFs lokal mit direktem Vorher/Nachher-Vergleich um."
+    },
+    "gif-speed": {
+      "name": "GIF-Geschwindigkeit",
+      "description": "Beschleunige oder verlangsame animierte GIFs per Multiplikator oder Ziel-FPS mit minimaler Bildverzögerung."
+    },
+    "gif-edit": {
+      "name": "GIF-Editor, Masken & FX",
+      "description": "Wende Formmasken, Polaroid-Rahmen, Drehung, Filter, Glitch-FX, Chroma Key, Untertitel und Timer auf GIFs an."
+    },
+    "gif-optimize": {
+      "name": "GIF-Paletten-Optimierer & Quantisierer",
+      "description": "Optimiere die GIF-Größe und quantisiere Paletten mit Floyd-Steinberg-Dithering oder GameBoy/PICO-8/CGA-Voreinstellungen."
+    },
+    "gif-frames": {
+      "name": "GIF-Frame-Splitter & Boomerang",
+      "description": "Erstelle nahtlose Boomerang-Schleifen, reduziere Bilder oder exportiere jedes Frame als PNG-ZIP-Archiv."
+    },
+    "gif-spritesheet": {
+      "name": "GIF zu Sprite-Sheet",
+      "description": "Packe alle Frames eines animierten GIFs in ein einziges PNG-Sprite-Sheet-Raster mit wählbarer Spaltenzahl."
+    },
+    "gif-create": {
+      "name": "Utility-GIF-Ersteller",
+      "description": "Erzeuge animierte Verlaufs-, Vollfarb-, Rausch-, beschriftete Platzhalter- oder transparente 1×1-Abstands-GIFs."
+    },
+    "pdf-viewer": {
+      "name": "PDF-Viewer",
+      "description": "Lies, zoome, durchsuche und prüfe PDF-Dokumente 100 % lokal — und öffne sie direkt in jedem anderen PDF-Werkzeug."
+    },
+    "pdf-merge": {
+      "name": "PDF zusammenführen",
+      "description": "Füge mehrere PDF-Dokumente 100 % lokal zu einer einzigen Datei zusammen."
+    },
+    "pdf-split": {
+      "name": "PDF teilen & Seiten extrahieren",
+      "description": "Extrahiere bestimmte Seitenbereiche (z. B. 1-3,5) aus jedem PDF-Dokument offline."
+    },
+    "pdf-rotate": {
+      "name": "PDF drehen",
+      "description": "Drehe PDF-Seiten um 90°, 180° oder 270° lokal ohne Neukodierung des Inhalts."
+    },
+    "pdf-compress": {
+      "name": "PDF komprimieren",
+      "description": "Komprimiere PDF-Objektströme, um die Dateigröße lokal zu verringern."
+    },
+    "pdf-stamp": {
+      "name": "PDF-Wasserzeichen & Seitenzahlen",
+      "description": "Stemple diagonale Text-Wasserzeichen und Fußzeilen-Seitenzahlen auf jede Seite eines PDFs."
+    },
+    "pdf-images": {
+      "name": "PDF-Bildextraktor",
+      "description": "Extrahiere eingebettete Originalfotos/-bilder aus einem PDF-Dokument in ein herunterladbares ZIP-Archiv."
+    },
+    "pdf-to-images": {
+      "name": "PDF zu Bildern (Seiten rendern)",
+      "description": "Rendere vollständige PDF-Seiten (Text, Tabellen, Vektorgrafiken) mit 72–300 DPI als PNG, JPEG oder WebP und exportiere sie als ZIP."
+    },
+    "pdf-organize": {
+      "name": "PDF-Seitenorganisator",
+      "description": "Sortiere einzelne Seiten neu, lösche oder dupliziere sie, drehe sie, füge leere A4-Seiten ein oder kehre die Seitenreihenfolge visuell offline um."
+    },
+    "pdf-text": {
+      "name": "PDF-Textextraktor & durchsuchbares OCR-PDF",
+      "description": "Extrahiere eingebetteten Text pro Seite als TXT/Markdown oder führe lokales Tesseract-OCR auf gescannten Seiten aus, um eine durchsuchbare Textebene einzubetten."
+    },
+    "pdf-metadata": {
+      "name": "PDF-Metadaten-Inspektor & Datenschutz-Bereiniger",
+      "description": "Prüfe und bearbeite PDF-/Info-Felder, erkenne JavaScript/Anhänge/XMP und entferne Tracking-Metadaten sauber offline."
+    },
+    "pdf-layout": {
+      "name": "PDF zuschneiden & N-Up-Layout",
+      "description": "Schneide Seitenränder prozentual zu oder platziere 2 bzw. 4 PDF-Seiten lokal auf einem einzelnen Blatt."
+    },
+    "pdf-from-images": {
+      "name": "Bilder zu PDF",
+      "description": "Bündle PNG- oder JPG-Bilder zu einem mehrseitigen PDF-Dokument (A4 Hochformat oder passend zur Bildgröße)."
+    },
+    "pdf-unlock": {
+      "name": "PDF entsperren",
+      "description": "Entschlüssele ein passwortgeschütztes PDF lokal mit deinem Passwort und erzeuge eine entsperrte Kopie."
+    },
+    "pdf-sign": {
+      "name": "PDF signieren & Bildstempel",
+      "description": "Platziere eine Unterschrift, ein Logo oder einen Bildstempel lokal mit Live-Vorschau und transparenter PNG-Unterstützung auf einer PDF-Seite."
+    },
+    "pdf-diff": {
+      "name": "PDF-Vergleich & Diff",
+      "description": "Vergleiche zwei PDF-Dokumente 100 % lokal, erstelle ein markiertes Diff-PDF für hinzugefügte und geänderte Inhalte und prüfe eine Text-Diff-Zusammenfassung."
+    },
+    "archive-extract": {
+      "name": "Archiv-Inspektor & -Entpacker",
+      "description": "Prüfe Dateibäume und entpacke ausgewählte Dateien aus .zip-, .tar-, .tar.gz-, .gz- und .7z-Archiven."
+    },
+    "archive-create": {
+      "name": "Archiv-Ersteller (ZIP / 7Z / TAR / TAR.GZ)",
+      "description": "Packe und komprimiere lokale Dateien 100 % offline in .zip-, .7z-, .tar.gz- oder .tar-Archive."
+    },
+    "video-convert": {
+      "name": "Videoformat-Konverter",
+      "description": "Transkodiere Videoclips lokal mit wählbaren Containern (MP4, WebM, MKV, MOV, AVI, WMV, GIF), Codecs (H.264, VP8, MPEG-4, Stream Copy), eigener Auflösung und Audioentfernung."
+    },
+    "video-crop": {
+      "name": "Video zuschneiden & Social-Media-Formate",
+      "description": "Schneide Videos lokal für 9:16 Reels/TikTok, 1:1 Quadrat oder 16:9 Breitbild zu und skaliere sie."
+    },
+    "video-trim": {
+      "name": "Video trimmen & Dateigröße komprimieren",
+      "description": "Kürze Videoclips nach Startzeit und Dauer und ziele lokal auf ein exaktes MB-Limit."
+    },
+    "audio-extract": {
+      "name": "Audio-Extraktor & -Konverter",
+      "description": "Extrahiere Tonspuren aus Videos oder konvertiere Audiodateien lokal nach MP3, WAV, OGG, FLAC und M4A."
+    },
+    "audio-edit": {
+      "name": "Audio trimmen, zusammenführen, Tempo & Normalizer",
+      "description": "Zeige Wellenformen an, schneide zu, füge mehrere Audioclips zusammen, passe das Tempo an, füge Ein-/Ausblendungen hinzu und normalisiere die Lautstärke lokal."
+    },
+    "video-frames": {
+      "name": "Video-Frame-Extraktor & Kontaktbogen",
+      "description": "Erfasse sofort einzelne hochauflösende Frames, exportiere Bildserien als PNG/JPG-ZIP oder erstelle lokal Thumbnail-Kontaktbögen."
+    },
+    "video-edit": {
+      "name": "Video zusammenführen, Tempo, umkehren & drehen",
+      "description": "Hänge Videoclips aneinander, ändere die Geschwindigkeit (0,25×–4×), kehre kurze Clips um und drehe oder spiegele Videos offline."
+    }
+  }
+}

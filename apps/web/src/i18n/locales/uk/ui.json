@@ -1,0 +1,63 @@
+{
+  "dropzone": {
+    "defaultLabel": "Перетягніть файл сюди або виберіть на пристрої",
+    "removeFile": "Видалити файл",
+    "removeLabel": "Видалити {{label}}",
+    "previewAlt": "Попередній перегляд завантаженого зображення: {{name}}"
+  },
+  "error": {
+    "dismiss": "Закрити помилку",
+    "InvalidInput": "Перевірте введені значення або спробуйте інший файл.",
+    "UnsupportedFormat": "Переконайтеся, що файл відповідає одному з підтримуваних форматів для цього інструмента.",
+    "Cancelled": "Операцію було скасовано до завершення.",
+    "Processing": "Локальному рушію не вдалося завершити обробку цих даних.",
+    "Io": "Не вдалося прочитати або записати дані локального файлу."
+  },
+  "progress": {
+    "estimatingEta": "Оцінка ETA…",
+    "finishing": "Завершення…",
+    "eta": "ETA {{duration}}",
+    "processingLocally": "Локальна обробка...",
+    "working": "Виконується...",
+    "cancel": "Скасувати"
+  },
+  "saveToast": {
+    "saved": "Збережено: {{filename}}",
+    "savedTo": "Збережено в {{location}}",
+    "dismiss": "Закрити сповіщення про збережений файл"
+  },
+  "batch": {
+    "queueTitle": "Черга пакета: {{count}} файлів ({{size}})",
+    "clearAll": "Очистити все",
+    "removeFile": "Видалити {{name}}",
+    "downloadFile": "Завантажити {{name}}",
+    "save": "Зберегти"
+  },
+  "commandPalette": {
+    "dialogAria": "Пошук інструментів",
+    "inputAria": "Пошук інструментів ogun",
+    "placeholder": "Пошук інструментів ogun (наприклад, hash, uuid, gif, reverse)...",
+    "close": "Закрити палітру команд",
+    "noMatches": "Інструментів за запитом «{{query}}» не знайдено."
+  },
+  "textWorkbench": {
+    "inputLabel": "Вхід",
+    "outputLabel": "Результат",
+    "placeholder": "Введіть або вставте текст сюди...",
+    "paste": "Вставити",
+    "clear": "Очистити",
+    "copy": "Копіювати",
+    "copied": "Скопійовано",
+    "copiedStatus": "Результат скопійовано до буфера обміну",
+    "save": "Зберегти",
+    "lines": "Рядків: {{count}}",
+    "chars": "Символів: {{count}}",
+    "errorAtLine": "Помилка в рядку {{line}}",
+    "errorAtLineCol": "Помилка в рядку {{line}}, стовпець {{column}}"
+  },
+  "optionGroup": {
+    "technicalDetails": "Технічні подробиці",
+    "technicalDetailsFor": "Технічні подробиці: {{title}}",
+    "advancedOptions": "Додаткові параметри"
+  }
+}

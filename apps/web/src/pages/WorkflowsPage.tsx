@@ -21,6 +21,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   ActionBar,
@@ -245,6 +246,7 @@ function StepParamControl({
 }
 
 export default function WorkflowsPage() {
+  const { t } = useTranslation('pages');
   usePageSeo({
     title: 'Workflows — Ogun Tools',
     description:
@@ -586,11 +588,9 @@ export default function WorkflowsPage() {
             </span>
             <div>
               <h1 className="text-2xl font-semibold tracking-tight text-text-primary">
-                Workflows
+                {t('workflows.title')}
               </h1>
-              <p className="mt-0.5 text-sm text-text-muted">
-                Chain Ogun Tools utilities locally, pause for interactive edits, and save or export pipelines.
-              </p>
+              <p className="mt-0.5 text-sm text-text-muted">{t('workflows.subtitle')}</p>
             </div>
           </div>
 
@@ -606,7 +606,7 @@ export default function WorkflowsPage() {
               className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border-default bg-surface-card px-3.5 text-xs font-semibold text-text-primary hover:border-accent"
             >
               <Plus className="h-4 w-4 text-accent" aria-hidden="true" />
-              <span>New Workflow</span>
+              <span>{t('workflows.newWorkflow')}</span>
             </button>
 
             <button
@@ -615,14 +615,14 @@ export default function WorkflowsPage() {
               className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border-default bg-surface-card px-3.5 text-xs font-semibold text-text-primary hover:border-accent"
             >
               <FileUp className="h-4 w-4 text-accent" aria-hidden="true" />
-              <span>Import File</span>
+              <span>{t('workflows.importFile')}</span>
             </button>
             <input
               ref={importInputRef}
               type="file"
               accept=".json,.ogun-workflow.json,application/json"
               className="hidden"
-              aria-label="Import workflow JSON file"
+              aria-label={t('workflows.importAria')}
               onChange={(e) => {
                 const f = e.target.files?.[0];
                 if (f) void handleImportFile(f);
@@ -647,11 +647,14 @@ export default function WorkflowsPage() {
         <div className="grid gap-6 lg:grid-cols-[270px_minmax(0,1fr)]">
           {/* Left Sidebar: Saved Workflows + Starter Templates */}
           <aside className="flex flex-col gap-5">
-            <OptionGroup title={`Saved Workflows (${savedWorkflows.length})`}>
+            <OptionGroup title={t('workflows.savedTitle', { count: savedWorkflows.length })}>
               {savedWorkflows.length === 0 ? (
                 <p className="text-xs text-text-muted">
-                  No saved workflows yet. Customize a template or build a new pipeline and click{' '}
-                  <strong>Save</strong>.
+                  <Trans
+                    ns="pages"
+                    i18nKey="workflows.noSaved"
+                    components={{ strong: <strong /> }}
+                  />
                 </p>
               ) : (
                 <ul className="flex flex-col gap-1.5">
@@ -705,7 +708,7 @@ export default function WorkflowsPage() {
             </OptionGroup>
 
             <OptionGroup
-              title="Starter Templates"
+              title={t('workflows.starterTemplates')}
               description="Load a ready-made workflow to edit or run."
             >
               <div className="flex flex-col gap-2">
@@ -732,7 +735,7 @@ export default function WorkflowsPage() {
           {/* Right Main Builder & Runner */}
           <div className="flex flex-col gap-5">
             {/* Workflow Metadata & Persistence Bar */}
-            <OptionGroup title="Workflow Definition">
+            <OptionGroup title={t('workflows.definitionTitle')}>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="flex flex-col gap-1">
                   <label htmlFor="wf-name" className="text-xs font-medium text-text-primary">
@@ -743,7 +746,7 @@ export default function WorkflowsPage() {
                     type="text"
                     value={draft.name}
                     onChange={(e) => updateDraft((prev) => ({ ...prev, name: e.target.value }))}
-                    placeholder="My Workflow"
+                    placeholder={t('workflows.namePlaceholder')}
                     className="min-h-10 rounded-xl border border-border-default bg-surface-subtle px-3 text-sm font-semibold text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
                   />
                 </div>
@@ -758,7 +761,7 @@ export default function WorkflowsPage() {
                     onChange={(e) =>
                       updateDraft((prev) => ({ ...prev, description: e.target.value }))
                     }
-                    placeholder="What does this workflow automate?"
+                    placeholder={t('workflows.descPlaceholder')}
                     className="min-h-10 rounded-xl border border-border-default bg-surface-subtle px-3 text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
                   />
                 </div>
@@ -831,7 +834,7 @@ export default function WorkflowsPage() {
 
             {/* Pipeline Steps Builder */}
             <OptionGroup
-              title="Pipeline Steps"
+              title={t('workflows.pipelineSteps')}
               description="Configure each tool and connect outputs in sequence."
             >
               {draft.steps.length === 0 ? (
@@ -1046,8 +1049,10 @@ export default function WorkflowsPage() {
                           type="search"
                           value={toolSearch}
                           onChange={(e) => setToolSearch(e.target.value)}
-                          placeholder={`Search ${TOOL_REGISTRY.length} tools to add…`}
-                          aria-label="Search tools to add as workflow step"
+                          placeholder={t('workflows.searchToolsPlaceholder', {
+                            count: TOOL_REGISTRY.length,
+                          })}
+                          aria-label={t('workflows.searchToolsAria')}
                           className="min-h-10 w-full rounded-xl border border-border-default bg-surface-card pl-9 pr-3 text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
                         />
                       </div>
@@ -1116,8 +1121,8 @@ export default function WorkflowsPage() {
 
             {/* Run Panel */}
             <OptionGroup
-              title="Run Workflow"
-              description="Provide starting input for Step 1 and run the workflow locally."
+              title={t('workflows.runTitle')}
+              description={t('workflows.runDesc')}
             >
               {seededLabel && (
                 <div className="flex items-center justify-between gap-2 rounded-xl border border-accent/30 bg-accent-soft/40 px-3 py-2 text-xs text-accent">
@@ -1131,7 +1136,7 @@ export default function WorkflowsPage() {
                     }}
                     className="font-semibold underline"
                   >
-                    Clear
+                    {t('workflows.clear')}
                   </button>
                 </div>
               )}
@@ -1144,14 +1149,16 @@ export default function WorkflowsPage() {
                         htmlFor="wf-initial-text"
                         className="text-xs font-medium text-text-primary"
                       >
-                        Starting Text Input
+                        {t('workflows.startingText')}
                       </label>
                       <textarea
                         id="wf-initial-text"
                         rows={4}
                         value={initialText}
                         onChange={(e) => setInitialText(e.target.value)}
-                        placeholder={`Enter text for Step 1 (${getToolById(firstStep.toolId).name})…`}
+                        placeholder={t('workflows.enterTextPlaceholder', {
+                          tool: getToolById(firstStep.toolId).name,
+                        })}
                         className="w-full rounded-xl border border-border-default bg-surface-subtle p-3 font-mono text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
                       />
                     </div>

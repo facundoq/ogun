@@ -1893,9 +1893,22 @@ export function resolveDirectRoute(rawInput: string): string | null {
   return null;
 }
 
+export type ToolSearchLocalizer = (tool: ToolDescriptor) => {
+  name: string;
+  description: string;
+  categoryLabel: string;
+};
+
+let activeSearchLocalizer: ToolSearchLocalizer | null = null;
+
+export function setToolSearchLocalizer(fn: ToolSearchLocalizer | null): void {
+  activeSearchLocalizer = fn;
+}
+
 export function searchTools(
   query: string,
   category: 'all' | ToolCategory = 'all',
+  localizer: ToolSearchLocalizer | null = activeSearchLocalizer,
 ): ToolDescriptor[] {
   const q = query.trim().toLowerCase();
   const normalizedPath = q.startsWith('/') ? q : `/${q}`;
@@ -1903,8 +1916,21 @@ export function searchTools(
   const matched = TOOL_REGISTRY.filter((tool) => {
     if (category !== 'all' && tool.category !== category) return false;
     if (!q) return true;
-    const haystack =
-      `${tool.name} ${tool.description} ${tool.category} ${tool.path} ${tool.aliases.join(' ')} ${tool.keywords.join(' ')}`.toLowerCase();
+    const loc = localizer ? localizer(tool) : null;
+    const haystack = [
+      tool.name,
+      tool.description,
+      tool.category,
+      CATEGORY_LABELS[tool.category],
+      tool.path,
+      tool.aliases.join(' '),
+      tool.keywords.join(' '),
+      loc?.name ?? '',
+      loc?.description ?? '',
+      loc?.categoryLabel ?? '',
+    ]
+      .join(' ')
+      .toLowerCase();
     return q.split(/\s+/).every((part) => {
       const bare = part.startsWith('/') ? part.slice(1) : part;
       return haystack.includes(part) || (bare.length > 0 && haystack.includes(bare));
@@ -1921,7 +1947,13 @@ export function searchTools(
     ) {
       return 1;
     }
-    if (tool.name.toLowerCase().includes(q)) return 2;
+    const loc = localizer ? localizer(tool) : null;
+    if (
+      tool.name.toLowerCase().includes(q) ||
+      (loc && loc.name.toLowerCase().includes(q))
+    ) {
+      return 2;
+    }
     return 3;
   };
 

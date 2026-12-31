@@ -1,0 +1,63 @@
+{
+  "dropzone": {
+    "defaultLabel": "將檔案拖放至此或瀏覽選擇",
+    "removeFile": "移除檔案",
+    "removeLabel": "移除 {{label}}",
+    "previewAlt": "已上傳圖片預覽：{{name}}"
+  },
+  "error": {
+    "dismiss": "關閉錯誤提示",
+    "InvalidInput": "請檢查輸入值，或改用其他檔案。",
+    "UnsupportedFormat": "請確認檔案符合此工具支援的格式。",
+    "Cancelled": "操作在完成前已取消。",
+    "Processing": "本機引擎無法完成此輸入的處理。",
+    "Io": "無法讀取或寫入本機檔案資料。"
+  },
+  "progress": {
+    "estimatingEta": "正在估算 ETA…",
+    "finishing": "即將完成…",
+    "eta": "ETA {{duration}}",
+    "processingLocally": "正在本機處理...",
+    "working": "處理中...",
+    "cancel": "取消"
+  },
+  "saveToast": {
+    "saved": "已儲存 {{filename}}",
+    "savedTo": "已儲存至 {{location}}",
+    "dismiss": "關閉已儲存檔案通知"
+  },
+  "batch": {
+    "queueTitle": "批次佇列：{{count}} 個檔案（{{size}}）",
+    "clearAll": "全部清除",
+    "removeFile": "移除 {{name}}",
+    "downloadFile": "下載 {{name}}",
+    "save": "儲存"
+  },
+  "commandPalette": {
+    "dialogAria": "搜尋工具",
+    "inputAria": "搜尋 ogun 工具",
+    "placeholder": "搜尋 ogun 工具（例如 hash、uuid、gif、reverse）...",
+    "close": "關閉命令面板",
+    "noMatches": "找不到符合「{{query}}」的工具。"
+  },
+  "textWorkbench": {
+    "inputLabel": "輸入",
+    "outputLabel": "輸出",
+    "placeholder": "在此輸入或貼上文字...",
+    "paste": "貼上",
+    "clear": "清除",
+    "copy": "複製",
+    "copied": "已複製",
+    "copiedStatus": "輸出已複製至剪貼簿",
+    "save": "儲存",
+    "lines": "{{count}} 行",
+    "chars": "{{count}} 個字元",
+    "errorAtLine": "第 {{line}} 行發生錯誤",
+    "errorAtLineCol": "第 {{line}} 行，第 {{column}} 欄發生錯誤"
+  },
+  "optionGroup": {
+    "technicalDetails": "技術詳情",
+    "technicalDetailsFor": "{{title}} 的技術詳情",
+    "advancedOptions": "進階選項"
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "dropzone": {
+    "defaultLabel": "วางไฟล์ที่นี่หรือเลือกไฟล์",
+    "removeFile": "ลบไฟล์",
+    "removeLabel": "ลบ {{label}}",
+    "previewAlt": "ตัวอย่างรูปภาพที่อัปโหลด: {{name}}"
+  },
+  "error": {
+    "dismiss": "ปิดข้อความผิดพลาด",
+    "InvalidInput": "ตรวจสอบค่าที่คุณป้อนหรือลองใช้ไฟล์อื่น",
+    "UnsupportedFormat": "ตรวจสอบให้แน่ใจว่าไฟล์ตรงกับหนึ่งในรูปแบบที่รองรับสำหรับเครื่องมือนี้",
+    "Cancelled": "การดำเนินการถูกยกเลิกก่อนที่จะเสร็จสมบูรณ์",
+    "Processing": "เอนจินในเครื่องไม่สามารถประมวลผลข้อมูลนี้จนเสร็จได้",
+    "Io": "ไม่สามารถอ่านหรือเขียนข้อมูลไฟล์ในเครื่องได้"
+  },
+  "progress": {
+    "estimatingEta": "กำลังประเมิน ETA…",
+    "finishing": "กำลังเสร็จสิ้น…",
+    "eta": "ETA {{duration}}",
+    "processingLocally": "กำลังประมวลผลในเครื่อง...",
+    "working": "กำลังทำงาน...",
+    "cancel": "ยกเลิก"
+  },
+  "saveToast": {
+    "saved": "บันทึก {{filename}} แล้ว",
+    "savedTo": "บันทึกไว้ที่ {{location}}",
+    "dismiss": "ปิดการแจ้งเตือนไฟล์ที่บันทึก"
+  },
+  "batch": {
+    "queueTitle": "คิวแบบแบตช์: {{count}} ไฟล์ ({{size}})",
+    "clearAll": "ล้างทั้งหมด",
+    "removeFile": "ลบ {{name}}",
+    "downloadFile": "ดาวน์โหลด {{name}}",
+    "save": "บันทึก"
+  },
+  "commandPalette": {
+    "dialogAria": "ค้นหาเครื่องมือ",
+    "inputAria": "ค้นหาเครื่องมือ ogun",
+    "placeholder": "ค้นหาเครื่องมือ ogun (เช่น hash, uuid, gif, reverse)...",
+    "close": "ปิดหน้าต่างคำสั่ง",
+    "noMatches": "ไม่พบเครื่องมือที่ตรงกับ \"{{query}}\""
+  },
+  "textWorkbench": {
+    "inputLabel": "ข้อมูลเข้า",
+    "outputLabel": "ผลลัพธ์",
+    "placeholder": "พิมพ์หรือแปะข้อความที่นี่...",
+    "paste": "แปะ",
+    "clear": "ล้าง",
+    "copy": "คัดลอก",
+    "copied": "คัดลอกแล้ว",
+    "copiedStatus": "คัดลอกผลลัพธ์ไปยังคลิปบอร์ดแล้ว",
+    "save": "บันทึก",
+    "lines": "{{count}} บรรทัด",
+    "chars": "{{count}} อักขระ",
+    "errorAtLine": "ข้อผิดพลาดที่บรรทัด {{line}}",
+    "errorAtLineCol": "ข้อผิดพลาดที่บรรทัด {{line}}, คอลัมน์ {{column}}"
+  },
+  "optionGroup": {
+    "technicalDetails": "รายละเอียดทางเทคนิค",
+    "technicalDetailsFor": "รายละเอียดทางเทคนิคสำหรับ {{title}}",
+    "advancedOptions": "ตัวเลือกขั้นสูง"
+  }
+}

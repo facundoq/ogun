@@ -2,9 +2,10 @@ import { ArrowRight, Search, Workflow } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useInRouterContext, useLocation, useNavigate } from 'react-router-dom';
+import { getLocalizedCategoryLabel, getLocalizedToolName } from '../../i18n';
 import { setPendingHandoff } from '../../platform/handoff';
 import type { ToolChainRouteState } from '../../platform/toolChain';
-import { getToolById } from '../../registry/tools';
+import { CATEGORY_LABELS, getToolById } from '../../registry/tools';
 import {
   DATA_TYPE_LABELS,
   getCompatibleTargetTools,
@@ -60,7 +61,7 @@ function OpenWithToolMenuInner({
   size = 'md',
   borderless = false,
 }: OpenWithToolMenuProps) {
-  const { t } = useTranslation();
+  const { t } = useTranslation(['common', 'registry']);
   const location = useLocation();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -94,7 +95,9 @@ function OpenWithToolMenuInner({
     return compatibleTools.filter(
       (t) =>
         t.name.toLowerCase().includes(q) ||
+        getLocalizedToolName(t).toLowerCase().includes(q) ||
         t.category.toLowerCase().includes(q) ||
+        getLocalizedCategoryLabel(t.category, CATEGORY_LABELS[t.category]).toLowerCase().includes(q) ||
         t.description.toLowerCase().includes(q),
     );
   }, [compatibleTools, filter]);
@@ -317,10 +320,10 @@ function OpenWithToolMenuInner({
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold text-text-primary">
-                      {target.name}
+                      {getLocalizedToolName(target)}
                     </span>
                     <span className="block truncate text-[11px] text-text-muted">
-                      {target.category}
+                      {getLocalizedCategoryLabel(target.category, CATEGORY_LABELS[target.category])}
                     </span>
                   </span>
                 </button>

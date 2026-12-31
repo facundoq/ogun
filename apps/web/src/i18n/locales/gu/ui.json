@@ -1,0 +1,63 @@
+{
+  "dropzone": {
+    "defaultLabel": "અહીં ફાઇલ ડ્રોપ કરો અથવા બ્રાઉઝ કરો",
+    "removeFile": "ફાઇલ દૂર કરો",
+    "removeLabel": "{{label}} દૂર કરો",
+    "previewAlt": "અપલોડ કરેલી ઇમેજનું પૂર્વાવલોકન: {{name}}"
+  },
+  "error": {
+    "dismiss": "ભૂલ બંધ કરો",
+    "InvalidInput": "તમારા ઇનપુટ મૂલ્યો તપાસો અથવા બીજી ફાઇલ અજમાવો.",
+    "UnsupportedFormat": "ખાતરી કરો કે ફાઇલ આ ટૂલ માટે સમર્થિત ફોર્મેટમાંથી એક સાથે મેળ ખાય છે.",
+    "Cancelled": "પૂર્ણ થાય તે પહેલાં જ કામગીરી રદ કરવામાં આવી હતી.",
+    "Processing": "લોકલ એન્જિન આ ઇનપુટની પ્રક્રિયા પૂર્ણ કરી શક્યું નથી.",
+    "Io": "લોકલ ફાઇલ ડેટા વાંચી અથવા લખી શકાયો નથી."
+  },
+  "progress": {
+    "estimatingEta": "ETA નો અંદાજ લગાવી રહ્યું છે…",
+    "finishing": "પૂર્ણ થઈ રહ્યું છે…",
+    "eta": "ETA {{duration}}",
+    "processingLocally": "લોકલી પ્રક્રિયા થઈ રહી છે...",
+    "working": "કામ ચાલી રહ્યું છે...",
+    "cancel": "રદ કરો"
+  },
+  "saveToast": {
+    "saved": "{{filename}} સાચવાયું",
+    "savedTo": "{{location}} પર સાચવાયું",
+    "dismiss": "સાચવેલી ફાઇલની સૂચના બંધ કરો"
+  },
+  "batch": {
+    "queueTitle": "બેચ કતાર: {{count}} ફાઇલો ({{size}})",
+    "clearAll": "બધું સાફ કરો",
+    "removeFile": "{{name}} દૂર કરો",
+    "downloadFile": "{{name}} ડાઉનલોડ કરો",
+    "save": "સાચવો"
+  },
+  "commandPalette": {
+    "dialogAria": "ટૂલ્સ શોધો",
+    "inputAria": "ogun tools શોધો",
+    "placeholder": "ogun tools શોધો (દા.ત. hash, uuid, gif, reverse)...",
+    "close": "કમાન્ડ પેલેટ બંધ કરો",
+    "noMatches": "\"{{query}}\" સાથે મેળ ખાતું કોઈ ટૂલ મળ્યું નથી."
+  },
+  "textWorkbench": {
+    "inputLabel": "ઇનપુટ",
+    "outputLabel": "આઉટપુટ",
+    "placeholder": "અહીં ટેક્સ્ટ ટાઇપ કરો અથવા પેસ્ટ કરો...",
+    "paste": "પેસ્ટ કરો",
+    "clear": "સાફ કરો",
+    "copy": "કોપી કરો",
+    "copied": "કોપી થયું",
+    "copiedStatus": "આઉટપુટ ક્લિપબોર્ડ પર કોપી થયું",
+    "save": "સાચવો",
+    "lines": "{{count}} લીટીઓ",
+    "chars": "{{count}} અક્ષરો",
+    "errorAtLine": "લીટી {{line}} પર ભૂલ",
+    "errorAtLineCol": "લીટી {{line}}, કૉલમ {{column}} પર ભૂલ"
+  },
+  "optionGroup": {
+    "technicalDetails": "ટેકનિકલ વિગતો",
+    "technicalDetailsFor": "{{title}} માટે ટેકનિકલ વિગતો",
+    "advancedOptions": "અદ્યતન વિકલ્પો"
+  }
+}

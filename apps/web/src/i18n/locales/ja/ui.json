@@ -1,0 +1,63 @@
+{
+  "dropzone": {
+    "defaultLabel": "ここにファイルをドロップするか参照",
+    "removeFile": "ファイルを削除",
+    "removeLabel": "{{label}} を削除",
+    "previewAlt": "アップロードされた画像のプレビュー: {{name}}"
+  },
+  "error": {
+    "dismiss": "エラーを閉じる",
+    "InvalidInput": "入力値を確認するか、別のファイルをお試しください。",
+    "UnsupportedFormat": "このツールが対応する形式のファイルであることをご確認ください。",
+    "Cancelled": "処理は完了前にキャンセルされました。",
+    "Processing": "ローカルエンジンでこの入力の処理を完了できませんでした。",
+    "Io": "ローカルファイルデータを読み書きできませんでした。"
+  },
+  "progress": {
+    "estimatingEta": "ETA を計算中…",
+    "finishing": "まもなく完了…",
+    "eta": "ETA {{duration}}",
+    "processingLocally": "ローカルで処理中...",
+    "working": "処理中...",
+    "cancel": "キャンセル"
+  },
+  "saveToast": {
+    "saved": "{{filename}} を保存しました",
+    "savedTo": "{{location}} に保存しました",
+    "dismiss": "保存通知を閉じる"
+  },
+  "batch": {
+    "queueTitle": "バッチキュー: {{count}} 件のファイル（{{size}}）",
+    "clearAll": "すべて消去",
+    "removeFile": "{{name}} を削除",
+    "downloadFile": "{{name}} をダウンロード",
+    "save": "保存"
+  },
+  "commandPalette": {
+    "dialogAria": "ツールを検索",
+    "inputAria": "ogun ツールを検索",
+    "placeholder": "ogun ツールを検索（例: hash、uuid、gif、reverse）...",
+    "close": "コマンドパレットを閉じる",
+    "noMatches": "「{{query}}」に一致するツールはありません。"
+  },
+  "textWorkbench": {
+    "inputLabel": "入力",
+    "outputLabel": "出力",
+    "placeholder": "ここにテキストを入力または貼り付け...",
+    "paste": "貼り付け",
+    "clear": "クリア",
+    "copy": "コピー",
+    "copied": "コピー済み",
+    "copiedStatus": "出力をクリップボードにコピーしました",
+    "save": "保存",
+    "lines": "{{count}} 行",
+    "chars": "{{count}} 文字",
+    "errorAtLine": "{{line}} 行目でエラー",
+    "errorAtLineCol": "{{line}} 行目、{{column}} 列目でエラー"
+  },
+  "optionGroup": {
+    "technicalDetails": "技術的な詳細",
+    "technicalDetailsFor": "{{title}} の技術的な詳細",
+    "advancedOptions": "詳細オプション"
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "dropzone": {
+    "defaultLabel": "ఇక్కడ ఫైల్‌ను డ్రాప్ చేయండి లేదా బ్రౌజ్ చేయండి",
+    "removeFile": "ఫైల్ తీసివేయి",
+    "removeLabel": "{{label}} తీసివేయి",
+    "previewAlt": "అప్‌లోడ్ చేసిన చిత్రం ప్రివ్యూ: {{name}}"
+  },
+  "error": {
+    "dismiss": "లోపాన్ని మూసివేయి",
+    "InvalidInput": "మీ ఇన్‌పుట్ విలువలను తనిఖీ చేయండి లేదా వేరే ఫైల్‌ను ప్రయత్నించండి.",
+    "UnsupportedFormat": "ఈ టూల్‌కు మద్దతు ఉన్న ఫార్మాట్‌లలో ఒకదానికి ఫైల్ సరిపోతుందని నిర్ధారించుకోండి.",
+    "Cancelled": "పూర్తయ్యేలోపే ప్రక్రియ రద్దు చేయబడింది.",
+    "Processing": "లోకల్ ఇంజిన్ ఈ ఇన్‌పుట్ ప్రాసెసింగ్‌ను పూర్తి చేయలేకపోయింది.",
+    "Io": "లోకల్ ఫైల్ డేటాను చదవడం లేదా వ్రాయడం సాధ్యం కాలేదు."
+  },
+  "progress": {
+    "estimatingEta": "ETA అంచనా వేస్తోంది…",
+    "finishing": "పూర్తవుతోంది…",
+    "eta": "ETA {{duration}}",
+    "processingLocally": "లోకల్‌గా ప్రాసెస్ అవుతోంది...",
+    "working": "పని చేస్తోంది...",
+    "cancel": "రద్దు చేయి"
+  },
+  "saveToast": {
+    "saved": "{{filename}} సేవ్ చేయబడింది",
+    "savedTo": "{{location}} లో సేవ్ చేయబడింది",
+    "dismiss": "సేవ్ చేసిన ఫైల్ నోటిఫికేషన్‌ను మూసివేయి"
+  },
+  "batch": {
+    "queueTitle": "బ్యాచ్ క్యూ: {{count}} ఫైళ్లు ({{size}})",
+    "clearAll": "అన్నీ క్లియర్ చేయి",
+    "removeFile": "{{name}} తీసివేయి",
+    "downloadFile": "{{name}} డౌన్‌లోడ్ చేయి",
+    "save": "సేవ్ చేయి"
+  },
+  "commandPalette": {
+    "dialogAria": "టూల్స్ శోధించండి",
+    "inputAria": "ogun tools శోధించండి",
+    "placeholder": "ogun tools శోధించండి (ఉదా. hash, uuid, gif, reverse)...",
+    "close": "కమాండ్ పాలెట్‌ను మూసివేయి",
+    "noMatches": "\"{{query}}\" కు సరిపోయే టూల్స్ ఏవీ లేవు."
+  },
+  "textWorkbench": {
+    "inputLabel": "ఇన్‌పుట్",
+    "outputLabel": "అవుట్‌పుట్",
+    "placeholder": "ఇక్కడ టెక్స్ట్ టైప్ చేయండి లేదా పేస్ట్ చేయండి...",
+    "paste": "పేస్ట్ చేయి",
+    "clear": "క్లియర్ చేయి",
+    "copy": "కాపీ చేయి",
+    "copied": "కాపీ చేయబడింది",
+    "copiedStatus": "అవుట్‌పుట్ క్లిప్‌బోర్డ్‌కు కాపీ చేయబడింది",
+    "save": "సేవ్ చేయి",
+    "lines": "{{count}} వరుసలు",
+    "chars": "{{count}} అక్షరాలు",
+    "errorAtLine": "వరుస {{line}} వద్ద లోపం",
+    "errorAtLineCol": "వరుస {{line}}, నిలువు వరుస {{column}} వద్ద లోపం"
+  },
+  "optionGroup": {
+    "technicalDetails": "సాంకేతిక వివరాలు",
+    "technicalDetailsFor": "{{title}} కోసం సాంకేతిక వివరాలు",
+    "advancedOptions": "అధునాతన ఎంపికలు"
+  }
+}

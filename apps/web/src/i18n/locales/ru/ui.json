@@ -1,0 +1,63 @@
+{
+  "dropzone": {
+    "defaultLabel": "Перетащите файл сюда или выберите на устройстве",
+    "removeFile": "Удалить файл",
+    "removeLabel": "Удалить {{label}}",
+    "previewAlt": "Предпросмотр загруженного изображения: {{name}}"
+  },
+  "error": {
+    "dismiss": "Закрыть ошибку",
+    "InvalidInput": "Проверьте введённые значения или попробуйте другой файл.",
+    "UnsupportedFormat": "Убедитесь, что файл соответствует одному из поддерживаемых форматов для этого инструмента.",
+    "Cancelled": "Операция была отменена до завершения.",
+    "Processing": "Локальному движку не удалось завершить обработку этих данных.",
+    "Io": "Не удалось прочитать или записать данные локального файла."
+  },
+  "progress": {
+    "estimatingEta": "Расчёт ETA…",
+    "finishing": "Завершение…",
+    "eta": "ETA {{duration}}",
+    "processingLocally": "Локальная обработка...",
+    "working": "Выполняется...",
+    "cancel": "Отмена"
+  },
+  "saveToast": {
+    "saved": "Сохранено: {{filename}}",
+    "savedTo": "Сохранено в {{location}}",
+    "dismiss": "Закрыть уведомление о сохранённом файле"
+  },
+  "batch": {
+    "queueTitle": "Очередь пакета: {{count}} файлов ({{size}})",
+    "clearAll": "Очистить всё",
+    "removeFile": "Удалить {{name}}",
+    "downloadFile": "Скачать {{name}}",
+    "save": "Сохранить"
+  },
+  "commandPalette": {
+    "dialogAria": "Поиск инструментов",
+    "inputAria": "Поиск инструментов ogun",
+    "placeholder": "Поиск инструментов ogun (например, hash, uuid, gif, reverse)...",
+    "close": "Закрыть палитру команд",
+    "noMatches": "Инструменты по запросу «{{query}}» не найдены."
+  },
+  "textWorkbench": {
+    "inputLabel": "Ввод",
+    "outputLabel": "Результат",
+    "placeholder": "Введите или вставьте текст сюда...",
+    "paste": "Вставить",
+    "clear": "Очистить",
+    "copy": "Копировать",
+    "copied": "Скопировано",
+    "copiedStatus": "Результат скопирован в буфер обмена",
+    "save": "Сохранить",
+    "lines": "Строк: {{count}}",
+    "chars": "Символов: {{count}}",
+    "errorAtLine": "Ошибка в строке {{line}}",
+    "errorAtLineCol": "Ошибка в строке {{line}}, столбец {{column}}"
+  },
+  "optionGroup": {
+    "technicalDetails": "Технические подробности",
+    "technicalDetailsFor": "Технические подробности: {{title}}",
+    "advancedOptions": "Дополнительные параметры"
+  }
+}

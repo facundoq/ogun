@@ -1,0 +1,412 @@
+{
+  "categories": {
+    "crypto": "Mã hóa & Bảo mật",
+    "text": "Văn bản & Mã nguồn",
+    "math": "Toán học",
+    "network": "Mạng",
+    "dev": "Phát triển phần mềm",
+    "time": "Thời gian",
+    "everyday": "Hàng ngày",
+    "design": "Thiết kế & Màu sắc",
+    "doc": "Tài liệu & Dữ liệu",
+    "image": "Hình ảnh",
+    "gif": "GIF",
+    "pdf": "PDF",
+    "archive": "Tệp nén",
+    "media": "Video & Âm thanh"
+  },
+  "tools": {
+    "crypto-hash": {
+      "name": "Trình tạo Hash & Checksum",
+      "description": "Tính toán và xác minh cục bộ các mã băm BLAKE3, SHA-256, SHA-512, SHA-1 và MD5 cho văn bản hoặc tệp."
+    },
+    "crypto-id": {
+      "name": "Trình tạo UUID, ULID & NanoID",
+      "description": "Tạo hàng loạt UUID v4/v7, ULID và NanoID tùy chỉnh cục bộ mà không gọi mạng."
+    },
+    "crypto-password": {
+      "name": "Trình tạo Mật khẩu, Cụm mật khẩu & PIN",
+      "description": "Tạo mật khẩu an toàn về mặt mật mã, cụm mật khẩu Diceware và mã PIN số kèm thống kê entropy."
+    },
+    "crypto-jwt": {
+      "name": "Trình giải mã & Kiểm tra JWT",
+      "description": "Giải mã header/payload JWT, xem đếm ngược thời hạn và xác minh chữ ký HS256/384/512 ngoại tuyến."
+    },
+    "crypto-encode": {
+      "name": "Trình mã hóa Base64, Base58, Hex & URL",
+      "description": "Mã hóa hoặc giải mã văn bản và tệp nhị phân sang Base64, Base64URL, Base58, Hex, mã hóa URL và Data URI."
+    },
+    "crypto-encrypt": {
+      "name": "Mã hóa Tệp Cục bộ",
+      "description": "Mã hóa và giải mã cục bộ tệp hoặc ghi chú nhạy cảm bằng Age, AES-256-GCM, XChaCha20-Poly1305, ChaCha20-Poly1305 hoặc OpenSSL AES-256-CBC."
+    },
+    "crypto-keygen": {
+      "name": "Trình tạo cặp khóa SSH (Ed25519)",
+      "description": "Tạo cục bộ cặp khóa công khai/riêng tư OpenSSH Ed25519 và dấu vân tay SHA-256 ngoại tuyến."
+    },
+    "crypto-totp": {
+      "name": "Trình tạo mã TOTP / 2FA & Kiểm thử otpauth",
+      "description": "Tạo mã TOTP RFC 6238 trực tiếp, kiểm tra URI otpauth:// và xuất mã QR tạm thời ngoại tuyến."
+    },
+    "crypto-cert": {
+      "name": "Trình kiểm tra Chứng chỉ X.509 / TLS & PEM",
+      "description": "Kiểm tra ngoại tuyến chuỗi chứng chỉ PEM và chứng chỉ X.509 DER — chủ thể, nhà phát hành, SAN, hạn dùng và dấu vân tay."
+    },
+    "text-formatter": {
+      "name": "Trình định dạng Mã & Dữ liệu",
+      "description": "Làm đẹp và thu gọn JSON, YAML, XML, SQL, JS/TS, HTML, CSS và CSV ngoại tuyến."
+    },
+    "text-counter": {
+      "name": "Bộ đếm Từ & Ký tự",
+      "description": "Thống kê trực tiếp grapheme Unicode, từ, ký tự, câu, đoạn văn, dòng và thời gian đọc/nói."
+    },
+    "text-case": {
+      "name": "Trình chuyển đổi kiểu chữ",
+      "description": "Chuyển đổi tức thì văn bản qua 10 kiểu viết và đặt tên mã: camelCase, PascalCase, snake_case, kebab-case và hơn thế nữa."
+    },
+    "text-diff": {
+      "name": "Trình so sánh khác biệt Văn bản & Tệp",
+      "description": "So sánh hai đoạn văn bản bằng thuật toán Myers hoặc Patience diff và sao chép bản vá unified patch."
+    },
+    "text-regex": {
+      "name": "Trình kiểm thử Regex & Giải thích AST",
+      "description": "Kiểm thử biểu thức chính quy Rust hoặc JS với nhóm bắt, xem trước thay thế và giải thích AST."
+    },
+    "text-cron": {
+      "name": "Trình phân tích Cron & Xem trước Lịch chạy",
+      "description": "Chuyển đổi biểu thức cron sang mô tả dễ hiểu và xem các mốc thời gian chạy UTC sắp tới."
+    },
+    "text-lines": {
+      "name": "Trình sắp xếp & Khử trùng lặp dòng",
+      "description": "Sắp xếp dòng theo bảng chữ cái hoặc số, loại bỏ dòng trùng lặp, cắt khoảng trắng và xóa dòng trống trực tiếp."
+    },
+    "text-replace": {
+      "name": "Tìm & Thay thế",
+      "description": "Tìm kiếm và thay thế văn bản thuần hoặc biểu thức chính quy trực tiếp kèm xem trước tức thì."
+    },
+    "text-slug": {
+      "name": "Trình tạo URL Slug & Tên tệp an toàn",
+      "description": "Chuyển đổi tiêu đề và chuỗi Unicode thành URL slug gọn gàng và tên tệp an toàn đa nền tảng."
+    },
+    "text-accents": {
+      "name": "Trình xóa dấu & ký hiệu phụ",
+      "description": "Loại bỏ dấu trọng âm và dấu phụ khỏi văn bản Unicode để tạo đầu ra ASCII sạch."
+    },
+    "text-lorem": {
+      "name": "Trình tạo Lorem Ipsum & JSON giả lập",
+      "description": "Tạo ngoại tuyến các đoạn văn, câu, từ mẫu hoặc bộ dữ liệu JSON giả lập có cấu trúc."
+    },
+    "text-md-table": {
+      "name": "Chuyển CSV sang bảng Markdown",
+      "description": "Chuyển đổi CSV hoặc dữ liệu dạng bảng thành bảng Markdown kiểu GitHub căn chỉnh gọn gàng."
+    },
+    "calc-scientific": {
+      "name": "Máy tính khoa học",
+      "description": "Tính toán cục bộ các biểu thức khoa học gồm lượng giác, logarit, căn thức, lũy thừa và hằng số."
+    },
+    "calc-units": {
+      "name": "Bộ chuyển đổi đơn vị",
+      "description": "Chuyển đổi ngoại tuyến các đơn vị độ dài, khối lượng, nhiệt độ, thể tích, tốc độ, diện tích, dung lượng số và thời gian."
+    },
+    "calc-stats": {
+      "name": "Hộp công cụ thống kê",
+      "description": "Vẽ biểu đồ dữ liệu 1D/2D (histogram + KDE, biểu đồ hộp, ECDF, tán xạ + hồi quy tuyến tính, phần dư) và tính trung bình, trung vị, tứ phân vị, độ lệch chuẩn, phương sai, tương quan và ngoại lệ cục bộ."
+    },
+    "calc-compound": {
+      "name": "Máy tính lãi kép",
+      "description": "Tính cục bộ tăng trưởng lãi kép với khoản đóng góp định kỳ, tần suất gộp lãi, APY, điều chỉnh lạm phát, biểu đồ tương tác và xuất lịch trình CSV."
+    },
+    "calc-loan": {
+      "name": "Máy tính Khoản vay, Thế chấp & Khấu hao",
+      "description": "Tính cục bộ khoản thanh toán vay/thế chấp, tiền lãi tiết kiệm khi trả thêm, biểu đồ tất toán và lịch trả nợ CSV."
+    },
+    "calc-subnet": {
+      "name": "Máy tính CIDR & Mạng con (Subnet)",
+      "description": "Tính mạng con CIDR IPv4 và IPv6, dải địa chỉ host, địa chỉ broadcast, netmask và wildcard."
+    },
+    "net-url": {
+      "name": "Trình phân tích URL, Punycode, Thực thể HTML & UA",
+      "description": "Phân tích URL & tham số truy vấn, phát hiện ký tự đồng hình Punycode/IDN, mã hóa thực thể HTML, tra cứu mã HTTP và phân tích User-Agent ngoại tuyến."
+    },
+    "calc-programmer": {
+      "name": "Máy tính Lập trình viên & Phép toán Bit",
+      "description": "Chuyển đổi số nguyên giữa DEC, HEX, BIN, OCT và thực hiện các phép toán bit AND, OR, XOR, NOT và dịch bit."
+    },
+    "calc-chmod": {
+      "name": "Máy tính Quyền Chmod / Unix",
+      "description": "Ma trận quyền Unix tương tác chuyển đổi qua lại giữa dạng bát phân (755) và ký hiệu (rwxr-xr-x)."
+    },
+    "barcode-generate": {
+      "name": "Trình tạo Mã QR & Mã vạch",
+      "description": "Tạo ngoại tuyến mã QR, Code 128, EAN-13, UPC-A và DataMatrix sắc nét ở định dạng SVG và PNG."
+    },
+    "dev-hex": {
+      "name": "Trình xem Hex, Chuỗi & Magic-Byte",
+      "description": "Kiểm tra tệp nhị phân chưa rõ với kết xuất Hex/ASCII kèm offset, phát hiện tệp qua magic-byte, entropy Shannon và trích xuất chuỗi in được."
+    },
+    "dev-json-types": {
+      "name": "Trình tạo mã kiểu dữ liệu từ JSON",
+      "description": "Suy luận ngoại tuyến interface TypeScript, schema Zod, struct serde Rust, struct Go, dataclass Python hoặc JSON Schema từ JSON."
+    },
+    "calc-date": {
+      "name": "Máy tính khoảng cách ngày",
+      "description": "Tính chính xác số ngày, số tuần và chênh lệch tuần ISO giữa hai ngày lịch bất kỳ."
+    },
+    "calc-timestamp": {
+      "name": "Bộ chuyển đổi dấu thời gian Unix",
+      "description": "Chuyển đổi giữa giây Unix epoch, chuỗi ISO-8601 UTC và ngày RFC-2822 kèm số tuần ISO."
+    },
+    "calc-clock": {
+      "name": "Đồng hồ thế giới & Múi giờ",
+      "description": "So sánh đồng thời một dấu thời gian bất kỳ hoặc giờ hiện tại trên các múi giờ IANA chính toàn cầu."
+    },
+    "barcode-scan": {
+      "name": "Trình quét Mã QR & Mã vạch",
+      "description": "Giải mã QR code và mã vạch 1D/2D trực tiếp từ ảnh cục bộ mà không cần tải lên."
+    },
+    "calc-bill": {
+      "name": "Máy tính chia hóa đơn & tiền tip",
+      "description": "Chia hóa đơn nhà hàng hoặc nhóm kèm thuế, phần trăm tip, giảm giá và số tiền mỗi người phải trả."
+    },
+    "calc-pomodoro": {
+      "name": "Đồng hồ tập trung Pomodoro",
+      "description": "Bộ đếm thời gian Pomodoro ngoại tuyến không gây xao nhãng với thời lượng phiên tùy chỉnh và lưu số lượt cục bộ."
+    },
+    "design-contrast": {
+      "name": "Trình kiểm tra độ tương phản WCAG",
+      "description": "Kiểm tra tỷ lệ tương phản màu chữ/nền theo tiêu chuẩn khả năng tiếp cận WCAG AA và AAA."
+    },
+    "design-aspect": {
+      "name": "Máy tính tỷ lệ khung hình & DPI/PPI",
+      "description": "Tính tỷ lệ khung hình rút gọn, tỷ lệ thập phân, megapixel và mật độ điểm ảnh màn hình (PPI)."
+    },
+    "design-color": {
+      "name": "Bộ chuyển đổi Màu sắc & OKLCH",
+      "description": "Chuyển đổi cục bộ màu sắc giữa các không gian màu HEX, RGB, HSL, CMYK và OKLCH."
+    },
+    "design-palette": {
+      "name": "Trình trích xuất bảng màu ảnh",
+      "description": "Trích xuất bảng màu chủ đạo từ bất kỳ hình ảnh nào kèm mẫu màu HEX, RGB, HSL và OKLCH."
+    },
+    "design-favicon": {
+      "name": "Trình tạo bộ Favicon & Biểu tượng ứng dụng",
+      "description": "Biến bất kỳ ảnh nguồn nào thành gói ZIP đầy đủ favicon web/iOS/Android và tệp site.webmanifest."
+    },
+    "design-svgo": {
+      "name": "Trình tối ưu hóa SVG (SVGO)",
+      "description": "Thu gọn và tối ưu hóa mã SVG ngoại tuyến bằng SVGO, loại bỏ siêu dữ liệu trình chỉnh sửa và chú thích."
+    },
+    "design-css-gen": {
+      "name": "Trình tạo Gradient, Đổ bóng & Kính mờ CSS",
+      "description": "Trình tạo CSS trực quan cho gradient tuyến tính/tỏa tròn/hình nón, box shadow, border radius và glassmorphism kèm đoạn mã Tailwind."
+    },
+    "doc-data-converter": {
+      "name": "Trình chuyển đổi dữ liệu có cấu trúc (CSV / JSON / YAML / XLSX)",
+      "description": "Chuyển đổi hai chiều ngoại tuyến giữa CSV, TSV, JSON, YAML, TOML, XML và Excel (.xlsx)."
+    },
+    "doc-bibtex": {
+      "name": "Trình dọn dẹp & kiểm tra BibTeX",
+      "description": "Làm sạch, khử trùng lặp, sắp xếp và xác thực các mục tài liệu tham khảo BibTeX trực tiếp ngoại tuyến."
+    },
+    "doc-citations": {
+      "name": "Trình chuyển đổi trích dẫn (APA, Chicago, IEEE, MLA, RIS & CSL)",
+      "description": "Chuyển đổi trực tiếp ngoại tuyến BibTeX, RIS hoặc CSL-JSON sang APA, Chicago, IEEE, MLA, Harvard, Vancouver, RIS hoặc CSL-JSON."
+    },
+    "doc-converter": {
+      "name": "Trình chuyển đổi tài liệu (MD / HTML / DOCX / PDF)",
+      "description": "Chuyển đổi cục bộ giữa các tài liệu TXT, Markdown, HTML, Word (.docx) và PDF."
+    },
+    "doc-markdown": {
+      "name": "Trình soạn thảo, xem trước & xuất Markdown trực tiếp",
+      "description": "Trình soạn thảo Markdown ngoại tuyến chia đôi màn hình với xem trước an toàn, mục lục tiêu đề, thống kê và xuất HTML/PDF/DOCX."
+    },
+    "doc-explorer": {
+      "name": "Trình khám phá JSON / CSV / XLSX & Truy vấn JSONPath",
+      "description": "Khám phá bảng dữ liệu và cây JSON cục bộ, lọc/sắp xếp hàng, làm phẳng JSON lồng nhau thành CSV và chạy truy vấn JSONPath."
+    },
+    "doc-viewer": {
+      "name": "Trình xem Tài liệu (DOCX / ODT / RTF / EPUB / MD / HTML)",
+      "description": "Đọc ngoại tuyến tệp DOCX, DOCM, DOTX, ODT, FODT, RTF, Markdown, EPUB, HTML, MHTML và văn bản/mã nguồn với điều hướng mục lục, tìm kiếm, phóng to và định dạng an toàn."
+    },
+    "sheet-viewer": {
+      "name": "Trình xem Bảng tính (XLSX / XLS / ODS / CSV / TSV)",
+      "description": "Kiểm tra cục bộ nhiều trang tính XLSX, XLSM, XLSB, XLS, ODS, FODS, CSV, TSV, JSON, NDJSON, YAML, TOML, XML, DIF, SYLK và bảng HTML kèm công thức, sắp xếp, bộ lọc và thống kê cột."
+    },
+    "slides-viewer": {
+      "name": "Trình xem Bài thuyết trình (PPTX / ODP / Markdown Slides)",
+      "description": "Trình chiếu và xem ngoại tuyến tệp PPTX, PPSX, POTX, ODP, FODP, trang trình bày Markdown và HTML với ảnh thu nhỏ, lưới tổng quan, ghi chú diễn giả, tìm kiếm và vuốt chuyển trang."
+    },
+    "img-paint": {
+      "name": "Trình chỉnh sửa & vẽ ảnh pixel",
+      "description": "Studio vẽ và xử lý ảnh cấp độ pixel đầy đủ với lớp (layer), chế độ hòa trộn, cọ vẽ, đối xứng, vùng chọn, biến đổi và bộ lọc pixel."
+    },
+    "img-convert": {
+      "name": "Chuyển đổi & nén ảnh",
+      "description": "Chuyển đổi, nén và thay đổi kích thước ảnh đơn hoặc hàng loạt cục bộ với các định dạng WebP, AVIF, JXL, MozJPEG, OxiPNG, GIF, BMP, ICO và đầu vào HEIC."
+    },
+    "img-edit": {
+      "name": "Trình chỉnh sửa ảnh",
+      "description": "Thay đổi kích thước, xoay, lật, điều chỉnh độ sáng & tương phản, áp dụng bộ lọc, mặt nạ hình dạng, viền và hình mờ cục bộ."
+    },
+    "img-exif": {
+      "name": "Trình kiểm tra & xóa siêu dữ liệu EXIF",
+      "description": "Xem siêu dữ liệu máy ảnh/GPS được nhúng và xóa thẻ EXIF không suy giảm chất lượng trước khi chia sẻ ảnh."
+    },
+    "img-obfuscate": {
+      "name": "Trình che mờ Giấy tờ tùy thân & Hình ảnh",
+      "description": "Bảo vệ bản quét giấy tờ tùy thân và tài liệu nhạy cảm cục bộ bằng cách làm mờ, tạo ô pixel hoặc bôi đen vùng chọn và đóng dấu hình mờ chéo tùy chỉnh."
+    },
+    "ai-ocr": {
+      "name": "OCR Cục bộ (Chuyển ảnh thành văn bản)",
+      "description": "Trích xuất văn bản từ ảnh chụp màn hình, hóa đơn và trang quét cục bộ và ngoại tuyến."
+    },
+    "ai-bg-remove": {
+      "name": "Trình xóa nền Chroma Key",
+      "description": "Xóa nền đồng màu hoặc phông xanh lá/xanh dương cục bộ bằng Chroma Key tức thì kèm lấy mẫu màu điểm ảnh và xuất PNG trong suốt."
+    },
+    "img-compare": {
+      "name": "So sánh trực quan & khác biệt pixel ảnh",
+      "description": "So sánh hai hình ảnh cạnh nhau với thanh trượt chia đôi tương tác, chế độ chớp nháy và bản đồ nhiệt khác biệt pixelmatch."
+    },
+    "img-collage": {
+      "name": "Ghép ảnh nghệ thuật & Ghép nối cuộn dài",
+      "description": "Kết hợp nhiều hình ảnh thành ảnh ghép dạng lưới tùy chỉnh hoặc dải ảnh ghép dọc/ngang ngoại tuyến."
+    },
+    "img-stego": {
+      "name": "Giấu tin trong ảnh (LSB Steganography)",
+      "description": "Ẩn hoặc trích xuất tin nhắn bí mật trong các bit ít quan trọng nhất của kênh RGB ảnh PNG không mất dữ liệu kèm tùy chọn mã hóa AES-256-GCM."
+    },
+    "gif-inspector": {
+      "name": "Trình phát & kiểm tra GIF",
+      "description": "Xem từng khung hình, kiểm tra độ trễ, FPS, độ trong suốt và bảng màu nhúng trong GIF."
+    },
+    "gif-reverse": {
+      "name": "Đảo ngược GIF",
+      "description": "Đảo ngược thứ tự khung hình của ảnh GIF động cục bộ kèm so sánh trước/sau tức thì."
+    },
+    "gif-speed": {
+      "name": "Điều chỉnh tốc độ GIF",
+      "description": "Tăng hoặc giảm tốc độ ảnh GIF động theo hệ số nhân hoặc FPS mục tiêu với ngưỡng độ trễ tối thiểu."
+    },
+    "gif-edit": {
+      "name": "Trình chỉnh sửa, Mặt nạ & Hiệu ứng GIF",
+      "description": "Áp dụng mặt nạ hình dạng, khung Polaroid, xoay, bộ lọc, hiệu ứng glitch, chroma key, chú thích và đồng hồ cho GIF."
+    },
+    "gif-optimize": {
+      "name": "Trình tối ưu & lượng tử hóa bảng màu GIF",
+      "description": "Tối ưu dung lượng GIF và lượng tử hóa bảng màu với kỹ thuật hòa sắc Floyd-Steinberg hoặc các bộ màu GameBoy/PICO-8/CGA."
+    },
+    "gif-frames": {
+      "name": "Tách khung hình GIF & Boomerang",
+      "description": "Tạo vòng lặp boomerang mượt mà, giảm mật độ khung hình hoặc xuất từng khung hình thành tệp nén PNG ZIP."
+    },
+    "gif-spritesheet": {
+      "name": "Chuyển GIF sang Sprite Sheet",
+      "description": "Đóng gói tất cả khung hình của ảnh GIF động thành một lưới ảnh PNG sprite sheet duy nhất với số cột tùy chỉnh."
+    },
+    "gif-create": {
+      "name": "Trình tạo GIF tiện ích",
+      "description": "Tạo ảnh GIF chuyển sắc động, đơn sắc, nhiễu, ảnh giữ chỗ có nhãn hoặc GIF trong suốt 1×1."
+    },
+    "pdf-viewer": {
+      "name": "Trình xem PDF",
+      "description": "Đọc, phóng to, tìm kiếm và kiểm tra tài liệu PDF 100% cục bộ — sau đó mở tiếp trong bất kỳ công cụ PDF nào khác."
+    },
+    "pdf-merge": {
+      "name": "Gộp PDF",
+      "description": "Kết hợp nhiều tài liệu PDF thành một tệp duy nhất 100% cục bộ."
+    },
+    "pdf-split": {
+      "name": "Tách & trích xuất trang PDF",
+      "description": "Trích xuất các phạm vi trang cụ thể (ví dụ: 1-3,5) từ bất kỳ tài liệu PDF nào ngoại tuyến."
+    },
+    "pdf-rotate": {
+      "name": "Xoay PDF",
+      "description": "Xoay các trang PDF 90°, 180° hoặc 270° cục bộ mà không mã hóa lại nội dung."
+    },
+    "pdf-compress": {
+      "name": "Nén PDF",
+      "description": "Nén các luồng đối tượng PDF để giảm dung lượng tệp tài liệu cục bộ."
+    },
+    "pdf-stamp": {
+      "name": "Hình mờ & Số trang PDF",
+      "description": "Đóng dấu hình mờ chữ chéo và số trang ở chân trang lên mọi trang của tệp PDF."
+    },
+    "pdf-images": {
+      "name": "Trình trích xuất ảnh PDF",
+      "description": "Trích xuất tài nguyên ảnh/hình ảnh gốc được nhúng bên trong tài liệu PDF thành tệp ZIP để tải về."
+    },
+    "pdf-to-images": {
+      "name": "Chuyển PDF sang ảnh (Kết xuất trang)",
+      "description": "Kết xuất toàn bộ trang PDF (văn bản, bảng biểu, đồ họa vector) thành ảnh PNG, JPEG hoặc WebP ở 72–300 DPI và xuất thành ZIP."
+    },
+    "pdf-organize": {
+      "name": "Sắp xếp trang PDF",
+      "description": "Sắp xếp lại, xóa, nhân bản, xoay từng trang, chèn trang A4 trắng hoặc đảo ngược thứ tự trang PDF trực quan ngoại tuyến."
+    },
+    "pdf-text": {
+      "name": "Trình trích xuất văn bản PDF & OCR PDF tìm kiếm được",
+      "description": "Trích xuất văn bản nhúng từng trang sang TXT/Markdown, hoặc chạy Tesseract OCR cục bộ trên trang quét để nhúng lớp văn bản có thể tìm kiếm."
+    },
+    "pdf-metadata": {
+      "name": "Trình kiểm tra siêu dữ liệu & Xóa thông tin riêng tư PDF",
+      "description": "Kiểm tra và chỉnh sửa trường /Info của PDF, cảnh báo JavaScript/tệp đính kèm/XMP và xóa sạch siêu dữ liệu theo dõi ngoại tuyến."
+    },
+    "pdf-layout": {
+      "name": "Cắt lề & Bố cục N-Up PDF",
+      "description": "Cắt lề trang theo tỷ lệ phần trăm hoặc ghép 2 trang / 4 trang PDF vào một tờ duy nhất cục bộ."
+    },
+    "pdf-from-images": {
+      "name": "Chuyển ảnh sang PDF",
+      "description": "Gộp ảnh PNG hoặc JPG thành tài liệu PDF nhiều trang (khổ dọc A4 hoặc vừa kích thước ảnh)."
+    },
+    "pdf-unlock": {
+      "name": "Trình mở khóa PDF",
+      "description": "Giải mã cục bộ tệp PDF được bảo vệ bằng mật khẩu của bạn để tạo bản sao đã mở khóa."
+    },
+    "pdf-sign": {
+      "name": "Ký tên & Đóng dấu ảnh PDF",
+      "description": "Đặt chữ ký, logo hoặc ảnh con dấu vào bất kỳ vị trí nào trên trang PDF cục bộ với xem trước trực tiếp và hỗ trợ PNG trong suốt."
+    },
+    "pdf-diff": {
+      "name": "So sánh & Đối chiếu PDF",
+      "description": "So sánh hai tài liệu PDF 100% cục bộ, tạo tệp PDF khác biệt tô sáng phần thêm mới/chỉnh sửa và xem tóm tắt khác biệt văn bản."
+    },
+    "archive-extract": {
+      "name": "Trình kiểm tra & giải nén tệp nén",
+      "description": "Xem cây thư mục và giải nén chọn lọc các tệp từ tệp nén .zip, .tar, .tar.gz, .gz và .7z."
+    },
+    "archive-create": {
+      "name": "Trình tạo tệp nén (ZIP / 7Z / TAR / TAR.GZ)",
+      "description": "Đóng gói và nén các tệp cục bộ thành tệp nén .zip, .7z, .tar.gz hoặc .tar 100% ngoại tuyến."
+    },
+    "video-convert": {
+      "name": "Trình chuyển đổi định dạng video",
+      "description": "Chuyển mã video cục bộ với tùy chọn vùng chứa (MP4, WebM, MKV, MOV, AVI, WMV, GIF), codec (H.264, VP8, MPEG-4, Stream Copy), độ phân giải tùy chỉnh và xóa âm thanh."
+    },
+    "video-crop": {
+      "name": "Cắt khung & đổi kích thước video mạng xã hội",
+      "description": "Cắt và thay đổi kích thước video cục bộ theo tỷ lệ dựng sẵn 9:16 Reels/TikTok, 1:1 vuông hoặc 16:9 màn hình rộng."
+    },
+    "video-trim": {
+      "name": "Cắt đoạn & nén dung lượng video",
+      "description": "Cắt đoạn video theo thời gian bắt đầu & thời lượng và nén theo đúng mục tiêu dung lượng MB cục bộ."
+    },
+    "audio-extract": {
+      "name": "Trình trích xuất & chuyển đổi âm thanh",
+      "description": "Trích xuất kênh âm thanh từ video hoặc chuyển đổi tệp âm thanh sang MP3, WAV, OGG, FLAC và M4A cục bộ."
+    },
+    "audio-edit": {
+      "name": "Cắt, gộp, chỉnh tốc độ & chuẩn hóa âm thanh",
+      "description": "Xem trước dạng sóng, cắt, gộp nhiều đoạn âm thanh, chỉnh nhịp độ, thêm hiệu ứng mờ dần và chuẩn hóa độ lớn âm lượng cục bộ."
+    },
+    "video-frames": {
+      "name": "Trình trích xuất khung hình & bảng ảnh video",
+      "description": "Lấy ngay khung hình đơn độ phân giải cao, xuất chuỗi khung hình dạng PNG/JPG ZIP hoặc tạo bảng ảnh thu nhỏ (contact sheet) cục bộ."
+    },
+    "video-edit": {
+      "name": "Gộp, đổi tốc độ, đảo ngược & xoay video",
+      "description": "Nối các đoạn video, thay đổi tốc độ (0.25×–4×), đảo ngược đoạn ngắn và xoay hoặc lật video ngoại tuyến."
+    }
+  }
+}

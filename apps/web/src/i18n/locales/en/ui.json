@@ -1,0 +1,63 @@
+{
+  "dropzone": {
+    "defaultLabel": "Drop a file here or browse",
+    "removeFile": "Remove file",
+    "removeLabel": "Remove {{label}}",
+    "previewAlt": "Uploaded image preview: {{name}}"
+  },
+  "error": {
+    "dismiss": "Dismiss error",
+    "InvalidInput": "Check your input values or try a different file.",
+    "UnsupportedFormat": "Make sure the file matches one of the supported formats for this tool.",
+    "Cancelled": "Operation was cancelled before completion.",
+    "Processing": "The local engine could not finish processing this input.",
+    "Io": "Could not read or write the local file data."
+  },
+  "progress": {
+    "estimatingEta": "Estimating ETA…",
+    "finishing": "Finishing…",
+    "eta": "ETA {{duration}}",
+    "processingLocally": "Processing locally...",
+    "working": "Working...",
+    "cancel": "Cancel"
+  },
+  "saveToast": {
+    "saved": "Saved {{filename}}",
+    "savedTo": "Saved to {{location}}",
+    "dismiss": "Dismiss saved file notification"
+  },
+  "batch": {
+    "queueTitle": "Batch Queue: {{count}} files ({{size}})",
+    "clearAll": "Clear all",
+    "removeFile": "Remove {{name}}",
+    "downloadFile": "Download {{name}}",
+    "save": "Save"
+  },
+  "commandPalette": {
+    "dialogAria": "Search tools",
+    "inputAria": "Search ogun tools",
+    "placeholder": "Search ogun tools (e.g. hash, uuid, gif, reverse)...",
+    "close": "Close command palette",
+    "noMatches": "No tools matching \"{{query}}\"."
+  },
+  "textWorkbench": {
+    "inputLabel": "Input",
+    "outputLabel": "Output",
+    "placeholder": "Type or paste text here...",
+    "paste": "Paste",
+    "clear": "Clear",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copiedStatus": "Output copied to clipboard",
+    "save": "Save",
+    "lines": "{{count}} lines",
+    "chars": "{{count}} chars",
+    "errorAtLine": "Error at line {{line}}",
+    "errorAtLineCol": "Error at line {{line}}, col {{column}}"
+  },
+  "optionGroup": {
+    "technicalDetails": "Technical details",
+    "technicalDetailsFor": "Technical details for {{title}}",
+    "advancedOptions": "Advanced Options"
+  }
+}
