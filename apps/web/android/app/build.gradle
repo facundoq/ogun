@@ -2,7 +2,7 @@ apply plugin: 'com.android.application'
 
 def envVersionCode = System.getenv("OGUN_VERSION_CODE")
 def envVersionName = System.getenv("OGUN_VERSION_NAME")
-def defaultVersionName = "0.4.42"
+def defaultVersionName = "0.4.43"
 def resolvedVersionName = (envVersionName?.trim() ?: defaultVersionName).replaceFirst(/^v/, "")
 
 def computeVersionCode = { String ver ->
