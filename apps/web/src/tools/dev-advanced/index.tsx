@@ -312,7 +312,7 @@ export function DevJsonTypesTool() {
       inputPanel={
         <OptionGroup
           title="JSON Source & Target"
-          description="Infer nested structs, optional array fields, and schemas 100% locally in Rust WASM."
+          description="Infer nested structs, optional array fields, and schemas."
         >
           <SegmentedControl label="Target" options={TARGETS} value={target} onChange={setTarget} />
           <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">

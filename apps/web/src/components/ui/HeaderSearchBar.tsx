@@ -1,5 +1,6 @@
 import { CornerDownLeft, Search, Sparkles, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { detectTextPayload, setPendingHandoff } from '../../platform';
 import { useIsToolActive } from '../../platform/toolChain';
@@ -12,6 +13,7 @@ interface HeaderSearchBarProps {
 }
 
 export function HeaderSearchBar({ query: controlledQuery, onQueryChange }: HeaderSearchBarProps) {
+  const { t } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
   const isToolActive = useIsToolActive();
@@ -168,7 +170,7 @@ export function HeaderSearchBar({ query: controlledQuery, onQueryChange }: Heade
           ref={inputRef}
           type="search"
           role="combobox"
-          aria-label="Search tools or enter path"
+          aria-label={t('search.ariaLabel')}
           aria-expanded={open}
           aria-autocomplete="list"
           aria-controls="ogun-address-suggestions"
@@ -204,7 +206,7 @@ export function HeaderSearchBar({ query: controlledQuery, onQueryChange }: Heade
               handleSubmit();
             }
           }}
-          placeholder="Search tools or go to /qr, /hash, /pdf..."
+          placeholder={t('search.placeholder')}
           spellCheck={false}
           autoComplete="off"
           className="min-h-8 w-full min-w-0 bg-transparent py-1 text-sm text-text-primary placeholder:text-text-muted focus:outline-none [&::-webkit-search-cancel-button]:hidden"
@@ -213,7 +215,7 @@ export function HeaderSearchBar({ query: controlledQuery, onQueryChange }: Heade
         {activeQuery.length > 0 && open ? (
           <button
             type="button"
-            aria-label="Clear search"
+            aria-label={t('search.clear')}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => {
               setQuery('');
@@ -234,12 +236,12 @@ export function HeaderSearchBar({ query: controlledQuery, onQueryChange }: Heade
         <div
           id="ogun-address-suggestions"
           role="listbox"
-          aria-label="Matching tools"
+          aria-label={t('search.listboxAria')}
           className="absolute left-0 right-0 top-full z-50 mt-1.5 overflow-hidden rounded-2xl border border-border-default bg-surface-card shadow-lg"
         >
           {totalOptions === 0 ? (
             <div className="px-4 py-6 text-center text-sm text-text-muted">
-              No tools matching "{filterText}".
+              {t('search.noMatches', { query: filterText })}
             </div>
           ) : (
             <ul className="max-h-80 overflow-y-auto p-1.5">
@@ -251,7 +253,7 @@ export function HeaderSearchBar({ query: controlledQuery, onQueryChange }: Heade
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={openSmartMatch}
                   onMouseEnter={() => setSelectedIndex(0)}
-                  className={`mb-1 flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-xl border border-accent/35 px-3 py-2 text-left transition-colors ${
+                  className={`mb-1 flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-xl border border-accent/35 px-3 py-2 text-start transition-colors ${
                     selectedIndex === 0
                       ? 'bg-accent-soft text-text-primary'
                       : 'bg-accent-soft/40 text-text-primary hover:bg-accent-soft'
@@ -262,13 +264,16 @@ export function HeaderSearchBar({ query: controlledQuery, onQueryChange }: Heade
                     <div className="flex items-center gap-1.5">
                       <Sparkles className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
                       <p className="truncate text-sm font-semibold">
-                        Open {smartMatch.detectedLabel} in {smartMatch.tool.name}
+                        {t('search.openSmartMatch', {
+                          label: smartMatch.detectedLabel,
+                          tool: smartMatch.tool.name,
+                        })}
                       </p>
                     </div>
                     <p className="truncate text-xs text-text-muted">{smartMatch.suggestion.reason}</p>
                   </div>
                   <span className="hidden sm:inline-flex shrink-0 items-center gap-1 rounded-md border border-accent/40 bg-surface-card px-2 py-0.5 font-mono text-[11px] text-accent">
-                    Smart
+                    {t('search.smartBadge')}
                     {selectedIndex === 0 && <CornerDownLeft className="h-3 w-3" aria-hidden="true" />}
                   </span>
                 </li>
@@ -285,7 +290,7 @@ export function HeaderSearchBar({ query: controlledQuery, onQueryChange }: Heade
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => navigateTo(tool.path)}
                     onMouseEnter={() => setSelectedIndex(idx)}
-                    className={`flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left transition-colors ${
+                    className={`flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-start transition-colors ${
                       active
                         ? 'bg-accent-soft text-text-primary'
                         : 'text-text-primary hover:bg-surface-subtle'
@@ -296,7 +301,10 @@ export function HeaderSearchBar({ query: controlledQuery, onQueryChange }: Heade
                       <p className="truncate text-sm font-medium">{tool.name}</p>
                       <p className="truncate text-xs text-text-muted">{tool.description}</p>
                     </div>
-                    <span className="hidden sm:inline-flex shrink-0 items-center gap-1 rounded-md border border-border-default bg-surface-subtle px-2 py-0.5 font-mono text-[11px] text-text-muted">
+                    <span
+                      dir="ltr"
+                      className="hidden sm:inline-flex shrink-0 items-center gap-1 rounded-md border border-border-default bg-surface-subtle px-2 py-0.5 font-mono text-[11px] text-text-muted"
+                    >
                       {tool.path}
                       {active && <CornerDownLeft className="h-3 w-3 text-accent" aria-hidden="true" />}
                     </span>

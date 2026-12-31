@@ -113,7 +113,6 @@ export default function NetUrlTool() {
       inputPanel={
         <OptionGroup
           title="Web & Network Inspector"
-          description="All parsing runs locally in your browser/device — zero requests sent."
         >
           <SegmentedControl label="Tool" options={TABS} value={tab} onChange={setTab} />
           {tab === 'url' && (

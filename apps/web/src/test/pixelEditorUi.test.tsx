@@ -148,4 +148,74 @@ describe('Pixel Image Editor & Drawing — Layout & LRU Toolbar', () => {
     expect(buttons[0].getAttribute('data-tool-id')).toBe('polygon');
     expect(buttons[0].getAttribute('aria-pressed')).toBe('true');
   });
+
+  it('allows zooming below 25%, provides padded viewport panning, and renders floating quick bar', () => {
+    renderPixelEditor();
+
+    const viewport = screen.getByTestId('pixel-canvas-viewport');
+    expect(viewport.className).toContain('p-8');
+
+    // Zoom out repeatedly below 25% all the way down to 5%
+    const zoomOutBtn = screen.getByRole('button', { name: 'Zoom out' });
+    for (let i = 0; i < 20; i++) {
+      fireEvent.click(zoomOutBtn);
+    }
+    const fitBtn = screen.getByTitle('Fit canvas to viewport (0)');
+    expect(fitBtn.textContent).toContain('5%');
+    expect(zoomOutBtn).toBeDisabled();
+
+    // Floating always-visible bar has exactly 3 items: Pan, Last drawing tool, and Quick color picker
+    const floatingBar = screen.getByTestId('pixel-floating-bar');
+    const floatingButtons = within(floatingBar).getAllByRole('button');
+    expect(floatingButtons).toHaveLength(3);
+
+    const panBtn = within(floatingBar).getByRole('button', { name: 'Pan tool' });
+    const lastDrawBtn = within(floatingBar).getByRole('button', {
+      name: /Last drawing tool: Soft Brush/i,
+    });
+    const quickColorBtn = within(floatingBar).getByRole('button', { name: /Quick color picker/i });
+
+    // Switch to Pencil in LRU strip -> floating bar updates its last drawing tool to Pixel Pencil
+    const lruStrip = screen.getByTestId('pixel-lru-tools');
+    fireEvent.click(within(lruStrip).getByRole('button', { name: /Pencil/i }));
+    expect(
+      within(floatingBar).getByRole('button', { name: /Last drawing tool: .*Pencil/i }),
+    ).toHaveAttribute('aria-pressed', 'true');
+
+    // Switch to Pan via floating bar, then verify last drawing tool stays Pencil and restores it
+    fireEvent.click(panBtn);
+    expect(panBtn).toHaveAttribute('aria-pressed', 'true');
+    const pencilQuickBtn = within(floatingBar).getByRole('button', {
+      name: /Last drawing tool: .*Pencil/i,
+    });
+    expect(pencilQuickBtn).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(pencilQuickBtn);
+    expect(pencilQuickBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(lastDrawBtn).toBeTruthy();
+
+    // Dragging on the empty padded viewport pans the canvas even while Pencil is active
+    const canvas = screen.getByTestId('pixel-editor-canvas');
+    const frame = canvas.parentElement as HTMLElement;
+    const makePointerEvt = (type: string, clientX: number, clientY: number) => {
+      const evt = new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperties(evt, {
+        button: { value: 0 },
+        pointerId: { value: 1 },
+        pointerType: { value: 'touch' },
+        clientX: { value: clientX },
+        clientY: { value: clientY },
+      });
+      return evt;
+    };
+    fireEvent(viewport, makePointerEvt('pointerdown', 100, 100));
+    fireEvent(viewport, makePointerEvt('pointermove', 160, 135));
+    fireEvent(viewport, makePointerEvt('pointerup', 160, 135));
+    expect(frame.style.transform).toBe('translate(60px, 35px)');
+
+    // Quick color picker opens and closes from the floating bar
+    expect(quickColorBtn).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(quickColorBtn);
+    expect(quickColorBtn).toHaveAttribute('aria-expanded', 'true');
+    expect(within(floatingBar).getByRole('dialog', { name: /Color picker/i })).toBeInTheDocument();
+  });
 });

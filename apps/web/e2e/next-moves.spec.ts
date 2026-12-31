@@ -13,12 +13,10 @@ test.describe('Smart Drop Hub, Batch ZIP Processing, Next-Gen Codecs, AI BG & Sh
     await expect(dropHub).toBeVisible();
     await expect(dropHub.getByRole('heading', { name: 'Drop or Paste Anything' })).toBeVisible();
 
-    // Ensure Drop/Paste hub sits prominently above the Categories heading
-    const hubBox = (await dropHub.boundingBox())!;
-    const catBox = (
-      await page.getByRole('heading', { name: /Category \(\d+ tools? available\)/i }).boundingBox()
-    )!;
-    expect(hubBox.y + hubBox.height).toBeLessThanOrEqual(catBox.y + 8);
+    // Ensure the Categories section is removed and Drop/Paste hub is the main surface
+    await expect(
+      page.getByRole('heading', { name: /Category .+ \(\d+ tools? available\)/i }),
+    ).toHaveCount(0);
 
     const sampleJwt =
       'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJzbWFydC1kZXRlY3QiLCJuYW1lIjoiR3JhY2UgSG9wcGVyIn0.demo_sig';

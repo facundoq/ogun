@@ -1,5 +1,6 @@
 import { ArrowRight, ClipboardPaste, FileUp, Loader2, Sparkles, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { engines } from '../../engines';
 import {
@@ -33,6 +34,7 @@ import { ToolIcon } from './ToolIcon';
 const zipExtractionCache = new WeakMap<Uint8Array, LoadedFile[]>();
 
 export function SmartDropHub() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const resultsRef = useRef<HTMLDivElement | null>(null);
@@ -195,12 +197,12 @@ export function SmartDropHub() {
           setSource('smart-drop');
           return;
         }
-        setPasteFeedback('Clipboard is empty.');
+        setPasteFeedback(t('smartDrop.clipboardEmpty'));
         return;
       }
-      setPasteFeedback('Press Ctrl+V / Cmd+V to paste directly.');
+      setPasteFeedback(t('smartDrop.pasteHint'));
     } catch {
-      setPasteFeedback('Press Ctrl+V / Cmd+V inside the box to paste.');
+      setPasteFeedback(t('smartDrop.pasteBoxHint'));
     }
   };
 
@@ -260,7 +262,7 @@ export function SmartDropHub() {
             const res = await engines.archive.extract(zipFile.bytes, entryPath, zipFile.name);
             totalExtractedBytes += res.bytes.byteLength;
             if (totalExtractedBytes > MAX_ZIP_BATCH_EXTRACTED_BYTES) {
-              setPasteFeedback('ZIP extracted contents exceed the 250 MB batch safety limit.');
+              setPasteFeedback(t('smartDrop.zipLimit'));
               return;
             }
             const baseName = sanitizePlatformFilename(entryPath, 'extracted.bin');
@@ -274,7 +276,7 @@ export function SmartDropHub() {
           extracted = outFiles;
           zipExtractionCache.set(zipFile.bytes, extracted);
         } catch {
-          setPasteFeedback('Could not extract files from this ZIP archive.');
+          setPasteFeedback(t('smartDrop.zipError'));
           setExtractingZip(false);
           return;
         } finally {
@@ -336,7 +338,7 @@ export function SmartDropHub() {
 
   return (
     <section
-      aria-label="Drop or paste anything"
+      aria-label={t('smartDrop.regionAria')}
       onDragOver={(e) => {
         e.preventDefault();
         setDragging(true);
@@ -388,7 +390,7 @@ export function SmartDropHub() {
         ref={fileInputRef}
         type="file"
         multiple
-        aria-label="Choose one or more files for smart detection"
+        aria-label={t('smartDrop.fileInputAria')}
         className="hidden"
         onChange={(e) => {
           if (e.target.files && e.target.files.length > 0) {
@@ -406,20 +408,19 @@ export function SmartDropHub() {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base sm:text-lg font-bold tracking-tight text-text-primary">
-                Drop or Paste Anything
+                {t('smartDrop.title')}
               </h2>
               <span className="inline-flex items-center rounded-full border border-accent/35 bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent">
-                Smart Detect
+                {t('smartDrop.badge')}
               </span>
               {source !== 'smart-drop' && hasPayload && (
                 <span className="inline-flex items-center rounded-full border border-border-default bg-surface-subtle px-2 py-0.5 text-[11px] font-medium text-text-muted">
-                  Shared into ogun
+                  {t('smartDrop.sharedBadge')}
                 </span>
               )}
             </div>
             <p className="text-xs sm:text-sm text-text-muted">
-              Drop one or multiple files (images, HEIC, PDFs, videos, archives) or paste text, JSON,
-              JWT, colors, URLs, or timestamps — ogun picks the right local tools automatically.
+              {t('smartDrop.description')}
             </p>
           </div>
         </div>
@@ -431,7 +432,7 @@ export function SmartDropHub() {
             className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-accent px-3.5 text-xs font-semibold text-accent-foreground hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <FileUp className="h-4 w-4" aria-hidden="true" />
-            <span>Drop / Browse Files</span>
+            <span>{t('smartDrop.browseFiles')}</span>
           </button>
           <button
             type="button"
@@ -439,17 +440,17 @@ export function SmartDropHub() {
             className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border-default bg-surface-subtle px-3.5 text-xs font-semibold text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <ClipboardPaste className="h-4 w-4 text-accent" aria-hidden="true" />
-            <span>Paste</span>
+            <span>{t('smartDrop.paste')}</span>
           </button>
           {hasPayload && (
             <button
               type="button"
               onClick={handleClear}
-              aria-label="Clear smart detection input"
+              aria-label={t('smartDrop.clearAria')}
               className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-border-default bg-surface-subtle px-3 text-xs font-medium text-text-muted hover:border-status-danger/50 hover:text-status-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Clear</span>
+              <span>{t('smartDrop.clear')}</span>
             </button>
           )}
         </div>
@@ -460,7 +461,7 @@ export function SmartDropHub() {
         <div className="mt-3.5">
           <textarea
             rows={2}
-            aria-label="Paste text, JSON, JWT, color, timestamp, URL, or drop files"
+            aria-label={t('smartDrop.textareaAria')}
             value={text}
             onChange={(e) => {
               setText(e.target.value);
@@ -474,7 +475,7 @@ export function SmartDropHub() {
                 void handleLoadedFiles(pastedFiles);
               }
             }}
-            placeholder="Paste text, JSON, JWT, #hex color, Unix timestamp, CIDR, cron, BibTeX, or drop any file(s) here..."
+            placeholder={t('smartDrop.placeholder')}
             spellCheck={false}
             className="w-full resize-y rounded-xl border border-border-default bg-surface-subtle/80 px-3.5 py-2.5 font-mono text-xs sm:text-sm text-text-primary placeholder:font-sans placeholder:text-text-muted focus:border-accent focus:bg-surface-card focus:outline-none focus:ring-2 focus:ring-accent/30"
           />
@@ -496,7 +497,7 @@ export function SmartDropHub() {
               {files.length > 1 && (
                 <button
                   type="button"
-                  aria-label={`Remove ${f.name}`}
+                  aria-label={t('smartDrop.removeFile', { name: f.name })}
                   onClick={() => setFiles((prev) => prev.filter((_, i) => i !== idx))}
                   className="text-text-muted hover:text-status-danger"
                 >
@@ -506,7 +507,9 @@ export function SmartDropHub() {
             </span>
           ))}
           {files.length > 6 && (
-            <span className="font-mono text-xs text-text-muted">+{files.length - 6} more</span>
+            <span className="font-mono text-xs text-text-muted">
+              {t('smartDrop.moreFiles', { count: files.length - 6 })}
+            </span>
           )}
         </div>
       )}
@@ -516,13 +519,13 @@ export function SmartDropHub() {
         <div
           ref={resultsRef}
           tabIndex={-1}
-          aria-label="Loaded file and suggested tools"
+          aria-label={t('smartDrop.resultsAria')}
           className="mt-4 scroll-mt-20 rounded-xl border-t border-border-default pt-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-lg bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent">
-                Detected: {detection.detectedLabel}
+                {t('smartDrop.detected', { label: detection.detectedLabel })}
               </span>
               <span className="font-mono text-xs text-text-muted">{detection.summary}</span>
             </div>
@@ -530,12 +533,12 @@ export function SmartDropHub() {
               {extractingZip ? (
                 <>
                   <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" aria-hidden="true" />
-                  Unpacking ZIP for batch tool...
+                  {t('smartDrop.unpackingZip')}
                 </>
               ) : source !== 'smart-drop' ? (
-                'File loaded — choose what to do'
+                t('smartDrop.sharedHint')
               ) : (
-                'Click a tool to open pre-loaded'
+                t('smartDrop.clickHint')
               )}
             </span>
           </div>
@@ -550,7 +553,7 @@ export function SmartDropHub() {
                   type="button"
                   disabled={extractingZip}
                   onClick={() => void handleOpenSuggestion(suggestion)}
-                  className="group flex min-h-14 items-center gap-3 rounded-xl border border-border-default bg-surface-subtle/70 p-3 text-left transition-colors hover:border-accent hover:bg-surface-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60"
+                  className="group flex min-h-14 items-center gap-3 rounded-xl border border-border-default bg-surface-subtle/70 p-3 text-start transition-colors hover:border-accent hover:bg-surface-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60"
                 >
                   <ToolIcon name={tool.icon} category={tool.category} size="sm" badge />
                   <div className="min-w-0 flex-1">
@@ -575,7 +578,7 @@ export function SmartDropHub() {
                   </div>
                   <ArrowRight
                     style={{ color: colors.color }}
-                    className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5"
+                    className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5"
                     aria-hidden="true"
                   />
                 </button>

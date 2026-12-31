@@ -308,7 +308,7 @@ export default function SheetViewerTool() {
     <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
       <OptionGroup
         title="Open a Spreadsheet or Table"
-        description="Inspect multi-sheet XLSX, XLSM, XLSB, XLS, ODS, FODS, CSV, TSV, SSV, JSON, NDJSON, YAML, TOML, XML, DIF, SYLK, and HTML tables 100% locally."
+        description="Inspect multi-sheet XLSX, XLSM, XLSB, XLS, ODS, FODS, CSV, TSV, SSV, JSON, NDJSON, YAML, TOML, XML, DIF, SYLK, and HTML tables."
       >
         <FileDropzone
           accept={ACCEPT_SHEETS}

@@ -1,14 +1,21 @@
-import { FolderOpen } from 'lucide-react';
+import { Download, FolderOpen, Share2 } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
-  ActionBar,
   FileDropzone,
+  OpenWithToolMenu,
   OptionGroup,
   ToolShell,
   useTheme,
   type LoadedFile,
 } from '../../components/ui';
-import { formatBytes, readRawFilesToLoaded, useToolHandoff } from '../../platform';
+import {
+  formatBytes,
+  readRawFilesToLoaded,
+  saveFile,
+  shareFile,
+  useToolHandoff,
+} from '../../platform';
 import { getToolById } from '../../registry/tools';
 import { useWorkflowStepOutput } from '../../workflows';
 import { PdfReaderFrame } from './PdfReaderFrame';
@@ -17,6 +24,7 @@ import type { PdfViewerDocument } from './pdfViewerEngine';
 const TOOL = getToolById('pdf-viewer');
 
 export default function PdfViewerTool() {
+  const { t } = useTranslation();
   const { fullscreen } = useTheme();
   const [file, setFile] = useState<LoadedFile | null>(null);
   const [doc, setDoc] = useState<PdfViewerDocument | null>(null);
@@ -49,27 +57,50 @@ export default function PdfViewerTool() {
   };
 
   const configActions = file ? (
-    <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="flex flex-col items-end gap-1.5">
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          aria-label={t('actions.save')}
+          title={t('actions.save')}
+          onClick={() => void saveFile(file.bytes, file.name, 'application/pdf')}
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-default bg-surface-subtle text-text-primary transition-colors hover:border-border-strong hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          aria-label={t('actions.share')}
+          title={t('actions.share')}
+          onClick={() => void shareFile(file.bytes, file.name, 'application/pdf')}
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-default bg-surface-subtle text-text-primary transition-colors hover:border-border-strong hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <Share2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        </button>
+
+        <OpenWithToolMenu
+          sourceToolId="pdf-viewer"
+          dataType="pdf"
+          placement="top"
+          align="right"
+          size="sm"
+          binary={{
+            bytes: file.bytes,
+            filename: file.name,
+            mimeType: 'application/pdf',
+          }}
+        />
+      </div>
+
       <button
         type="button"
         onClick={() => fileInputRef.current?.click()}
-        className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-primary transition-colors hover:border-border-strong hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-primary transition-colors hover:border-border-strong hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
-        <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>Open PDF</span>
+        <FolderOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <span>{t('pdfViewer.openPdf')}</span>
       </button>
-
-      <ActionBar
-        sourceToolId="pdf-viewer"
-        outputDataType="pdf"
-        menuPlacement="top"
-        registerWorkflowOutput={false}
-        binary={{
-          bytes: file.bytes,
-          filename: file.name,
-          mimeType: 'application/pdf',
-        }}
-      />
     </div>
   ) : null;
 
@@ -84,19 +115,19 @@ export default function PdfViewerTool() {
         </span>
         {doc && (
           <span className="shrink-0 rounded-md bg-surface-subtle px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-text-muted">
-            {doc.numPages} {doc.numPages === 1 ? 'page' : 'pages'}
+            {t('pdfViewer.pagesCount', { count: doc.numPages })}
           </span>
         )}
       </div>
 
       {doc && (
         <dl
-          aria-label="PDF metadata"
+          aria-label={t('pdfViewer.metadataAria')}
           className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border-default/60 pt-1.5 text-[11px] text-text-muted"
         >
           {doc.metadata.title && (
             <div className="inline-flex items-baseline gap-1 min-w-0">
-              <dt className="shrink-0">Title:</dt>
+              <dt className="shrink-0">{t('pdfViewer.metaTitle')}</dt>
               <dd className="max-w-48 truncate font-medium text-text-primary">
                 {doc.metadata.title}
               </dd>
@@ -104,7 +135,7 @@ export default function PdfViewerTool() {
           )}
           {doc.metadata.author && (
             <div className="inline-flex items-baseline gap-1 min-w-0">
-              <dt className="shrink-0">Author:</dt>
+              <dt className="shrink-0">{t('pdfViewer.metaAuthor')}</dt>
               <dd className="max-w-40 truncate font-medium text-text-primary">
                 {doc.metadata.author}
               </dd>
@@ -112,7 +143,7 @@ export default function PdfViewerTool() {
           )}
           {doc.metadata.subject && (
             <div className="inline-flex items-baseline gap-1 min-w-0">
-              <dt className="shrink-0">Subject:</dt>
+              <dt className="shrink-0">{t('pdfViewer.metaSubject')}</dt>
               <dd className="max-w-44 truncate font-medium text-text-primary">
                 {doc.metadata.subject}
               </dd>
@@ -120,7 +151,7 @@ export default function PdfViewerTool() {
           )}
           {doc.metadata.creator && (
             <div className="inline-flex items-baseline gap-1 min-w-0">
-              <dt className="shrink-0">Creator:</dt>
+              <dt className="shrink-0">{t('pdfViewer.metaCreator')}</dt>
               <dd className="max-w-36 truncate font-medium text-text-primary">
                 {doc.metadata.creator}
               </dd>
@@ -128,21 +159,21 @@ export default function PdfViewerTool() {
           )}
           {doc.metadata.producer && (
             <div className="inline-flex items-baseline gap-1 min-w-0">
-              <dt className="shrink-0">Producer:</dt>
+              <dt className="shrink-0">{t('pdfViewer.metaProducer')}</dt>
               <dd className="max-w-36 truncate font-medium text-text-primary">
                 {doc.metadata.producer}
               </dd>
             </div>
           )}
           <div className="inline-flex items-baseline gap-1">
-            <dt>Pages:</dt>
+            <dt>{t('pdfViewer.metaPages')}</dt>
             <dd className="font-mono font-medium tabular-nums text-text-primary">
               {doc.numPages}
             </dd>
           </div>
           <div className="inline-flex items-baseline gap-1">
-            <dt>Size:</dt>
-            <dd className="font-mono font-medium tabular-nums text-text-primary">
+            <dt>{t('pdfViewer.metaSize')}</dt>
+            <dd className="font-mono font-medium tabular-nums text-text-primary" dir="ltr">
               {formatBytes(file.size)}
             </dd>
           </div>
@@ -154,12 +185,12 @@ export default function PdfViewerTool() {
   const body = !file ? (
     <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
       <OptionGroup
-        title="Open a PDF Document"
-        description="Read, zoom, search, and inspect PDFs 100% locally in your browser or device — then save, share, or hand off to any other Ogun PDF tool."
+        title={t('pdfViewer.openTitle')}
+        description={t('pdfViewer.openDescription')}
       >
         <FileDropzone
           accept="application/pdf,.pdf"
-          label="Drop a PDF file or browse"
+          label={t('pdfViewer.dropLabel')}
           file={null}
           onFile={(f) => loadNewFile(f)}
           onClear={() => loadNewFile(null)}
@@ -192,7 +223,7 @@ export default function PdfViewerTool() {
         ref={fileInputRef}
         type="file"
         accept="application/pdf,.pdf"
-        aria-label="Open another PDF file"
+        aria-label={t('pdfViewer.openAnotherAria')}
         className="hidden"
         onChange={(e) => {
           if (e.target.files && e.target.files.length > 0) {

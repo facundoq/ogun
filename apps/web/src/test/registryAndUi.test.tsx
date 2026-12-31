@@ -91,8 +91,12 @@ describe('Tool Registry & Core UI Primitives', () => {
       </ThemeProvider>,
     );
     expect(screen.getByText('Ogun Tools: 100% local and private')).toBeInTheDocument();
-    expect(screen.getByText('Hash & Checksum Generator')).toBeInTheDocument();
-    expect(screen.getByText('GIF Player & Inspector')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Drop or paste anything' })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: /Category .+ \(\d+ tools? available\)/i }),
+    ).toBeNull();
+    expect(screen.queryByText('Hash & Checksum Generator')).toBeNull();
+    expect(screen.queryByText('GIF Player & Inspector')).toBeNull();
 
     const mainEl = screen.getByRole('main');
     const heroLogo = within(mainEl).getByAltText('Ogun Tools logo') as HTMLImageElement;
@@ -199,39 +203,27 @@ describe('Tool Registry & Core UI Primitives', () => {
       'QR Code & Barcode Generator',
     );
 
-    const categoriesHeading = screen.getByRole('heading', {
-      name: /Category .+ \(\d+ tools? available\)/i,
-    });
+    const dropHub = screen.getByRole('region', { name: 'Drop or paste anything' });
     const aboutHeading = screen.getByRole('heading', { name: 'Ogun Tools: 100% local and private' });
     expect(
       Boolean(searchInput.compareDocumentPosition(aboutHeading) & Node.DOCUMENT_POSITION_FOLLOWING),
     ).toBe(true);
     expect(
-      Boolean(
-        aboutHeading.compareDocumentPosition(categoriesHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
-      ),
+      Boolean(aboutHeading.compareDocumentPosition(dropHub) & Node.DOCUMENT_POSITION_FOLLOWING),
     ).toBe(true);
 
-    // Clear search, confirm category selector starts collapsed, expand and filter to PDF
+    // Search results render in the main section only while a query is active, with no Category heading
+    expect(
+      screen.queryByRole('heading', { name: /Category .+ \(\d+ tools? available\)/i }),
+    ).toBeNull();
+    const searchResults = screen.getByRole('region', { name: 'Search results' });
+    expect(within(searchResults).getByText('QR Code & Barcode Generator')).toBeInTheDocument();
+
     fireEvent.change(searchInput, { target: { value: '' } });
-    const categoryToggle = screen.getByRole('button', { name: /Category All \(98 tools available\)/i });
-    expect(categoryToggle).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByRole('button', { name: /^PDF$/ })).toBeNull();
-
-    fireEvent.click(categoryToggle);
-    expect(categoryToggle).toHaveAttribute('aria-expanded', 'true');
-    fireEvent.click(screen.getByRole('button', { name: /^PDF$/ }));
+    expect(screen.queryByRole('region', { name: 'Search results' })).toBeNull();
     expect(
-      screen.getByRole('heading', { name: 'Category PDF (16 tools available)' }),
-    ).toBeInTheDocument();
-
-    // Collapse selector and confirm active filter badge + Clear resets back to 98 tools
-    fireEvent.click(screen.getByRole('button', { name: /Category PDF \(16 tools available\)/i }));
-    expect(screen.queryByRole('button', { name: /^PDF$/ })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
-    expect(
-      screen.getByRole('heading', { name: 'Category All (98 tools available)' }),
-    ).toBeInTheDocument();
+      screen.queryByRole('heading', { name: /Category .+ \(\d+ tools? available\)/i }),
+    ).toBeNull();
   });
 
   it('renders ErrorBanner and ResultStatBar cleanly', () => {
@@ -461,18 +453,27 @@ describe('Tool Registry & Core UI Primitives', () => {
       </ThemeProvider>,
     );
 
+    const dropHub = screen.getByRole('region', { name: 'Drop or paste anything' });
     const favSection = screen.getByRole('region', { name: 'Favorite tools' });
+    expect(
+      Boolean(dropHub.compareDocumentPosition(favSection) & Node.DOCUMENT_POSITION_FOLLOWING),
+    ).toBe(true);
     const links = within(favSection).getAllByRole('link');
     expect(links.map((l) => l.textContent)).toEqual(['PDF Merge', 'GIF Reverser']);
     expect(screen.queryByText('Recently Used')).toBeNull();
 
-    // Unfavoriting PDF Merge removes it completely (no fallback to recent history)
+    // Unfavoriting PDF Merge via search results removes it completely (no fallback to recent history)
+    const searchInput = screen.getByRole('combobox', { name: /Search tools or enter path/i });
+    fireEvent.change(searchInput, { target: { value: 'PDF Merge' } });
     fireEvent.click(screen.getByRole('button', { name: 'Remove PDF Merge from favorites' }));
-    const updatedLinks = within(favSection).getAllByRole('link');
+    fireEvent.change(searchInput, { target: { value: '' } });
+    const updatedLinks = within(screen.getByRole('region', { name: 'Favorite tools' })).getAllByRole('link');
     expect(updatedLinks.map((l) => l.textContent)).toEqual(['GIF Reverser']);
 
     // Unfavoriting the last favorite hides the Favorites section completely
+    fireEvent.change(searchInput, { target: { value: 'GIF Reverser' } });
     fireEvent.click(screen.getByRole('button', { name: 'Remove GIF Reverser from favorites' }));
+    fireEvent.change(searchInput, { target: { value: '' } });
     expect(screen.queryByRole('region', { name: 'Favorite tools' })).toBeNull();
     localStorage.clear();
   });

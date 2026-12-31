@@ -28,6 +28,7 @@ import {
   type TouchEvent,
   type WheelEvent as ReactWheelEvent,
 } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { ErrorBanner, OgunLoader } from '../../components/ui';
 import { useTheme } from '../../components/ui/ThemeContext';
 import { useIsToolActive } from '../../platform/toolChain';
@@ -128,6 +129,7 @@ function PdfPageView({
   testIdPrefix,
   registerRef,
 }: PdfPageViewProps) {
+  const { t } = useTranslation();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const textLayerRef = useRef<HTMLDivElement | null>(null);
   const renderKey = `${scale}:${rotation}`;
@@ -209,7 +211,7 @@ function PdfPageView({
       >
         <canvas
           ref={canvasRef}
-          aria-label={`PDF page ${pageNumber}`}
+          aria-label={t('pdfViewer.pageAria', { page: pageNumber })}
           className="block h-full w-full bg-white"
         />
         <div ref={textLayerRef} className="ogun-pdf-text-layer" />
@@ -221,7 +223,7 @@ function PdfPageView({
       </div>
       {showCaption && (
         <span className="font-mono text-[11px] tabular-nums text-text-muted">
-          Page {pageNumber}
+          {t('pdfViewer.pageLabel', { page: pageNumber })}
         </span>
       )}
     </div>
@@ -282,6 +284,7 @@ export function PdfReaderFrame({
   testIdPrefix = 'pdf-viewer',
   onDocumentChange,
 }: PdfReaderFrameProps) {
+  const { t } = useTranslation();
   const { fullscreen } = useTheme();
   const isToolActive = useIsToolActive();
   const useGlobalShortcuts = globalKeyboardShortcuts ?? !embedded;
@@ -896,7 +899,11 @@ export function PdfReaderFrame({
   const estimatedPageW = Math.max(1, Math.round(effectiveBaseWidth * activeScale));
   const estimatedPageH = Math.max(1, Math.round(effectiveBaseHeight * activeScale));
   const zoomLabel =
-    fitMode === 'page' ? 'Fit' : fitMode === 'width' ? 'Fit W' : `${Math.round(activeScale * 100)}%`;
+    fitMode === 'page'
+      ? t('pdfViewer.fit')
+      : fitMode === 'width'
+        ? t('pdfViewer.fitWidthShort')
+        : `${Math.round(activeScale * 100)}%`;
 
   return (
     <div
@@ -909,8 +916,8 @@ export function PdfReaderFrame({
       onKeyDown={!useGlobalShortcuts ? handleShortcutKeyDown : undefined}
       className={
         embedded
-          ? `flex ${heightClassName} flex-col overflow-hidden rounded-xl border border-border-strong bg-surface-canvas shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent`
-          : 'flex flex-1 min-h-0 flex-col overflow-hidden'
+          ? `flex ${heightClassName} flex-col overflow-hidden rounded-xl border border-border-strong bg-surface-subtle/70 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent`
+          : 'flex flex-1 min-h-0 flex-col overflow-hidden bg-surface-subtle/70'
       }
     >
       {/* 1. Top reading toolbar */}
@@ -932,8 +939,8 @@ export function PdfReaderFrame({
                 {outline.length > 0 && (
                   <button
                     type="button"
-                    aria-label="Outline"
-                    title="Document outline"
+                    aria-label={t('pdfViewer.outline')}
+                    title={t('pdfViewer.outlineTitle')}
                     aria-expanded={outlineOpen}
                     onClick={() => setOutlineOpen((v) => !v)}
                     className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
@@ -943,7 +950,7 @@ export function PdfReaderFrame({
                     }`}
                   >
                     <List className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span className="hidden sm:inline">Outline</span>
+                    <span className="hidden sm:inline">{t('pdfViewer.outline')}</span>
                   </button>
                 )}
               </div>
@@ -952,7 +959,7 @@ export function PdfReaderFrame({
             {/* Collapsible Outline panel */}
             {outlineOpen && outline.length > 0 && (
               <nav
-                aria-label="PDF outline"
+                aria-label={t('pdfViewer.outlineAria')}
                 className="max-h-48 overflow-y-auto rounded-xl border border-border-default bg-surface-canvas p-2.5"
               >
                 <OutlineList
@@ -989,7 +996,7 @@ export function PdfReaderFrame({
               ? 'cursor-grabbing select-none '
               : 'cursor-grab select-none '
             : ''
-        }bg-surface-subtle/70 p-1.5 sm:p-2${
+        }p-1.5 sm:p-2${
           fullscreen && !embedded && outline.length === 0
             ? ' pt-[calc(env(safe-area-inset-top)+0.375rem)]'
             : ''
@@ -1013,13 +1020,13 @@ export function PdfReaderFrame({
 
           {loading && !passwordPrompt && (
             <div className="m-auto flex min-h-48 items-center justify-center rounded-2xl border border-border-default bg-surface-card p-6">
-              <OgunLoader size="md" label="Opening PDF locally..." />
+              <OgunLoader size="md" label={t('pdfViewer.opening')} />
             </div>
           )}
 
           {passwordPrompt && (
             <form
-              aria-label="Unlock password-protected PDF"
+              aria-label={t('pdfViewer.passwordFormAria')}
               onSubmit={handlePasswordSubmit}
               className="m-auto w-full max-w-md space-y-3 rounded-2xl border border-border-default bg-surface-card p-5 shadow-xs"
             >
@@ -1029,27 +1036,27 @@ export function PdfReaderFrame({
                 </span>
                 <div>
                   <h2 className="text-sm font-semibold text-text-primary">
-                    Password-Protected PDF
+                    {t('pdfViewer.passwordTitle')}
                   </h2>
                   <p className="text-xs text-text-muted">
-                    Enter the document password to view it locally.
+                    {t('pdfViewer.passwordDescription')}
                   </p>
                 </div>
               </div>
 
               {passwordPrompt === 'incorrect' && (
                 <p role="alert" className="text-xs font-medium text-status-danger">
-                  Incorrect password. Please try again.
+                  {t('pdfViewer.passwordIncorrect')}
                 </p>
               )}
 
               <div className="flex flex-wrap gap-2">
                 <input
                   type="password"
-                  aria-label="PDF password"
+                  aria-label={t('pdfViewer.passwordAria')}
                   value={passwordInput}
                   onChange={(e) => setPasswordInput(e.target.value)}
-                  placeholder="Enter PDF password"
+                  placeholder={t('pdfViewer.passwordPlaceholder')}
                   className="min-h-10 min-w-0 flex-1 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
                 />
                 <button
@@ -1057,11 +1064,16 @@ export function PdfReaderFrame({
                   disabled={!passwordInput}
                   className="inline-flex min-h-10 items-center justify-center rounded-xl bg-accent px-4 text-xs font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
-                  Unlock &amp; View
+                  {t('pdfViewer.unlockAndView')}
                 </button>
               </div>
               <p className="text-xs text-text-muted">
-                Tip: Use <strong className="font-medium text-text-primary">Open with Tool → PDF Unlocker</strong> to permanently remove password protection.
+                <Trans
+                  i18nKey="pdfViewer.passwordTip"
+                  components={{
+                    strong: <strong className="font-medium text-text-primary" />,
+                  }}
+                />
               </p>
             </form>
           )}
@@ -1110,14 +1122,14 @@ export function PdfReaderFrame({
       {(doc || configActions || infoPanel) && (
         <div
           data-testid={`${testIdPrefix}-bottom-toolbar`}
-          className={`relative z-20 shrink-0 border-t border-border-default bg-surface-card px-2 pt-1 sm:px-3 ${
+          className={`relative z-20 shrink-0 bg-transparent px-2 pt-1 sm:px-3 ${
             !embedded ? 'pb-[calc(env(safe-area-inset-bottom)+0.25rem)]' : 'pb-1'
           }`}
         >
           <div className="mx-auto flex max-w-6xl flex-col gap-1">
             {/* Inline Find bar */}
             {doc && searchOpen && (
-              <div className="flex flex-nowrap items-center gap-1.5 border-b border-border-default/70 pb-1">
+              <div className="flex flex-nowrap items-center gap-1.5 rounded-xl border border-border-default bg-surface-card p-1.5 shadow-sm">
                 <div className="relative min-w-0 flex-1">
                   <Search
                     className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted"
@@ -1126,7 +1138,7 @@ export function PdfReaderFrame({
                   <input
                     ref={searchInputRef}
                     type="search"
-                    aria-label="Search inside PDF"
+                    aria-label={t('pdfViewer.searchAria')}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     onKeyDown={(e) => {
@@ -1137,22 +1149,25 @@ export function PdfReaderFrame({
                         setSearchOpen(false);
                       }
                     }}
-                    placeholder="Find text across all pages..."
-                    className="h-8 w-full rounded-lg border border-border-default bg-surface-subtle pl-8 pr-3 text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
+                    placeholder={t('pdfViewer.searchPlaceholder')}
+                    className="h-8 w-full rounded-lg border border-border-default bg-surface-subtle ps-8 pe-3 text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
                   />
                 </div>
                 <span className="shrink-0 font-mono text-xs tabular-nums text-text-muted">
                   {searching
-                    ? 'Searching…'
+                    ? t('pdfViewer.searching')
                     : !searchQuery.trim()
                       ? ''
                       : searchMatches.length === 0
-                        ? 'No matches'
-                        : `${activeMatchIdx + 1} / ${searchMatches.length} pages`}
+                        ? t('pdfViewer.noMatches')
+                        : t('pdfViewer.matchPages', {
+                            current: activeMatchIdx + 1,
+                            total: searchMatches.length,
+                          })}
                 </span>
                 <button
                   type="button"
-                  aria-label="Previous match"
+                  aria-label={t('pdfViewer.prevMatch')}
                   disabled={searchMatches.length === 0}
                   onClick={() => jumpToMatch(-1)}
                   className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-default bg-surface-subtle text-text-primary hover:border-border-strong disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
@@ -1161,7 +1176,7 @@ export function PdfReaderFrame({
                 </button>
                 <button
                   type="button"
-                  aria-label="Next match"
+                  aria-label={t('pdfViewer.nextMatch')}
                   disabled={searchMatches.length === 0}
                   onClick={() => jumpToMatch(1)}
                   className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-default bg-surface-subtle text-text-primary hover:border-border-strong disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
@@ -1170,7 +1185,7 @@ export function PdfReaderFrame({
                 </button>
                 <button
                   type="button"
-                  aria-label="Close search"
+                  aria-label={t('pdfViewer.closeSearch')}
                   onClick={() => {
                     setSearchQuery('');
                     setSearchOpen(false);
@@ -1187,98 +1202,116 @@ export function PdfReaderFrame({
               <section
                 id={`${testIdPrefix}-config-panel`}
                 data-testid={`${testIdPrefix}-config-panel`}
-                aria-label="PDF viewer configuration"
-                className="space-y-2 border-b border-border-default/70 pb-2 pt-1"
+                aria-label={t('pdfViewer.configAria')}
+                className="space-y-2 rounded-xl border border-border-default bg-surface-card p-2 shadow-sm"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  {doc ? (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <div
-                        role="group"
-                        aria-label="Page layout"
-                        className="inline-flex shrink-0 flex-nowrap items-center rounded-lg border border-border-default bg-surface-subtle p-0.5"
-                      >
-                        <button
-                          type="button"
-                          aria-label="Single Page"
-                          title="Single Page"
-                          aria-pressed={viewMode === 'single'}
-                          onClick={() => setViewMode('single')}
-                          className={`inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                            viewMode === 'single'
-                              ? 'bg-surface-card text-accent shadow-xs'
-                              : 'text-text-muted hover:text-text-primary'
-                          }`}
+                <div
+                  data-testid={`${testIdPrefix}-config-columns`}
+                  className={
+                    configActions
+                      ? 'grid grid-cols-2 items-start divide-x divide-border-default/60 rtl:divide-x-reverse'
+                      : 'flex flex-col items-start gap-1.5'
+                  }
+                >
+                  {/* Left column: layout mode, rotate, and info */}
+                  <div
+                    data-testid={`${testIdPrefix}-config-left`}
+                    className={`flex min-w-0 flex-col items-start gap-1.5 ${
+                      configActions ? 'pe-2.5 sm:pe-3' : ''
+                    }`}
+                  >
+                    {doc && (
+                      <>
+                        <div
+                          role="group"
+                          aria-label={t('pdfViewer.pageLayoutAria')}
+                          className="inline-flex max-w-full flex-col items-stretch rounded-lg border border-border-default bg-surface-subtle p-0.5 sm:flex-row sm:items-center"
                         >
-                          <RectangleVertical className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Single Page</span>
-                        </button>
-                        <button
-                          type="button"
-                          aria-label="Continuous"
-                          title="Continuous"
-                          aria-pressed={viewMode === 'continuous'}
-                          onClick={() => setViewMode('continuous')}
-                          className={`inline-flex h-7 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                            viewMode === 'continuous'
-                              ? 'bg-surface-card text-accent shadow-xs'
-                              : 'text-text-muted hover:text-text-primary'
-                          }`}
-                        >
-                          <Rows3 className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Continuous</span>
-                        </button>
-                      </div>
+                          <button
+                            type="button"
+                            aria-label={t('pdfViewer.singlePage')}
+                            title={t('pdfViewer.singlePage')}
+                            aria-pressed={viewMode === 'single'}
+                            onClick={() => setViewMode('single')}
+                            className={`inline-flex h-7 shrink-0 items-center justify-start gap-1.5 rounded-md px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                              viewMode === 'single'
+                                ? 'bg-surface-card text-accent shadow-xs'
+                                : 'text-text-muted hover:text-text-primary'
+                            }`}
+                          >
+                            <RectangleVertical className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            <span>{t('pdfViewer.singlePage')}</span>
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={t('pdfViewer.continuous')}
+                            title={t('pdfViewer.continuous')}
+                            aria-pressed={viewMode === 'continuous'}
+                            onClick={() => setViewMode('continuous')}
+                            className={`inline-flex h-7 shrink-0 items-center justify-start gap-1.5 rounded-md px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                              viewMode === 'continuous'
+                                ? 'bg-surface-card text-accent shadow-xs'
+                                : 'text-text-muted hover:text-text-primary'
+                            }`}
+                          >
+                            <Rows3 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            <span>{t('pdfViewer.continuous')}</span>
+                          </button>
+                        </div>
 
+                        <button
+                          type="button"
+                          aria-label={t('pdfViewer.rotateAria')}
+                          title={t('pdfViewer.rotateTitle')}
+                          onClick={handleRotate}
+                          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                        >
+                          <RotateCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>{t('pdfViewer.rotate')}</span>
+                        </button>
+                      </>
+                    )}
+
+                    {infoPanel && (
                       <button
                         type="button"
-                        aria-label="Rotate 90° clockwise"
-                        title="Rotate view 90° clockwise"
-                        onClick={handleRotate}
-                        className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-border-default bg-surface-subtle px-2 text-xs font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                        data-testid={`${testIdPrefix}-info-toggle`}
+                        aria-expanded={resolvedInfoOpen}
+                        aria-controls={`${testIdPrefix}-info-panel`}
+                        title={
+                          resolvedInfoOpen
+                            ? t('pdfViewer.hideInfoTitle')
+                            : t('pdfViewer.showInfoTitle')
+                        }
+                        onClick={() => setInfoOpenState(!resolvedInfoOpen)}
+                        className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                          resolvedInfoOpen
+                            ? 'border-accent/50 bg-accent-soft text-accent'
+                            : 'border-border-default bg-surface-subtle text-text-primary hover:border-border-strong'
+                        }`}
                       >
-                        <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Rotate</span>
+                        <Info className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>{t('pdfViewer.info')}</span>
                       </button>
-                    </div>
-                  ) : (
-                    <div />
-                  )}
+                    )}
+                  </div>
 
-                  {infoPanel && (
-                    <button
-                      type="button"
-                      data-testid={`${testIdPrefix}-info-toggle`}
-                      aria-expanded={resolvedInfoOpen}
-                      aria-controls={`${testIdPrefix}-info-panel`}
-                      title={resolvedInfoOpen ? 'Hide PDF info' : 'Show PDF info'}
-                      onClick={() => setInfoOpenState(!resolvedInfoOpen)}
-                      className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                        resolvedInfoOpen
-                          ? 'border-accent/50 bg-accent-soft text-accent'
-                          : 'border-border-default bg-surface-subtle text-text-primary hover:border-border-strong'
-                      }`}
+                  {/* Right column: file actions (save, share, open with, open pdf) */}
+                  {configActions && (
+                    <div
+                      data-testid={`${testIdPrefix}-config-actions`}
+                      className="flex min-w-0 flex-col items-end gap-1.5 ps-2.5 sm:ps-3"
                     >
-                      <Info className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Info</span>
-                    </button>
+                      {configActions}
+                    </div>
                   )}
                 </div>
-
-                {configActions && (
-                  <div
-                    data-testid={`${testIdPrefix}-config-actions`}
-                    className="border-t border-border-default/70 pt-2"
-                  >
-                    {configActions}
-                  </div>
-                )}
 
                 {infoPanel && resolvedInfoOpen && (
                   <section
                     id={`${testIdPrefix}-info-panel`}
                     data-testid={`${testIdPrefix}-info-panel`}
-                    aria-label="PDF details"
+                    aria-label={t('pdfViewer.detailsAria')}
                     className="border-t border-border-default/70 pt-2"
                   >
                     {infoPanel}
@@ -1297,8 +1330,8 @@ export function PdfReaderFrame({
                 <div className="inline-flex shrink-0 flex-nowrap items-center gap-1 sm:justify-self-start">
                   <button
                     type="button"
-                    aria-label="Zoom out"
-                    title="Zoom out"
+                    aria-label={t('pdfViewer.zoomOut')}
+                    title={t('pdfViewer.zoomOut')}
                     disabled={activeScale <= ZOOM_MIN}
                     onClick={handleZoomOut}
                     className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-default bg-surface-subtle text-text-primary hover:border-border-strong disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
@@ -1307,15 +1340,15 @@ export function PdfReaderFrame({
                   </button>
                   <span
                     data-testid={`${testIdPrefix}-zoom-readout`}
-                    title={`Zoom: ${Math.round(activeScale * 100)}%`}
+                    title={`${Math.round(activeScale * 100)}%`}
                     className="min-w-10 shrink-0 text-center font-mono text-[11px] font-medium tabular-nums text-text-primary"
                   >
                     {zoomLabel}
                   </span>
                   <button
                     type="button"
-                    aria-label="Zoom in"
-                    title="Zoom in"
+                    aria-label={t('pdfViewer.zoomIn')}
+                    title={t('pdfViewer.zoomIn')}
                     disabled={activeScale >= ZOOM_MAX}
                     onClick={handleZoomIn}
                     className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-default bg-surface-subtle text-text-primary hover:border-border-strong disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
@@ -1324,8 +1357,8 @@ export function PdfReaderFrame({
                   </button>
                   <button
                     type="button"
-                    aria-label="Fit Page"
-                    title="Fit Page"
+                    aria-label={t('pdfViewer.fitPage')}
+                    title={t('pdfViewer.fitPage')}
                     aria-pressed={fitMode === 'page'}
                     onClick={handleFitPage}
                     className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
@@ -1335,12 +1368,12 @@ export function PdfReaderFrame({
                     }`}
                   >
                     <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span className="hidden xl:inline">Fit Page</span>
+                    <span className="hidden xl:inline">{t('pdfViewer.fitPage')}</span>
                   </button>
                   <button
                     type="button"
-                    aria-label="Fit Width"
-                    title="Fit Width"
+                    aria-label={t('pdfViewer.fitWidth')}
+                    title={t('pdfViewer.fitWidth')}
                     aria-pressed={fitMode === 'width'}
                     onClick={handleFitWidth}
                     className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
@@ -1350,7 +1383,7 @@ export function PdfReaderFrame({
                     }`}
                   >
                     <MoveHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span className="hidden xl:inline">Fit Width</span>
+                    <span className="hidden xl:inline">{t('pdfViewer.fitWidth')}</span>
                   </button>
                 </div>
               ) : (
@@ -1360,6 +1393,7 @@ export function PdfReaderFrame({
               {/* Center: Page counter */}
               {doc ? (
                 <div
+                  dir="ltr"
                   data-testid={`${testIdPrefix}-page-counter`}
                   className="inline-flex shrink-0 flex-nowrap items-center gap-1 sm:justify-self-center"
                 >
@@ -1367,7 +1401,7 @@ export function PdfReaderFrame({
                     type="number"
                     min={1}
                     max={doc.numPages}
-                    aria-label="Current page"
+                    aria-label={t('pdfViewer.currentPageAria')}
                     value={pageInput}
                     onChange={(e) => {
                       const v = e.target.value;
@@ -1393,8 +1427,8 @@ export function PdfReaderFrame({
                 {doc && (
                   <button
                     type="button"
-                    aria-label="Find"
-                    title="Find in PDF"
+                    aria-label={t('pdfViewer.find')}
+                    title={t('pdfViewer.findTitle')}
                     aria-expanded={searchOpen}
                     onClick={() => (searchOpen ? setSearchOpen(false) : openFindBar())}
                     className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
@@ -1404,15 +1438,17 @@ export function PdfReaderFrame({
                     }`}
                   >
                     <Search className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span className="hidden xl:inline">Find</span>
+                    <span className="hidden xl:inline">{t('pdfViewer.find')}</span>
                   </button>
                 )}
 
                 <button
                   type="button"
                   data-testid={`${testIdPrefix}-config-toggle`}
-                  aria-label="Config"
-                  title={configOpen ? 'Close viewer config' : 'Open viewer config'}
+                  aria-label={t('pdfViewer.config')}
+                  title={
+                    configOpen ? t('pdfViewer.closeConfigTitle') : t('pdfViewer.openConfigTitle')
+                  }
                   aria-expanded={configOpen}
                   aria-controls={`${testIdPrefix}-config-panel`}
                   onClick={() => {
@@ -1431,7 +1467,7 @@ export function PdfReaderFrame({
                   }`}
                 >
                   <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span className="hidden sm:inline">Config</span>
+                  <span className="hidden sm:inline">{t('pdfViewer.config')}</span>
                 </button>
               </div>
             </div>

@@ -253,7 +253,7 @@ export default function DocViewerTool() {
     <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-6 sm:px-6">
       <OptionGroup
         title="Open a Document"
-        description="Read DOCX, ODT, FODT, RTF, Markdown, EPUB, HTML, MHTML, and plain text or code files 100% locally — with zero remote fetches or tracking."
+        description="Read DOCX, ODT, FODT, RTF, Markdown, EPUB, HTML, MHTML, and plain text or code files."
       >
         <FileDropzone
           accept={ACCEPT_DOCS}

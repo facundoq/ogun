@@ -1,4 +1,12 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  applyLocalePreference,
+  detectSystemLocale,
+  readStoredLocalePreference,
+  resolveEffectiveLocale,
+  type LocaleCode,
+  type LocalePreference,
+} from '../../i18n';
 import { applyFullscreenMode } from '../../platform/ogunSystem';
 import {
   DEFAULT_RECENT_FILES_MAX_MB,
@@ -22,6 +30,9 @@ interface ThemeContextValue {
   toggleFullscreen: () => void;
   recentFilesMaxMb: number;
   setRecentFilesMaxMb: (mb: number) => void;
+  locale: LocalePreference;
+  effectiveLocale: LocaleCode;
+  setLocale: (pref: LocalePreference) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -70,6 +81,16 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       return DEFAULT_RECENT_FILES_MAX_MB;
     }
   });
+  const [locale, setLocaleState] = useState<LocalePreference>(() => {
+    if (typeof window !== 'undefined' && import.meta.env?.MODE === 'test') {
+      return 'en';
+    }
+    return readStoredLocalePreference();
+  });
+  const effectiveLocale =
+    typeof window !== 'undefined' && import.meta.env?.MODE === 'test' && locale === 'system'
+      ? detectSystemLocale([])
+      : resolveEffectiveLocale(locale);
   const hasEnteredFullscreenRef = useRef(false);
   const browserFullscreenActiveRef = useRef(false);
 
@@ -168,6 +189,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const next = persistRecentFilesMaxMb(mb);
     setRecentFilesMaxMbState(next);
   };
+  const setLocale = (pref: LocalePreference) => {
+    setLocaleState(pref);
+    void applyLocalePreference(pref);
+  };
 
   return (
     <ThemeContext.Provider
@@ -185,6 +210,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         toggleFullscreen,
         recentFilesMaxMb,
         setRecentFilesMaxMb,
+        locale,
+        effectiveLocale,
+        setLocale,
       }}
     >
       {children}

@@ -134,7 +134,7 @@ export default function DesignCssGenTool() {
       inputPanel={
         <OptionGroup
           title="Style Controls"
-          description="Live CSS & Tailwind visual generator — 100% local."
+          description="Live CSS & Tailwind visual generator."
         >
           <SegmentedControl label="Generator" options={MODES} value={mode} onChange={setMode} />
 

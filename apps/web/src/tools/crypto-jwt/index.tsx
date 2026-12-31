@@ -79,7 +79,7 @@ export default function CryptoJwtTool() {
           inputLabel="Encoded JWT"
           inputValue={token}
           onInputChange={setToken}
-          placeholder="Paste a JWT (header.payload.signature) — never leaves your device..."
+          placeholder="Paste a JWT (header.payload.signature)..."
           rows={6}
         />
       </OptionGroup>

@@ -164,10 +164,14 @@ test.describe('Phase 0 Vertical Slice — Desktop, Mobile, Theme & Offline PWA',
     const initialChips = await favorites.getByRole('link').allTextContents();
     expect(initialChips).toEqual(['Hash & Checksum Generator']);
 
-    // Favorite another tool from its HomePage card -> appears in Favorites
+    // Favorite another tool from search results -> appears in Favorites
+    const searchInput = page.getByRole('combobox', { name: /Search tools or enter path/i });
+    await searchInput.fill('UUID');
+    await searchInput.press('Escape');
     await page
       .getByRole('button', { name: 'Add UUID, ULID & NanoID Generator to favorites' })
       .click();
+    await searchInput.fill('');
     const afterCardStar = await favorites.getByRole('link').allTextContents();
     expect(afterCardStar).toEqual([
       'Hash & Checksum Generator',

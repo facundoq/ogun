@@ -338,13 +338,16 @@ export function CanvasModals({
                       setExporting(false);
                     }
                   }}
-                  className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-xs font-semibold text-accent-foreground hover:opacity-90 disabled:opacity-50"
+                  aria-label={`Save ${exportFmt.toUpperCase()}`}
+                  title={`Save ${exportFmt.toUpperCase()}`}
+                  className="inline-flex min-h-10 items-center justify-center rounded-xl bg-accent px-4 text-accent-foreground hover:opacity-90 disabled:opacity-50"
                 >
-                  <Download className="h-4 w-4" />
-                  Save {exportFmt.toUpperCase()}
+                  <Download className="h-4 w-4" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
+                  aria-label="Share"
+                  title="Share"
                   disabled={exporting}
                   onClick={async () => {
                     setExporting(true);
@@ -355,10 +358,9 @@ export function CanvasModals({
                       setExporting(false);
                     }
                   }}
-                  className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-border-default bg-surface-subtle px-4 text-xs font-semibold text-text-primary hover:border-border-strong disabled:opacity-50"
+                  className="inline-flex min-h-10 items-center justify-center rounded-xl border border-border-default bg-surface-subtle px-4 text-text-primary hover:border-border-strong disabled:opacity-50"
                 >
-                  <Share2 className="h-4 w-4" />
-                  Share
+                  <Share2 className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
 

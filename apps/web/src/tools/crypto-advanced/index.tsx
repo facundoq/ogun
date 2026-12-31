@@ -292,7 +292,7 @@ export function CryptoCertTool() {
       inputPanel={
         <OptionGroup
           title="PEM Chain or DER Certificate"
-          description="Drop .pem, .crt, .cer, or .der files or paste PEM blocks. Parsed 100% locally."
+          description="Drop .pem, .crt, .cer, or .der files or paste PEM blocks."
         >
           <FileDropzone
             accept=".pem,.crt,.cer,.der,application/x-x509-ca-cert"

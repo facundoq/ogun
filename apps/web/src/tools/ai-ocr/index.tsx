@@ -125,7 +125,7 @@ export default function AiOcrTool() {
   const inputPanel = (
     <OptionGroup
       title="Source Images"
-      description="Extract text from one or multiple images locally — images never leave your device."
+      description="Extract text from one or multiple images."
       info={
         HAS_BUNDLED_OFFLINE_ASSETS
           ? 'Powered by Tesseract.js WASM. All language packs (English, Spanish, French, German, Portuguese) are bundled locally inside this app for 100% offline use.'

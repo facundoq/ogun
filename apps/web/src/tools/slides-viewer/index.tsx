@@ -389,7 +389,7 @@ export default function SlidesViewerTool() {
     <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
       <OptionGroup
         title="Open a Presentation Deck"
-        description="View PPTX, PPSX, POTX, ODP, FODP, Markdown (---) slide decks, and HTML (<section>) decks 100% locally — with thumbnails, speaker notes, search, and fullscreen."
+        description="View PPTX, PPSX, POTX, ODP, FODP, Markdown (---) slide decks, and HTML (<section>) decks — with thumbnails, speaker notes, search, and fullscreen."
       >
         <FileDropzone
           accept={ACCEPT_SLIDES}

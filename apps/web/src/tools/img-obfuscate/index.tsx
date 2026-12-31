@@ -455,7 +455,7 @@ export default function ImgObfuscateTool() {
         <>
           <OptionGroup
             title="Scanned ID or Document Image"
-            info="100% local in your browser. Exported images are flattened and automatically stripped of EXIF/GPS metadata."
+            info="Exported images are flattened and automatically stripped of EXIF/GPS metadata."
           >
             <FileDropzone
               accept="image/*,.heic,.heif,.jxl"
@@ -874,21 +874,23 @@ export default function ImgObfuscateTool() {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
+                  aria-label={exporting ? 'Exporting...' : `Save ${exportFormat.toUpperCase()}`}
+                  title={exporting ? 'Exporting...' : `Save ${exportFormat.toUpperCase()}`}
                   disabled={exporting}
                   onClick={() => void handleExport('save')}
-                  className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-sm font-semibold text-accent-foreground hover:opacity-90 disabled:opacity-50"
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-accent text-accent-foreground hover:opacity-90 disabled:opacity-50"
                 >
                   <Download className="h-4 w-4" aria-hidden="true" />
-                  <span>{exporting ? 'Exporting...' : `Save ${exportFormat.toUpperCase()}`}</span>
                 </button>
                 <button
                   type="button"
+                  aria-label="Share"
+                  title="Share"
                   disabled={exporting}
                   onClick={() => void handleExport('share')}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border-default bg-surface-card px-4 text-sm font-semibold text-text-primary hover:border-border-strong disabled:opacity-50"
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border-default bg-surface-card text-text-primary hover:border-border-strong disabled:opacity-50"
                 >
                   <Share2 className="h-4 w-4 text-accent" aria-hidden="true" />
-                  <span>Share</span>
                 </button>
                 <OpenWithToolMenu
                   sourceToolId="img-obfuscate"

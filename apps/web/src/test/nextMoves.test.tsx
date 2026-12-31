@@ -138,7 +138,7 @@ describe('Highest-Leverage Upgrades: Smart Detection, Batch, Codecs, Share Targe
     expect(decoded?.files?.[0].size).toBe(8);
   });
 
-  it('renders prominent Drop or Paste Anything hub on HomePage above Categories and surfaces Smart Match in HeaderSearchBar', () => {
+  it('renders prominent Drop or Paste Anything hub on HomePage without Categories section and surfaces Smart Match in HeaderSearchBar', () => {
     render(
       <ThemeProvider>
         <MemoryRouter>
@@ -148,12 +148,9 @@ describe('Highest-Leverage Upgrades: Smart Detection, Batch, Codecs, Share Targe
     );
 
     const dropHub = screen.getByRole('region', { name: 'Drop or paste anything' });
-    const categoriesHeading = screen.getByRole('heading', {
-      name: /Category .+ \(\d+ tools? available\)/i,
-    });
     expect(
-      Boolean(dropHub.compareDocumentPosition(categoriesHeading) & Node.DOCUMENT_POSITION_FOLLOWING),
-    ).toBe(true);
+      screen.queryByRole('heading', { name: /Category .+ \(\d+ tools? available\)/i }),
+    ).toBeNull();
 
     const pasteBox = within(dropHub).getByRole('textbox', {
       name: /Paste text, JSON, JWT/i,

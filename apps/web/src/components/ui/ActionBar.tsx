@@ -1,5 +1,6 @@
 import { Check, Copy, Download, Share2 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useInRouterContext, useLocation } from 'react-router-dom';
 import { copyText, saveFile, shareFile } from '../../platform';
 import { scheduleRecordRecentOutput } from '../../platform/recentFiles';
@@ -116,6 +117,7 @@ export function ActionBar({
   menuPlacement = 'bottom',
   registerWorkflowOutput = true,
 }: ActionBarProps) {
+  const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
   const inRouter = useInRouterContext();
 
@@ -152,7 +154,7 @@ export function ActionBar({
           }`}
         >
           {primaryBusy ? <OgunLoader size="xs" /> : primaryIcon}
-          <span>{primaryBusy ? 'Working...' : primaryLabel}</span>
+          <span>{primaryBusy ? t('actions.working') : primaryLabel}</span>
         </button>
       )}
 
@@ -160,23 +162,25 @@ export function ActionBar({
         <>
           <button
             type="button"
+            aria-label={t('actions.save')}
+            title={t('actions.save')}
             onClick={() => void saveFile(binary.bytes, binary.filename, binary.mimeType)}
-            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border-default bg-surface-card px-4 py-2.5 text-sm font-medium text-text-primary hover:border-border-strong hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-canvas ${
+            className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border-default bg-surface-card text-text-primary hover:border-border-strong hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-canvas ${
               verticalOnDesktop ? 'lg:w-full' : ''
             }`}
           >
-            <Download className="h-4 w-4" />
-            Save
+            <Download className="h-4 w-4" aria-hidden="true" />
           </button>
           <button
             type="button"
+            aria-label={t('actions.share')}
+            title={t('actions.share')}
             onClick={() => void shareFile(binary.bytes, binary.filename, binary.mimeType)}
-            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border-default bg-surface-card px-4 py-2.5 text-sm font-medium text-text-primary hover:border-border-strong hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-canvas ${
+            className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border-default bg-surface-card text-text-primary hover:border-border-strong hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-canvas ${
               verticalOnDesktop ? 'lg:w-full' : ''
             }`}
           >
-            <Share2 className="h-4 w-4" />
-            Share
+            <Share2 className="h-4 w-4" aria-hidden="true" />
           </button>
         </>
       )}
@@ -192,12 +196,12 @@ export function ActionBar({
           {copied ? (
             <>
               <Check className="h-4 w-4 text-status-success" />
-              <span className="text-status-success">Copied</span>
+              <span className="text-status-success">{t('actions.copied')}</span>
             </>
           ) : (
             <>
               <Copy className="h-4 w-4" />
-              <span>Copy</span>
+              <span>{t('actions.copy')}</span>
             </>
           )}
         </button>

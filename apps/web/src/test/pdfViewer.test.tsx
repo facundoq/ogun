@@ -409,7 +409,11 @@ describe('PdfViewerTool interactions', () => {
       Boolean(stage.compareDocumentPosition(bottomToolbar) & Node.DOCUMENT_POSITION_FOLLOWING),
     ).toBe(true);
 
-    // Single-line bottom toolbar row (never wraps)
+    // Single-line transparent, borderless bottom toolbar row (never wraps)
+    expect(bottomToolbar.className).toContain('bg-transparent');
+    expect(bottomToolbar.className).not.toContain('bg-surface-card');
+    expect(bottomToolbar.className).not.toContain('border-t');
+    expect(bottomToolbar.className).not.toContain('border-border-default');
     const bottomToolbarRow = screen.getByTestId('pdf-viewer-bottom-toolbar-row');
     expect(bottomToolbarRow.className).toContain('flex-nowrap');
     expect(bottomToolbarRow.className).not.toContain('flex-wrap');
@@ -456,23 +460,32 @@ describe('PdfViewerTool interactions', () => {
       file: { name: 'first.pdf', type: 'application/pdf' },
     });
 
-    // Clicking Config reveals layout, rotate, actions (Open/Save/Share/Open with Tool), and Info inside the bottom toolbar
+    // Clicking Config splits into left (layout, rotate, info) and right (save, share, open with, open pdf) columns
     fireEvent.click(configToggle);
     expect(configToggle).toHaveAttribute('aria-expanded', 'true');
     const configPanel = within(bottomToolbar).getByTestId('pdf-viewer-config-panel');
-    expect(within(configPanel).getByRole('button', { name: 'Single Page' })).toBeInTheDocument();
-    expect(within(configPanel).getByRole('button', { name: 'Continuous' })).toBeInTheDocument();
+    const configColumns = within(configPanel).getByTestId('pdf-viewer-config-columns');
+    expect(configColumns.className).toContain('grid-cols-2');
+    expect(configColumns.className).toContain('divide-x');
+
+    const configLeft = within(configPanel).getByTestId('pdf-viewer-config-left');
+    expect(configLeft.className).toContain('items-start');
+    expect(within(configLeft).getByRole('button', { name: 'Single Page' })).toBeInTheDocument();
+    expect(within(configLeft).getByRole('button', { name: 'Continuous' })).toBeInTheDocument();
     expect(
-      within(configPanel).getByRole('button', { name: 'Rotate 90° clockwise' }),
+      within(configLeft).getByRole('button', { name: 'Rotate 90° clockwise' }),
     ).toBeInTheDocument();
-    expect(within(configPanel).getByRole('button', { name: 'Open PDF' })).toBeInTheDocument();
-    expect(within(configPanel).getByRole('button', { name: 'Save' })).toBeInTheDocument();
-    expect(within(configPanel).getByRole('button', { name: 'Share' })).toBeInTheDocument();
-    const openWithBtn = within(configPanel).getByRole('button', { name: /Open with tool/i });
+    const infoToggle = within(configLeft).getByTestId('pdf-viewer-info-toggle');
+    expect(infoToggle).toHaveAttribute('aria-expanded', 'false');
+
+    const configRight = within(configPanel).getByTestId('pdf-viewer-config-actions');
+    expect(configRight.className).toContain('items-end');
+    expect(within(configRight).getByRole('button', { name: 'Save' })).toBeInTheDocument();
+    expect(within(configRight).getByRole('button', { name: 'Share' })).toBeInTheDocument();
+    const openWithBtn = within(configRight).getByRole('button', { name: /Open with tool/i });
     expect(openWithBtn).toBeInTheDocument();
     expect(openWithBtn.querySelector('img[src*="favicon.svg"]')).not.toBeNull();
-    const infoToggle = within(configPanel).getByTestId('pdf-viewer-info-toggle');
-    expect(infoToggle).toHaveAttribute('aria-expanded', 'false');
+    expect(within(configRight).getByRole('button', { name: 'Open PDF' })).toBeInTheDocument();
     expect(screen.queryByTestId('pdf-viewer-info-panel')).toBeNull();
 
     // Clicking Info expands metadata details only (no duplicate action buttons)

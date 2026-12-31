@@ -201,6 +201,8 @@ const QUICK_COLORS: readonly string[] = [
 const MAX_HISTORY = 30;
 const INITIAL_W = 800;
 const INITIAL_H = 600;
+const MIN_ZOOM = 0.05;
+const MAX_ZOOM = 32;
 
 function isDrawingTool(id: PixelToolId): boolean {
   return (
@@ -299,6 +301,8 @@ export default function PixelEditorTool() {
   const [bgColor, setBgColor] = useState('#FFFFFF');
   const [colorSlot, setColorSlot] = useState<'fg' | 'bg'>('fg');
   const [colorPickerOpen, setColorPickerOpen] = useState(false);
+  const [floatingColorPickerOpen, setFloatingColorPickerOpen] = useState(false);
+  const [lastDrawingTool, setLastDrawingTool] = useState<PixelToolId>('brush');
 
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState<Point>({ x: 0, y: 0 });
@@ -329,9 +333,18 @@ export default function PixelEditorTool() {
   const openImageInputRef = useRef<HTMLInputElement | null>(null);
   const topPanelRef = useRef<HTMLDivElement | null>(null);
   const imageMenuRef = useRef<HTMLDivElement | null>(null);
+  const floatingBarRef = useRef<HTMLDivElement | null>(null);
+  const viewportPanRef = useRef<{
+    pointerId: number;
+    startClient: Point;
+    startPan: Point;
+  } | null>(null);
 
   const selectTool = useCallback((id: PixelToolId) => {
     setActiveTool(id);
+    if (isDrawingTool(id)) {
+      setLastDrawingTool(id);
+    }
     setLruTools((prev) => {
       const next = touchLruTool(prev, id);
       saveLruTools(next);
@@ -341,12 +354,15 @@ export default function PixelEditorTool() {
   }, []);
 
   useEffect(() => {
-    if (!allToolsOpen && !imageMenuOpen && !colorPickerOpen) return;
+    if (!allToolsOpen && !imageMenuOpen && !colorPickerOpen && !floatingColorPickerOpen) return;
     const onPointerDown = (e: MouseEvent) => {
       const target = e.target as Node;
       if ((allToolsOpen || colorPickerOpen) && topPanelRef.current && !topPanelRef.current.contains(target)) {
         setAllToolsOpen(false);
         setColorPickerOpen(false);
+      }
+      if (floatingColorPickerOpen && floatingBarRef.current && !floatingBarRef.current.contains(target)) {
+        setFloatingColorPickerOpen(false);
       }
       if (imageMenuOpen && imageMenuRef.current && !imageMenuRef.current.contains(target)) {
         setImageMenuOpen(false);
@@ -357,6 +373,7 @@ export default function PixelEditorTool() {
         setAllToolsOpen(false);
         setImageMenuOpen(false);
         setColorPickerOpen(false);
+        setFloatingColorPickerOpen(false);
       }
     };
     document.addEventListener('mousedown', onPointerDown);
@@ -365,7 +382,7 @@ export default function PixelEditorTool() {
       document.removeEventListener('mousedown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [allToolsOpen, imageMenuOpen, colorPickerOpen]);
+  }, [allToolsOpen, imageMenuOpen, colorPickerOpen, floatingColorPickerOpen]);
 
   // Live pointer interaction refs (no React re-render per pointermove!)
   const interactionRef = useRef<{
@@ -416,11 +433,11 @@ export default function PixelEditorTool() {
       const vp = viewportRef.current;
       if (!vp) return;
       const rect = vp.getBoundingClientRect();
-      const pad = 16;
-      const availW = Math.max(120, rect.width - pad);
-      const availH = Math.max(120, rect.height - pad);
+      const pad = rect.width < 640 ? 48 : 80;
+      const availW = Math.max(80, rect.width - pad);
+      const availH = Math.max(80, rect.height - pad);
       const scale = Math.min(availW / targetW, availH / targetH, 1.5);
-      const clamped = Math.max(0.25, Math.min(8, Math.round(scale * 20) / 20));
+      const clamped = Math.max(MIN_ZOOM, Math.min(8, Math.round(scale * 100) / 100));
       setZoom(clamped);
       setPan({ x: 0, y: 0 });
     },
@@ -1439,9 +1456,9 @@ export default function PixelEditorTool() {
         setFgColor('#000000');
         setBgColor('#FFFFFF');
       } else if (key === '+' || key === '=') {
-        setZoom((z) => Math.min(32, +(z * 1.25).toFixed(2)));
+        setZoom((z) => Math.min(MAX_ZOOM, +(z * 1.25).toFixed(2)));
       } else if (key === '-') {
-        setZoom((z) => Math.max(0.25, +(z / 1.25).toFixed(2)));
+        setZoom((z) => Math.max(MIN_ZOOM, +(z / 1.25).toFixed(2)));
       } else if (key === '0') {
         fitCanvasToViewport();
       }
@@ -1642,6 +1659,7 @@ export default function PixelEditorTool() {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     e.currentTarget.setPointerCapture(e.pointerId);
     setColorPickerOpen(false);
+    setFloatingColorPickerOpen(false);
 
     const effectiveTool: PixelToolId = spaceHeldRef.current ? 'hand' : activeTool;
     const pt = clientToDocPoint(e.clientX, e.clientY);
@@ -2765,14 +2783,44 @@ export default function PixelEditorTool() {
         >
           <div
             ref={viewportRef}
+            data-testid="pixel-canvas-viewport"
+            onPointerDown={(e) => {
+              if (e.target !== e.currentTarget) return;
+              if (e.button !== 0 && e.pointerType === 'mouse') return;
+              e.currentTarget.setPointerCapture?.(e.pointerId);
+              setColorPickerOpen(false);
+              setFloatingColorPickerOpen(false);
+              viewportPanRef.current = {
+                pointerId: e.pointerId,
+                startClient: { x: e.clientX, y: e.clientY },
+                startPan: { ...pan },
+              };
+            }}
+            onPointerMove={(e) => {
+              const vpPan = viewportPanRef.current;
+              if (!vpPan || vpPan.pointerId !== e.pointerId) return;
+              setPan({
+                x: vpPan.startPan.x + (e.clientX - vpPan.startClient.x),
+                y: vpPan.startPan.y + (e.clientY - vpPan.startClient.y),
+              });
+            }}
+            onPointerUp={(e) => {
+              if (viewportPanRef.current?.pointerId === e.pointerId) {
+                viewportPanRef.current = null;
+              }
+            }}
+            onPointerCancel={() => {
+              viewportPanRef.current = null;
+            }}
             onWheel={(e) => {
               if (e.ctrlKey || e.metaKey) {
                 e.preventDefault();
                 const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
-                setZoom((z) => Math.max(0.25, Math.min(32, +(z * factor).toFixed(2))));
+                setZoom((z) => Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, +(z * factor).toFixed(2))));
               }
             }}
-            className="relative flex flex-1 items-center justify-center overflow-hidden p-1 select-none sm:p-2"
+            style={{ touchAction: 'none' }}
+            className="relative flex flex-1 cursor-grab items-center justify-center overflow-hidden p-8 select-none active:cursor-grabbing sm:p-12"
           >
             {/* Floating Sumo-Paint-style Right Quick Controls (Size, Symmetry, Opacity) */}
             {isDrawingTool(activeTool) && (
@@ -2848,6 +2896,99 @@ export default function PixelEditorTool() {
                 className="pointer-events-none absolute inset-0 h-full w-full"
               />
             </div>
+
+            {/* Always-visible floating quick bar: Pan, Last Used Drawing Tool, Color Picker */}
+            <div
+              ref={floatingBarRef}
+              data-testid="pixel-floating-bar"
+              aria-label="Quick drawing bar"
+              className="absolute bottom-3 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-2xl border border-zinc-700/70 bg-zinc-950/85 p-1.5 shadow-xl backdrop-blur-xs"
+            >
+              {(() => {
+                const lastDrawMeta = TOOLS_BY_ID[lastDrawingTool] ?? TOOLS_BY_ID.brush;
+                const LastDrawIcon = lastDrawMeta.Icon;
+                return (
+                  <>
+                    <button
+                      type="button"
+                      data-tool-id="hand"
+                      aria-label="Pan tool"
+                      aria-pressed={activeTool === 'hand'}
+                      title="Pan Canvas (H)"
+                      onClick={() => selectTool('hand')}
+                      className={`inline-flex h-10 w-10 items-center justify-center rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                        activeTool === 'hand'
+                          ? 'bg-accent text-accent-foreground shadow-xs'
+                          : 'text-zinc-200 hover:bg-zinc-800'
+                      }`}
+                    >
+                      <Hand className="h-4.5 w-4.5" aria-hidden="true" />
+                    </button>
+
+                    <button
+                      type="button"
+                      data-tool-id={lastDrawMeta.id}
+                      aria-label={`Last drawing tool: ${lastDrawMeta.label}`}
+                      aria-pressed={activeTool === lastDrawMeta.id}
+                      title={lastDrawMeta.label}
+                      onClick={() => selectTool(lastDrawMeta.id)}
+                      className={`inline-flex h-10 w-10 items-center justify-center rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                        activeTool === lastDrawMeta.id
+                          ? 'bg-accent text-accent-foreground shadow-xs'
+                          : 'text-zinc-200 hover:bg-zinc-800'
+                      }`}
+                    >
+                      <LastDrawIcon className="h-4.5 w-4.5" aria-hidden="true" />
+                    </button>
+
+                    <button
+                      type="button"
+                      aria-label={`Quick color picker (Primary ${fgColor}, Secondary ${bgColor})`}
+                      aria-expanded={floatingColorPickerOpen}
+                      title="Color picker"
+                      onClick={() => {
+                        setColorPickerOpen(false);
+                        setFloatingColorPickerOpen((o) => !o);
+                      }}
+                      className={`relative h-10 w-10 shrink-0 rounded-xl bg-zinc-900/90 p-1 transition-colors hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                        floatingColorPickerOpen ? 'ring-2 ring-accent' : ''
+                      }`}
+                    >
+                      <span
+                        className="absolute bottom-1.5 right-1.5 h-4 w-4 rounded-sm shadow-xs"
+                        style={{ backgroundColor: bgColor }}
+                      />
+                      <span
+                        className="absolute left-1.5 top-1.5 h-5 w-5 rounded-sm shadow-sm ring-2 ring-zinc-950"
+                        style={{ backgroundColor: fgColor }}
+                      />
+                    </button>
+                  </>
+                );
+              })()}
+
+              {floatingColorPickerOpen && (
+                <div className="absolute bottom-full left-1/2 z-40 mb-2 -translate-x-1/2">
+                  <ColorPickerPopover
+                    fgColor={fgColor}
+                    bgColor={bgColor}
+                    activeSlot={colorSlot}
+                    onChangeSlot={setColorSlot}
+                    onChangeFg={setFgColor}
+                    onChangeBg={setBgColor}
+                    onSwap={() => {
+                      setFgColor(bgColor);
+                      setBgColor(fgColor);
+                    }}
+                    onReset={() => {
+                      setFgColor('#000000');
+                      setBgColor('#FFFFFF');
+                    }}
+                    onClose={() => setFloatingColorPickerOpen(false)}
+                  />
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Integrated Borderless Canvas Status & View Bar */}
@@ -2875,10 +3016,11 @@ export default function PixelEditorTool() {
             <div className="flex items-center gap-0.5">
               <button
                 type="button"
-                onClick={() => setZoom((z) => Math.max(0.25, +(z / 1.25).toFixed(2)))}
+                disabled={zoom <= MIN_ZOOM}
+                onClick={() => setZoom((z) => Math.max(MIN_ZOOM, +(z / 1.25).toFixed(2)))}
                 title="Zoom out (-)"
                 aria-label="Zoom out"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100 disabled:opacity-40"
               >
                 <ZoomOut className="h-3.5 w-3.5" />
               </button>
@@ -2893,10 +3035,11 @@ export default function PixelEditorTool() {
               </button>
               <button
                 type="button"
-                onClick={() => setZoom((z) => Math.min(32, +(z * 1.25).toFixed(2)))}
+                disabled={zoom >= MAX_ZOOM}
+                onClick={() => setZoom((z) => Math.min(MAX_ZOOM, +(z * 1.25).toFixed(2)))}
                 title="Zoom in (+)"
                 aria-label="Zoom in"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100 disabled:opacity-40"
               >
                 <ZoomIn className="h-3.5 w-3.5" />
               </button>

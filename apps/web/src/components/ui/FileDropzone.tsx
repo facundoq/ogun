@@ -98,7 +98,7 @@ function RecentInputRouterSync({ pathnameRef }: { pathnameRef: { current: string
 export function FileDropzone({
   accept,
   label = 'Drop a file here or browse',
-  hint = '100% local — files never leave your device. You can also paste (Ctrl+V).',
+  hint,
   file,
   onFile,
   onFiles,

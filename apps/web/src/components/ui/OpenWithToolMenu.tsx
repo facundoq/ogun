@@ -1,5 +1,6 @@
-import { ChevronDown, Search, Workflow } from 'lucide-react';
+import { ArrowRight, Search, Workflow } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useInRouterContext, useLocation, useNavigate } from 'react-router-dom';
 import { setPendingHandoff } from '../../platform/handoff';
 import type { ToolChainRouteState } from '../../platform/toolChain';
@@ -33,6 +34,8 @@ export interface OpenWithToolMenuProps {
   disabled?: boolean;
   label?: string;
   placement?: 'bottom' | 'top';
+  align?: 'left' | 'right';
+  size?: 'sm' | 'md';
   borderless?: boolean;
 }
 
@@ -53,8 +56,11 @@ function OpenWithToolMenuInner({
   disabled = false,
   label,
   placement = 'bottom',
+  align,
+  size = 'md',
   borderless = false,
 }: OpenWithToolMenuProps) {
+  const { t } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -209,36 +215,41 @@ function OpenWithToolMenuInner({
     }
   };
 
-  const buttonText = label ?? (compact ? 'Open with' : 'Open with Tool');
+  const buttonAriaLabel = label ?? t('actions.openWithAria');
 
   return (
-    <div ref={containerRef} className="relative inline-block text-left">
+    <div ref={containerRef} className="relative inline-block text-start">
       <button
         type="button"
         disabled={disabled || busy}
         onClick={() => setOpen((prev) => !prev)}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label="Open with tool"
-        title={`Send ${DATA_TYPE_LABELS[effectiveType]} output to another tool`}
+        aria-label={buttonAriaLabel}
+        title={t('actions.openWithTitle', { type: DATA_TYPE_LABELS[effectiveType] })}
         className={
           compact
-            ? 'inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-text-muted transition-colors hover:bg-surface-subtle hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:pointer-events-none disabled:opacity-45'
+            ? 'inline-flex min-h-9 items-center justify-center gap-1 rounded-lg px-2 text-text-muted transition-colors hover:bg-surface-subtle hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:pointer-events-none disabled:opacity-45'
             : borderless
-              ? 'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-surface-subtle px-3 text-xs font-semibold text-text-primary transition-colors hover:bg-surface-subtle/80 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:pointer-events-none disabled:opacity-45'
-              : 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border-default bg-surface-card px-3.5 text-sm font-semibold text-text-primary transition-colors hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:pointer-events-none disabled:opacity-45'
+              ? 'inline-flex min-h-9 items-center justify-center gap-1 rounded-lg bg-surface-subtle px-2.5 text-text-primary transition-colors hover:bg-surface-subtle/80 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:pointer-events-none disabled:opacity-45'
+              : size === 'sm'
+                ? 'inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-lg border border-border-default bg-surface-subtle px-2 text-text-primary transition-colors hover:border-border-strong hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:pointer-events-none disabled:opacity-45'
+                : 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border-default bg-surface-card px-3 text-text-primary transition-colors hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:pointer-events-none disabled:opacity-45'
         }
       >
         {busy ? (
           <OgunLoader size="xs" />
         ) : (
           <OgunLogoMark
-            className={compact || borderless ? 'h-3.5 w-3.5 rounded-sm' : 'h-4 w-4 rounded-sm'}
+            className={
+              compact || borderless || size === 'sm'
+                ? 'h-4 w-4 rounded-sm'
+                : 'h-4.5 w-4.5 rounded-sm'
+            }
           />
         )}
-        <span>{buttonText}</span>
-        <ChevronDown
-          className={`${compact || borderless ? 'h-3 w-3' : 'h-3.5 w-3.5'} transition-transform ${open ? 'rotate-180' : ''}`}
+        <ArrowRight
+          className={`${compact || borderless || size === 'sm' ? 'h-3.5 w-3.5' : 'h-4 w-4'} shrink-0 rtl:rotate-180`}
           aria-hidden="true"
         />
       </button>
@@ -246,17 +257,23 @@ function OpenWithToolMenuInner({
       {open && (
         <div
           role="menu"
-          aria-label="Compatible target tools"
+          aria-label={t('actions.compatibleToolsAria')}
           className={`absolute ${
             placement === 'top' ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
           } z-50 w-72 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-border-default bg-surface-card shadow-lg ${
-            compact ? 'right-0' : 'left-0 sm:left-auto sm:right-0'
+            align === 'right'
+              ? 'right-0'
+              : align === 'left'
+                ? 'left-0'
+                : compact
+                  ? 'right-0'
+                  : 'left-0 sm:left-auto sm:right-0'
           }`}
         >
           <div className="border-b border-border-default bg-surface-subtle/60 px-3 py-2">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">
-                Open {DATA_TYPE_LABELS[effectiveType]} with…
+                {t('actions.openTypeWith', { type: DATA_TYPE_LABELS[effectiveType] })}
               </span>
               <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-accent">
                 {compatibleTools.length}
@@ -265,7 +282,7 @@ function OpenWithToolMenuInner({
             {compatibleTools.length > 5 && (
               <div className="relative mt-2">
                 <Search
-                  className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted"
+                  className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted"
                   aria-hidden="true"
                 />
                 <input
@@ -273,9 +290,9 @@ function OpenWithToolMenuInner({
                   type="search"
                   value={filter}
                   onChange={(e) => setFilter(e.target.value)}
-                  placeholder="Filter compatible tools…"
-                  aria-label="Filter compatible tools"
-                  className="w-full rounded-lg border border-border-default bg-surface-card py-1.5 pl-8 pr-2.5 text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
+                  placeholder={t('actions.filterTools')}
+                  aria-label={t('actions.filterToolsAria')}
+                  className="w-full rounded-lg border border-border-default bg-surface-card py-1.5 ps-8 pe-2.5 text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
                 />
               </div>
             )}
@@ -284,7 +301,7 @@ function OpenWithToolMenuInner({
           <div className="max-h-64 overflow-y-auto p-1.5">
             {filteredTools.length === 0 ? (
               <p className="px-3 py-4 text-center text-xs text-text-muted">
-                No compatible tools match &ldquo;{filter}&rdquo;.
+                {t('actions.noCompatibleMatch', { filter })}
               </p>
             ) : (
               filteredTools.map((target) => (
@@ -293,7 +310,7 @@ function OpenWithToolMenuInner({
                   type="button"
                   role="menuitem"
                   onClick={() => void handleOpenWithTool(target.id, target.path)}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs transition-colors hover:bg-surface-subtle focus-visible:bg-surface-subtle focus-visible:outline-none"
+                  className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-start text-xs transition-colors hover:bg-surface-subtle focus-visible:bg-surface-subtle focus-visible:outline-none"
                 >
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
                     <ToolIcon name={target.icon} className="h-3.5 w-3.5" />
@@ -316,10 +333,10 @@ function OpenWithToolMenuInner({
               type="button"
               role="menuitem"
               onClick={() => void handleOpenInWorkflows()}
-              className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold text-accent transition-colors hover:bg-accent-soft/70 focus-visible:bg-accent-soft/70 focus-visible:outline-none"
+              className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-start text-xs font-semibold text-accent transition-colors hover:bg-accent-soft/70 focus-visible:bg-accent-soft/70 focus-visible:outline-none"
             >
               <Workflow className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Open in Workflows</span>
+              <span>{t('actions.openInWorkflows')}</span>
             </button>
           </div>
         </div>

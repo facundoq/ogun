@@ -877,29 +877,31 @@ export default function PdfSignTool() {
             <div className="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
+                aria-label={busyAction === 'save' ? 'Saving...' : 'Save'}
+                title={busyAction === 'save' ? 'Saving...' : 'Save'}
                 disabled={busyAction !== null}
                 onClick={() => void handleExportSigned('save')}
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-canvas"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-accent text-accent-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-canvas"
               >
                 {busyAction === 'save' ? (
                   <OgunLoader size="xs" />
                 ) : (
                   <Download className="h-4 w-4" aria-hidden="true" />
                 )}
-                <span>{busyAction === 'save' ? 'Saving...' : 'Save'}</span>
               </button>
               <button
                 type="button"
+                aria-label={busyAction === 'share' ? 'Sharing...' : 'Share'}
+                title={busyAction === 'share' ? 'Sharing...' : 'Share'}
                 disabled={busyAction !== null}
                 onClick={() => void handleExportSigned('share')}
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border-default bg-surface-card px-4 py-2.5 text-sm font-medium text-text-primary hover:border-border-strong hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-canvas"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border-default bg-surface-card text-text-primary hover:border-border-strong hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-canvas"
               >
                 {busyAction === 'share' ? (
                   <OgunLoader size="xs" />
                 ) : (
                   <Share2 className="h-4 w-4" aria-hidden="true" />
                 )}
-                <span>{busyAction === 'share' ? 'Sharing...' : 'Share'}</span>
               </button>
               <OpenWithToolMenu
                 sourceToolId="pdf-sign"

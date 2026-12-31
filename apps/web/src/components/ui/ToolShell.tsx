@@ -3,6 +3,7 @@ import {
   Check,
   Copy,
   Github,
+  Globe,
   Info,
   Lock,
   Maximize,
@@ -20,7 +21,14 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { Link, useInRouterContext, useNavigate } from 'react-router-dom';
+import {
+  detectSystemLocale,
+  getLocaleMeta,
+  SUPPORTED_LOCALES,
+  type LocalePreference,
+} from '../../i18n';
 import {
   applyPendingUpdate,
   checkForAppUpdate,
@@ -160,6 +168,7 @@ export function AppFooter({
 }: {
   hasMobileActionBar?: boolean;
 }) {
+  const { t } = useTranslation();
   const shortCommit = APP_GIT_COMMIT.slice(0, 7);
 
   return (
@@ -170,20 +179,24 @@ export function AppFooter({
     >
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 py-3 font-mono text-xs tabular-nums text-text-muted sm:justify-between sm:px-6">
         <span>
-          Build <strong className="font-semibold text-text-primary">v{APP_VERSION}</strong>
+          {t('app.build')}{' '}
+          <strong className="font-semibold text-text-primary">v{APP_VERSION}</strong>
         </span>
         <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
           <Link
             to="/privacy"
             className="inline-flex min-h-7 items-center rounded px-1 text-text-muted hover:text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            Privacy Policy
+            {t('app.privacyPolicy')}
           </Link>
-          <span>Built: {FORMATTED_BUILD_TIME}</span>
           <span>
-            Commit:{' '}
+            {t('app.built')} <span dir="ltr">{FORMATTED_BUILD_TIME}</span>
+          </span>
+          <span>
+            {t('app.commit')}{' '}
             {APP_GIT_COMMIT !== 'dev' ? (
               <a
+                dir="ltr"
                 href={`${GITHUB_REPO_URL}/commit/${APP_GIT_COMMIT}`}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -192,7 +205,9 @@ export function AppFooter({
                 {shortCommit}
               </a>
             ) : (
-              <span className="text-text-primary">{shortCommit}</span>
+              <span dir="ltr" className="text-text-primary">
+                {shortCommit}
+              </span>
             )}
           </span>
         </div>
@@ -210,10 +225,14 @@ interface AppBarProps {
   onSearchChange?: (value: string) => void;
 }
 
-const THEME_OPTIONS: readonly { value: ThemeMode; label: string; Icon: typeof Sun }[] = [
-  { value: 'system', label: 'System', Icon: Monitor },
-  { value: 'light', label: 'Light', Icon: Sun },
-  { value: 'dark', label: 'Dark', Icon: Moon },
+const THEME_OPTIONS: readonly {
+  value: ThemeMode;
+  labelKey: 'config.themeSystem' | 'config.themeLight' | 'config.themeDark';
+  Icon: typeof Sun;
+}[] = [
+  { value: 'system', labelKey: 'config.themeSystem', Icon: Monitor },
+  { value: 'light', labelKey: 'config.themeLight', Icon: Sun },
+  { value: 'dark', labelKey: 'config.themeDark', Icon: Moon },
 ];
 
 export function GlobalAppBar({
@@ -224,6 +243,7 @@ export function GlobalAppBar({
   searchQuery,
   onSearchChange,
 }: AppBarProps) {
+  const { t } = useTranslation();
   const [configOpen, setConfigOpen] = useState(false);
   const [wasmInfoOpen, setWasmInfoOpen] = useState(false);
   const [recentStats, setRecentStats] = useState<RecentFilesStats>({
@@ -244,7 +264,10 @@ export function GlobalAppBar({
     setFullscreen,
     recentFilesMaxMb,
     setRecentFilesMaxMb,
+    locale,
+    setLocale,
   } = useTheme();
+  const systemLocaleMeta = getLocaleMeta(detectSystemLocale());
   const showAndroidApk = isAndroidPlatform();
   const updateState = useAppUpdateState();
 
@@ -295,13 +318,13 @@ export function GlobalAppBar({
       <button
         type="button"
         data-testid="floating-fullscreen-exit"
-        aria-label="Exit fullscreen"
-        title="Exit fullscreen (Esc)"
+        aria-label={t('config.exitFullscreen')}
+        title={t('config.exitFullscreenTitle')}
         onClick={() => setFullscreen(false)}
         className="fixed right-3 top-[calc(env(safe-area-inset-top)+0.75rem)] z-50 inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border-strong bg-surface-card/90 px-3 text-xs font-semibold text-text-primary shadow-lg backdrop-blur-sm transition-colors hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         <Minimize className="h-4 w-4" aria-hidden="true" />
-        <span>Exit fullscreen</span>
+        <span>{t('config.exitFullscreen')}</span>
       </button>
     );
   }
@@ -312,7 +335,7 @@ export function GlobalAppBar({
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-xl focus:border focus:border-accent focus:bg-surface-card focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-text-primary focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-accent"
       >
-        Skip to main content
+        {t('app.skipToMain')}
       </a>
       <header className="sticky top-0 z-30 border-b border-border-default bg-surface-canvas/90 backdrop-blur-sm pt-[env(safe-area-inset-top)]">
         <div
@@ -326,34 +349,34 @@ export function GlobalAppBar({
                 <button
                   type="button"
                   onClick={() => navigate(-1)}
-                  aria-label={`Back to ${chainBackTarget.toolName}`}
-                  title={`Back to ${chainBackTarget.toolName}`}
+                  aria-label={t('app.backToTool', { toolName: chainBackTarget.toolName })}
+                  title={t('app.backToTool', { toolName: chainBackTarget.toolName })}
                   className={`inline-flex ${
                     compact ? 'min-h-10 min-w-10' : 'min-h-11 min-w-11'
                   } items-center justify-center rounded-xl border border-border-default bg-surface-card text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent`}
                 >
-                  <ArrowLeft className="h-4 w-4" />
+                  <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
                 </button>
               ) : (
                 <Link
                   to="/"
-                  aria-label="Back to all tools"
+                  aria-label={t('app.backToAll')}
                   className={`inline-flex ${
                     compact ? 'min-h-10 min-w-10' : 'min-h-11 min-w-11'
                   } items-center justify-center rounded-xl border border-border-default bg-surface-card text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent`}
                 >
-                  <ArrowLeft className="h-4 w-4" />
+                  <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
                 </Link>
               ))}
             <Link
               to="/"
-              aria-label="Ogun Tools home"
+              aria-label={t('app.homeAria')}
               className={`inline-flex ${
                 compact ? 'min-h-10' : 'min-h-11'
               } items-center gap-2 rounded-xl px-1.5 sm:px-2 font-semibold tracking-tight text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent`}
             >
               <OgunLogoMark />
-              <span className="hidden sm:inline text-base">Ogun Tools</span>
+              <span className="hidden sm:inline text-base">{t('app.name')}</span>
             </Link>
           </div>
 
@@ -361,12 +384,12 @@ export function GlobalAppBar({
 
           <Link
             to="/workflows"
-            aria-label="Open Workflows"
-            title="Chain multiple tools into local workflows"
+            aria-label={t('nav.openWorkflows')}
+            title={t('nav.workflowsTitle')}
             className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-border-default bg-surface-card px-3 text-xs font-semibold text-text-primary transition-colors hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <Workflow className="h-4 w-4 text-accent" aria-hidden="true" />
-            <span className="hidden sm:inline">Workflows</span>
+            <span className="hidden sm:inline">{t('nav.workflows')}</span>
           </Link>
 
           <button
@@ -374,8 +397,8 @@ export function GlobalAppBar({
             onClick={toggleConfig}
             aria-expanded={configOpen}
             aria-controls="ogun-config-panel"
-            aria-label="Configuration"
-            title="Open configuration"
+            aria-label={t('nav.configuration')}
+            title={t('nav.openConfig')}
             className={`inline-flex ${
               compact ? 'min-h-10 min-w-10' : 'min-h-11 min-w-11'
             } shrink-0 items-center justify-center gap-2 rounded-xl border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
@@ -385,7 +408,7 @@ export function GlobalAppBar({
             }`}
           >
             <Settings className="h-4 w-4 text-accent" aria-hidden="true" />
-            <span className="hidden sm:inline">Config</span>
+            <span className="hidden sm:inline">{t('nav.config')}</span>
           </button>
         </div>
       </header>
@@ -393,7 +416,7 @@ export function GlobalAppBar({
       {configOpen && (
         <section
           id="ogun-config-panel"
-          aria-label="Configuration"
+          aria-label={t('nav.configuration')}
           className="border-b border-border-strong bg-surface-config"
         >
           <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-4 sm:px-6">
@@ -401,13 +424,13 @@ export function GlobalAppBar({
               <div className="flex items-center gap-2">
                 <Settings className="h-4 w-4 text-accent" aria-hidden="true" />
                 <p className="text-xs font-semibold uppercase tracking-wider text-text-primary">
-                  Configuration
+                  {t('nav.configuration')}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setConfigOpen(false)}
-                aria-label="Close configuration"
+                aria-label={t('nav.closeConfig')}
                 className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-border-default bg-surface-card text-text-muted hover:border-border-strong hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
@@ -417,13 +440,13 @@ export function GlobalAppBar({
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex flex-wrap items-center gap-4">
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <span className="text-xs font-medium text-text-muted">Theme</span>
+                  <span className="text-xs font-medium text-text-muted">{t('config.theme')}</span>
                   <div
                     role="group"
-                    aria-label="Theme"
+                    aria-label={t('config.theme')}
                     className="inline-flex items-center gap-1 rounded-xl border border-border-default bg-surface-card p-1"
                   >
-                    {THEME_OPTIONS.map(({ value, label, Icon }) => {
+                    {THEME_OPTIONS.map(({ value, labelKey, Icon }) => {
                       const active = mode === value;
                       return (
                         <button
@@ -438,11 +461,34 @@ export function GlobalAppBar({
                           }`}
                         >
                           <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>{label}</span>
+                          <span>{t(labelKey)}</span>
                         </button>
                       );
                     })}
                   </div>
+                </div>
+
+                <div className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-default bg-surface-card px-3.5 text-xs font-medium text-text-primary">
+                  <Globe className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+                  <label htmlFor="ogun-language-select" className="text-text-muted">
+                    {t('config.language')}
+                  </label>
+                  <select
+                    id="ogun-language-select"
+                    aria-label={t('config.languageAria')}
+                    value={locale}
+                    onChange={(e) => setLocale(e.target.value as LocalePreference)}
+                    className="rounded-lg border border-border-default bg-surface-subtle px-2 py-1 text-xs text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
+                  >
+                    <option value="system">
+                      {t('config.languageSystem', { language: systemLocaleMeta.nativeName })}
+                    </option>
+                    {SUPPORTED_LOCALES.map((loc) => (
+                      <option key={loc.code} value={loc.code}>
+                        {loc.nativeName}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 <label
@@ -450,7 +496,7 @@ export function GlobalAppBar({
                   className="inline-flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border border-border-default bg-surface-card px-3.5 text-xs font-medium text-text-primary hover:border-border-strong"
                 >
                   <Terminal className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-                  <span>Show CLI command</span>
+                  <span>{t('config.showCli')}</span>
                   <button
                     id="ogun-show-cli-toggle"
                     type="button"
@@ -466,8 +512,8 @@ export function GlobalAppBar({
                     <span
                       className={`inline-block h-3.5 w-3.5 rounded-full transition-transform ${
                         showCliCommand
-                          ? 'translate-x-4 bg-accent-foreground'
-                          : 'translate-x-0.5 bg-text-muted'
+                          ? 'translate-x-4 rtl:-translate-x-4 bg-accent-foreground'
+                          : 'translate-x-0.5 rtl:-translate-x-0.5 bg-text-muted'
                       }`}
                     />
                   </button>
@@ -482,7 +528,7 @@ export function GlobalAppBar({
                   ) : (
                     <Maximize className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                   )}
-                  <span>Fullscreen mode</span>
+                  <span>{t('config.fullscreenMode')}</span>
                   <button
                     id="ogun-fullscreen-toggle"
                     type="button"
@@ -502,8 +548,8 @@ export function GlobalAppBar({
                     <span
                       className={`inline-block h-3.5 w-3.5 rounded-full transition-transform ${
                         fullscreen
-                          ? 'translate-x-4 bg-accent-foreground'
-                          : 'translate-x-0.5 bg-text-muted'
+                          ? 'translate-x-4 rtl:-translate-x-4 bg-accent-foreground'
+                          : 'translate-x-0.5 rtl:-translate-x-0.5 bg-text-muted'
                       }`}
                     />
                   </button>
@@ -511,16 +557,16 @@ export function GlobalAppBar({
 
                 <div className="inline-flex min-h-11 flex-wrap items-center gap-2 rounded-xl border border-border-default bg-surface-card px-3.5 text-xs font-medium text-text-primary">
                   <label htmlFor="ogun-recent-max-select" className="text-text-muted">
-                    Recent files max
+                    {t('config.recentFilesMax')}
                   </label>
                   <select
                     id="ogun-recent-max-select"
-                    aria-label="Recent files max storage"
+                    aria-label={t('config.recentFilesMaxAria')}
                     value={String(recentFilesMaxMb)}
                     onChange={(e) => setRecentFilesMaxMb(Number(e.target.value))}
                     className="rounded-lg border border-border-default bg-surface-subtle px-2 py-1 font-mono text-xs text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
                   >
-                    <option value="0">0 MB (links only)</option>
+                    <option value="0">{t('config.linksOnly')}</option>
                     <option value="25">25 MB</option>
                     <option value="50">50 MB</option>
                     <option value="100">100 MB</option>
@@ -529,7 +575,7 @@ export function GlobalAppBar({
                     <option value="1024">1 GB</option>
                   </select>
                   <span className="font-mono text-[11px] tabular-nums text-text-muted">
-                    {formatBytes(recentStats.storedBytes)} used
+                    {t('config.used', { size: formatBytes(recentStats.storedBytes) })}
                   </span>
                   {recentStats.entryCount > 0 && (
                     <button
@@ -537,7 +583,7 @@ export function GlobalAppBar({
                       onClick={() => void clearRecentFiles()}
                       className="rounded-md border border-border-default bg-surface-subtle px-2 py-0.5 text-[11px] font-medium text-text-muted hover:border-border-strong hover:text-status-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                     >
-                      Clear
+                      {t('config.clear')}
                     </button>
                   )}
                 </div>
@@ -549,11 +595,11 @@ export function GlobalAppBar({
                     href={ANDROID_APK_URL}
                     target="_blank"
                     rel="noopener noreferrer"
-                    title="Download the Android APK from GitHub Releases"
+                    title={t('config.androidApkTitle')}
                     className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-default bg-surface-card px-3.5 text-xs font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   >
                     <Smartphone className="h-4 w-4 text-accent" aria-hidden="true" />
-                    <span>Android APK</span>
+                    <span>{t('config.androidApk')}</span>
                   </a>
                 )}
 
@@ -561,11 +607,11 @@ export function GlobalAppBar({
                   href={GITHUB_REPO_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  title="View Ogun Tools source code on GitHub"
+                  title={t('config.githubTitle')}
                   className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-default bg-surface-card px-3.5 text-xs font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   <Github className="h-4 w-4 text-accent" aria-hidden="true" />
-                  <span>GitHub</span>
+                  <span>{t('config.github')}</span>
                 </a>
 
                 <Link
@@ -574,7 +620,7 @@ export function GlobalAppBar({
                   className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-default bg-surface-card px-3.5 text-xs font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   <Workflow className="h-4 w-4 text-accent" aria-hidden="true" />
-                  <span>Workflows</span>
+                  <span>{t('nav.workflows')}</span>
                 </Link>
 
                 <Link
@@ -583,18 +629,18 @@ export function GlobalAppBar({
                   className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-default bg-surface-card px-3.5 text-xs font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   <ShieldCheck className="h-4 w-4 text-accent" aria-hidden="true" />
-                  <span>Privacy Policy</span>
+                  <span>{t('app.privacyPolicy')}</span>
                 </Link>
 
                 <a
                   href={`${GITHUB_REPO_URL}/releases/latest`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  title="Download the ogun CLI binary from GitHub Releases"
+                  title={t('config.cliTitle')}
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border-default bg-surface-card px-3.5 font-mono text-xs font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   <Terminal className="h-4 w-4 text-accent" aria-hidden="true" />
-                  <span>CLI</span>
+                  <span>{t('config.cli')}</span>
                 </a>
               </div>
             </div>
@@ -605,17 +651,17 @@ export function GlobalAppBar({
                   {showLocalBadge && (
                     <span className="inline-flex min-h-7 items-center gap-1.5 rounded-lg border border-border-default bg-surface-card px-2.5 text-xs font-medium text-text-primary">
                       <Lock className="h-3.5 w-3.5 text-status-success" aria-hidden="true" />
-                      Local
+                      {t('app.local')}
                     </span>
                   )}
                   <span className="inline-flex items-center gap-1.5">
-                    <span>Powered by Rust WebAssembly</span>
+                    <span>{t('config.poweredByWasm')}</span>
                     <button
                       type="button"
                       onClick={() => setWasmInfoOpen((v) => !v)}
                       aria-expanded={wasmInfoOpen}
-                      aria-label="What does Powered by Rust WebAssembly mean?"
-                      title="What does Powered by Rust WebAssembly mean?"
+                      aria-label={t('config.wasmInfoAria')}
+                      title={t('config.wasmInfoAria')}
                       className={`inline-flex h-6 w-6 items-center justify-center rounded-md border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                         wasmInfoOpen
                           ? 'border-accent/40 bg-accent-soft text-accent'
@@ -628,8 +674,11 @@ export function GlobalAppBar({
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-mono text-xs tabular-nums text-text-muted">
-                    Ogun Tools <strong className="font-semibold text-text-primary">v{APP_VERSION}</strong> ·{' '}
-                    {FORMATTED_BUILD_TIME}
+                    {t('app.name')}{' '}
+                    <strong className="font-semibold text-text-primary" dir="ltr">
+                      v{APP_VERSION}
+                    </strong>{' '}
+                    · <span dir="ltr">{FORMATTED_BUILD_TIME}</span>
                   </span>
                   {updateState.supported && (
                     <button
@@ -662,16 +711,16 @@ export function GlobalAppBar({
                       />
                       <span>
                         {updateState.phase === 'ready'
-                          ? 'Reload to update'
+                          ? t('config.updates.reload')
                           : updateState.phase === 'checking'
-                            ? 'Checking…'
+                            ? t('config.updates.checking')
                             : updateState.phase === 'updating' || updateState.phase === 'applying'
-                              ? 'Updating…'
+                              ? t('config.updates.updating')
                               : updateState.phase === 'up-to-date'
-                                ? 'Up to date'
+                                ? t('config.updates.upToDate')
                                 : updateState.phase === 'offline'
-                                  ? 'Offline'
-                                  : 'Check for updates'}
+                                  ? t('config.updates.offline')
+                                  : t('config.updates.check')}
                       </span>
                     </button>
                   )}
@@ -683,10 +732,12 @@ export function GlobalAppBar({
                   role="note"
                   className="rounded-xl border border-border-default bg-surface-card px-3.5 py-2.5 text-xs leading-relaxed text-text-muted"
                 >
-                  <strong className="font-semibold text-text-primary">Rust WebAssembly (WASM)</strong>{' '}
-                  compiles Ogun Tools&apos;s Rust processing engines into fast, sandboxed bytecode that
-                  runs directly inside your browser. Your files and data stay 100% private on your
-                  device with near-native speed, zero server uploads, and full offline support.
+                  <Trans
+                    i18nKey="config.wasmNote"
+                    components={{
+                      strong: <strong className="font-semibold text-text-primary" />,
+                    }}
+                  />
                 </div>
               )}
             </div>
@@ -722,6 +773,7 @@ export function ToolShell({
   fixedViewport = false,
   hideFloatingFullscreenExit = false,
 }: ToolShellProps) {
+  const { t } = useTranslation();
   const { showCliCommand, fullscreen } = useTheme();
   const hideChrome = fixedViewport || fullscreen;
   const [favorite, setFavorite] = useState(() => isFavoriteTool(tool.id));
@@ -799,8 +851,8 @@ export function ToolShell({
                 type="button"
                 onClick={handleToggleFavorite}
                 aria-pressed={favorite}
-                aria-label={favorite ? 'Remove from favorites' : 'Add to favorites'}
-                title={favorite ? 'Remove from favorites' : 'Add to favorites'}
+                aria-label={favorite ? t('home.removeFavoriteShort') : t('home.addFavoriteShort')}
+                title={favorite ? t('home.removeFavoriteShort') : t('home.addFavoriteShort')}
                 className={`inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-xl border px-3 gap-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                   favorite
                     ? 'border-status-warning/50 bg-status-warning/10 text-status-warning hover:bg-status-warning/15'
@@ -808,7 +860,9 @@ export function ToolShell({
                 }`}
               >
                 <Star className={`h-4 w-4 ${favorite ? 'fill-current' : ''}`} aria-hidden="true" />
-                <span className="hidden sm:inline">{favorite ? 'Favorited' : 'Favorite'}</span>
+                <span className="hidden sm:inline">
+                  {favorite ? t('home.favorited') : t('home.favorite')}
+                </span>
               </button>
             </div>
             <p
