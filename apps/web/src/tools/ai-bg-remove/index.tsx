@@ -1,5 +1,6 @@
 import { Pipette } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActionBar,
   ErrorBanner,
@@ -27,6 +28,7 @@ import { PixelSamplerStage } from './PixelSamplerStage';
 const TOOL = getToolById('ai-bg-remove');
 
 export default function AiBgRemoveTool() {
+  const { t } = useTranslation('tools-image');
   const [file, setFile] = useState<LoadedFile | null>(null);
   const [keyColor, setKeyColor] = useState('#00FF00');
   const [tolerance, setTolerance] = useState(55);
@@ -158,13 +160,13 @@ export default function AiBgRemoveTool() {
       cliCommand={TOOL.cliTemplate({ keyColor })}
       inputPanel={
         <OptionGroup
-          title="Chroma Key Background Remover"
-          description="Removes solid or green/blue-screen backgrounds live as you pick a color and tune tolerance."
-          info="Runs instantaneously in Rust WASM with zero downloads. Supports PNG, JPG, WebP, HEIC/HEIF, and JXL inputs."
+          title={t('aiBgRemove.input.title')}
+          description={t('aiBgRemove.input.description')}
+          info={t('aiBgRemove.input.info')}
         >
           <FileDropzone
             accept="image/*,.heic,.heif,.jxl"
-            label="Drop an image (PNG, JPG, WebP, HEIC, JXL)"
+            label={t('aiBgRemove.input.dropzone')}
             file={file}
             onFile={(f) => {
               setFile(f);
@@ -190,7 +192,7 @@ export default function AiBgRemoveTool() {
           />
 
           <SliderField
-            label="Color Tolerance"
+            label={t('aiBgRemove.input.tolerance')}
             value={tolerance}
             min={5}
             max={180}
@@ -199,7 +201,7 @@ export default function AiBgRemoveTool() {
           />
 
           <ToggleField
-            label="Feather & clean alpha edges"
+            label={t('aiBgRemove.input.cleanEdges')}
             checked={cleanEdges}
             onChange={setCleanEdges}
           />
@@ -232,7 +234,7 @@ export default function AiBgRemoveTool() {
                       className="h-4 w-4 rounded-sm border border-border-strong"
                       style={{ backgroundColor: keyColor }}
                     />
-                    <span>Key color:</span>
+                    <span>{t('aiBgRemove.output.keyColorPrefix')}</span>
                     <span className="font-mono font-medium text-text-primary">
                       {keyColor.toUpperCase()}
                     </span>
@@ -243,7 +245,7 @@ export default function AiBgRemoveTool() {
                     className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-primary transition-colors hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   >
                     <Pipette className="h-3.5 w-3.5 text-accent" />
-                    <span>Pick pixel from image</span>
+                    <span>{t('aiBgRemove.output.pickFromImage')}</span>
                   </button>
                 </div>
               )}
@@ -253,9 +255,16 @@ export default function AiBgRemoveTool() {
                 afterBytes={result.bytes.byteLength}
                 durationMs={durationMs}
                 items={[
-                  { label: 'Engine', value: 'Chroma Key', tone: 'success' },
-                  { label: 'Key Color', value: keyColor.toUpperCase() },
-                  { label: 'Output', value: 'PNG (Alpha)' },
+                  {
+                    label: t('aiBgRemove.stats.engine'),
+                    value: t('aiBgRemove.stats.engineValue'),
+                    tone: 'success',
+                  },
+                  { label: t('aiBgRemove.stats.keyColor'), value: keyColor.toUpperCase() },
+                  {
+                    label: t('aiBgRemove.stats.output'),
+                    value: t('aiBgRemove.stats.outputValue'),
+                  },
                 ]}
               />
               <ActionBar

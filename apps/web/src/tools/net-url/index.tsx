@@ -1,5 +1,6 @@
 import { AlertTriangle, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActionBar,
   ErrorBanner,
@@ -24,14 +25,18 @@ const TOOL = getToolById('net-url');
 
 type Tab = 'url' | 'html' | 'ua' | 'http';
 
-const TABS = [
-  { value: 'url', label: 'URL & Punycode' },
-  { value: 'html', label: 'HTML Entities' },
-  { value: 'ua', label: 'User-Agent' },
-  { value: 'http', label: 'HTTP Status' },
-] as const;
-
 export default function NetUrlTool() {
+  const { t } = useTranslation('tools-dev');
+  const tabs = useMemo(
+    () =>
+      [
+        { value: 'url', label: t('netUrl.tabs.url') },
+        { value: 'html', label: t('netUrl.tabs.html') },
+        { value: 'ua', label: t('netUrl.tabs.ua') },
+        { value: 'http', label: t('netUrl.tabs.http') },
+      ] as const,
+    [t],
+  );
   const [tab, setTab] = useState<Tab>('url');
   const [urlInput, setUrlInput] = useState('https://ogun.download/pdf-viewer?page=2&zoom=fit#top');
   const [htmlInput, setHtmlInput] = useState('<div class="note">Ogun &amp; Privacy: 100% local</div>');
@@ -112,13 +117,13 @@ export default function NetUrlTool() {
       tool={TOOL}
       inputPanel={
         <OptionGroup
-          title="Web & Network Inspector"
+          title={t('netUrl.title')}
         >
-          <SegmentedControl label="Tool" options={TABS} value={tab} onChange={setTab} />
+          <SegmentedControl label={t('netUrl.toolLabel')} options={tabs} value={tab} onChange={setTab} />
           {tab === 'url' && (
             <TextWorkbench
               singlePane
-              inputLabel="URL to Inspect"
+              inputLabel={t('netUrl.url.inputLabel')}
               inputValue={urlInput}
               onInputChange={setUrlInput}
               rows={3}
@@ -127,17 +132,17 @@ export default function NetUrlTool() {
           {tab === 'html' && (
             <>
               <SegmentedControl
-                label="Direction"
+                label={t('netUrl.html.directionLabel')}
                 options={[
-                  { value: 'encode', label: 'Escape Entities' },
-                  { value: 'decode', label: 'Unescape Entities' },
+                  { value: 'encode', label: t('netUrl.html.escape') },
+                  { value: 'decode', label: t('netUrl.html.unescape') },
                 ]}
                 value={htmlMode}
                 onChange={setHtmlMode}
               />
               <TextWorkbench
                 singlePane
-                inputLabel="HTML / Text Input"
+                inputLabel={t('netUrl.html.inputLabel')}
                 inputValue={htmlInput}
                 onInputChange={setHtmlInput}
                 rows={6}
@@ -147,7 +152,7 @@ export default function NetUrlTool() {
           {tab === 'ua' && (
             <TextWorkbench
               singlePane
-              inputLabel="User-Agent String"
+              inputLabel={t('netUrl.ua.inputLabel')}
               inputValue={uaInput}
               onInputChange={setUaInput}
               rows={4}
@@ -155,12 +160,12 @@ export default function NetUrlTool() {
           )}
           {tab === 'http' && (
             <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">
-              Search Status Codes
+              {t('netUrl.http.searchLabel')}
               <input
                 type="text"
                 value={httpQuery}
                 onChange={(e) => setHttpQuery(e.target.value)}
-                placeholder="404, timeout, redirect..."
+                placeholder={t('netUrl.http.searchPlaceholder')}
                 className="min-h-10 rounded-xl border border-border-default bg-surface-subtle px-3 text-sm text-text-primary"
               />
             </label>
@@ -186,28 +191,31 @@ export default function NetUrlTool() {
                   )}
                   <ResultStatBar
                     items={[
-                      { label: 'Protocol', value: parsedUrl.data.protocol },
-                      { label: 'Host', value: parsedUrl.data.hostname },
+                      { label: t('netUrl.url.protocol'), value: parsedUrl.data.protocol },
+                      { label: t('netUrl.url.host'), value: parsedUrl.data.hostname },
                       {
-                        label: 'IDN / Homograph',
-                        value: parsedUrl.data.isPunycode || parsedUrl.data.hasMixedScripts ? 'Warning' : 'Clean',
+                        label: t('netUrl.url.idnHomograph'),
+                        value:
+                          parsedUrl.data.isPunycode || parsedUrl.data.hasMixedScripts
+                            ? t('netUrl.url.warning')
+                            : t('netUrl.url.clean'),
                         tone: parsedUrl.data.isPunycode || parsedUrl.data.hasMixedScripts ? 'warning' : 'success',
                       },
                     ]}
                   />
                   <div className="grid grid-cols-1 gap-1.5 rounded-xl border border-border-default bg-surface-card p-3 text-xs sm:grid-cols-2">
-                    <div><span className="text-text-muted">Origin:</span> <span className="font-mono text-text-primary">{parsedUrl.data.origin}</span></div>
-                    <div><span className="text-text-muted">Port:</span> <span className="font-mono text-text-primary">{parsedUrl.data.port || '(default)'}</span></div>
-                    <div><span className="text-text-muted">Path:</span> <span className="break-all font-mono text-text-primary">{parsedUrl.data.pathname}</span></div>
-                    <div><span className="text-text-muted">Hash:</span> <span className="break-all font-mono text-text-primary">{parsedUrl.data.hash || '—'}</span></div>
+                    <div><span className="text-text-muted">{t('netUrl.url.origin')}</span> <span className="font-mono text-text-primary">{parsedUrl.data.origin}</span></div>
+                    <div><span className="text-text-muted">{t('netUrl.url.port')}</span> <span className="font-mono text-text-primary">{parsedUrl.data.port || t('netUrl.url.defaultPort')}</span></div>
+                    <div><span className="text-text-muted">{t('netUrl.url.path')}</span> <span className="break-all font-mono text-text-primary">{parsedUrl.data.pathname}</span></div>
+                    <div><span className="text-text-muted">{t('netUrl.url.hash')}</span> <span className="break-all font-mono text-text-primary">{parsedUrl.data.hash || '—'}</span></div>
                   </div>
-                  <OptionGroup title={`Query Parameters (${parsedUrl.data.params.length})`}>
+                  <OptionGroup title={t('netUrl.url.queryParamsTitle', { count: parsedUrl.data.params.length })}>
                     <div className="flex flex-col gap-1.5">
                       {parsedUrl.data.params.map((p, idx) => (
                         <div key={idx} className="flex items-center gap-2">
                           <input
                             type="text"
-                            aria-label={`Query key ${idx + 1}`}
+                            aria-label={t('netUrl.url.queryKeyAria', { index: idx + 1 })}
                             value={p.key}
                             onChange={(e) =>
                               updateParams(
@@ -220,7 +228,7 @@ export default function NetUrlTool() {
                           />
                           <input
                             type="text"
-                            aria-label={`Query value ${idx + 1}`}
+                            aria-label={t('netUrl.url.queryValueAria', { index: idx + 1 })}
                             value={p.value}
                             onChange={(e) =>
                               updateParams(
@@ -233,7 +241,7 @@ export default function NetUrlTool() {
                           />
                           <button
                             type="button"
-                            aria-label={`Remove param ${idx + 1}`}
+                            aria-label={t('netUrl.url.removeParamAria', { index: idx + 1 })}
                             onClick={() =>
                               updateParams(parsedUrl.data.params.filter((_, i) => i !== idx))
                             }
@@ -250,7 +258,7 @@ export default function NetUrlTool() {
                         }
                         className="inline-flex min-h-8 w-fit items-center gap-1 rounded-lg border border-border-default bg-surface-card px-2.5 text-xs hover:border-accent"
                       >
-                        <Plus className="h-3.5 w-3.5" /> Add Parameter
+                        <Plus className="h-3.5 w-3.5" /> {t('netUrl.url.addParam')}
                       </button>
                     </div>
                   </OptionGroup>
@@ -264,7 +272,11 @@ export default function NetUrlTool() {
               <TextWorkbench
                 singlePane
                 readOnlyInput
-                inputLabel={htmlMode === 'encode' ? 'Escaped HTML Entities' : 'Decoded Text'}
+                inputLabel={
+                  htmlMode === 'encode'
+                    ? t('netUrl.html.escapedOutput')
+                    : t('netUrl.html.decodedOutput')
+                }
                 inputValue={htmlOutput}
                 rows={7}
               />
@@ -278,9 +290,9 @@ export default function NetUrlTool() {
                 <>
                   <ResultStatBar
                     items={[
-                      { label: 'Browser', value: uaInfo.browser },
-                      { label: 'OS', value: uaInfo.os },
-                      { label: 'Device', value: uaInfo.deviceType },
+                      { label: t('netUrl.ua.browser'), value: uaInfo.browser },
+                      { label: t('netUrl.ua.os'), value: uaInfo.os },
+                      { label: t('netUrl.ua.device'), value: uaInfo.deviceType },
                     ]}
                   />
                   <ActionBar copyValue={JSON.stringify(uaInfo, null, 2)} />
@@ -293,9 +305,9 @@ export default function NetUrlTool() {
               <table className="w-full border-collapse text-left text-xs">
                 <thead className="sticky top-0 bg-surface-subtle">
                   <tr>
-                    <th className="border-b border-border-default px-3 py-2">Code</th>
-                    <th className="border-b border-border-default px-3 py-2">Reason</th>
-                    <th className="border-b border-border-default px-3 py-2">Description</th>
+                    <th className="border-b border-border-default px-3 py-2">{t('netUrl.http.colCode')}</th>
+                    <th className="border-b border-border-default px-3 py-2">{t('netUrl.http.colReason')}</th>
+                    <th className="border-b border-border-default px-3 py-2">{t('netUrl.http.colDescription')}</th>
                   </tr>
                 </thead>
                 <tbody>

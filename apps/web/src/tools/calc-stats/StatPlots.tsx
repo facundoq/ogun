@@ -14,6 +14,7 @@ import {
 } from 'chart.js';
 import { Download } from 'lucide-react';
 import { useEffect, useMemo, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../components/ui';
 import {
   computeHistogram,
@@ -87,6 +88,7 @@ function ChartJsCanvas({
   exportFilename: string;
   bgColor: string;
 }) {
+  const { t } = useTranslation('tools-calc');
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const chartRef = useRef<Chart | null>(null);
 
@@ -139,7 +141,7 @@ function ChartJsCanvas({
           className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border-default bg-surface-subtle px-3 text-xs font-medium text-text-primary hover:border-border-strong"
         >
           <Download className="h-3.5 w-3.5" aria-hidden="true" />
-          Download PNG
+          {t('calcStats.plots.downloadPng')}
         </button>
       </div>
     </div>
@@ -155,6 +157,7 @@ function BoxPlotSvg({
   label: string;
   palette: ChartPalette;
 }) {
+  const { t } = useTranslation('tools-calc');
   const svgRef = useRef<SVGSVGElement | null>(null);
   const width = 640;
   const height = 220;
@@ -245,7 +248,7 @@ function BoxPlotSvg({
           ref={svgRef}
           viewBox={`0 0 ${width} ${height}`}
           role="img"
-          aria-label={`Box and whisker plot of ${label}`}
+          aria-label={t('calcStats.plots.boxplotAria', { label })}
           className="h-56 w-full min-w-[320px]"
         >
           {/* Gridlines & axis ticks */}
@@ -324,7 +327,11 @@ function BoxPlotSvg({
               stroke={pt.isOutlier ? palette.bg : 'none'}
               strokeWidth={pt.isOutlier ? 1 : 0}
             >
-              <title>{`${pt.isOutlier ? 'Outlier: ' : ''}${formatStatNumber(pt.v)}`}</title>
+              <title>
+                {pt.isOutlier
+                  ? t('calcStats.plots.outlierTooltip', { value: formatStatNumber(pt.v) })
+                  : formatStatNumber(pt.v)}
+              </title>
             </circle>
           ))}
 
@@ -339,7 +346,13 @@ function BoxPlotSvg({
             stroke={palette.accent}
             strokeWidth={2.2}
           >
-            <title>{`Q1: ${formatStatNumber(stats.q1)}, Q3: ${formatStatNumber(stats.q3)}, IQR: ${formatStatNumber(stats.iqr)}`}</title>
+            <title>
+              {t('calcStats.plots.iqrTooltip', {
+                q1: formatStatNumber(stats.q1),
+                q3: formatStatNumber(stats.q3),
+                iqr: formatStatNumber(stats.iqr),
+              })}
+            </title>
           </rect>
 
           {/* Median line */}
@@ -351,7 +364,7 @@ function BoxPlotSvg({
             stroke={palette.text}
             strokeWidth={3}
           >
-            <title>{`Median: ${formatStatNumber(stats.median)}`}</title>
+            <title>{t('calcStats.plots.medianTooltip', { value: formatStatNumber(stats.median) })}</title>
           </line>
 
           {/* Mean diamond marker */}
@@ -361,7 +374,7 @@ function BoxPlotSvg({
             stroke={palette.bg}
             strokeWidth={1.5}
           >
-            <title>{`Mean: ${formatStatNumber(stats.mean)}`}</title>
+            <title>{t('calcStats.plots.meanTooltip', { value: formatStatNumber(stats.mean) })}</title>
           </polygon>
 
           {/* Annotations */}
@@ -384,7 +397,7 @@ function BoxPlotSvg({
             fontWeight="700"
             fontFamily="JetBrains Mono, ui-monospace, monospace"
           >
-            Med
+            {t('calcStats.plots.medShort')}
           </text>
           <text
             x={xQ3}
@@ -416,18 +429,18 @@ function BoxPlotSvg({
               className="inline-block h-2.5 w-3.5 rounded-sm border"
               style={{ backgroundColor: palette.accentFill, borderColor: palette.accent }}
             />
-            IQR Box (Q1–Q3)
+            {t('calcStats.plots.iqrBoxLegend')}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="inline-block h-3 w-0.5 bg-text-primary" />
-            Median
+            {t('calcStats.stats.median')}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span
               className="inline-block h-2.5 w-2.5 rotate-45"
               style={{ backgroundColor: palette.secondary }}
             />
-            Mean
+            {t('calcStats.stats.mean')}
           </span>
           {stats.outliers.length > 0 && (
             <span className="inline-flex items-center gap-1.5">
@@ -435,7 +448,7 @@ function BoxPlotSvg({
                 className="inline-block h-2.5 w-2.5 rounded-full"
                 style={{ backgroundColor: palette.danger }}
               />
-              Outliers ({stats.outliers.length})
+              {t('calcStats.plots.outliersLegend', { count: stats.outliers.length })}
             </span>
           )}
         </div>
@@ -445,7 +458,7 @@ function BoxPlotSvg({
           className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border-default bg-surface-subtle px-3 text-xs font-medium text-text-primary hover:border-border-strong"
         >
           <Download className="h-3.5 w-3.5" aria-hidden="true" />
-          Download PNG
+          {t('calcStats.plots.downloadPng')}
         </button>
       </div>
     </div>
@@ -469,6 +482,7 @@ export function Plot1DView({
   customBins: number;
   showKde: boolean;
 }) {
+  const { t } = useTranslation('tools-calc');
   const { resolved } = useTheme();
   const palette = useMemo(() => getPalette(resolved), [resolved]);
 
@@ -482,7 +496,7 @@ export function Plot1DView({
     const datasets: ChartConfiguration['data']['datasets'] = [
       {
         type: 'bar',
-        label: 'Frequency',
+        label: t('calcStats.plots.frequency'),
         data: barData,
         backgroundColor: palette.accentFill,
         borderColor: palette.accent,
@@ -494,7 +508,7 @@ export function Plot1DView({
     if (showKde && histogram.kdeCurve.length > 0) {
       datasets.push({
         type: 'line',
-        label: 'KDE Density (scaled)',
+        label: t('calcStats.plots.kdeDensity'),
         data: histogram.kdeCurve,
         borderColor: palette.secondary,
         borderWidth: 2.2,
@@ -535,14 +549,14 @@ export function Plot1DView({
           },
           y: {
             beginAtZero: true,
-            title: { display: true, text: 'Count', color: palette.muted, font: { size: 11 } },
+            title: { display: true, text: t('calcStats.plots.countAxis'), color: palette.muted, font: { size: 11 } },
             ticks: { color: palette.muted, precision: 0, font: { size: 11 } },
             grid: { color: palette.grid },
           },
         },
       },
     };
-  }, [histogram, palette, label, showKde]);
+  }, [histogram, palette, label, showKde, t]);
 
   const ecdfConfig = useMemo<ChartConfiguration>(() => {
     const n = stats.sorted.length;
@@ -552,7 +566,7 @@ export function Plot1DView({
       data: {
         datasets: [
           {
-            label: 'Empirical CDF',
+            label: t('calcStats.plots.empiricalCdf'),
             data: points,
             borderColor: palette.accent,
             backgroundColor: palette.accentFill,
@@ -563,7 +577,7 @@ export function Plot1DView({
           },
           {
             type: 'scatter',
-            label: 'Quartiles (Q1, Med, Q3)',
+            label: t('calcStats.plots.quartilesLegend'),
             data: [
               { x: stats.q1, y: 0.25 },
               { x: stats.median, y: 0.5 },
@@ -595,7 +609,7 @@ export function Plot1DView({
             max: 1,
             title: {
               display: true,
-              text: 'Cumulative Probability',
+              text: t('calcStats.plots.cumulativeProbability'),
               color: palette.muted,
               font: { size: 11 },
             },
@@ -605,7 +619,7 @@ export function Plot1DView({
         },
       },
     };
-  }, [stats, palette, label]);
+  }, [stats, palette, label, t]);
 
   if (kind === 'boxplot') {
     return <BoxPlotSvg stats={stats} label={label} palette={palette} />;
@@ -614,7 +628,11 @@ export function Plot1DView({
   return (
     <ChartJsCanvas
       config={kind === 'histogram' ? histConfig : ecdfConfig}
-      ariaLabel={kind === 'histogram' ? `Histogram of ${label}` : `Empirical CDF of ${label}`}
+      ariaLabel={
+        kind === 'histogram'
+          ? t('calcStats.plots.histogramAria', { label })
+          : t('calcStats.plots.ecdfAria', { label })
+      }
       exportFilename={kind === 'histogram' ? 'histogram.png' : 'ecdf.png'}
       bgColor={palette.bg}
     />
@@ -636,6 +654,7 @@ export function Plot2DView({
   kind: Plot2DKind;
   showRegression: boolean;
 }) {
+  const { t } = useTranslation('tools-calc');
   const { resolved } = useTheme();
   const palette = useMemo(() => getPalette(resolved), [resolved]);
 
@@ -644,7 +663,7 @@ export function Plot2DView({
     const datasets: ChartConfiguration['data']['datasets'] = [
       {
         type: 'scatter',
-        label: `${xLabel} vs ${yLabel}`,
+        label: t('calcStats.plots.xyVs', { xLabel, yLabel }),
         data: scatterPts,
         backgroundColor: palette.accent,
         borderColor: palette.bg,
@@ -659,7 +678,10 @@ export function Plot2DView({
       const xMax = stats.x.max;
       datasets.push({
         type: 'line',
-        label: `OLS Fit: ${equation} (R² = ${formatStatNumber(rSquared, 4)})`,
+        label: t('calcStats.plots.olsFitLabel', {
+          equation,
+          rSquared: formatStatNumber(rSquared, 4),
+        }),
         data: [
           { x: xMin, y: slope * xMin + intercept },
           { x: xMax, y: slope * xMax + intercept },
@@ -697,7 +719,7 @@ export function Plot2DView({
         },
       },
     };
-  }, [points, stats, xLabel, yLabel, showRegression, palette]);
+  }, [points, stats, xLabel, yLabel, showRegression, palette, t]);
 
   const lineConfig = useMemo<ChartConfiguration>(() => {
     const sortedPts = [...points]
@@ -708,7 +730,7 @@ export function Plot2DView({
       data: {
         datasets: [
           {
-            label: `${yLabel} over ${xLabel}`,
+            label: t('calcStats.plots.yOverX', { xLabel, yLabel }),
             data: sortedPts,
             borderColor: palette.accent,
             backgroundColor: palette.accentFill,
@@ -742,7 +764,7 @@ export function Plot2DView({
         },
       },
     };
-  }, [points, xLabel, yLabel, palette]);
+  }, [points, xLabel, yLabel, palette, t]);
 
   const residualsConfig = useMemo<ChartConfiguration>(() => {
     const resPts = (stats.regression?.residuals ?? []).map((r) => ({ x: r.x, y: r.residual }));
@@ -752,7 +774,7 @@ export function Plot2DView({
         datasets: [
           {
             type: 'scatter',
-            label: 'Residuals (y − ŷ)',
+            label: t('calcStats.plots.residualsLabel'),
             data: resPts,
             backgroundColor: palette.secondary,
             borderColor: palette.bg,
@@ -761,7 +783,7 @@ export function Plot2DView({
           },
           {
             type: 'line',
-            label: 'Zero Baseline',
+            label: t('calcStats.plots.zeroBaseline'),
             data: [
               { x: stats.x.min, y: 0 },
               { x: stats.x.max, y: 0 },
@@ -789,23 +811,23 @@ export function Plot2DView({
           },
           y: {
             type: 'linear',
-            title: { display: true, text: 'Residual', color: palette.muted, font: { size: 11 } },
+            title: { display: true, text: t('calcStats.plots.residualAxis'), color: palette.muted, font: { size: 11 } },
             ticks: { color: palette.muted, font: { size: 11 } },
             grid: { color: palette.grid },
           },
         },
       },
     };
-  }, [stats, xLabel, palette]);
+  }, [stats, xLabel, palette, t]);
 
   const config =
     kind === 'scatter' ? scatterConfig : kind === 'line' ? lineConfig : residualsConfig;
   const ariaLabel =
     kind === 'scatter'
-      ? `Scatter plot of ${xLabel} vs ${yLabel}`
+      ? t('calcStats.plots.scatterAria', { xLabel, yLabel })
       : kind === 'line'
-        ? `Line plot of ${yLabel} over ${xLabel}`
-        : `Residuals plot of ${xLabel} vs ${yLabel}`;
+        ? t('calcStats.plots.lineAria', { xLabel, yLabel })
+        : t('calcStats.plots.residualsAria', { xLabel, yLabel });
   const exportFilename =
     kind === 'scatter' ? 'scatter-plot.png' : kind === 'line' ? 'line-plot.png' : 'residuals-plot.png';
 

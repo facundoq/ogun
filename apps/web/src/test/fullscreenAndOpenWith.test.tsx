@@ -344,7 +344,7 @@ describe('Android Open With & Fullscreen Mode', () => {
       expect(mockState.setFullscreen).toHaveBeenCalledWith({ enabled: true });
     });
     expect(screen.queryByRole('banner')).not.toBeInTheDocument();
-    expect(screen.getByTestId('floating-fullscreen-exit')).toBeInTheDocument();
+    expect(screen.queryByTestId('floating-fullscreen-exit')).not.toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: 'Escape' });
     await waitFor(() => {
@@ -355,7 +355,7 @@ describe('Android Open With & Fullscreen Mode', () => {
     expect(screen.queryByTestId('floating-fullscreen-exit')).not.toBeInTheDocument();
   });
 
-  it('omits the top Fullscreen button in PDF Viewer and uses the global Config toggle with floating exit', async () => {
+  it('omits the top Fullscreen button in PDF Viewer and uses the global Config toggle (exited via Escape)', async () => {
     vi.spyOn(pdfViewerEngine, 'openPdfDocument').mockResolvedValue(createMockViewerDoc());
 
     const { container } = render(
@@ -380,11 +380,11 @@ describe('Android Open With & Fullscreen Mode', () => {
 
     await waitFor(() => {
       expect(document.documentElement.dataset.fullscreen).toBe('true');
-      expect(screen.getByTestId('floating-fullscreen-exit')).toBeInTheDocument();
     });
+    expect(screen.queryByTestId('floating-fullscreen-exit')).not.toBeInTheDocument();
     expect(screen.queryByRole('banner')).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByTestId('floating-fullscreen-exit'));
+    fireEvent.keyDown(window, { key: 'Escape' });
     await waitFor(() => {
       expect(document.documentElement.dataset.fullscreen).toBeUndefined();
     });

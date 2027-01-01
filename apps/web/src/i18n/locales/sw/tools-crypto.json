@@ -1,0 +1,201 @@
+{
+  "cryptoHash": {
+    "mode": {
+      "text": "Maandishi",
+      "file": "Faili"
+    },
+    "inputSource": "Chanzo cha Ingizo",
+    "plaintextInput": "Ingizo la Maandishi ya Kawaida",
+    "plaintextPlaceholder": "Andika au bandika maandishi ili kukokotoa hash papo hapo...",
+    "dropFile": "Dondosha faili yoyote ili kukokotoa hash",
+    "verifyChecksum": "Thibitisha Checksum (Hiari)",
+    "expectedChecksumLabel": "Checksum ya hex inayotarajiwa",
+    "expectedChecksumPlaceholder": "Bandika hex inayotarajiwa ya BLAKE3, SHA-256, SHA-512, SHA-1, au MD5...",
+    "checksumMatch": "Checksum inalingana na {{algorithm}}",
+    "checksumMismatch": "Hakuna hash iliyokokotolewa inayolingana na checksum hii",
+    "statBytes": "Baiti",
+    "statAlgorithms": "Kanuni",
+    "computedDigests": "Hash Zilizokokotolewa",
+    "copyDigestLabel": "Nakili hash ya {{algorithm}}",
+    "copied": "Imenakiliwa",
+    "copy": "Nakili"
+  },
+  "cryptoId": {
+    "regenerate": "Unda Tena",
+    "count": "Idadi",
+    "length": "Urefu",
+    "generated": "Zimeundwa",
+    "id": {
+      "optionsTitle": "Chaguo za Jenereta ya Vitambulisho",
+      "format": "Umbizo",
+      "customAlphabet": "Alfabeti Maalum",
+      "customAlphabetLabel": "Alfabeti maalum ya NanoID",
+      "customAlphabetPlaceholder": "Alfabeti chaguomsingi ya herufi 64 salama kwa URL",
+      "uppercase": "Matokeo kwa herufi kubwa",
+      "uppercaseDescription": "Onyesha herufi za hex / Base32 kwa herufi kubwa",
+      "generatedIds": "Vitambulisho Vilivyoundwa"
+    },
+    "password": {
+      "modePassword": "Nenosiri",
+      "modePassphrase": "Kaulisiri",
+      "optionsTitle": "Chaguo za Jenereta ya Siri",
+      "type": "Aina",
+      "symbols": "Alama (!@#$...)",
+      "characterClasses": "Aina za Herufi",
+      "uppercase": "Herufi kubwa (A–Z)",
+      "lowercase": "Herufi ndogo (a–z)",
+      "digits": "Tarakimu (0–9)",
+      "excludeAmbiguous": "Ondoa zinazochanganya",
+      "excludeAmbiguousDescription": "Huondoa I, l, 1, O, 0, o",
+      "wordCount": "Idadi ya Maneno",
+      "capitalizeWords": "Anza maneno kwa herufi kubwa",
+      "appendNumber": "Ongeza namba ya tarakimu 2 mwishoni",
+      "separator": "Kitenganishi",
+      "separatorLabel": "Kitenganishi cha maneno",
+      "pinLength": "Urefu wa PIN",
+      "entropy": "Entropi",
+      "entropyValue": "biti {{bits}}",
+      "strength": "Uimara",
+      "strengthWeak": "dhaifu",
+      "strengthFair": "wastani",
+      "strengthStrong": "imara",
+      "strengthVeryStrong": "Imara Sana",
+      "generatedSecrets": "Siri Zilizoundwa"
+    }
+  },
+  "cryptoJwt": {
+    "durationDaysHours": "siku {{days}} saa {{hours}}",
+    "durationHoursMinutes": "saa {{hours}} dk {{mins}}",
+    "durationMinutes": "dk {{mins}}",
+    "expiredAgo": "Imeisha muda {{duration}} iliyopita",
+    "validFor": "Halali kwa {{duration}}",
+    "unknownAlgorithm": "haijulikani",
+    "verificationFailed": "Uthibitishaji umeshindikana",
+    "jwtTitle": "JSON Web Token",
+    "encodedJwt": "JWT Iliyosimbwa",
+    "jwtPlaceholder": "Bandika JWT (header.payload.signature)...",
+    "verifyTitle": "Thibitisha Saini ya HMAC (Hiari)",
+    "secretLabel": "Siri ya pamoja ya HMAC",
+    "secretPlaceholder": "Siri ya pamoja ya HS256 / HS384 / HS512...",
+    "statAlg": "Alg",
+    "statStatus": "Hali",
+    "headerJson": "Kichwa (JSON)",
+    "payloadClaimsJson": "Madai ya Maudhui (JSON)"
+  },
+  "cryptoEncode": {
+    "direction": {
+      "encode": "Simba",
+      "decode": "Simbua"
+    },
+    "source": {
+      "text": "Maandishi",
+      "file": "Faili / Data-URI"
+    },
+    "settingsTitle": "Mipangilio ya Usimbaji",
+    "directionLabel": "Mwelekeo",
+    "formatLabel": "Umbizo",
+    "sourceLabel": "Chanzo",
+    "dropFile": "Dondosha faili yoyote ya binari au picha ili kuisimba",
+    "plaintext": "Maandishi ya Kawaida",
+    "encodedLabel": "Imesimbwa ({{format}})",
+    "decodedOutput": "Matokeo Yaliyosimbuliwa"
+  },
+  "cryptoEncrypt": {
+    "action": {
+      "encrypt": "Simba fiche",
+      "decrypt": "Simbua fiche"
+    },
+    "outputFormat": {
+      "ascii": "Maandishi ya ASCII",
+      "binary": "Binari"
+    },
+    "inputType": {
+      "text": "Maandishi",
+      "file": "Faili"
+    },
+    "cipherHints": {
+      "age": "Umbizo sanifu la age — linaendana na age CLI.",
+      "aes256gcm": "Sifa ya AES-256-GCM iliyothibitishwa na utolewaji wa ufunguo wa PBKDF2-SHA256.",
+      "xchacha20poly1305": "Sifa ya kisasa iliyothibitishwa yenye nonce ya biti 192, ya haraka kwenye programu.",
+      "chacha20poly1305": "Sifa iliyothibitishwa ya RFC 8439 inayotumika katika TLS 1.3 na WireGuard.",
+      "opensslAes256cbc": "Inaendana na openssl enc -d -aes-256-cbc -pbkdf2 (CBC isiyothibitishwa; pendelea Age/AEAD isipokuwa kama uoanifu wa OpenSSL unahitajika)."
+    },
+    "encryptFile": "Simba Faili Fiche",
+    "decryptFile": "Simbua Faili Fiche",
+    "optionsTitle": "Chaguo za Usimbaji Fiche",
+    "descLargeFile": "Faili kubwa imegunduliwa (>2 MB) — bofya kitufe kati ya ingizo na matokeo ukiwa tayari.",
+    "descDecrypt": "Hugundua kiotomatiki Age, AES-256-GCM, XChaCha20-Poly1305, ChaCha20-Poly1305, na OpenSSL AES-256-CBC (binari au ASCII/Base64).",
+    "descEncrypt": "Huendeshwa moja kwa moja na kiotomatiki mara tu kaulisiri inapowekwa.",
+    "infoAge": "<age>Age</age> hutumia scrypt + ChaCha20-Poly1305 na huendana moja kwa moja na zana ya amri ya <cmd>age</cmd>.",
+    "infoAead": "<aes>AES-256-GCM</aes>, <xchacha>XChaCha20-Poly1305</xchacha>, na <chacha>ChaCha20-Poly1305</chacha> hutoa funguo za biti 256 kupitia PBKDF2-HMAC-SHA256 (mizunguko 100,000) zikiwa na salt nasibu ya biti 128 na lebo za usimbaji fiche zilizothibitishwa.",
+    "infoOpenssl": "<openssl>OpenSSL AES-256-CBC</openssl> inalingana na <cmd>openssl enc -aes-256-cbc -pbkdf2 -salt</cmd> (ongeza <flag>-a</flag> kwa Base64 ASCII). CBC haijathibitishwa; pendelea Age au sifa ya AEAD isipokuwa kama uoanifu wa OpenSSL unahitajika.",
+    "actionLabel": "Kitendo",
+    "cipherLabel": "Sifa",
+    "outputFormatLabel": "Umbizo la Matokeo",
+    "inputTypeLabel": "Aina ya Ingizo",
+    "passphraseLabel": "Kaulisiri",
+    "passphrasePlaceholder": "Weka kaulisiri imara...",
+    "rememberPassphraseFile": "<bold>Kumbuka kaulisiri yako:</bold> kila kitu husimbwa fiche kwenye kifaa chako na hakihifadhiwi kamwe. Bila kaulisiri hii halisi, faili yako haiwezi kusimbuliwa wala kurejeshwa baadaye.",
+    "rememberPassphraseMessage": "<bold>Kumbuka kaulisiri yako:</bold> kila kitu husimbwa fiche kwenye kifaa chako na hakihifadhiwi kamwe. Bila kaulisiri hii halisi, ujumbe wako hauwezi kusimbuliwa wala kurejeshwa baadaye.",
+    "plaintext": "Maandishi ya Kawaida",
+    "encryptedText": "Maandishi Yaliyosimbwa Fiche",
+    "binaryReadyTitle": "Matokeo ya binari yaliyosimbwa fiche yapo tayari",
+    "binaryReadyBody": "Hifadhi <file>{{filename}}</file> hapa chini, au badilisha Umbizo la Matokeo kuwa <bold>Maandishi ya ASCII</bold> kwa kipande kinachoweza kunakiliwa na kubandikwa.",
+    "outputPreview": "Hakikisho la Matokeo"
+  },
+  "cryptoKeygen": {
+    "regenerate": "Unda Tena",
+    "optionsTitle": "Chaguo za Jozi ya Funguo za SSH",
+    "optionsDescription": "Huunda jozi mpya ya funguo za Ed25519 kiotomatiki kila chaguo zinapobadilika.",
+    "commentLabel": "Maoni ya Ufunguo",
+    "commentPlaceholder": "you@hostname",
+    "passphraseLabel": "Kaulisiri ya Ufunguo wa Faragha (Hiari)",
+    "passphrasePlaceholder": "Acha wazi kwa ufunguo usiosimbwa fiche",
+    "statType": "Aina",
+    "statFingerprint": "Alama ya kidole",
+    "publicKeyLabel": "Ufunguo wa Umma (id_ed25519.pub)",
+    "privateKeyLabel": "Ufunguo wa Faragha (id_ed25519)"
+  },
+  "cryptoAdvanced": {
+    "totp": {
+      "optionsTitle": "Siri ya Muda ya TOTP / otpauth://",
+      "optionsDescription": "Kijaribu cha muda tu — siri hukaa kwenye kumbukumbu pekee na hazihifadhiwi wala kutumwa kamwe.",
+      "secretLabel": "Siri ya Base32 au URI ya `otpauth://`",
+      "secretPlaceholder": "JBSWY3DPEHPK3PXP au otpauth://totp/...",
+      "algorithm": "Kanuni",
+      "digits": "Tarakimu",
+      "digitsOption_one": "Tarakimu {{count}}",
+      "digitsOption_other": "Tarakimu {{count}}",
+      "period": "Muda (s)",
+      "issuer": "Mtoaji",
+      "account": "Akaunti",
+      "liveCodeLabel": "Msimbo Hai wa Mara Moja wa {{algorithm}}",
+      "rotatesIn": "Hubadilika baada ya sekunde {{seconds}} · Kihesabu {{counter}}",
+      "uriLabel": "URI ya otpauth://",
+      "openAsQr": "Fungua URI kama QR"
+    },
+    "cert": {
+      "optionsTitle": "Mnyororo wa PEM au Cheti cha DER",
+      "optionsDescription": "Dondosha faili za .pem, .crt, .cer, au .der au bandika vizuizi vya PEM.",
+      "dropFile": "Dondosha faili ya cheti (.pem, .crt, .cer, .der)",
+      "pastePem": "Au bandika vyeti vya PEM",
+      "pemPlaceholder": "-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----",
+      "statCertificates": "Vyeti",
+      "statEncoding": "Usimbaji",
+      "certHeading": "Cheti #{{index}} · X.509 v{{version}}",
+      "expired": "Imeisha muda",
+      "withinValidity": "Bado Halali",
+      "selfIssued": "Imetolewa Yenyewe",
+      "subject": "Mhusika",
+      "issuer": "Mtoaji",
+      "validFrom": "Halali Kuanzia",
+      "validUntil": "Halali Hadi",
+      "serial": "Namba ya Mfululizo",
+      "algorithms": "Kanuni",
+      "san": "Majina Mbadala ya Mhusika (SAN)",
+      "sha256Fingerprint": "Alama ya kidole ya SHA-256",
+      "sha1Fingerprint": "Alama ya kidole ya SHA-1",
+      "inspectAnother": "Kagua Cheti Kingine"
+    }
+  }
+}

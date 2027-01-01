@@ -1,5 +1,6 @@
 import { AlertTriangle, Lock, Unlock } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import {
   ActionBar,
   ErrorBanner,
@@ -41,15 +42,6 @@ const CIPHER_OPTIONS = [
   { value: 'openssl-aes256cbc', label: 'OpenSSL AES-256-CBC' },
 ] as const;
 
-const CIPHER_HINTS: Record<CipherFamily, string> = {
-  age: 'Standard age format — compatible with the age CLI.',
-  aes256gcm: 'Authenticated AES-256-GCM cipher with PBKDF2-SHA256 key derivation.',
-  xchacha20poly1305: 'Modern authenticated cipher with 192-bit nonce, fast in software.',
-  chacha20poly1305: 'RFC 8439 authenticated cipher used in TLS 1.3 and WireGuard.',
-  'openssl-aes256cbc':
-    'Compatible with openssl enc -d -aes-256-cbc -pbkdf2 (unauthenticated CBC; prefer Age/AEAD unless OpenSSL compatibility is needed).',
-};
-
 function resolveAlgorithm(cipher: CipherFamily, format: OutputFormat): EncryptionAlgorithm {
   const ascii = format === 'ascii';
   switch (cipher) {
@@ -67,6 +59,22 @@ function resolveAlgorithm(cipher: CipherFamily, format: OutputFormat): Encryptio
 }
 
 export default function CryptoEncryptTool() {
+  const { t } = useTranslation('tools-crypto');
+  const getCipherHint = (value: CipherFamily) => {
+    switch (value) {
+      case 'age':
+        return t('cryptoEncrypt.cipherHints.age');
+      case 'aes256gcm':
+        return t('cryptoEncrypt.cipherHints.aes256gcm');
+      case 'xchacha20poly1305':
+        return t('cryptoEncrypt.cipherHints.xchacha20poly1305');
+      case 'chacha20poly1305':
+        return t('cryptoEncrypt.cipherHints.chacha20poly1305');
+      case 'openssl-aes256cbc':
+        return t('cryptoEncrypt.cipherHints.opensslAes256cbc');
+    }
+  };
+
   const [action, setAction] = useState<'encrypt' | 'decrypt'>('encrypt');
   const [cipher, setCipher] = useState<CipherFamily>('age');
   const [outputFormat, setOutputFormat] = useState<OutputFormat>('ascii');
@@ -189,7 +197,7 @@ export default function CryptoEncryptTool() {
   const largeFileActions = isLargeFile ? (
     <ActionBar
       verticalOnDesktop
-      primaryLabel={action === 'encrypt' ? 'Encrypt File' : 'Decrypt File'}
+      primaryLabel={action === 'encrypt' ? t('cryptoEncrypt.encryptFile') : t('cryptoEncrypt.decryptFile')}
       primaryIcon={action === 'encrypt' ? <Lock className="h-4 w-4" /> : <Unlock className="h-4 w-4" />}
       onPrimary={() => void execute(++runIdRef.current)}
       primaryDisabled={!passphrase || !file}
@@ -208,39 +216,45 @@ export default function CryptoEncryptTool() {
       actionBar={largeFileActions}
       inputPanel={
         <OptionGroup
-          title="Encryption Options"
+          title={t('cryptoEncrypt.optionsTitle')}
           description={
             isLargeFile
-              ? 'Large file detected (>2 MB) — click the button between input and output when ready.'
+              ? t('cryptoEncrypt.descLargeFile')
               : action === 'decrypt'
-                ? 'Automatically detects Age, AES-256-GCM, XChaCha20-Poly1305, ChaCha20-Poly1305, and OpenSSL AES-256-CBC (binary or ASCII/Base64).'
-                : 'Runs live automatically once a passphrase is entered.'
+                ? t('cryptoEncrypt.descDecrypt')
+                : t('cryptoEncrypt.descEncrypt')
           }
           info={
             <div className="space-y-1.5">
               <p>
-                <strong>Age</strong> uses scrypt + ChaCha20-Poly1305 and interoperates directly with
-                the <code>age</code> CLI.
+                <Trans
+                  ns="tools-crypto"
+                  i18nKey="cryptoEncrypt.infoAge"
+                  components={{ age: <strong />, cmd: <code /> }}
+                />
               </p>
               <p>
-                <strong>AES-256-GCM</strong>, <strong>XChaCha20-Poly1305</strong>, and{' '}
-                <strong>ChaCha20-Poly1305</strong> derive 256-bit keys via PBKDF2-HMAC-SHA256
-                (100,000 iterations) with a random 128-bit salt and authenticated encryption tags.
+                <Trans
+                  ns="tools-crypto"
+                  i18nKey="cryptoEncrypt.infoAead"
+                  components={{ aes: <strong />, xchacha: <strong />, chacha: <strong /> }}
+                />
               </p>
               <p>
-                <strong>OpenSSL AES-256-CBC</strong> matches{' '}
-                <code>openssl enc -aes-256-cbc -pbkdf2 -salt</code> (add <code>-a</code> for Base64
-                ASCII). CBC is unauthenticated; prefer Age or an AEAD cipher unless OpenSSL
-                interoperability is needed.
+                <Trans
+                  ns="tools-crypto"
+                  i18nKey="cryptoEncrypt.infoOpenssl"
+                  components={{ openssl: <strong />, cmd: <code />, flag: <code /> }}
+                />
               </p>
             </div>
           }
         >
           <SegmentedControl
-            label="Action"
+            label={t('cryptoEncrypt.actionLabel')}
             options={[
-              { value: 'encrypt', label: 'Encrypt' },
-              { value: 'decrypt', label: 'Decrypt' },
+              { value: 'encrypt', label: t('cryptoEncrypt.action.encrypt') },
+              { value: 'decrypt', label: t('cryptoEncrypt.action.decrypt') },
             ]}
             value={action}
             onChange={setAction}
@@ -250,19 +264,19 @@ export default function CryptoEncryptTool() {
             <>
               <div className="flex flex-col gap-1.5">
                 <SegmentedControl
-                  label="Cipher"
+                  label={t('cryptoEncrypt.cipherLabel')}
                   options={CIPHER_OPTIONS}
                   value={cipher}
                   onChange={setCipher}
                 />
-                <p className="text-xs text-text-muted">{CIPHER_HINTS[cipher]}</p>
+                <p className="text-xs text-text-muted">{getCipherHint(cipher)}</p>
               </div>
 
               <SegmentedControl
-                label="Output Format"
+                label={t('cryptoEncrypt.outputFormatLabel')}
                 options={[
-                  { value: 'ascii', label: 'ASCII Text' },
-                  { value: 'binary', label: 'Binary' },
+                  { value: 'ascii', label: t('cryptoEncrypt.outputFormat.ascii') },
+                  { value: 'binary', label: t('cryptoEncrypt.outputFormat.binary') },
                 ]}
                 value={outputFormat}
                 onChange={setOutputFormat}
@@ -271,10 +285,10 @@ export default function CryptoEncryptTool() {
           )}
 
           <SegmentedControl
-            label="Input Type"
+            label={t('cryptoEncrypt.inputTypeLabel')}
             options={[
-              { value: 'text', label: 'Text' },
-              { value: 'file', label: 'File' },
+              { value: 'text', label: t('cryptoEncrypt.inputType.text') },
+              { value: 'file', label: t('cryptoEncrypt.inputType.file') },
             ]}
             value={mode}
             onChange={handleModeChange}
@@ -282,14 +296,14 @@ export default function CryptoEncryptTool() {
 
           <div className="flex flex-col gap-1.5">
             <label htmlFor="crypto-encrypt-passphrase" className="text-sm font-medium text-text-primary">
-              Passphrase
+              {t('cryptoEncrypt.passphraseLabel')}
             </label>
             <input
               id="crypto-encrypt-passphrase"
               type="password"
               value={passphrase}
               onChange={(e) => setPassphrase(e.target.value)}
-              placeholder="Enter strong passphrase..."
+              placeholder={t('cryptoEncrypt.passphrasePlaceholder')}
               className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
             />
             {action === 'encrypt' && (
@@ -302,9 +316,15 @@ export default function CryptoEncryptTool() {
                   aria-hidden="true"
                 />
                 <span>
-                  <strong className="font-semibold">Remember your passphrase:</strong> everything is
-                  encrypted locally and never saved. Without this exact passphrase, your{' '}
-                  {mode === 'file' ? 'file' : 'message'} cannot be decrypted or recovered later.
+                  <Trans
+                    ns="tools-crypto"
+                    i18nKey={
+                      mode === 'file'
+                        ? 'cryptoEncrypt.rememberPassphraseFile'
+                        : 'cryptoEncrypt.rememberPassphraseMessage'
+                    }
+                    components={{ bold: <strong className="font-semibold" /> }}
+                  />
                 </span>
               </div>
             )}
@@ -315,7 +335,7 @@ export default function CryptoEncryptTool() {
           ) : (
             <TextWorkbench
               singlePane
-              inputLabel={action === 'encrypt' ? 'Plaintext' : 'Encrypted Text'}
+              inputLabel={action === 'encrypt' ? t('cryptoEncrypt.plaintext') : t('cryptoEncrypt.encryptedText')}
               inputValue={textInput}
               onInputChange={setTextInput}
               rows={6}
@@ -332,25 +352,31 @@ export default function CryptoEncryptTool() {
               beforeBytes={Number(result.stats.inputBytes ?? 0)}
               afterBytes={result.bytes.byteLength}
               durationMs={durationMs}
-              items={[{ label: 'Cipher', value: String(result.stats.algorithm ?? algorithm) }]}
+              items={[{ label: t('cryptoEncrypt.cipherLabel'), value: String(result.stats.algorithm ?? algorithm) }]}
             />
           )}
           {(result || textOutput) && (
             <>
               {isBinaryEncryptedOutput ? (
                 <div className="rounded-2xl border border-border-default bg-surface-card p-5 text-sm text-text-muted">
-                  <p className="font-medium text-text-primary">Encrypted binary output ready</p>
+                  <p className="font-medium text-text-primary">{t('cryptoEncrypt.binaryReadyTitle')}</p>
                   <p className="mt-1 text-xs">
-                    Save <code className="font-mono text-text-primary">{outFilename}</code> below,
-                    or switch Output Format to <strong>ASCII Text</strong> for a copy-pasteable
-                    block.
+                    <Trans
+                      ns="tools-crypto"
+                      i18nKey="cryptoEncrypt.binaryReadyBody"
+                      values={{ filename: outFilename }}
+                      components={{
+                        file: <code className="font-mono text-text-primary" />,
+                        bold: <strong />,
+                      }}
+                    />
                   </p>
                 </div>
               ) : (
                 <TextWorkbench
                   singlePane
                   readOnlyInput
-                  inputLabel="Output Preview"
+                  inputLabel={t('cryptoEncrypt.outputPreview')}
                   inputValue={textOutput}
                   downloadFilename={outFilename}
                   rows={10}

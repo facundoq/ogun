@@ -1,0 +1,189 @@
+{
+  "calcNetwork": {
+    "inputTitle": "Wejście CIDR / podsieci",
+    "inputAria": "CIDR lub podsieć IP",
+    "inputPlaceholder": "10.0.0.1/24 lub 2001:db8::1/64",
+    "version": "Wersja",
+    "prefix": "Prefiks",
+    "totalIps": "Łącznie adresów IP",
+    "breakdownTitle": "Szczegóły podsieci",
+    "network": "Sieć",
+    "broadcast": "Rozgłoszeniowy",
+    "netmask": "Maska sieci",
+    "wildcard": "Maska odwrotna",
+    "firstHost": "Pierwszy host",
+    "lastHost": "Ostatni host"
+  },
+  "netUrl": {
+    "title": "Inspektor sieci i WWW",
+    "toolLabel": "Narzędzie",
+    "tabs": {
+      "url": "URL i Punycode",
+      "html": "Encje HTML",
+      "ua": "User-Agent",
+      "http": "Status HTTP"
+    },
+    "url": {
+      "inputLabel": "URL do inspekcji",
+      "protocol": "Protokół",
+      "host": "Host",
+      "idnHomograph": "IDN / Homograf",
+      "warning": "Ostrzeżenie",
+      "clean": "Bez uwag",
+      "origin": "Źródło (origin):",
+      "port": "Port:",
+      "defaultPort": "(domyślny)",
+      "path": "Ścieżka:",
+      "hash": "Hash:",
+      "queryParamsTitle": "Parametry zapytania ({{count}})",
+      "queryKeyAria": "Klucz parametru {{index}}",
+      "queryValueAria": "Wartość parametru {{index}}",
+      "removeParamAria": "Usuń parametr {{index}}",
+      "addParam": "Dodaj parametr"
+    },
+    "html": {
+      "directionLabel": "Kierunek",
+      "escape": "Koduj encje",
+      "unescape": "Dekoduj encje",
+      "inputLabel": "Dane wejściowe HTML / tekstu",
+      "escapedOutput": "Zakodowane encje HTML",
+      "decodedOutput": "Zdekodowany tekst"
+    },
+    "ua": {
+      "inputLabel": "Ciąg User-Agent",
+      "browser": "Przeglądarka",
+      "os": "System operacyjny",
+      "device": "Urządzenie"
+    },
+    "http": {
+      "searchLabel": "Szukaj kodów statusu",
+      "searchPlaceholder": "404, limit czasu, przekierowanie...",
+      "colCode": "Kod",
+      "colReason": "Nazwa",
+      "colDescription": "Opis"
+    }
+  },
+  "barcodeStudio": {
+    "generate": {
+      "settingsTitle": "Ustawienia kodów kreskowych i QR",
+      "symbologyLabel": "Symbologia",
+      "contentAria": "Zawartość kodu kreskowego lub QR",
+      "contentPlaceholder": "URL, tekst lub kod liczbowy...",
+      "moduleScale": "Skala modułu",
+      "format": "Format",
+      "pngSize": "Rozmiar PNG",
+      "previewAlt": "Wygenerowany kod kreskowy {{format}}"
+    },
+    "scan": {
+      "inputTitle": "Obraz do zeskanowania",
+      "dropzoneLabel": "Upuść obraz zawierający kod QR lub kod kreskowy",
+      "outputTitle": "Zdekodowane dane",
+      "detected": "Wykryto"
+    }
+  },
+  "devAdvanced": {
+    "hex": {
+      "inputTitle": "Dane binarne",
+      "inputDescription": "Upuść dowolny plik, aby wykryć magic bytes, obliczyć entropię Shannona, wyodrębnić ciągi znaków i przejrzeć zapis Hex.",
+      "dropzoneLabel": "Upuść dowolny plik binarny lub nieznany",
+      "textInputLabel": "Lub sprawdź bajty tekstu UTF-8",
+      "minStringLength": "Min. długość drukowalnego ciągu ({{length}})",
+      "detectedFormat": "Wykryty format",
+      "unknown": "Nieznany",
+      "entropy": "Entropia",
+      "printable": "Drukowalne",
+      "nulls": "Bajty zerowe",
+      "shannonEntropy": "Entropia Shannona",
+      "hexDumpPage": "Zrzut Hex — Strona {{page}} / {{totalPages}} (przesunięcie 0x{{offset}})",
+      "prevPageAria": "Poprzednia strona Hex",
+      "nextPageAria": "Następna strona Hex",
+      "empty": "(puste)",
+      "stringsTitle": "Drukowalne ciągi znaków ({{count}})",
+      "stringsDescription": "Odfiltrowane sekwencje ASCII znalezione w danych.",
+      "stringsFilterPlaceholder": "Filtruj wyodrębnione ciągi...",
+      "noStrings": "Brak pasujących drukowalnych ciągów znaków."
+    },
+    "jsonTypes": {
+      "inputTitle": "Źródło JSON i cel",
+      "inputDescription": "Wnioskuj zagnieżdżone struktury, opcjonalne pola tablic oraz schematy.",
+      "targetLabel": "Cel",
+      "rootTypeName": "Nazwa typu głównego",
+      "jsonInputLabel": "Dane wejściowe JSON",
+      "generatedLabel": "Wygenerowano: {{target}}"
+    }
+  },
+  "designCssGen": {
+    "controlsTitle": "Ustawienia stylu",
+    "controlsDescription": "Wizualny generator CSS i Tailwind na żywo.",
+    "generatorLabel": "Generator",
+    "frostedGlassPreview": "Podgląd matowego szkła",
+    "livePreview": "Podgląd na żywo",
+    "mode": "Tryb",
+    "tailwind": "Tailwind",
+    "cssCode": "Kod CSS",
+    "tailwindSnippet": "Fragment klas Tailwind",
+    "resetPreset": "Resetuj ustawienia",
+    "modes": {
+      "gradient": "Gradient",
+      "shadow": "Cień (box-shadow)",
+      "radius": "Zaokrąglenie rogów",
+      "glass": "Glassmorfizm"
+    },
+    "gradientKinds": {
+      "linear": "Liniowy",
+      "radial": "Promieniowy",
+      "conic": "Stożkowy"
+    },
+    "gradient": {
+      "typeLabel": "Typ",
+      "angle": "Kąt ({{angle}}°)",
+      "removeStopAria": "Usuń punkt koloru {{index}}",
+      "addStop": "Punkt koloru",
+      "colorHex": "Kolor Hex",
+      "position": "Pozycja ({{position}}%)"
+    },
+    "shadow": {
+      "offsetX": "Przesunięcie X ({{value}}px)",
+      "offsetY": "Przesunięcie Y ({{value}}px)",
+      "blur": "Rozmycie ({{value}}px)",
+      "spread": "Rozproszenie ({{value}}px)",
+      "opacity": "Krycie ({{value}})",
+      "color": "Kolor",
+      "inset": "Cień wewnętrzny"
+    },
+    "radius": {
+      "linkCorners": "Połącz wszystkie cztery rogi",
+      "topLeft": "Lewy górny ({{value}}px)",
+      "topRight": "Prawy górny ({{value}}px)",
+      "bottomLeft": "Lewy dolny ({{value}}px)",
+      "bottomRight": "Prawy dolny ({{value}}px)"
+    },
+    "glass": {
+      "tintOpacity": "Krycie zabarwienia ({{value}})",
+      "backdropBlur": "Rozmycie tła ({{value}}px)",
+      "borderOpacity": "Krycie obramowania ({{value}})",
+      "radius": "Promień ({{value}}px)",
+      "tintColor": "Kolor zabarwienia"
+    }
+  },
+  "archiveStudio": {
+    "extract": {
+      "inputTitle": "Sprawdź i rozpakuj archiwum",
+      "dropzoneLabel": "Upuść archiwum .zip, .tar, .tar.gz, .gz lub .7z",
+      "format": "Format",
+      "entries": "Elementy",
+      "contentsTitle": "Zawartość archiwum (kliknij Rozpakuj przy dowolnym pliku)",
+      "directory": "Katalog",
+      "extractButton": "Rozpakuj"
+    },
+    "create": {
+      "buildButton": "Utwórz archiwum .{{format}}",
+      "inputTitle": "Utwórz archiwum (.zip / .7z / .tar.gz / .tar)",
+      "formatLabel": "Format wyjściowy archiwum",
+      "dropzoneLabel": "Dodaj pliki do spakowania lokalnie",
+      "removeFileAria": "Usuń plik",
+      "successTitle": "Archiwum zostało utworzone",
+      "archiveStat": "Archiwum"
+    }
+  }
+}

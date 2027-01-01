@@ -1,0 +1,201 @@
+{
+  "cryptoHash": {
+    "mode": {
+      "text": "Text",
+      "file": "File"
+    },
+    "inputSource": "Input Source",
+    "plaintextInput": "Plaintext Input",
+    "plaintextPlaceholder": "Type or paste text to hash live...",
+    "dropFile": "Drop any file to hash",
+    "verifyChecksum": "Verify Checksum (Optional)",
+    "expectedChecksumLabel": "Expected checksum hex",
+    "expectedChecksumPlaceholder": "Paste expected BLAKE3, SHA-256, SHA-512, SHA-1, or MD5 hex...",
+    "checksumMatch": "Checksum matches {{algorithm}}",
+    "checksumMismatch": "No computed digest matches this checksum",
+    "statBytes": "Bytes",
+    "statAlgorithms": "Algorithms",
+    "computedDigests": "Computed Digests",
+    "copyDigestLabel": "Copy {{algorithm}} digest",
+    "copied": "Copied",
+    "copy": "Copy"
+  },
+  "cryptoId": {
+    "regenerate": "Regenerate",
+    "count": "Count",
+    "length": "Length",
+    "generated": "Generated",
+    "id": {
+      "optionsTitle": "ID Generator Options",
+      "format": "Format",
+      "customAlphabet": "Custom Alphabet",
+      "customAlphabetLabel": "Custom NanoID alphabet",
+      "customAlphabetPlaceholder": "Default URL-safe 64-char alphabet",
+      "uppercase": "Uppercase output",
+      "uppercaseDescription": "Render hex / Base32 letters in uppercase",
+      "generatedIds": "Generated IDs"
+    },
+    "password": {
+      "modePassword": "Password",
+      "modePassphrase": "Passphrase",
+      "optionsTitle": "Secret Generator Options",
+      "type": "Type",
+      "symbols": "Symbols (!@#$...)",
+      "characterClasses": "Character Classes",
+      "uppercase": "Uppercase (A–Z)",
+      "lowercase": "Lowercase (a–z)",
+      "digits": "Digits (0–9)",
+      "excludeAmbiguous": "Exclude ambiguous",
+      "excludeAmbiguousDescription": "Removes I, l, 1, O, 0, o",
+      "wordCount": "Word Count",
+      "capitalizeWords": "Capitalize words",
+      "appendNumber": "Append 2-digit number",
+      "separator": "Separator",
+      "separatorLabel": "Word separator",
+      "pinLength": "PIN Length",
+      "entropy": "Entropy",
+      "entropyValue": "{{bits}} bits",
+      "strength": "Strength",
+      "strengthWeak": "weak",
+      "strengthFair": "fair",
+      "strengthStrong": "strong",
+      "strengthVeryStrong": "Very Strong",
+      "generatedSecrets": "Generated Secrets"
+    }
+  },
+  "cryptoJwt": {
+    "durationDaysHours": "{{days}}d {{hours}}h",
+    "durationHoursMinutes": "{{hours}}h {{mins}}m",
+    "durationMinutes": "{{mins}}m",
+    "expiredAgo": "Expired {{duration}} ago",
+    "validFor": "Valid for {{duration}}",
+    "unknownAlgorithm": "unknown",
+    "verificationFailed": "Verification failed",
+    "jwtTitle": "JSON Web Token",
+    "encodedJwt": "Encoded JWT",
+    "jwtPlaceholder": "Paste a JWT (header.payload.signature)...",
+    "verifyTitle": "Verify HMAC Signature (Optional)",
+    "secretLabel": "HMAC shared secret",
+    "secretPlaceholder": "Shared secret for HS256 / HS384 / HS512...",
+    "statAlg": "Alg",
+    "statStatus": "Status",
+    "headerJson": "Header (JSON)",
+    "payloadClaimsJson": "Payload Claims (JSON)"
+  },
+  "cryptoEncode": {
+    "direction": {
+      "encode": "Encode",
+      "decode": "Decode"
+    },
+    "source": {
+      "text": "Text",
+      "file": "File / Data-URI"
+    },
+    "settingsTitle": "Encoding Settings",
+    "directionLabel": "Direction",
+    "formatLabel": "Format",
+    "sourceLabel": "Source",
+    "dropFile": "Drop any binary/image file to encode",
+    "plaintext": "Plaintext",
+    "encodedLabel": "Encoded ({{format}})",
+    "decodedOutput": "Decoded Output"
+  },
+  "cryptoEncrypt": {
+    "action": {
+      "encrypt": "Encrypt",
+      "decrypt": "Decrypt"
+    },
+    "outputFormat": {
+      "ascii": "ASCII Text",
+      "binary": "Binary"
+    },
+    "inputType": {
+      "text": "Text",
+      "file": "File"
+    },
+    "cipherHints": {
+      "age": "Standard age format — compatible with the age CLI.",
+      "aes256gcm": "Authenticated AES-256-GCM cipher with PBKDF2-SHA256 key derivation.",
+      "xchacha20poly1305": "Modern authenticated cipher with 192-bit nonce, fast in software.",
+      "chacha20poly1305": "RFC 8439 authenticated cipher used in TLS 1.3 and WireGuard.",
+      "opensslAes256cbc": "Compatible with openssl enc -d -aes-256-cbc -pbkdf2 (unauthenticated CBC; prefer Age/AEAD unless OpenSSL compatibility is needed)."
+    },
+    "encryptFile": "Encrypt File",
+    "decryptFile": "Decrypt File",
+    "optionsTitle": "Encryption Options",
+    "descLargeFile": "Large file detected (>2 MB) — click the button between input and output when ready.",
+    "descDecrypt": "Automatically detects Age, AES-256-GCM, XChaCha20-Poly1305, ChaCha20-Poly1305, and OpenSSL AES-256-CBC (binary or ASCII/Base64).",
+    "descEncrypt": "Runs live automatically once a passphrase is entered.",
+    "infoAge": "<age>Age</age> uses scrypt + ChaCha20-Poly1305 and interoperates directly with the <cmd>age</cmd> CLI.",
+    "infoAead": "<aes>AES-256-GCM</aes>, <xchacha>XChaCha20-Poly1305</xchacha>, and <chacha>ChaCha20-Poly1305</chacha> derive 256-bit keys via PBKDF2-HMAC-SHA256 (100,000 iterations) with a random 128-bit salt and authenticated encryption tags.",
+    "infoOpenssl": "<openssl>OpenSSL AES-256-CBC</openssl> matches <cmd>openssl enc -aes-256-cbc -pbkdf2 -salt</cmd> (add <flag>-a</flag> for Base64 ASCII). CBC is unauthenticated; prefer Age or an AEAD cipher unless OpenSSL interoperability is needed.",
+    "actionLabel": "Action",
+    "cipherLabel": "Cipher",
+    "outputFormatLabel": "Output Format",
+    "inputTypeLabel": "Input Type",
+    "passphraseLabel": "Passphrase",
+    "passphrasePlaceholder": "Enter strong passphrase...",
+    "rememberPassphraseFile": "<bold>Remember your passphrase:</bold> everything is encrypted locally and never saved. Without this exact passphrase, your file cannot be decrypted or recovered later.",
+    "rememberPassphraseMessage": "<bold>Remember your passphrase:</bold> everything is encrypted locally and never saved. Without this exact passphrase, your message cannot be decrypted or recovered later.",
+    "plaintext": "Plaintext",
+    "encryptedText": "Encrypted Text",
+    "binaryReadyTitle": "Encrypted binary output ready",
+    "binaryReadyBody": "Save <file>{{filename}}</file> below, or switch Output Format to <bold>ASCII Text</bold> for a copy-pasteable block.",
+    "outputPreview": "Output Preview"
+  },
+  "cryptoKeygen": {
+    "regenerate": "Regenerate",
+    "optionsTitle": "SSH Keypair Options",
+    "optionsDescription": "Generates a fresh Ed25519 keypair automatically whenever options change.",
+    "commentLabel": "Key Comment",
+    "commentPlaceholder": "you@hostname",
+    "passphraseLabel": "Private Key Passphrase (Optional)",
+    "passphrasePlaceholder": "Leave blank for unencrypted key",
+    "statType": "Type",
+    "statFingerprint": "Fingerprint",
+    "publicKeyLabel": "Public Key (id_ed25519.pub)",
+    "privateKeyLabel": "Private Key (id_ed25519)"
+  },
+  "cryptoAdvanced": {
+    "totp": {
+      "optionsTitle": "Ephemeral TOTP / otpauth:// Secret",
+      "optionsDescription": "Strictly ephemeral tester — secrets stay in memory only and are never stored or sent.",
+      "secretLabel": "Base32 Secret or `otpauth://` URI",
+      "secretPlaceholder": "JBSWY3DPEHPK3PXP or otpauth://totp/...",
+      "algorithm": "Algorithm",
+      "digits": "Digits",
+      "digitsOption_one": "{{count}} Digit",
+      "digitsOption_other": "{{count}} Digits",
+      "period": "Period (s)",
+      "issuer": "Issuer",
+      "account": "Account",
+      "liveCodeLabel": "Live {{algorithm}} One-Time Code",
+      "rotatesIn": "Rotates in {{seconds}}s · Counter {{counter}}",
+      "uriLabel": "otpauth:// URI",
+      "openAsQr": "Open URI as QR"
+    },
+    "cert": {
+      "optionsTitle": "PEM Chain or DER Certificate",
+      "optionsDescription": "Drop .pem, .crt, .cer, or .der files or paste PEM blocks.",
+      "dropFile": "Drop certificate file (.pem, .crt, .cer, .der)",
+      "pastePem": "Or paste PEM certificate(s)",
+      "pemPlaceholder": "-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----",
+      "statCertificates": "Certificates",
+      "statEncoding": "Encoding",
+      "certHeading": "Cert #{{index}} · X.509 v{{version}}",
+      "expired": "Expired",
+      "withinValidity": "Within Validity",
+      "selfIssued": "Self-Issued",
+      "subject": "Subject",
+      "issuer": "Issuer",
+      "validFrom": "Valid From",
+      "validUntil": "Valid Until",
+      "serial": "Serial",
+      "algorithms": "Algorithms",
+      "san": "Subject Alternative Names",
+      "sha256Fingerprint": "SHA-256 Fingerprint",
+      "sha1Fingerprint": "SHA-1 Fingerprint",
+      "inspectAnother": "Inspect Another"
+    }
+  }
+}

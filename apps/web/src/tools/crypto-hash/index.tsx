@@ -1,5 +1,6 @@
 import { Check, Copy, ShieldCheck, ShieldX } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ErrorBanner,
   FileDropzone,
@@ -22,12 +23,13 @@ import { getToolById } from '../../registry/tools';
 
 const TOOL = getToolById('crypto-hash');
 
-const MODE_OPTIONS = [
-  { value: 'text', label: 'Text' },
-  { value: 'file', label: 'File' },
-] as const;
-
 export default function CryptoHashTool() {
+  const { t } = useTranslation('tools-crypto');
+  const modeOptions = [
+    { value: 'text', label: t('cryptoHash.mode.text') },
+    { value: 'file', label: t('cryptoHash.mode.file') },
+  ] as const;
+
   const [inputMode, setInputMode] = useState<'text' | 'file'>('text');
   const [text, setText] = useState('Hello, ogun!');
   const [file, setFile] = useState<LoadedFile | null>(null);
@@ -124,10 +126,10 @@ export default function CryptoHashTool() {
   const inputPanel = (
     <>
       <OptionGroup
-        title="Input Source"
+        title={t('cryptoHash.inputSource')}
       >
         <SegmentedControl
-          options={MODE_OPTIONS}
+          options={modeOptions}
           value={inputMode}
           onChange={(mode) => {
             setInputMode(mode);
@@ -138,15 +140,15 @@ export default function CryptoHashTool() {
         {inputMode === 'text' ? (
           <TextWorkbench
             singlePane
-            inputLabel="Plaintext Input"
+            inputLabel={t('cryptoHash.plaintextInput')}
             inputValue={text}
             onInputChange={setText}
-            placeholder="Type or paste text to hash live..."
+            placeholder={t('cryptoHash.plaintextPlaceholder')}
             rows={7}
           />
         ) : (
           <FileDropzone
-            label="Drop any file to hash"
+            label={t('cryptoHash.dropFile')}
             file={file}
             onFile={setFile}
             onClear={() => {
@@ -157,14 +159,14 @@ export default function CryptoHashTool() {
         )}
       </OptionGroup>
 
-      <OptionGroup title="Verify Checksum (Optional)">
+      <OptionGroup title={t('cryptoHash.verifyChecksum')}>
         <div className="flex flex-col gap-2">
           <input
             type="text"
-            aria-label="Expected checksum hex"
+            aria-label={t('cryptoHash.expectedChecksumLabel')}
             value={expectedChecksum}
             onChange={(e) => setExpectedChecksum(e.target.value)}
-            placeholder="Paste expected BLAKE3, SHA-256, SHA-512, SHA-1, or MD5 hex..."
+            placeholder={t('cryptoHash.expectedChecksumPlaceholder')}
             spellCheck={false}
             className="min-h-11 w-full rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
           />
@@ -174,14 +176,14 @@ export default function CryptoHashTool() {
                 <>
                   <ShieldCheck className="h-4 w-4 text-status-success" />
                   <span className="text-status-success">
-                    Checksum matches {matchedAlgo.toUpperCase()}
+                    {t('cryptoHash.checksumMatch', { algorithm: matchedAlgo.toUpperCase() })}
                   </span>
                 </>
               ) : (
                 <>
                   <ShieldX className="h-4 w-4 text-status-danger" />
                   <span className="text-status-danger">
-                    No computed digest matches this checksum
+                    {t('cryptoHash.checksumMismatch')}
                   </span>
                 </>
               )}
@@ -206,14 +208,14 @@ export default function CryptoHashTool() {
           <ResultStatBar
             durationMs={durationMs}
             items={[
-              { label: 'Bytes', value: formatBytes(results[0].bytesProcessed) },
-              { label: 'Algorithms', value: String(results.length) },
+              { label: t('cryptoHash.statBytes'), value: formatBytes(results[0].bytesProcessed) },
+              { label: t('cryptoHash.statAlgorithms'), value: String(results.length) },
             ]}
           />
 
           <section className="rounded-2xl border border-border-default bg-surface-card p-4 sm:p-5">
             <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-text-muted">
-              Computed Digests
+              {t('cryptoHash.computedDigests')}
             </h2>
             <div className="flex flex-col gap-3">
               {results.map((item) => {
@@ -234,18 +236,18 @@ export default function CryptoHashTool() {
                       <button
                         type="button"
                         onClick={() => void handleCopy(item.algorithm, item.hex)}
-                        aria-label={`Copy ${item.algorithm} digest`}
+                        aria-label={t('cryptoHash.copyDigestLabel', { algorithm: item.algorithm })}
                         className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border-default bg-surface-card px-2.5 text-xs font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                       >
                         {copiedAlgo === item.algorithm ? (
                           <>
                             <Check className="h-3.5 w-3.5 text-status-success" />
-                            <span className="text-status-success">Copied</span>
+                            <span className="text-status-success">{t('cryptoHash.copied')}</span>
                           </>
                         ) : (
                           <>
                             <Copy className="h-3.5 w-3.5" />
-                            Copy
+                            {t('cryptoHash.copy')}
                           </>
                         )}
                       </button>

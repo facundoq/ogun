@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActionBar,
   ErrorBanner,
@@ -28,6 +29,7 @@ const SAMPLE_BIB = `@article{turing1950,
 }`;
 
 export default function DocBibtexTool() {
+  const { t } = useTranslation('tools-docs');
   const [sort, setSort] = useState(true);
   const [dedupe, setDedupe] = useState(true);
   const [input, setInput] = useState(SAMPLE_BIB);
@@ -69,10 +71,10 @@ export default function DocBibtexTool() {
   }, [sort, dedupe, input]);
 
   const inputPanel = (
-    <OptionGroup title="BibTeX Input">
-      <ToggleField label="Sort entries alphabetically by key" checked={sort} onChange={setSort} />
-      <ToggleField label="Deduplicate identical citation keys" checked={dedupe} onChange={setDedupe} />
-      <TextWorkbench singlePane inputLabel="Raw BibTeX" inputValue={input} onInputChange={setInput} rows={10} />
+    <OptionGroup title={t('docBibtex.title')}>
+      <ToggleField label={t('docBibtex.sortEntries')} checked={sort} onChange={setSort} />
+      <ToggleField label={t('docBibtex.dedupeKeys')} checked={dedupe} onChange={setDedupe} />
+      <TextWorkbench singlePane inputLabel={t('docBibtex.rawInput')} inputValue={input} onInputChange={setInput} rows={10} />
     </OptionGroup>
   );
 
@@ -83,17 +85,17 @@ export default function DocBibtexTool() {
         <>
           <ResultStatBar
             items={[
-              { label: 'Entries', value: String(cleanMeta.entryCount), tone: 'success' },
-              { label: 'Duplicates Removed', value: String(cleanMeta.duplicatesRemoved) },
+              { label: t('docBibtex.entries'), value: String(cleanMeta.entryCount), tone: 'success' },
+              { label: t('docBibtex.duplicatesRemoved'), value: String(cleanMeta.duplicatesRemoved) },
               {
-                label: 'Warnings',
+                label: t('docBibtex.warnings'),
                 value: String(cleanMeta.issues.length),
                 tone: cleanMeta.issues.length > 0 ? 'warning' : 'success',
               },
             ]}
           />
           {cleanMeta.issues.length > 0 && (
-            <OptionGroup title="Validation Issues">
+            <OptionGroup title={t('docBibtex.validationIssues')}>
               <ul className="flex flex-col gap-1.5 font-mono text-xs text-status-warning">
                 {cleanMeta.issues.map((issue, idx) => (
                   <li key={idx}>
@@ -110,7 +112,7 @@ export default function DocBibtexTool() {
           <TextWorkbench
             singlePane
             readOnlyInput
-            inputLabel="Cleaned BibTeX"
+            inputLabel={t('docBibtex.cleanedOutput')}
             inputValue={output}
             downloadFilename="cleaned.bib"
             rows={11}

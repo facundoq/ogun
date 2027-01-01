@@ -1,0 +1,189 @@
+{
+  "calcNetwork": {
+    "inputTitle": "Đầu vào CIDR / Mạng con",
+    "inputAria": "CIDR hoặc mạng con IP",
+    "inputPlaceholder": "10.0.0.1/24 hoặc 2001:db8::1/64",
+    "version": "Phiên bản",
+    "prefix": "Tiền tố",
+    "totalIps": "Tổng số IP",
+    "breakdownTitle": "Chi tiết mạng con",
+    "network": "Mạng",
+    "broadcast": "Broadcast",
+    "netmask": "Netmask",
+    "wildcard": "Wildcard",
+    "firstHost": "Host đầu tiên",
+    "lastHost": "Host cuối cùng"
+  },
+  "netUrl": {
+    "title": "Trình kiểm tra Web & Mạng",
+    "toolLabel": "Công cụ",
+    "tabs": {
+      "url": "URL & Punycode",
+      "html": "Thực thể HTML",
+      "ua": "User-Agent",
+      "http": "Mã HTTP"
+    },
+    "url": {
+      "inputLabel": "URL cần kiểm tra",
+      "protocol": "Giao thức",
+      "host": "Máy chủ",
+      "idnHomograph": "IDN / Ký tự đồng hình",
+      "warning": "Cảnh báo",
+      "clean": "An toàn",
+      "origin": "Nguồn gốc:",
+      "port": "Cổng:",
+      "defaultPort": "(mặc định)",
+      "path": "Đường dẫn:",
+      "hash": "Hash:",
+      "queryParamsTitle": "Tham số truy vấn ({{count}})",
+      "queryKeyAria": "Khóa truy vấn {{index}}",
+      "queryValueAria": "Giá trị truy vấn {{index}}",
+      "removeParamAria": "Xóa tham số {{index}}",
+      "addParam": "Thêm tham số"
+    },
+    "html": {
+      "directionLabel": "Chiều",
+      "escape": "Mã hóa thực thể",
+      "unescape": "Giải mã thực thể",
+      "inputLabel": "Đầu vào HTML / Văn bản",
+      "escapedOutput": "Thực thể HTML đã mã hóa",
+      "decodedOutput": "Văn bản đã giải mã"
+    },
+    "ua": {
+      "inputLabel": "Chuỗi User-Agent",
+      "browser": "Trình duyệt",
+      "os": "Hệ điều hành",
+      "device": "Thiết bị"
+    },
+    "http": {
+      "searchLabel": "Tìm kiếm mã trạng thái",
+      "searchPlaceholder": "404, timeout, chuyển hướng...",
+      "colCode": "Mã",
+      "colReason": "Lý do",
+      "colDescription": "Mô tả"
+    }
+  },
+  "barcodeStudio": {
+    "generate": {
+      "settingsTitle": "Cài đặt Mã vạch & QR",
+      "symbologyLabel": "Loại mã",
+      "contentAria": "Nội dung mã vạch hoặc QR",
+      "contentPlaceholder": "URL, văn bản hoặc mã vạch số...",
+      "moduleScale": "Tỷ lệ mô-đun",
+      "format": "Định dạng",
+      "pngSize": "Kích thước PNG",
+      "previewAlt": "Mã vạch {{format}} đã tạo"
+    },
+    "scan": {
+      "inputTitle": "Hình ảnh cần quét",
+      "dropzoneLabel": "Thả hình ảnh chứa mã QR hoặc mã vạch",
+      "outputTitle": "Dữ liệu giải mã",
+      "detected": "Đã phát hiện"
+    }
+  },
+  "devAdvanced": {
+    "hex": {
+      "inputTitle": "Đầu vào nhị phân",
+      "inputDescription": "Thả bất kỳ tệp nào để phát hiện magic byte, tính entropy Shannon, trích xuất chuỗi và kiểm tra Hex.",
+      "dropzoneLabel": "Thả bất kỳ tệp nhị phân hoặc không xác định nào",
+      "textInputLabel": "Hoặc kiểm tra byte văn bản UTF-8",
+      "minStringLength": "Độ dài chuỗi in được tối thiểu ({{length}})",
+      "detectedFormat": "Định dạng phát hiện",
+      "unknown": "Không xác định",
+      "entropy": "Entropy",
+      "printable": "In được",
+      "nulls": "Byte null",
+      "shannonEntropy": "Entropy Shannon",
+      "hexDumpPage": "Kết xuất Hex — Trang {{page}} / {{totalPages}} (offset 0x{{offset}})",
+      "prevPageAria": "Trang Hex trước",
+      "nextPageAria": "Trang Hex tiếp theo",
+      "empty": "(trống)",
+      "stringsTitle": "Chuỗi in được ({{count}})",
+      "stringsDescription": "Các chuỗi ASCII đã lọc tìm thấy trong dữ liệu.",
+      "stringsFilterPlaceholder": "Lọc các chuỗi đã trích xuất...",
+      "noStrings": "Không có chuỗi in được nào phù hợp."
+    },
+    "jsonTypes": {
+      "inputTitle": "Nguồn & Đích JSON",
+      "inputDescription": "Suy luận struct lồng nhau, trường mảng tùy chọn và schema.",
+      "targetLabel": "Đích",
+      "rootTypeName": "Tên kiểu gốc",
+      "jsonInputLabel": "Đầu vào JSON",
+      "generatedLabel": "{{target}} đã tạo"
+    }
+  },
+  "designCssGen": {
+    "controlsTitle": "Điều khiển kiểu",
+    "controlsDescription": "Trình tạo trực quan CSS & Tailwind theo thời gian thực.",
+    "generatorLabel": "Trình tạo",
+    "frostedGlassPreview": "Xem trước kính mờ",
+    "livePreview": "Xem trước trực tiếp",
+    "mode": "Chế độ",
+    "tailwind": "Tailwind",
+    "cssCode": "Mã CSS",
+    "tailwindSnippet": "Đoạn mã lớp Tailwind",
+    "resetPreset": "Đặt lại cài đặt sẵn",
+    "modes": {
+      "gradient": "Gradient",
+      "shadow": "Đổ bóng hộp",
+      "radius": "Bo góc",
+      "glass": "Kính mờ"
+    },
+    "gradientKinds": {
+      "linear": "Tuyến tính",
+      "radial": "Tỏa tròn",
+      "conic": "Hình nón"
+    },
+    "gradient": {
+      "typeLabel": "Loại",
+      "angle": "Góc ({{angle}}°)",
+      "removeStopAria": "Xóa điểm màu {{index}}",
+      "addStop": "Điểm màu",
+      "colorHex": "Mã màu Hex",
+      "position": "Vị trí ({{position}}%)"
+    },
+    "shadow": {
+      "offsetX": "Độ lệch X ({{value}}px)",
+      "offsetY": "Độ lệch Y ({{value}}px)",
+      "blur": "Độ mờ ({{value}}px)",
+      "spread": "Độ lan ({{value}}px)",
+      "opacity": "Độ mờ đục ({{value}})",
+      "color": "Màu sắc",
+      "inset": "Bóng bên trong"
+    },
+    "radius": {
+      "linkCorners": "Liên kết cả bốn góc",
+      "topLeft": "Trên trái ({{value}}px)",
+      "topRight": "Trên phải ({{value}}px)",
+      "bottomLeft": "Dưới trái ({{value}}px)",
+      "bottomRight": "Dưới phải ({{value}}px)"
+    },
+    "glass": {
+      "tintOpacity": "Độ mờ đục màu phủ ({{value}})",
+      "backdropBlur": "Độ mờ nền ({{value}}px)",
+      "borderOpacity": "Độ mờ đục viền ({{value}})",
+      "radius": "Bán kính ({{value}}px)",
+      "tintColor": "Màu phủ"
+    }
+  },
+  "archiveStudio": {
+    "extract": {
+      "inputTitle": "Kiểm tra & Giải nén tệp nén",
+      "dropzoneLabel": "Thả tệp nén .zip, .tar, .tar.gz, .gz hoặc .7z",
+      "format": "Định dạng",
+      "entries": "Mục",
+      "contentsTitle": "Nội dung tệp nén (Nhấp Giải nén trên bất kỳ tệp nào)",
+      "directory": "Thư mục",
+      "extractButton": "Giải nén"
+    },
+    "create": {
+      "buildButton": "Tạo tệp nén .{{format}}",
+      "inputTitle": "Tạo tệp nén (.zip / .7z / .tar.gz / .tar)",
+      "formatLabel": "Định dạng tệp nén đầu ra",
+      "dropzoneLabel": "Thêm tệp để đóng gói cục bộ",
+      "removeFileAria": "Xóa tệp",
+      "successTitle": "Đã tạo tệp nén thành công",
+      "archiveStat": "Tệp nén"
+    }
+  }
+}

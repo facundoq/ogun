@@ -1,6 +1,7 @@
 import { Pipette } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { HexColorPicker } from 'react-colorful';
+import { useTranslation } from 'react-i18next';
 import { CHROMA_PRESET_COLORS, hexToRgb, normalizeHexColor } from './chromaColor';
 
 interface ChromaColorPickerProps {
@@ -20,9 +21,33 @@ export function ChromaColorPicker({
   onTogglePickPixel,
   cornerColors = [],
 }: ChromaColorPickerProps) {
+  const { t } = useTranslation('tools-image');
   const safeHex = normalizeHexColor(value) ?? '#00FF00';
   const [hexDraft, setHexDraft] = useState(safeHex);
   const rgb = hexToRgb(safeHex);
+
+  const getPresetLabel = (hex: string, fallback: string) => {
+    switch (hex) {
+      case '#00FF00':
+        return t('aiBgRemove.presets.greenScreen');
+      case '#00B140':
+        return t('aiBgRemove.presets.studioGreen');
+      case '#0047BB':
+        return t('aiBgRemove.presets.blueScreen');
+      case '#0000FF':
+        return t('aiBgRemove.presets.pureBlue');
+      case '#FFFFFF':
+        return t('aiBgRemove.presets.white');
+      case '#E5E7EB':
+        return t('aiBgRemove.presets.lightGray');
+      case '#000000':
+        return t('aiBgRemove.presets.black');
+      case '#FF00FF':
+        return t('aiBgRemove.presets.magenta');
+      default:
+        return fallback;
+    }
+  };
 
   useEffect(() => {
     setHexDraft(value.toUpperCase());
@@ -43,7 +68,9 @@ export function ChromaColorPicker({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium text-text-secondary">Key Background Color</span>
+        <span className="text-xs font-medium text-text-secondary">
+          {t('aiBgRemove.picker.keyColorLabel')}
+        </span>
         {rgb && (
           <span className="font-mono text-[11px] tabular-nums text-text-muted">
             rgb({rgb[0]}, {rgb[1]}, {rgb[2]})
@@ -63,7 +90,7 @@ export function ChromaColorPicker({
         />
         <input
           type="text"
-          aria-label="Key background hex"
+          aria-label={t('aiBgRemove.picker.hexAria')}
           value={hexDraft}
           onChange={(e) => handleHexChange(e.target.value)}
           onBlur={handleHexBlur}
@@ -73,11 +100,13 @@ export function ChromaColorPicker({
         <button
           type="button"
           aria-pressed={pickingPixel}
-          aria-label={pickingPixel ? 'Cancel pixel picker' : 'Pick color from image pixel'}
+          aria-label={
+            pickingPixel ? t('aiBgRemove.picker.cancelAria') : t('aiBgRemove.picker.pickAria')
+          }
           title={
             canPickFromImage
-              ? 'Pick key color from any pixel on the image'
-              : 'Load an image first to pick a pixel color'
+              ? t('aiBgRemove.picker.pickTitleReady')
+              : t('aiBgRemove.picker.pickTitleDisabled')
           }
           disabled={!canPickFromImage}
           onClick={onTogglePickPixel}
@@ -88,22 +117,31 @@ export function ChromaColorPicker({
           }`}
         >
           <Pipette className="h-4 w-4" />
-          <span>{pickingPixel ? 'Cancel' : 'Pick pixel'}</span>
+          <span>{pickingPixel ? t('aiBgRemove.picker.cancel') : t('aiBgRemove.picker.pickPixel')}</span>
         </button>
       </div>
 
       <div className="space-y-1.5">
-        <span className="block text-[11px] font-medium text-text-muted">Presets</span>
+        <span className="block text-[11px] font-medium text-text-muted">
+          {t('aiBgRemove.picker.presetsLabel')}
+        </span>
         <div className="flex flex-wrap gap-2">
           {CHROMA_PRESET_COLORS.map((preset) => {
             const active = safeHex === preset.hex;
+            const presetLabel = getPresetLabel(preset.hex, preset.label);
             return (
               <button
                 key={preset.hex}
                 type="button"
-                aria-label={`Preset color ${preset.label} (${preset.hex})`}
+                aria-label={t('aiBgRemove.picker.presetAria', {
+                  label: presetLabel,
+                  hex: preset.hex,
+                })}
                 aria-pressed={active}
-                title={`${preset.label} (${preset.hex})`}
+                title={t('aiBgRemove.picker.presetTitle', {
+                  label: presetLabel,
+                  hex: preset.hex,
+                })}
                 onClick={() => onChange(preset.hex)}
                 className={`h-7 w-7 rounded-lg border transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                   active
@@ -119,7 +157,9 @@ export function ChromaColorPicker({
 
       {cornerColors.length > 0 && (
         <div className="space-y-1.5">
-          <span className="block text-[11px] font-medium text-text-muted">Image corners</span>
+          <span className="block text-[11px] font-medium text-text-muted">
+            {t('aiBgRemove.picker.cornersLabel')}
+          </span>
           <div className="flex flex-wrap gap-2">
             {cornerColors.map((hex) => {
               const active = safeHex === hex.toUpperCase();
@@ -127,7 +167,7 @@ export function ChromaColorPicker({
                 <button
                   key={hex}
                   type="button"
-                  aria-label={`Use image corner color ${hex}`}
+                  aria-label={t('aiBgRemove.picker.cornerAria', { hex })}
                   aria-pressed={active}
                   onClick={() => onChange(hex.toUpperCase())}
                   className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 font-mono text-[11px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${

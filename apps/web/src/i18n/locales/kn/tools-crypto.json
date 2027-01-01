@@ -1,0 +1,201 @@
+{
+  "cryptoHash": {
+    "mode": {
+      "text": "ಪಠ್ಯ",
+      "file": "ಫೈಲ್"
+    },
+    "inputSource": "ಇನ್‌ಪುಟ್ ಮೂಲ",
+    "plaintextInput": "ಸರಳ ಪಠ್ಯ ಇನ್‌ಪುಟ್",
+    "plaintextPlaceholder": "ಲೈವ್ ಆಗಿ ಹ್ಯಾಶ್ ಮಾಡಲು ಪಠ್ಯವನ್ನು ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ಪೇಸ್ಟ್ ಮಾಡಿ...",
+    "dropFile": "ಹ್ಯಾಶ್ ಮಾಡಲು ಯಾವುದೇ ಫೈಲ್ ಡ್ರಾಪ್ ಮಾಡಿ",
+    "verifyChecksum": "ಚೆಕ್‌ಸಮ್ ಪರಿಶೀಲಿಸಿ (ಐಚ್ಛಿಕ)",
+    "expectedChecksumLabel": "ನಿರೀಕ್ಷಿತ ಚೆಕ್‌ಸಮ್ hex",
+    "expectedChecksumPlaceholder": "ನಿರೀಕ್ಷಿತ BLAKE3, SHA-256, SHA-512, SHA-1, ಅಥವಾ MD5 hex ಪೇಸ್ಟ್ ಮಾಡಿ...",
+    "checksumMatch": "ಚೆಕ್‌ಸಮ್ {{algorithm}} ಗೆ ಹೊಂದಿಕೆಯಾಗಿದೆ",
+    "checksumMismatch": "ಯಾವುದೇ ಲೆಕ್ಕಾಚಾರ ಮಾಡಿದ ಡೈಜೆಸ್ಟ್ ಈ ಚೆಕ್‌ಸಮ್‌ಗೆ ಹೊಂದಿಕೆಯಾಗಲಿಲ್ಲ",
+    "statBytes": "ಬೈಟ್‌ಗಳು",
+    "statAlgorithms": "ಅಲ್ಗಾರಿದಮ್‌ಗಳು",
+    "computedDigests": "ಲೆಕ್ಕಾಚಾರ ಮಾಡಿದ ಡೈಜೆಸ್ಟ್‌ಗಳು",
+    "copyDigestLabel": "{{algorithm}} ಡೈಜೆಸ್ಟ್ ನಕಲಿಸಿ",
+    "copied": "ನಕಲಿಸಲಾಗಿದೆ",
+    "copy": "ನಕಲಿಸಿ"
+  },
+  "cryptoId": {
+    "regenerate": "ಮರುರಚಿಸಿ",
+    "count": "ಸಂಖ್ಯೆ",
+    "length": "ಉದ್ದ",
+    "generated": "ರಚಿಸಲಾಗಿದೆ",
+    "id": {
+      "optionsTitle": "ID ಜನರೇಟರ್ ಆಯ್ಕೆಗಳು",
+      "format": "ಫಾರ್ಮ್ಯಾಟ್",
+      "customAlphabet": "ಕಸ್ಟಮ್ ವರ್ಣಮಾಲೆ",
+      "customAlphabetLabel": "ಕಸ್ಟಮ್ NanoID ವರ್ಣಮಾಲೆ",
+      "customAlphabetPlaceholder": "ಡೀಫಾಲ್ಟ್ URL-ಸುರಕ್ಷಿತ 64-ಅಕ್ಷರಗಳ ವರ್ಣಮಾಲೆ",
+      "uppercase": "ದೊಡ್ಡ ಅಕ್ಷರದ ಔಟ್‌ಪುಟ್",
+      "uppercaseDescription": "Hex / Base32 ಅಕ್ಷರಗಳನ್ನು ದೊಡ್ಡ ಅಕ್ಷರಗಳಲ್ಲಿ ತೋರಿಸಿ",
+      "generatedIds": "ರಚಿಸಲಾದ IDಗಳು"
+    },
+    "password": {
+      "modePassword": "ಪಾಸ್‌ವರ್ಡ್",
+      "modePassphrase": "ಪಾಸ್‌ಫ್ರೇಸ್",
+      "optionsTitle": "ರಹಸ್ಯ ಜನರೇಟರ್ ಆಯ್ಕೆಗಳು",
+      "type": "ಪ್ರಕಾರ",
+      "symbols": "ಚಿಹ್ನೆಗಳು (!@#$...)",
+      "characterClasses": "ಅಕ್ಷರ ವರ್ಗಗಳು",
+      "uppercase": "ದೊಡ್ಡ ಅಕ್ಷರಗಳು (A–Z)",
+      "lowercase": "ಸಣ್ಣ ಅಕ್ಷರಗಳು (a–z)",
+      "digits": "ಅಂಕಿಗಳು (0–9)",
+      "excludeAmbiguous": "ಗೊಂದಲದ ಅಕ್ಷರಗಳನ್ನು ಹೊರಗಿಡಿ",
+      "excludeAmbiguousDescription": "I, l, 1, O, 0, o ಅನ್ನು ತೆಗೆದುಹಾಕುತ್ತದೆ",
+      "wordCount": "ಪದಗಳ ಸಂಖ್ಯೆ",
+      "capitalizeWords": "ಪದಗಳ ಮೊದಲ ಅಕ್ಷರವನ್ನು ದೊಡ್ಡದು ಮಾಡಿ",
+      "appendNumber": "ಕೊನೆಗೆ 2-ಅಂಕಿಯ ಸಂಖ್ಯೆಯನ್ನು ಸೇರಿಸಿ",
+      "separator": "ವಿಭಜಕ",
+      "separatorLabel": "ಪದ ವಿಭಜಕ",
+      "pinLength": "PIN ಉದ್ದ",
+      "entropy": "ಎಂಟ್ರೋಪಿ",
+      "entropyValue": "{{bits}} ಬಿಟ್‌ಗಳು",
+      "strength": "ಸಾಮರ್ಥ್ಯ",
+      "strengthWeak": "ದುರ್ಬಲ",
+      "strengthFair": "ಸಾಧಾರಣ",
+      "strengthStrong": "ಬಲವಾದ",
+      "strengthVeryStrong": "ಅತ್ಯಂತ ಬಲವಾದ",
+      "generatedSecrets": "ರಚಿಸಲಾದ ರಹಸ್ಯಗಳು"
+    }
+  },
+  "cryptoJwt": {
+    "durationDaysHours": "{{days}}ದಿ {{hours}}ಗಂ",
+    "durationHoursMinutes": "{{hours}}ಗಂ {{mins}}ನಿಮಿ",
+    "durationMinutes": "{{mins}}ನಿಮಿ",
+    "expiredAgo": "{{duration}} ಹಿಂದೆ ಅವಧಿ ಮುಗಿದಿದೆ",
+    "validFor": "{{duration}} ವರೆಗೆ ಮಾನ್ಯ",
+    "unknownAlgorithm": "ತಿಳಿದಿಲ್ಲ",
+    "verificationFailed": "ಪರಿಶೀಲನೆ ವಿಫಲವಾಗಿದೆ",
+    "jwtTitle": "JSON Web Token",
+    "encodedJwt": "ಎನ್‌ಕೋಡ್ ಮಾಡಿದ JWT",
+    "jwtPlaceholder": "JWT ಪೇಸ್ಟ್ ಮಾಡಿ (header.payload.signature)...",
+    "verifyTitle": "HMAC ಸಹಿಯನ್ನು ಪರಿಶೀಲಿಸಿ (ಐಚ್ಛಿಕ)",
+    "secretLabel": "HMAC ಹಂಚಿದ ರಹಸ್ಯ",
+    "secretPlaceholder": "HS256 / HS384 / HS512 ಗಾಗಿ ಹಂಚಿದ ರಹಸ್ಯ...",
+    "statAlg": "ಅಲ್ಗಾರಿದಮ್",
+    "statStatus": "ಸ್ಥಿತಿ",
+    "headerJson": "ಹೆಡರ್ (JSON)",
+    "payloadClaimsJson": "ಪೇಲೋಡ್ ಕ್ಲೈಮ್‌ಗಳು (JSON)"
+  },
+  "cryptoEncode": {
+    "direction": {
+      "encode": "ಎನ್‌ಕೋಡ್",
+      "decode": "ಡಿಕೋಡ್"
+    },
+    "source": {
+      "text": "ಪಠ್ಯ",
+      "file": "ಫೈಲ್ / Data-URI"
+    },
+    "settingsTitle": "ಎನ್‌ಕೋಡಿಂಗ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
+    "directionLabel": "ದಿಕ್ಕು",
+    "formatLabel": "ಫಾರ್ಮ್ಯಾಟ್",
+    "sourceLabel": "ಮೂಲ",
+    "dropFile": "ಎನ್‌ಕೋಡ್ ಮಾಡಲು ಯಾವುದೇ ಬೈನರಿ/ಚಿತ್ರ ಫೈಲ್ ಡ್ರಾಪ್ ಮಾಡಿ",
+    "plaintext": "ಸರಳ ಪಠ್ಯ",
+    "encodedLabel": "ಎನ್‌ಕೋಡ್ ಮಾಡಲಾಗಿದೆ ({{format}})",
+    "decodedOutput": "ಡಿಕೋಡ್ ಮಾಡಿದ ಔಟ್‌ಪುಟ್"
+  },
+  "cryptoEncrypt": {
+    "action": {
+      "encrypt": "ಎನ್‌ಕ್ರಿಪ್ಟ್",
+      "decrypt": "ಡಿಕ್ರಿಪ್ಟ್"
+    },
+    "outputFormat": {
+      "ascii": "ASCII ಪಠ್ಯ",
+      "binary": "ಬೈನರಿ"
+    },
+    "inputType": {
+      "text": "ಪಠ್ಯ",
+      "file": "ಫೈಲ್"
+    },
+    "cipherHints": {
+      "age": "ಪ್ರಮಾಣಿತ Age ಫಾರ್ಮ್ಯಾಟ್ — age CLI ನೊಂದಿಗೆ ಹೊಂದಿಕೊಳ್ಳುತ್ತದೆ.",
+      "aes256gcm": "PBKDF2-SHA256 ಕೀ ವ್ಯುತ್ಪತ್ತಿಯೊಂದಿಗೆ ದೃಢೀಕರಿಸಿದ AES-256-GCM ಸೈಫರ್.",
+      "xchacha20poly1305": "192-ಬಿಟ್ ನಾನ್ಸ್ ಹೊಂದಿರುವ ಆಧುನಿಕ ದೃಢೀಕರಿಸಿದ ಸೈಫರ್, ಸಾಫ್ಟ್‌ವೇರ್‌ನಲ್ಲಿ ವೇಗವಾಗಿದೆ.",
+      "chacha20poly1305": "TLS 1.3 ಮತ್ತು WireGuard ನಲ್ಲಿ ಬಳಸುವ RFC 8439 ದೃಢೀಕರಿಸಿದ ಸೈಫರ್.",
+      "opensslAes256cbc": "openssl enc -d -aes-256-cbc -pbkdf2 ನೊಂದಿಗೆ ಹೊಂದಿಕೊಳ್ಳುತ್ತದೆ (ದೃಢೀಕರಿಸದ CBC; OpenSSL ಹೊಂದಾಣಿಕೆ ಅಗತ್ಯವಿಲ್ಲದಿದ್ದರೆ Age/AEAD ಆಯ್ಕೆಮಾಡಿ)."
+    },
+    "encryptFile": "ಫೈಲ್ ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಿ",
+    "decryptFile": "ಫೈಲ್ ಡಿಕ್ರಿಪ್ಟ್ ಮಾಡಿ",
+    "optionsTitle": "ಎನ್‌ಕ್ರಿಪ್ಶನ್ ಆಯ್ಕೆಗಳು",
+    "descLargeFile": "ದೊಡ್ಡ ಫೈಲ್ ಪತ್ತೆಯಾಗಿದೆ (>2 MB) — ಸಿದ್ಧವಾದಾಗ ಇನ್‌ಪುಟ್ ಮತ್ತು ಔಟ್‌ಪುಟ್ ನಡುವಿನ ಬಟನ್ ಕ್ಲಿಕ್ ಮಾಡಿ.",
+    "descDecrypt": "Age, AES-256-GCM, XChaCha20-Poly1305, ChaCha20-Poly1305, ಮತ್ತು OpenSSL AES-256-CBC (ಬೈನರಿ ಅಥವಾ ASCII/Base64) ಅನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಗುರುತಿಸುತ್ತದೆ.",
+    "descEncrypt": "ಪಾಸ್‌ಫ್ರೇಸ್ ನಮೂದಿಸಿದ ತಕ್ಷಣ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಲೈವ್ ಆಗಿ ನಡೆಯುತ್ತದೆ.",
+    "infoAge": "<age>Age</age> ಎಂಬುದು scrypt + ChaCha20-Poly1305 ಅನ್ನು ಬಳಸುತ್ತದೆ ಮತ್ತು <cmd>age</cmd> CLI ನೊಂದಿಗೆ ನೇರವಾಗಿ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತದೆ.",
+    "infoAead": "<aes>AES-256-GCM</aes>, <xchacha>XChaCha20-Poly1305</xchacha>, ಮತ್ತು <chacha>ChaCha20-Poly1305</chacha> ಯಾದೃಚ್ಛಿಕ 128-ಬಿಟ್ ಸಾಲ್ಟ್ ಮತ್ತು ದೃಢೀಕರಿಸಿದ ಎನ್‌ಕ್ರಿಪ್ಶನ್ ಟ್ಯಾಗ್‌ಗಳೊಂದಿಗೆ PBKDF2-HMAC-SHA256 (100,000 ಪುನರಾವರ್ತನೆಗಳು) ಮೂಲಕ 256-ಬಿಟ್ ಕೀಗಳನ್ನು ರಚಿಸುತ್ತವೆ.",
+    "infoOpenssl": "<openssl>OpenSSL AES-256-CBC</openssl> ಎಂಬುದು <cmd>openssl enc -aes-256-cbc -pbkdf2 -salt</cmd> ಗೆ ಹೊಂದಿಕೊಳ್ಳುತ್ತದೆ (Base64 ASCII ಗಾಗಿ <flag>-a</flag> ಸೇರಿಸಿ). CBC ದೃಢೀಕರಿಸಲ್ಪಟ್ಟಿಲ್ಲ; OpenSSL ಹೊಂದಾಣಿಕೆ ಅಗತ್ಯವಿಲ್ಲದಿದ್ದರೆ Age ಅಥವಾ AEAD ಸೈಫರ್ ಆಯ್ಕೆಮಾಡಿ.",
+    "actionLabel": "ಕ್ರಿಯೆ",
+    "cipherLabel": "ಸೈಫರ್",
+    "outputFormatLabel": "ಔಟ್‌ಪುಟ್ ಫಾರ್ಮ್ಯಾಟ್",
+    "inputTypeLabel": "ಇನ್‌ಪುಟ್ ಪ್ರಕಾರ",
+    "passphraseLabel": "ಪಾಸ್‌ಫ್ರೇಸ್",
+    "passphrasePlaceholder": "ಬಲವಾದ ಪಾಸ್‌ಫ್ರೇಸ್ ನಮೂದಿಸಿ...",
+    "rememberPassphraseFile": "<bold>ನಿಮ್ಮ ಪಾಸ್‌ಫ್ರೇಸ್ ಅನ್ನು ನೆನಪಿಟ್ಟುಕೊಳ್ಳಿ:</bold> ಎಲ್ಲವೂ ಲೋಕಲ್ ಆಗಿ ಎನ್‌ಕ್ರಿಪ್ಟ್ ಆಗುತ್ತದೆ ಮತ್ತು ಎಂದಿಗೂ ಉಳಿಸಲಾಗುವುದಿಲ್ಲ. ಈ ನಿಖರವಾದ ಪಾಸ್‌ಫ್ರೇಸ್ ಇಲ್ಲದಿದ್ದರೆ, ನಿಮ್ಮ ಫೈಲ್ ಅನ್ನು ನಂತರ ಡಿಕ್ರಿಪ್ಟ್ ಮಾಡಲು ಅಥವಾ ಮರುಪಡೆಯಲು ಸಾಧ್ಯವಿಲ್ಲ.",
+    "rememberPassphraseMessage": "<bold>ನಿಮ್ಮ ಪಾಸ್‌ಫ್ರೇಸ್ ಅನ್ನು ನೆನಪಿಟ್ಟುಕೊಳ್ಳಿ:</bold> ಎಲ್ಲವೂ ಲೋಕಲ್ ಆಗಿ ಎನ್‌ಕ್ರಿಪ್ಟ್ ಆಗುತ್ತದೆ ಮತ್ತು ಎಂದಿಗೂ ಉಳಿಸಲಾಗುವುದಿಲ್ಲ. ಈ ನಿಖರವಾದ ಪಾಸ್‌ಫ್ರೇಸ್ ಇಲ್ಲದಿದ್ದರೆ, ನಿಮ್ಮ ಸಂದೇಶವನ್ನು ನಂತರ ಡಿಕ್ರಿಪ್ಟ್ ಮಾಡಲು ಅಥವಾ ಮರುಪಡೆಯಲು ಸಾಧ್ಯವಿಲ್ಲ.",
+    "plaintext": "ಸರಳ ಪಠ್ಯ",
+    "encryptedText": "ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಿದ ಪಠ್ಯ",
+    "binaryReadyTitle": "ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಿದ ಬೈನರಿ ಔಟ್‌ಪುಟ್ ಸಿದ್ಧವಾಗಿದೆ",
+    "binaryReadyBody": "ಕೆಳಗೆ <file>{{filename}}</file> ಉಳಿಸಿ, ಅಥವಾ ನಕಲಿಸಿ-ಪೇಸ್ಟ್ ಮಾಡಬಹುದಾದ ಬ್ಲಾಕ್‌ಗಾಗಿ ಔಟ್‌ಪುಟ್ ಫಾರ್ಮ್ಯಾಟ್ ಅನ್ನು <bold>ASCII ಪಠ್ಯ</bold> ಗೆ ಬದಲಾಯಿಸಿ.",
+    "outputPreview": "ಔಟ್‌ಪುಟ್ ಮುನ್ನೋಟ"
+  },
+  "cryptoKeygen": {
+    "regenerate": "ಮರುರಚಿಸಿ",
+    "optionsTitle": "SSH ಕೀಪೇರ್ ಆಯ್ಕೆಗಳು",
+    "optionsDescription": "ಆಯ್ಕೆಗಳು ಬದಲಾದಾಗಲೆಲ್ಲಾ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಹೊಸ Ed25519 ಕೀಪೇರ್ ಅನ್ನು ರಚಿಸುತ್ತದೆ.",
+    "commentLabel": "ಕೀ ಕಾಮೆಂಟ್",
+    "commentPlaceholder": "you@hostname",
+    "passphraseLabel": "ಪ್ರೈವೇಟ್ ಕೀ ಪಾಸ್‌ಫ್ರೇಸ್ (ಐಚ್ಛಿಕ)",
+    "passphrasePlaceholder": "ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡದ ಕೀಗಾಗಿ ಖಾಲಿ ಬಿಡಿ",
+    "statType": "ಪ್ರಕಾರ",
+    "statFingerprint": "ಫಿಂಗರ್‌ಪ್ರಿಂಟ್",
+    "publicKeyLabel": "ಪಬ್ಲಿಕ್ ಕೀ (id_ed25519.pub)",
+    "privateKeyLabel": "ಪ್ರೈವೇಟ್ ಕೀ (id_ed25519)"
+  },
+  "cryptoAdvanced": {
+    "totp": {
+      "optionsTitle": "ತಾತ್ಕಾಲಿಕ TOTP / otpauth:// ರಹಸ್ಯ",
+      "optionsDescription": "ಸಂಪೂರ್ಣವಾಗಿ ತಾತ್ಕಾಲಿಕ ಪರೀಕ್ಷಕ — ರಹಸ್ಯಗಳು ಮೆಮೊರಿಯಲ್ಲಿ ಮಾತ್ರ ಇರುತ್ತವೆ ಮತ್ತು ಎಂದಿಗೂ ಸಂಗ್ರಹಿಸಲಾಗುವುದಿಲ್ಲ ಅಥವಾ ಕಳುಹಿಸಲಾಗುವುದಿಲ್ಲ.",
+      "secretLabel": "Base32 ರಹಸ್ಯ ಅಥವಾ `otpauth://` URI",
+      "secretPlaceholder": "JBSWY3DPEHPK3PXP ಅಥವಾ otpauth://totp/...",
+      "algorithm": "ಅಲ್ಗಾರಿದಮ್",
+      "digits": "ಅಂಕಿಗಳು",
+      "digitsOption_one": "{{count}} ಅಂಕಿ",
+      "digitsOption_other": "{{count}} ಅಂಕಿಗಳು",
+      "period": "ಅವಧಿ (ಸೆ.)",
+      "issuer": "ವಿತರಕ",
+      "account": "ಖಾತೆ",
+      "liveCodeLabel": "ಲೈವ್ {{algorithm}} ಒನ್-ಟೈಮ್ ಕೋಡ್",
+      "rotatesIn": "{{seconds}} ಸೆ. ನಲ್ಲಿ ಬದಲಾಗುತ್ತದೆ · ಕೌಂಟರ್ {{counter}}",
+      "uriLabel": "otpauth:// URI",
+      "openAsQr": "URI ಅನ್ನು QR ಆಗಿ ತೆರೆಯಿರಿ"
+    },
+    "cert": {
+      "optionsTitle": "PEM ಸರಣಿ ಅಥವಾ DER ಪ್ರಮಾಣಪತ್ರ",
+      "optionsDescription": ".pem, .crt, .cer, ಅಥವಾ .der ಫೈಲ್‌ಗಳನ್ನು ಡ್ರಾಪ್ ಮಾಡಿ ಅಥವಾ PEM ಬ್ಲಾಕ್‌ಗಳನ್ನು ಪೇಸ್ಟ್ ಮಾಡಿ.",
+      "dropFile": "ಪ್ರಮಾಣಪತ್ರ ಫೈಲ್ ಡ್ರಾಪ್ ಮಾಡಿ (.pem, .crt, .cer, .der)",
+      "pastePem": "ಅಥವಾ PEM ಪ್ರಮಾಣಪತ್ರ(ಗಳನ್ನು) ಪೇಸ್ಟ್ ಮಾಡಿ",
+      "pemPlaceholder": "-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----",
+      "statCertificates": "ಪ್ರಮಾಣಪತ್ರಗಳು",
+      "statEncoding": "ಎನ್‌ಕೋಡಿಂಗ್",
+      "certHeading": "ಪ್ರಮಾಣಪತ್ರ #{{index}} · X.509 v{{version}}",
+      "expired": "ಅವಧಿ ಮುಗಿದಿದೆ",
+      "withinValidity": "ಮಾನ್ಯತಾ ಅವಧಿಯಲ್ಲಿದೆ",
+      "selfIssued": "ಸ್ವಯಂ-ವಿತರಿತ",
+      "subject": "ವಿಷಯ",
+      "issuer": "ವಿತರಕ",
+      "validFrom": "ಇಂದ ಮಾನ್ಯ",
+      "validUntil": "ವರೆಗೆ ಮಾನ್ಯ",
+      "serial": "ಸೀರಿಯಲ್",
+      "algorithms": "ಅಲ್ಗಾರಿದಮ್‌ಗಳು",
+      "san": "ವಿಷಯದ ಪರ್ಯಾಯ ಹೆಸರುಗಳು (SAN)",
+      "sha256Fingerprint": "SHA-256 ಫಿಂಗರ್‌ಪ್ರಿಂಟ್",
+      "sha1Fingerprint": "SHA-1 ಫಿಂಗರ್‌ಪ್ರಿಂಟ್",
+      "inspectAnother": "ಇನ್ನೊಂದನ್ನು ಪರಿಶೀಲಿಸಿ"
+    }
+  }
+}

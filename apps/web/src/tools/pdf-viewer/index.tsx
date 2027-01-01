@@ -261,7 +261,6 @@ export default function PdfViewerTool() {
       layout="studio"
       fixedViewport={Boolean(file)}
       hideAppBar={Boolean(file) && chromeHidden}
-      hideFloatingFullscreenExit={Boolean(file) && chromeHidden}
       inputPanel={body}
       outputPanel={null}
     />

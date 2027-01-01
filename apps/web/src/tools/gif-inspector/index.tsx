@@ -1,5 +1,6 @@
 import { Check } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   AdvancedAccordion,
   ErrorBanner,
@@ -20,6 +21,7 @@ import { getToolById } from '../../registry/tools';
 const TOOL = getToolById('gif-inspector');
 
 export default function GifInspectorTool() {
+  const { t } = useTranslation('tools-media');
   const [file, setFile] = useState<LoadedFile | null>(null);
   const [decoded, setDecoded] = useState<DecodedGif | null>(null);
   const [activeFrame, setActiveFrame] = useState(0);
@@ -78,11 +80,11 @@ export default function GifInspectorTool() {
 
   const inputPanel = (
     <>
-      <OptionGroup title="Source GIF">
+      <OptionGroup title={t('gifInspector.sourceGif')}>
         <FileDropzone
           accept="image/gif,.gif"
-          label="Drop an animated GIF or browse"
-          hint="Inspect dimensions, delays, FPS, transparency, and color palettes offline."
+          label={t('gifInspector.dropLabel')}
+          hint={t('gifInspector.dropHint')}
           file={file}
           onFile={(f) => void inspectFile(f)}
           onClear={() => {
@@ -93,16 +95,16 @@ export default function GifInspectorTool() {
         />
       </OptionGroup>
 
-      <OptionGroup title="Playback Options">
+      <OptionGroup title={t('gifInspector.playbackOptions')}>
         <ToggleField
-          label="Custom playback FPS"
-          description="Override embedded per-frame GIF timing during inspection"
+          label={t('gifInspector.customPlaybackFps')}
+          description={t('gifInspector.customPlaybackFpsDesc')}
           checked={overrideFps}
           onChange={setOverrideFps}
         />
         {overrideFps && (
           <SliderField
-            label="Playback FPS"
+            label={t('gifInspector.playbackFps')}
             value={customFps}
             min={1}
             max={60}
@@ -113,44 +115,44 @@ export default function GifInspectorTool() {
         )}
 
         {meta && (
-          <AdvancedAccordion title="Metadata Details" defaultOpen>
+          <AdvancedAccordion title={t('gifInspector.metadataDetails')} defaultOpen>
             <dl className="grid grid-cols-2 gap-2.5 font-mono text-xs tabular-nums">
               <div className="rounded-lg bg-surface-card p-2.5 border border-border-default">
-                <dt className="text-text-muted">Dimensions</dt>
+                <dt className="text-text-muted">{t('gifInspector.dimensions')}</dt>
                 <dd className="mt-0.5 font-semibold text-text-primary">
                   {meta.width} × {meta.height}
                 </dd>
               </div>
               <div className="rounded-lg bg-surface-card p-2.5 border border-border-default">
-                <dt className="text-text-muted">File Size</dt>
+                <dt className="text-text-muted">{t('gifInspector.fileSize')}</dt>
                 <dd className="mt-0.5 font-semibold text-text-primary">
                   {formatBytes(meta.fileSize)}
                 </dd>
               </div>
               <div className="rounded-lg bg-surface-card p-2.5 border border-border-default">
-                <dt className="text-text-muted">Duration</dt>
+                <dt className="text-text-muted">{t('gifInspector.duration')}</dt>
                 <dd className="mt-0.5 font-semibold text-text-primary">
                   {meta.totalDurationMs} ms
                 </dd>
               </div>
               <div className="rounded-lg bg-surface-card p-2.5 border border-border-default">
-                <dt className="text-text-muted">Average FPS</dt>
+                <dt className="text-text-muted">{t('gifInspector.averageFps')}</dt>
                 <dd className="mt-0.5 font-semibold text-text-primary">
                   {meta.averageFps.toFixed(2)} fps
                 </dd>
               </div>
               <div className="rounded-lg bg-surface-card p-2.5 border border-border-default">
-                <dt className="text-text-muted">Loop Mode</dt>
+                <dt className="text-text-muted">{t('gifInspector.loopMode')}</dt>
                 <dd className="mt-0.5 font-semibold text-text-primary">
                   {meta.repeat.mode === 'infinite'
-                    ? 'Infinite'
+                    ? t('gifInspector.infinite')
                     : `${meta.repeat.count}×`}
                 </dd>
               </div>
               <div className="rounded-lg bg-surface-card p-2.5 border border-border-default">
-                <dt className="text-text-muted">Transparency</dt>
+                <dt className="text-text-muted">{t('gifInspector.transparency')}</dt>
                 <dd className="mt-0.5 font-semibold text-text-primary">
-                  {meta.hasTransparency ? 'Yes' : 'No'}
+                  {meta.hasTransparency ? t('gifInspector.yes') : t('gifInspector.no')}
                 </dd>
               </div>
             </dl>
@@ -175,7 +177,7 @@ export default function GifInspectorTool() {
           activeFrameIndex={activeFrame}
           onFrameChange={setActiveFrame}
           playbackFps={overrideFps ? customFps : null}
-          alt={file?.name ?? 'GIF preview'}
+          alt={file?.name ?? t('gifInspector.previewAlt')}
           showMatteToggle={Boolean(meta?.hasTransparency)}
         />
       )}
@@ -184,12 +186,12 @@ export default function GifInspectorTool() {
         <ResultStatBar
           durationMs={durationMs}
           items={[
-            { label: 'Frames', value: String(meta.frameCount) },
-            { label: 'Avg FPS', value: `${meta.averageFps}` },
+            { label: t('gifInspector.frames'), value: String(meta.frameCount) },
+            { label: t('gifInspector.avgFps'), value: `${meta.averageFps}` },
             ...(currentFrameInfo
               ? [
-                  { label: 'Frame Delay', value: `${currentFrameInfo.delayMs} ms` },
-                  { label: 'Disposal', value: currentFrameInfo.disposal },
+                  { label: t('gifInspector.frameDelay'), value: `${currentFrameInfo.delayMs} ms` },
+                  { label: t('gifInspector.disposal'), value: currentFrameInfo.disposal },
                 ]
               : []),
           ]}
@@ -200,9 +202,9 @@ export default function GifInspectorTool() {
         <section className="rounded-2xl border border-border-default bg-surface-card p-4 sm:p-5">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-text-muted">
-              Global Palette ({meta.globalPalette.length} colors)
+              {t('gifInspector.globalPalette', { count: meta.globalPalette.length })}
             </h2>
-            <span className="text-xs text-text-muted">Click any swatch to copy HEX</span>
+            <span className="text-xs text-text-muted">{t('gifInspector.clickToCopyHex')}</span>
           </div>
           <div className="flex flex-wrap gap-2">
             {meta.globalPalette.slice(0, 64).map((hex, i) => (
@@ -210,7 +212,7 @@ export default function GifInspectorTool() {
                 key={`${hex}-${i}`}
                 type="button"
                 onClick={() => void handleCopyHex(hex)}
-                title={`Copy ${hex}`}
+                title={t('gifInspector.copyColor', { hex })}
                 className="group inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border-default bg-surface-subtle px-2 py-1 font-mono text-[11px] text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <span

@@ -9,6 +9,7 @@ import {
   hasBundledLocalePack,
   hasBundledPagesPack,
   hasBundledRegistryPack,
+  hasBundledToolsPack,
   hasBundledUiPack,
   hasBundledWorkflowsPack,
   i18n,
@@ -17,11 +18,13 @@ import {
   PILOT_LOCALES,
   resolveEffectiveLocale,
   SUPPORTED_LOCALES,
+  TOOL_DOMAINS,
 } from '../i18n';
 import HomePage from '../pages/HomePage';
 import PrivacyPolicyPage from '../pages/PrivacyPolicyPage';
 import WorkflowsPage from '../pages/WorkflowsPage';
 import { getToolById, searchTools } from '../registry/tools';
+import CryptoEncryptTool from '../tools/crypto-encrypt';
 
 describe('i18n foundation (30 languages)', () => {
   afterEach(async () => {
@@ -69,14 +72,44 @@ describe('i18n foundation (30 languages)', () => {
     expect(i18n.t('pdfViewer.pagesCount', { count: 15 })).toBe('15 صفحة');
   });
 
-  it('bundles common, registry, ui, pages, and workflows packs for all 30 locales', () => {
+  it('bundles common, registry, ui, pages, workflows, and all 8 tool domain packs for all 30 locales', () => {
     for (const locale of SUPPORTED_LOCALES) {
       expect(hasBundledLocalePack(locale.code), `missing common for ${locale.code}`).toBe(true);
       expect(hasBundledRegistryPack(locale.code), `missing registry for ${locale.code}`).toBe(true);
       expect(hasBundledUiPack(locale.code), `missing ui for ${locale.code}`).toBe(true);
       expect(hasBundledPagesPack(locale.code), `missing pages for ${locale.code}`).toBe(true);
       expect(hasBundledWorkflowsPack(locale.code), `missing workflows for ${locale.code}`).toBe(true);
+      for (const domain of TOOL_DOMAINS) {
+        expect(hasBundledToolsPack(domain, locale.code), `missing ${domain} for ${locale.code}`).toBe(true);
+      }
     }
+  });
+
+  it('localizes /encrypt tool internals across non-English locales (es, ar)', async () => {
+    await applyLocalePreference('es', { persist: false });
+    const view = render(
+      <ThemeProvider>
+        <MemoryRouter initialEntries={['/encrypt']}>
+          <CryptoEncryptTool />
+        </MemoryRouter>
+      </ThemeProvider>,
+    );
+    const esEncryptHeading = i18n.t('tools-crypto:cryptoEncrypt.optionsTitle');
+    expect(esEncryptHeading).not.toBe('Encryption Options');
+    expect(screen.getByText(esEncryptHeading)).toBeInTheDocument();
+    view.unmount();
+
+    await applyLocalePreference('ar', { persist: false });
+    render(
+      <ThemeProvider>
+        <MemoryRouter initialEntries={['/encrypt']}>
+          <CryptoEncryptTool />
+        </MemoryRouter>
+      </ThemeProvider>,
+    );
+    const arEncryptHeading = i18n.t('tools-crypto:cryptoEncrypt.optionsTitle');
+    expect(arEncryptHeading).not.toBe('Encryption Options');
+    expect(screen.getByText(arEncryptHeading)).toBeInTheDocument();
   });
 
   it('localizes WorkflowsPage templates, buttons, tool names, and workflow plurals', async () => {

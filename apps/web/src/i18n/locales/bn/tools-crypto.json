@@ -1,0 +1,201 @@
+{
+  "cryptoHash": {
+    "mode": {
+      "text": "টেক্সট",
+      "file": "ফাইল"
+    },
+    "inputSource": "ইনপুট উৎস",
+    "plaintextInput": "সাধারণ টেক্সট ইনপুট",
+    "plaintextPlaceholder": "লাইভ হ্যাশ বের করতে টেক্সট লিখুন বা পেস্ট করুন...",
+    "dropFile": "হ্যাশ বের করতে যেকোনো ফাইল ড্রপ করুন",
+    "verifyChecksum": "চেকসাম যাচাই করুন (ঐচ্ছিক)",
+    "expectedChecksumLabel": "প্রত্যাশিত চেকসাম Hex",
+    "expectedChecksumPlaceholder": "প্রত্যাশিত BLAKE3, SHA-256, SHA-512, SHA-1 বা MD5 Hex পেস্ট করুন...",
+    "checksumMatch": "চেকসাম {{algorithm}}-এর সাথে মিলেছে",
+    "checksumMismatch": "গণনাকৃত কোনো ডাইজেস্টই এই চেকসামের সাথে মেলেনি",
+    "statBytes": "বাইট",
+    "statAlgorithms": "অ্যালগরিদম",
+    "computedDigests": "গণনাকৃত ডাইজেস্টসমূহ",
+    "copyDigestLabel": "{{algorithm}} ডাইজেস্ট কপি করুন",
+    "copied": "কপি হয়েছে",
+    "copy": "কপি করুন"
+  },
+  "cryptoId": {
+    "regenerate": "আবার তৈরি করুন",
+    "count": "সংখ্যা",
+    "length": "দৈর্ঘ্য",
+    "generated": "তৈরি হয়েছে",
+    "id": {
+      "optionsTitle": "ID জেনারেটর বিকল্প",
+      "format": "ফরম্যাট",
+      "customAlphabet": "কাস্টম বর্ণমালা",
+      "customAlphabetLabel": "কাস্টম NanoID বর্ণমালা",
+      "customAlphabetPlaceholder": "ডিফল্ট URL-নিরাপদ 64-অক্ষরের বর্ণমালা",
+      "uppercase": "বড় হাতের আউটপুট",
+      "uppercaseDescription": "Hex / Base32 অক্ষরগুলো বড় হাতের অক্ষরে দেখান",
+      "generatedIds": "তৈরিকৃত ID সমূহ"
+    },
+    "password": {
+      "modePassword": "পাসওয়ার্ড",
+      "modePassphrase": "পাসফ্রেজ",
+      "optionsTitle": "সিক্রেট জেনারেটর বিকল্প",
+      "type": "ধরন",
+      "symbols": "চিহ্ন (!@#$...)",
+      "characterClasses": "অক্ষরের শ্রেণি",
+      "uppercase": "বড় হাতের অক্ষর (A–Z)",
+      "lowercase": "ছোট হাতের অক্ষর (a–z)",
+      "digits": "সংখ্যা (0–9)",
+      "excludeAmbiguous": "বিভ্রান্তিকর অক্ষর বাদ দিন",
+      "excludeAmbiguousDescription": "I, l, 1, O, 0, o বাদ দেয়",
+      "wordCount": "শব্দ সংখ্যা",
+      "capitalizeWords": "শব্দের প্রথম অক্ষর বড় করুন",
+      "appendNumber": "শেষে ২ অঙ্কের সংখ্যা যোগ করুন",
+      "separator": "বিভাজক",
+      "separatorLabel": "শব্দ বিভাজক",
+      "pinLength": "PIN-এর দৈর্ঘ্য",
+      "entropy": "এনট্রপি",
+      "entropyValue": "{{bits}} বিট",
+      "strength": "শক্তি",
+      "strengthWeak": "দুর্বল",
+      "strengthFair": "মাঝারি",
+      "strengthStrong": "শক্তিশালী",
+      "strengthVeryStrong": "খুব শক্তিশালী",
+      "generatedSecrets": "তৈরিকৃত সিক্রেটসমূহ"
+    }
+  },
+  "cryptoJwt": {
+    "durationDaysHours": "{{days}} দিন {{hours}} ঘ.",
+    "durationHoursMinutes": "{{hours}} ঘ. {{mins}} মি.",
+    "durationMinutes": "{{mins}} মি.",
+    "expiredAgo": "{{duration}} আগে মেয়াদোত্তীর্ণ",
+    "validFor": "{{duration}} পর্যন্ত বৈধ",
+    "unknownAlgorithm": "অজানা",
+    "verificationFailed": "যাচাইকরণ ব্যর্থ হয়েছে",
+    "jwtTitle": "JSON Web Token",
+    "encodedJwt": "এনকোড করা JWT",
+    "jwtPlaceholder": "একটি JWT পেস্ট করুন (header.payload.signature)...",
+    "verifyTitle": "HMAC সিগনেচার যাচাই করুন (ঐচ্ছিক)",
+    "secretLabel": "HMAC শেয়ার্ড সিক্রেট",
+    "secretPlaceholder": "HS256 / HS384 / HS512-এর জন্য শেয়ার্ড সিক্রেট...",
+    "statAlg": "Alg",
+    "statStatus": "অবস্থা",
+    "headerJson": "হেডার (JSON)",
+    "payloadClaimsJson": "পেলোড ক্লেইম (JSON)"
+  },
+  "cryptoEncode": {
+    "direction": {
+      "encode": "এনকোড",
+      "decode": "ডিকোড"
+    },
+    "source": {
+      "text": "টেক্সট",
+      "file": "ফাইল / Data-URI"
+    },
+    "settingsTitle": "এনকোডিং সেটিংস",
+    "directionLabel": "দিক",
+    "formatLabel": "ফরম্যাট",
+    "sourceLabel": "উৎস",
+    "dropFile": "এনকোড করতে যেকোনো বাইনারি/ছবি ফাইল ড্রপ করুন",
+    "plaintext": "সাধারণ টেক্সট",
+    "encodedLabel": "এনকোড করা ({{format}})",
+    "decodedOutput": "ডিকোড করা আউটপুট"
+  },
+  "cryptoEncrypt": {
+    "action": {
+      "encrypt": "এনক্রিপ্ট",
+      "decrypt": "ডিক্রিপ্ট"
+    },
+    "outputFormat": {
+      "ascii": "ASCII টেক্সট",
+      "binary": "বাইনারি"
+    },
+    "inputType": {
+      "text": "টেক্সট",
+      "file": "ফাইল"
+    },
+    "cipherHints": {
+      "age": "স্ট্যান্ডার্ড Age ফরম্যাট — age CLI-এর সাথে সামঞ্জস্যপূর্ণ।",
+      "aes256gcm": "PBKDF2-SHA256 কি ডেরিভেশনসহ অথেনটিকেটেড AES-256-GCM সাইফার।",
+      "xchacha20poly1305": "192-বিট নন্সসহ আধুনিক অথেনটিকেটেড সাইফার, সফটওয়্যারে দ্রুত।",
+      "chacha20poly1305": "TLS 1.3 ও WireGuard-এ ব্যবহৃত RFC 8439 অথেনটিকেটেড সাইফার।",
+      "opensslAes256cbc": "openssl enc -d -aes-256-cbc -pbkdf2-এর সাথে সামঞ্জস্যপূর্ণ (আনঅথেনটিকেটেড CBC; OpenSSL সামঞ্জস্যতা প্রয়োজন না হলে Age/AEAD ব্যবহার করুন)।"
+    },
+    "encryptFile": "ফাইল এনক্রিপ্ট করুন",
+    "decryptFile": "ফাইল ডিক্রিপ্ট করুন",
+    "optionsTitle": "এনক্রিপশন বিকল্প",
+    "descLargeFile": "বড় ফাইল শনাক্ত হয়েছে (>2 MB) — প্রস্তুত হলে ইনপুট ও আউটপুটের মাঝের বোতামে ক্লিক করুন।",
+    "descDecrypt": "স্বয়ংক্রিয়ভাবে Age, AES-256-GCM, XChaCha20-Poly1305, ChaCha20-Poly1305 এবং OpenSSL AES-256-CBC (বাইনারি বা ASCII/Base64) শনাক্ত করে।",
+    "descEncrypt": "পাসফ্রেজ লিখলেই স্বয়ংক্রিয়ভাবে লাইভ চলে।",
+    "infoAge": "<age>Age</age> scrypt + ChaCha20-Poly1305 ব্যবহার করে এবং সরাসরি <cmd>age</cmd> CLI-এর সাথে কাজ করে।",
+    "infoAead": "<aes>AES-256-GCM</aes>, <xchacha>XChaCha20-Poly1305</xchacha> এবং <chacha>ChaCha20-Poly1305</chacha> একটি র্যান্ডম 128-বিট সল্ট ও অথেনটিকেটেড এনক্রিপশন ট্যাগসহ PBKDF2-HMAC-SHA256 (100,000 ইটারেশন) এর মাধ্যমে 256-বিট কি তৈরি করে।",
+    "infoOpenssl": "<openssl>OpenSSL AES-256-CBC</openssl>, <cmd>openssl enc -aes-256-cbc -pbkdf2 -salt</cmd>-এর সাথে মেলে (Base64 ASCII-এর জন্য <flag>-a</flag> যোগ করুন)। CBC আনঅথেনটিকেটেড; OpenSSL আন্তঃকার্যকারিতা প্রয়োজন না হলে Age বা একটি AEAD সাইফার বেছে নিন।",
+    "actionLabel": "কাজ",
+    "cipherLabel": "সাইফার",
+    "outputFormatLabel": "আউটপুট ফরম্যাট",
+    "inputTypeLabel": "ইনপুটের ধরন",
+    "passphraseLabel": "পাসফ্রেজ",
+    "passphrasePlaceholder": "শক্তিশালী পাসফ্রেজ লিখুন...",
+    "rememberPassphraseFile": "<bold>আপনার পাসফ্রেজ মনে রাখুন:</bold> সবকিছু লোকালি এনক্রিপ্ট হয় এবং কখনো সংরক্ষণ করা হয় না। ঠিক এই পাসফ্রেজটি ছাড়া আপনার ফাইল পরে ডিক্রিপ্ট বা পুনরুদ্ধার করা যাবে না।",
+    "rememberPassphraseMessage": "<bold>আপনার পাসফ্রেজ মনে রাখুন:</bold> সবকিছু লোকালি এনক্রিপ্ট হয় এবং কখনো সংরক্ষণ করা হয় না। ঠিক এই পাসফ্রেজটি ছাড়া আপনার বার্তা পরে ডিক্রিপ্ট বা পুনরুদ্ধার করা যাবে না।",
+    "plaintext": "সাধারণ টেক্সট",
+    "encryptedText": "এনক্রিপ্ট করা টেক্সট",
+    "binaryReadyTitle": "এনক্রিপ্ট করা বাইনারি আউটপুট প্রস্তুত",
+    "binaryReadyBody": "নিচে <file>{{filename}}</file> সেভ করুন, অথবা কপি-পেস্ট করার উপযোগী ব্লকের জন্য আউটপুট ফরম্যাট <bold>ASCII টেক্সট</bold>-এ পরিবর্তন করুন।",
+    "outputPreview": "আউটপুট প্রিভিউ"
+  },
+  "cryptoKeygen": {
+    "regenerate": "আবার তৈরি করুন",
+    "optionsTitle": "SSH কিপেয়ার বিকল্প",
+    "optionsDescription": "বিকল্প পরিবর্তন হলেই স্বয়ংক্রিয়ভাবে একটি নতুন Ed25519 কিপেয়ার তৈরি করে।",
+    "commentLabel": "কি মন্তব্য",
+    "commentPlaceholder": "you@hostname",
+    "passphraseLabel": "প্রাইভেট কি পাসফ্রেজ (ঐচ্ছিক)",
+    "passphrasePlaceholder": "এনক্রিপ্ট না করা কি-এর জন্য ফাঁকা রাখুন",
+    "statType": "ধরন",
+    "statFingerprint": "ফিঙ্গারপ্রিন্ট",
+    "publicKeyLabel": "পাবলিক কি (id_ed25519.pub)",
+    "privateKeyLabel": "প্রাইভেট কি (id_ed25519)"
+  },
+  "cryptoAdvanced": {
+    "totp": {
+      "optionsTitle": "অস্থায়ী TOTP / otpauth:// সিক্রেট",
+      "optionsDescription": "সম্পূর্ণ অস্থায়ী টেস্টার — সিক্রেট শুধু মেমরিতেই থাকে এবং কখনো সংরক্ষণ বা পাঠানো হয় না।",
+      "secretLabel": "Base32 সিক্রেট বা `otpauth://` URI",
+      "secretPlaceholder": "JBSWY3DPEHPK3PXP বা otpauth://totp/...",
+      "algorithm": "অ্যালগরিদম",
+      "digits": "অঙ্ক",
+      "digitsOption_one": "{{count}} অঙ্ক",
+      "digitsOption_other": "{{count}} অঙ্ক",
+      "period": "সময়কাল (সে.)",
+      "issuer": "ইস্যুয়ার",
+      "account": "অ্যাকাউন্ট",
+      "liveCodeLabel": "লাইভ {{algorithm}} ওয়ান-টাইম কোড",
+      "rotatesIn": "{{seconds}} সে.-এ পরিবর্তিত হবে · কাউন্টার {{counter}}",
+      "uriLabel": "otpauth:// URI",
+      "openAsQr": "QR হিসেবে URI খুলুন"
+    },
+    "cert": {
+      "optionsTitle": "PEM চেইন বা DER সার্টিফিকেট",
+      "optionsDescription": ".pem, .crt, .cer বা .der ফাইল ড্রপ করুন অথবা PEM ব্লক পেস্ট করুন।",
+      "dropFile": "সার্টিফিকেট ফাইল ড্রপ করুন (.pem, .crt, .cer, .der)",
+      "pastePem": "অথবা PEM সার্টিফিকেট পেস্ট করুন",
+      "pemPlaceholder": "-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----",
+      "statCertificates": "সার্টিফিকেটসমূহ",
+      "statEncoding": "এনকোডিং",
+      "certHeading": "সার্টি. #{{index}} · X.509 v{{version}}",
+      "expired": "মেয়াদোত্তীর্ণ",
+      "withinValidity": "মেয়াদের মধ্যে",
+      "selfIssued": "স্ব-ইস্যুকৃত",
+      "subject": "সাবজেক্ট",
+      "issuer": "ইস্যুয়ার",
+      "validFrom": "বৈধ শুরুর তারিখ",
+      "validUntil": "বৈধ শেষের তারিখ",
+      "serial": "সিরিয়াল",
+      "algorithms": "অ্যালগরিদম",
+      "san": "সাবজেক্ট অল্টারনেটিভ নেম (SAN)",
+      "sha256Fingerprint": "SHA-256 ফিঙ্গারপ্রিন্ট",
+      "sha1Fingerprint": "SHA-1 ফিঙ্গারপ্রিন্ট",
+      "inspectAnother": "অন্যটি পরীক্ষা করুন"
+    }
+  }
+}

@@ -1,0 +1,201 @@
+{
+  "cryptoHash": {
+    "mode": {
+      "text": "Testo",
+      "file": "File"
+    },
+    "inputSource": "Sorgente di input",
+    "plaintextInput": "Input in chiaro",
+    "plaintextPlaceholder": "Digita o incolla testo per calcolare l'hash dal vivo...",
+    "dropFile": "Trascina un file per calcolare l'hash",
+    "verifyChecksum": "Verifica checksum (Opzionale)",
+    "expectedChecksumLabel": "Checksum Hex atteso",
+    "expectedChecksumPlaceholder": "Incolla l'Hex atteso di BLAKE3, SHA-256, SHA-512, SHA-1 o MD5...",
+    "checksumMatch": "Il checksum corrisponde a {{algorithm}}",
+    "checksumMismatch": "Nessun digest calcolato corrisponde a questo checksum",
+    "statBytes": "Byte",
+    "statAlgorithms": "Algoritmi",
+    "computedDigests": "Digest calcolati",
+    "copyDigestLabel": "Copia digest {{algorithm}}",
+    "copied": "Copiato",
+    "copy": "Copia"
+  },
+  "cryptoId": {
+    "regenerate": "Rigenera",
+    "count": "Quantità",
+    "length": "Lunghezza",
+    "generated": "Generati",
+    "id": {
+      "optionsTitle": "Opzioni generatore ID",
+      "format": "Formato",
+      "customAlphabet": "Alfabeto personalizzato",
+      "customAlphabetLabel": "Alfabeto NanoID personalizzato",
+      "customAlphabetPlaceholder": "Alfabeto predefinito sicuro per URL da 64 caratteri",
+      "uppercase": "Output in maiuscolo",
+      "uppercaseDescription": "Mostra le lettere Hex / Base32 in maiuscolo",
+      "generatedIds": "ID generati"
+    },
+    "password": {
+      "modePassword": "Password",
+      "modePassphrase": "Passphrase",
+      "optionsTitle": "Opzioni generatore segreti",
+      "type": "Tipo",
+      "symbols": "Simboli (!@#$...)",
+      "characterClasses": "Classi di caratteri",
+      "uppercase": "Maiuscole (A–Z)",
+      "lowercase": "Minuscole (a–z)",
+      "digits": "Cifre (0–9)",
+      "excludeAmbiguous": "Escludi caratteri ambigui",
+      "excludeAmbiguousDescription": "Rimuove I, l, 1, O, 0, o",
+      "wordCount": "Numero di parole",
+      "capitalizeWords": "Iniziale maiuscola",
+      "appendNumber": "Aggiungi numero a 2 cifre",
+      "separator": "Separatore",
+      "separatorLabel": "Separatore di parole",
+      "pinLength": "Lunghezza PIN",
+      "entropy": "Entropia",
+      "entropyValue": "{{bits}} bit",
+      "strength": "Robustezza",
+      "strengthWeak": "debole",
+      "strengthFair": "discreta",
+      "strengthStrong": "forte",
+      "strengthVeryStrong": "Molto forte",
+      "generatedSecrets": "Segreti generati"
+    }
+  },
+  "cryptoJwt": {
+    "durationDaysHours": "{{days}}g {{hours}}h",
+    "durationHoursMinutes": "{{hours}}h {{mins}}m",
+    "durationMinutes": "{{mins}}m",
+    "expiredAgo": "Scaduto {{duration}} fa",
+    "validFor": "Valido per {{duration}}",
+    "unknownAlgorithm": "sconosciuto",
+    "verificationFailed": "Verifica non riuscita",
+    "jwtTitle": "JSON Web Token",
+    "encodedJwt": "JWT codificato",
+    "jwtPlaceholder": "Incolla un JWT (header.payload.signature)...",
+    "verifyTitle": "Verifica firma HMAC (Opzionale)",
+    "secretLabel": "Segreto condiviso HMAC",
+    "secretPlaceholder": "Segreto condiviso per HS256 / HS384 / HS512...",
+    "statAlg": "Alg",
+    "statStatus": "Stato",
+    "headerJson": "Intestazione (JSON)",
+    "payloadClaimsJson": "Claim del payload (JSON)"
+  },
+  "cryptoEncode": {
+    "direction": {
+      "encode": "Codifica",
+      "decode": "Decodifica"
+    },
+    "source": {
+      "text": "Testo",
+      "file": "File / Data-URI"
+    },
+    "settingsTitle": "Impostazioni di codifica",
+    "directionLabel": "Direzione",
+    "formatLabel": "Formato",
+    "sourceLabel": "Sorgente",
+    "dropFile": "Trascina qualsiasi file binario o immagine da codificare",
+    "plaintext": "Testo in chiaro",
+    "encodedLabel": "Codificato ({{format}})",
+    "decodedOutput": "Output decodificato"
+  },
+  "cryptoEncrypt": {
+    "action": {
+      "encrypt": "Cifra",
+      "decrypt": "Decifra"
+    },
+    "outputFormat": {
+      "ascii": "Testo ASCII",
+      "binary": "Binario"
+    },
+    "inputType": {
+      "text": "Testo",
+      "file": "File"
+    },
+    "cipherHints": {
+      "age": "Formato standard Age — compatibile con la CLI age.",
+      "aes256gcm": "Cifrario autenticato AES-256-GCM con derivazione chiave PBKDF2-SHA256.",
+      "xchacha20poly1305": "Cifrario autenticato moderno con nonce a 192 bit, veloce via software.",
+      "chacha20poly1305": "Cifrario autenticato RFC 8439 usato in TLS 1.3 e WireGuard.",
+      "opensslAes256cbc": "Compatibile con openssl enc -d -aes-256-cbc -pbkdf2 (CBC non autenticato; preferisci Age o AEAD salvo necessità di compatibilità OpenSSL)."
+    },
+    "encryptFile": "Cifra file",
+    "decryptFile": "Decifra file",
+    "optionsTitle": "Opzioni di crittografia",
+    "descLargeFile": "File di grandi dimensioni rilevato (>2 MB) — fai clic sul pulsante tra input e output quando sei pronto.",
+    "descDecrypt": "Rileva automaticamente Age, AES-256-GCM, XChaCha20-Poly1305, ChaCha20-Poly1305 e OpenSSL AES-256-CBC (binario o ASCII/Base64).",
+    "descEncrypt": "Viene eseguito dal vivo automaticamente appena inserisci una passphrase.",
+    "infoAge": "<age>Age</age> usa scrypt + ChaCha20-Poly1305 e interopera direttamente con la CLI <cmd>age</cmd>.",
+    "infoAead": "<aes>AES-256-GCM</aes>, <xchacha>XChaCha20-Poly1305</xchacha> e <chacha>ChaCha20-Poly1305</chacha> derivano chiavi a 256 bit tramite PBKDF2-HMAC-SHA256 (100.000 iterazioni) con un salt casuale a 128 bit e tag di cifratura autenticata.",
+    "infoOpenssl": "<openssl>OpenSSL AES-256-CBC</openssl> corrisponde a <cmd>openssl enc -aes-256-cbc -pbkdf2 -salt</cmd> (aggiungi <flag>-a</flag> per ASCII Base64). CBC non è autenticato; preferisci Age o un cifrario AEAD salvo necessità di interoperabilità OpenSSL.",
+    "actionLabel": "Azione",
+    "cipherLabel": "Cifrario",
+    "outputFormatLabel": "Formato di output",
+    "inputTypeLabel": "Tipo di input",
+    "passphraseLabel": "Passphrase",
+    "passphrasePlaceholder": "Inserisci una passphrase sicura...",
+    "rememberPassphraseFile": "<bold>Ricorda la tua passphrase:</bold> tutto viene cifrato localmente e mai salvato. Senza questa passphrase esatta, il tuo file non potrà essere decifrato né recuperato in seguito.",
+    "rememberPassphraseMessage": "<bold>Ricorda la tua passphrase:</bold> tutto viene cifrato localmente e mai salvato. Senza questa passphrase esatta, il tuo messaggio non potrà essere decifrato né recuperato in seguito.",
+    "plaintext": "Testo in chiaro",
+    "encryptedText": "Testo cifrato",
+    "binaryReadyTitle": "Output binario cifrato pronto",
+    "binaryReadyBody": "Salva <file>{{filename}}</file> qui sotto oppure imposta Formato di output su <bold>Testo ASCII</bold> per un blocco copiabile.",
+    "outputPreview": "Anteprima output"
+  },
+  "cryptoKeygen": {
+    "regenerate": "Rigenera",
+    "optionsTitle": "Opzioni coppia di chiavi SSH",
+    "optionsDescription": "Genera automaticamente una nuova coppia di chiavi Ed25519 ogni volta che cambiano le opzioni.",
+    "commentLabel": "Commento chiave",
+    "commentPlaceholder": "tu@host",
+    "passphraseLabel": "Passphrase chiave privata (Opzionale)",
+    "passphrasePlaceholder": "Lascia vuoto per una chiave non cifrata",
+    "statType": "Tipo",
+    "statFingerprint": "Impronta",
+    "publicKeyLabel": "Chiave pubblica (id_ed25519.pub)",
+    "privateKeyLabel": "Chiave privata (id_ed25519)"
+  },
+  "cryptoAdvanced": {
+    "totp": {
+      "optionsTitle": "Segreto effimero TOTP / otpauth://",
+      "optionsDescription": "Tester strettamente effimero: i segreti restano solo in memoria e non vengono mai archiviati né inviati.",
+      "secretLabel": "Segreto Base32 o URI `otpauth://`",
+      "secretPlaceholder": "JBSWY3DPEHPK3PXP o otpauth://totp/...",
+      "algorithm": "Algoritmo",
+      "digits": "Cifre",
+      "digitsOption_one": "{{count}} cifra",
+      "digitsOption_other": "{{count}} cifre",
+      "period": "Periodo (s)",
+      "issuer": "Emittente",
+      "account": "Account",
+      "liveCodeLabel": "Codice monouso {{algorithm}} dal vivo",
+      "rotatesIn": "Ruota tra {{seconds}}s · Contatore {{counter}}",
+      "uriLabel": "URI otpauth://",
+      "openAsQr": "Apri URI come QR"
+    },
+    "cert": {
+      "optionsTitle": "Catena PEM o certificato DER",
+      "optionsDescription": "Trascina file .pem, .crt, .cer o .der, oppure incolla blocchi PEM.",
+      "dropFile": "Trascina il file certificato (.pem, .crt, .cer, .der)",
+      "pastePem": "Oppure incolla uno o più certificati PEM",
+      "pemPlaceholder": "-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----",
+      "statCertificates": "Certificati",
+      "statEncoding": "Codifica",
+      "certHeading": "Cert. #{{index}} · X.509 v{{version}}",
+      "expired": "Scaduto",
+      "withinValidity": "Valido",
+      "selfIssued": "Autoemesso",
+      "subject": "Soggetto",
+      "issuer": "Emittente",
+      "validFrom": "Valido dal",
+      "validUntil": "Valido fino al",
+      "serial": "Seriale",
+      "algorithms": "Algoritmi",
+      "san": "Nomi alternativi del soggetto (SAN)",
+      "sha256Fingerprint": "Impronta SHA-256",
+      "sha1Fingerprint": "Impronta SHA-1",
+      "inspectAnother": "Ispeziona un altro"
+    }
+  }
+}

@@ -1,6 +1,7 @@
 import { Plus, RotateCw, Trash2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { HexColorPicker } from 'react-colorful';
+import { useTranslation } from 'react-i18next';
 import {
   ActionBar,
   OptionGroup,
@@ -23,20 +24,27 @@ const TOOL = getToolById('design-css-gen');
 
 type Mode = 'gradient' | 'shadow' | 'radius' | 'glass';
 
-const MODES = [
-  { value: 'gradient', label: 'Gradient' },
-  { value: 'shadow', label: 'Box Shadow' },
-  { value: 'radius', label: 'Border Radius' },
-  { value: 'glass', label: 'Glassmorphism' },
-] as const;
-
-const GRADIENT_KINDS = [
-  { value: 'linear', label: 'Linear' },
-  { value: 'radial', label: 'Radial' },
-  { value: 'conic', label: 'Conic' },
-] as const;
-
 export default function DesignCssGenTool() {
+  const { t } = useTranslation('tools-dev');
+  const modes = useMemo(
+    () =>
+      [
+        { value: 'gradient', label: t('designCssGen.modes.gradient') },
+        { value: 'shadow', label: t('designCssGen.modes.shadow') },
+        { value: 'radius', label: t('designCssGen.modes.radius') },
+        { value: 'glass', label: t('designCssGen.modes.glass') },
+      ] as const,
+    [t],
+  );
+  const gradientKinds = useMemo(
+    () =>
+      [
+        { value: 'linear', label: t('designCssGen.gradientKinds.linear') },
+        { value: 'radial', label: t('designCssGen.gradientKinds.radial') },
+        { value: 'conic', label: t('designCssGen.gradientKinds.conic') },
+      ] as const,
+    [t],
+  );
   const [mode, setMode] = useState<Mode>('gradient');
 
   // Gradient
@@ -133,22 +141,22 @@ export default function DesignCssGenTool() {
       tool={TOOL}
       inputPanel={
         <OptionGroup
-          title="Style Controls"
-          description="Live CSS & Tailwind visual generator."
+          title={t('designCssGen.controlsTitle')}
+          description={t('designCssGen.controlsDescription')}
         >
-          <SegmentedControl label="Generator" options={MODES} value={mode} onChange={setMode} />
+          <SegmentedControl label={t('designCssGen.generatorLabel')} options={modes} value={mode} onChange={setMode} />
 
           {mode === 'gradient' && (
             <div className="flex flex-col gap-3">
               <SegmentedControl
-                label="Type"
-                options={GRADIENT_KINDS}
+                label={t('designCssGen.gradient.typeLabel')}
+                options={gradientKinds}
                 value={gradKind}
                 onChange={setGradKind}
               />
               {gradKind !== 'radial' && (
                 <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">
-                  Angle ({angle}°)
+                  {t('designCssGen.gradient.angle', { angle })}
                   <input
                     type="range"
                     min={0}
@@ -182,7 +190,7 @@ export default function DesignCssGenTool() {
                     {stops.length > 2 && (
                       <button
                         type="button"
-                        aria-label={`Remove stop ${idx + 1}`}
+                        aria-label={t('designCssGen.gradient.removeStopAria', { index: idx + 1 })}
                         onClick={() => setStops((prev) => prev.filter((_, i) => i !== idx))}
                         className="text-text-muted hover:text-status-danger"
                       >
@@ -201,7 +209,7 @@ export default function DesignCssGenTool() {
                     }}
                     className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-border-default bg-surface-card px-2 text-xs hover:border-accent"
                   >
-                    <Plus className="h-3.5 w-3.5" /> Stop
+                    <Plus className="h-3.5 w-3.5" /> {t('designCssGen.gradient.addStop')}
                   </button>
                 )}
               </div>
@@ -217,7 +225,7 @@ export default function DesignCssGenTool() {
                   />
                   <div className="flex flex-col gap-2 text-xs">
                     <label className="flex flex-col gap-1 font-medium text-text-muted">
-                      Color Hex
+                      {t('designCssGen.gradient.colorHex')}
                       <input
                         type="text"
                         value={stops[activeStop].color}
@@ -232,7 +240,7 @@ export default function DesignCssGenTool() {
                       />
                     </label>
                     <label className="flex flex-col gap-1 font-medium text-text-muted">
-                      Position ({stops[activeStop].position}%)
+                      {t('designCssGen.gradient.position', { position: stops[activeStop].position })}
                       <input
                         type="range"
                         min={0}
@@ -256,32 +264,32 @@ export default function DesignCssGenTool() {
           {mode === 'shadow' && (
             <div className="grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-2">
               <label className="flex flex-col gap-1 text-text-muted">
-                Offset X ({offsetX}px)
+                {t('designCssGen.shadow.offsetX', { value: offsetX })}
                 <input type="range" min={-64} max={64} value={offsetX} onChange={(e) => setOffsetX(Number(e.target.value))} />
               </label>
               <label className="flex flex-col gap-1 text-text-muted">
-                Offset Y ({offsetY}px)
+                {t('designCssGen.shadow.offsetY', { value: offsetY })}
                 <input type="range" min={-64} max={64} value={offsetY} onChange={(e) => setOffsetY(Number(e.target.value))} />
               </label>
               <label className="flex flex-col gap-1 text-text-muted">
-                Blur ({blur}px)
+                {t('designCssGen.shadow.blur', { value: blur })}
                 <input type="range" min={0} max={96} value={blur} onChange={(e) => setBlur(Number(e.target.value))} />
               </label>
               <label className="flex flex-col gap-1 text-text-muted">
-                Spread ({spread}px)
+                {t('designCssGen.shadow.spread', { value: spread })}
                 <input type="range" min={-32} max={48} value={spread} onChange={(e) => setSpread(Number(e.target.value))} />
               </label>
               <label className="flex flex-col gap-1 text-text-muted">
-                Opacity ({shadowOpacity.toFixed(2)})
+                {t('designCssGen.shadow.opacity', { value: shadowOpacity.toFixed(2) })}
                 <input type="range" min={0} max={1} step={0.02} value={shadowOpacity} onChange={(e) => setShadowOpacity(Number(e.target.value))} />
               </label>
               <label className="flex flex-col gap-1 text-text-muted">
-                Color
+                {t('designCssGen.shadow.color')}
                 <input type="color" value={shadowColor} onChange={(e) => setShadowColor(e.target.value)} className="h-9 w-full rounded border border-border-default bg-surface-subtle" />
               </label>
               <label className="flex items-center gap-2 text-text-primary">
                 <input type="checkbox" checked={inset} onChange={(e) => setInset(e.target.checked)} />
-                Inset shadow
+                {t('designCssGen.shadow.inset')}
               </label>
             </div>
           )}
@@ -294,23 +302,23 @@ export default function DesignCssGenTool() {
                   checked={linkedRadius}
                   onChange={(e) => setLinkedRadius(e.target.checked)}
                 />
-                Link all four corners
+                {t('designCssGen.radius.linkCorners')}
               </label>
               <div className="grid grid-cols-2 gap-2.5">
                 <label className="flex flex-col gap-1 text-text-muted">
-                  Top Left ({tl}px)
+                  {t('designCssGen.radius.topLeft', { value: tl })}
                   <input type="range" min={0} max={120} value={tl} onChange={(e) => updateRadius('tl', Number(e.target.value))} />
                 </label>
                 <label className="flex flex-col gap-1 text-text-muted">
-                  Top Right ({tr}px)
+                  {t('designCssGen.radius.topRight', { value: tr })}
                   <input type="range" min={0} max={120} value={tr} onChange={(e) => updateRadius('tr', Number(e.target.value))} />
                 </label>
                 <label className="flex flex-col gap-1 text-text-muted">
-                  Bottom Left ({bl}px)
+                  {t('designCssGen.radius.bottomLeft', { value: bl })}
                   <input type="range" min={0} max={120} value={bl} onChange={(e) => updateRadius('bl', Number(e.target.value))} />
                 </label>
                 <label className="flex flex-col gap-1 text-text-muted">
-                  Bottom Right ({br}px)
+                  {t('designCssGen.radius.bottomRight', { value: br })}
                   <input type="range" min={0} max={120} value={br} onChange={(e) => updateRadius('br', Number(e.target.value))} />
                 </label>
               </div>
@@ -320,23 +328,23 @@ export default function DesignCssGenTool() {
           {mode === 'glass' && (
             <div className="grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-2">
               <label className="flex flex-col gap-1 text-text-muted">
-                Tint Opacity ({tintOpacity.toFixed(2)})
+                {t('designCssGen.glass.tintOpacity', { value: tintOpacity.toFixed(2) })}
                 <input type="range" min={0} max={0.9} step={0.02} value={tintOpacity} onChange={(e) => setTintOpacity(Number(e.target.value))} />
               </label>
               <label className="flex flex-col gap-1 text-text-muted">
-                Backdrop Blur ({glassBlur}px)
+                {t('designCssGen.glass.backdropBlur', { value: glassBlur })}
                 <input type="range" min={0} max={40} value={glassBlur} onChange={(e) => setGlassBlur(Number(e.target.value))} />
               </label>
               <label className="flex flex-col gap-1 text-text-muted">
-                Border Opacity ({borderOpacity.toFixed(2)})
+                {t('designCssGen.glass.borderOpacity', { value: borderOpacity.toFixed(2) })}
                 <input type="range" min={0} max={1} step={0.02} value={borderOpacity} onChange={(e) => setBorderOpacity(Number(e.target.value))} />
               </label>
               <label className="flex flex-col gap-1 text-text-muted">
-                Radius ({glassRadius}px)
+                {t('designCssGen.glass.radius', { value: glassRadius })}
                 <input type="range" min={0} max={48} value={glassRadius} onChange={(e) => setGlassRadius(Number(e.target.value))} />
               </label>
               <label className="flex flex-col gap-1 text-text-muted">
-                Tint Color
+                {t('designCssGen.glass.tintColor')}
                 <input type="color" value={tintHex} onChange={(e) => setTintHex(e.target.value)} className="h-9 w-full rounded border border-border-default bg-surface-subtle" />
               </label>
             </div>
@@ -367,7 +375,7 @@ export default function DesignCssGenTool() {
                   borderRadius: `${glassRadius}px`,
                 }}
               >
-                Frosted Glass Preview
+                {t('designCssGen.frostedGlassPreview')}
               </div>
             ) : (
               <div
@@ -380,20 +388,20 @@ export default function DesignCssGenTool() {
                   border: mode !== 'gradient' ? '1px solid var(--border-default)' : undefined,
                 }}
               >
-                Live Preview
+                {t('designCssGen.livePreview')}
               </div>
             )}
           </div>
           <ResultStatBar
             items={[
-              { label: 'Mode', value: mode.toUpperCase() },
-              { label: 'Tailwind', value: tailwindSnippet.slice(0, 28) + (tailwindSnippet.length > 28 ? '…' : '') },
+              { label: t('designCssGen.mode'), value: mode.toUpperCase() },
+              { label: t('designCssGen.tailwind'), value: tailwindSnippet.slice(0, 28) + (tailwindSnippet.length > 28 ? '…' : '') },
             ]}
           />
           <TextWorkbench
             singlePane
             readOnlyInput
-            inputLabel="CSS Code"
+            inputLabel={t('designCssGen.cssCode')}
             inputValue={cssBlock}
             downloadFilename={`ogun-${mode}.css`}
             rows={mode === 'glass' ? 6 : 3}
@@ -401,13 +409,13 @@ export default function DesignCssGenTool() {
           <TextWorkbench
             singlePane
             readOnlyInput
-            inputLabel="Tailwind Class Snippet"
+            inputLabel={t('designCssGen.tailwindSnippet')}
             inputValue={tailwindSnippet}
             rows={2}
           />
           <ActionBar
             copyValue={`${cssBlock}\n\n/* Tailwind */\n${tailwindSnippet}`}
-            primaryLabel="Reset Preset"
+            primaryLabel={t('designCssGen.resetPreset')}
             primaryIcon={<RotateCw className="h-4 w-4" />}
             onPrimary={() => {
               setGradKind('linear');

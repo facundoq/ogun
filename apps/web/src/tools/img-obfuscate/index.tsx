@@ -9,6 +9,7 @@ import {
   Undo2,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import {
   ErrorBanner,
   FileDropzone,
@@ -46,13 +47,6 @@ function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-const WATERMARK_PRESETS = [
-  { label: 'Bank / KYC', build: () => `FOR BANK VERIFICATION ONLY — ${todayIso()}` },
-  { label: 'Rental', build: () => `FOR APARTMENT RENTAL ONLY — ${todayIso()}` },
-  { label: 'HR / Job', build: () => `FOR HR VERIFICATION ONLY — ${todayIso()}` },
-  { label: 'Copy Only', build: () => `DO NOT COPY OR REDISTRIBUTE — ${todayIso()}` },
-] as const;
-
 type PointerInteraction =
   | { mode: 'create'; startPt: { x: number; y: number } }
   | { mode: 'move'; regionId: string; startPt: { x: number; y: number }; initialRect: NormalizedRect }
@@ -72,6 +66,7 @@ function cursorForHandle(handle: ResizeHandle): string {
 }
 
 export default function ImgObfuscateTool() {
+  const { t } = useTranslation('tools-image');
   const { fullscreen, toggleFullscreen } = useTheme();
   const [file, setFile] = useState<LoadedFile | null>(null);
   const [loadedImg, setLoadedImg] = useState<HTMLImageElement | null>(null);
@@ -84,7 +79,7 @@ export default function ImgObfuscateTool() {
   const [exportFormat, setExportFormat] = useState<'png' | 'jpeg'>('png');
   const [watermark, setWatermark] = useState<WatermarkSettings>(() => ({
     enabled: true,
-    text: `FOR VERIFICATION ONLY — ${todayIso()}`,
+    text: t('imgObfuscate.watermark.defaultText', { date: todayIso() }),
     mode: 'tiled',
     opacity: 0.24,
     fontSize: 30,
@@ -135,7 +130,7 @@ export default function ImgObfuscateTool() {
         img.onerror = () => {
           if (!cancelled) {
             setLoadedImg(null);
-            setError(new Error('Could not decode this image in the browser.'));
+            setError(new Error(t('imgObfuscate.errors.decodeFailed')));
           }
         };
         img.src = objectUrl;
@@ -388,7 +383,7 @@ export default function ImgObfuscateTool() {
     outCanvas.width = w;
     outCanvas.height = h;
     const ctx = outCanvas.getContext('2d');
-    if (!ctx) throw new Error('Canvas 2D context unavailable');
+    if (!ctx) throw new Error(t('imgObfuscate.errors.canvasUnavailable'));
     if (exportFormat === 'jpeg') {
       ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(0, 0, w, h);
@@ -399,7 +394,7 @@ export default function ImgObfuscateTool() {
     const blob = await new Promise<Blob | null>((resolve) =>
       outCanvas.toBlob(resolve, mimeType, exportFormat === 'jpeg' ? 0.92 : undefined),
     );
-    if (!blob) throw new Error('Failed to encode obfuscated image.');
+    if (!blob) throw new Error(t('imgObfuscate.errors.encodeFailed'));
     const stem = file?.name.replace(/^.*[\\/]/, '').replace(/\.[^./\\]+$/, '') || 'id-document';
     const ext = exportFormat === 'jpeg' ? 'jpg' : 'png';
     return {
@@ -442,6 +437,25 @@ export default function ImgObfuscateTool() {
     }
   };
 
+  const watermarkPresets = [
+    {
+      label: t('imgObfuscate.presets.bankLabel'),
+      build: () => t('imgObfuscate.presets.bankText', { date: todayIso() }),
+    },
+    {
+      label: t('imgObfuscate.presets.rentalLabel'),
+      build: () => t('imgObfuscate.presets.rentalText', { date: todayIso() }),
+    },
+    {
+      label: t('imgObfuscate.presets.hrLabel'),
+      build: () => t('imgObfuscate.presets.hrText', { date: todayIso() }),
+    },
+    {
+      label: t('imgObfuscate.presets.copyOnlyLabel'),
+      build: () => t('imgObfuscate.presets.copyOnlyText', { date: todayIso() }),
+    },
+  ];
+
   const imgWidth = loadedImg ? loadedImg.naturalWidth || loadedImg.width : 0;
   const imgHeight = loadedImg ? loadedImg.naturalHeight || loadedImg.height : 0;
 
@@ -449,17 +463,16 @@ export default function ImgObfuscateTool() {
     <ToolShell
       tool={TOOL}
       layout="stacked"
-      hideFloatingFullscreenExit={Boolean(loadedImg)}
       cliCommand={TOOL.cliTemplate()}
       inputPanel={
         <>
           <OptionGroup
-            title="Scanned ID or Document Image"
-            info="Exported images are flattened and automatically stripped of EXIF/GPS metadata."
+            title={t('imgObfuscate.source.title')}
+            info={t('imgObfuscate.source.info')}
           >
             <FileDropzone
               accept="image/*,.heic,.heif,.jxl"
-              label="Drop a scanned ID or sensitive image (PNG, JPG, WebP, HEIC)"
+              label={t('imgObfuscate.source.dropzone')}
               file={file}
               onFile={(loaded) => {
                 setFile(loaded);
@@ -478,11 +491,11 @@ export default function ImgObfuscateTool() {
           </OptionGroup>
 
           <OptionGroup
-            title="Security Watermark"
-            description="Stamp a repeating diagonal purpose label across the background so your ID cannot be reused elsewhere."
+            title={t('imgObfuscate.watermark.title')}
+            description={t('imgObfuscate.watermark.description')}
           >
             <ToggleField
-              label="Enable security watermark"
+              label={t('imgObfuscate.watermark.enable')}
               checked={watermark.enabled}
               onChange={(enabled) => setWatermark((w) => ({ ...w, enabled }))}
             />
@@ -490,7 +503,7 @@ export default function ImgObfuscateTool() {
             {watermark.enabled && (
               <>
                 <div className="flex flex-wrap gap-1.5">
-                  {WATERMARK_PRESETS.map((preset) => (
+                  {watermarkPresets.map((preset) => (
                     <button
                       key={preset.label}
                       type="button"
@@ -506,25 +519,25 @@ export default function ImgObfuscateTool() {
 
                 <input
                   type="text"
-                  aria-label="Custom watermark text"
+                  aria-label={t('imgObfuscate.watermark.customTextAria')}
                   value={watermark.text}
                   onChange={(e) => setWatermark((w) => ({ ...w, text: e.target.value }))}
-                  placeholder="e.g. FOR BANK VERIFICATION ONLY — 2026"
+                  placeholder={t('imgObfuscate.watermark.customTextPlaceholder')}
                   className="min-h-11 w-full rounded-xl border border-border-default bg-surface-subtle px-3 text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
                 />
 
                 <SegmentedControl
-                  label="Watermark Pattern"
+                  label={t('imgObfuscate.watermark.patternLabel')}
                   options={[
-                    { value: 'tiled', label: 'Tiled Diagonal Grid' },
-                    { value: 'center', label: 'Single Diagonal' },
+                    { value: 'tiled', label: t('imgObfuscate.watermark.patternTiled') },
+                    { value: 'center', label: t('imgObfuscate.watermark.patternCenter') },
                   ]}
                   value={watermark.mode}
                   onChange={(mode) => setWatermark((w) => ({ ...w, mode }))}
                 />
 
                 <SliderField
-                  label="Opacity"
+                  label={t('imgObfuscate.watermark.opacity')}
                   value={Math.round(watermark.opacity * 100)}
                   min={5}
                   max={75}
@@ -535,7 +548,7 @@ export default function ImgObfuscateTool() {
                 />
 
                 <SliderField
-                  label="Text Size"
+                  label={t('imgObfuscate.watermark.textSize')}
                   value={watermark.fontSize}
                   min={14}
                   max={72}
@@ -546,7 +559,7 @@ export default function ImgObfuscateTool() {
                 />
 
                 <SliderField
-                  label="Angle"
+                  label={t('imgObfuscate.watermark.angle')}
                   value={watermark.angleDeg}
                   min={-60}
                   max={60}
@@ -558,7 +571,7 @@ export default function ImgObfuscateTool() {
 
                 {watermark.mode === 'tiled' && (
                   <SliderField
-                    label="Tile Spacing"
+                    label={t('imgObfuscate.watermark.tileSpacing')}
                     value={watermark.spacing}
                     min={1}
                     max={3.5}
@@ -572,7 +585,7 @@ export default function ImgObfuscateTool() {
                 <div className="flex items-center gap-3">
                   <input
                     type="color"
-                    aria-label="Watermark color"
+                    aria-label={t('imgObfuscate.watermark.colorAria')}
                     value={watermark.color}
                     onChange={(e) =>
                       setWatermark((w) => ({ ...w, color: e.target.value.toUpperCase() }))
@@ -581,7 +594,7 @@ export default function ImgObfuscateTool() {
                   />
                   <input
                     type="text"
-                    aria-label="Watermark hex color"
+                    aria-label={t('imgObfuscate.watermark.hexColorAria')}
                     value={watermark.color}
                     onChange={(e) => setWatermark((w) => ({ ...w, color: e.target.value }))}
                     className="min-h-10 flex-1 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-xs text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
@@ -593,8 +606,8 @@ export default function ImgObfuscateTool() {
 
           {loadedImg && (
             <OptionGroup
-              title="Interactive Preview & Redaction Canvas"
-              description="Drag on empty space to draw a new redaction rectangle, or drag an existing rectangle or its handles to move and resize it."
+              title={t('imgObfuscate.preview.title')}
+              description={t('imgObfuscate.preview.description')}
             >
               <div
                 data-testid="img-obfuscate-preview-shell"
@@ -615,9 +628,9 @@ export default function ImgObfuscateTool() {
                     <div className="flex flex-wrap items-center gap-1.5">
                       {(
                         [
-                          ['pixelate', 'Pixelate'],
-                          ['blur', 'Blur'],
-                          ['solid', 'Black Bar'],
+                          ['pixelate', t('imgObfuscate.styles.pixelate')],
+                          ['blur', t('imgObfuscate.styles.blur')],
+                          ['solid', t('imgObfuscate.styles.solid')],
                         ] as const
                       ).map(([value, label]) => (
                         <button
@@ -650,7 +663,7 @@ export default function ImgObfuscateTool() {
                             className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-primary hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                           >
                             <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
-                            Undo
+                            {t('imgObfuscate.actions.undo')}
                           </button>
                           <button
                             type="button"
@@ -661,7 +674,7 @@ export default function ImgObfuscateTool() {
                             className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-muted hover:text-status-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                           >
                             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                            Clear All
+                            {t('imgObfuscate.actions.clearAll')}
                           </button>
                         </>
                       )}
@@ -671,9 +684,17 @@ export default function ImgObfuscateTool() {
                   <button
                     type="button"
                     onClick={toggleFullscreen}
-                    aria-label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+                    aria-label={
+                      fullscreen
+                        ? t('imgObfuscate.preview.exitFullscreen')
+                        : t('imgObfuscate.preview.fullscreen')
+                    }
                     aria-pressed={fullscreen}
-                    title={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+                    title={
+                      fullscreen
+                        ? t('imgObfuscate.preview.exitFullscreen')
+                        : t('imgObfuscate.preview.enterFullscreen')
+                    }
                     className={`inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                       fullscreen
                         ? 'border-accent/50 bg-accent-soft text-accent'
@@ -683,12 +704,12 @@ export default function ImgObfuscateTool() {
                     {fullscreen ? (
                       <>
                         <Minimize className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Exit fullscreen</span>
+                        <span>{t('imgObfuscate.preview.exitFullscreen')}</span>
                       </>
                     ) : (
                       <>
                         <Maximize className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Fullscreen</span>
+                        <span>{t('imgObfuscate.preview.fullscreen')}</span>
                       </>
                     )}
                   </button>
@@ -704,7 +725,7 @@ export default function ImgObfuscateTool() {
                   <canvas
                     ref={canvasRef}
                     role="img"
-                    aria-label="Interactive ID obfuscation canvas"
+                    aria-label={t('imgObfuscate.preview.canvasAria')}
                     onPointerDown={handlePointerDown}
                     onPointerMove={handlePointerMove}
                     onPointerUp={handlePointerUp}
@@ -720,14 +741,14 @@ export default function ImgObfuscateTool() {
           )}
 
           <OptionGroup
-            title="Obfuscation & Redaction Options"
-            description="Draw, drag to move, or resize rectangles over sensitive fields (ID numbers, DOB, address, signature) to pixelate, blur, or blackout."
+            title={t('imgObfuscate.redaction.title')}
+            description={t('imgObfuscate.redaction.description')}
           >
             {regions.length > 0 && (
               <div className="flex flex-col gap-2 pb-1">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-text-muted">
-                    Redacted Areas ({regions.length})
+                    {t('imgObfuscate.redaction.areasHeading', { count: regions.length })}
                   </span>
                   <div className="flex items-center gap-1.5">
                     <button
@@ -744,7 +765,7 @@ export default function ImgObfuscateTool() {
                       className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-primary hover:border-border-strong"
                     >
                       <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      Undo
+                      {t('imgObfuscate.actions.undo')}
                     </button>
                     <button
                       type="button"
@@ -755,7 +776,7 @@ export default function ImgObfuscateTool() {
                       className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-muted hover:text-status-danger"
                     >
                       <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                      Clear All
+                      {t('imgObfuscate.actions.clearAll')}
                     </button>
                   </div>
                 </div>
@@ -787,7 +808,7 @@ export default function ImgObfuscateTool() {
                           if (r.id === selectedRegionId) setSelectedRegionId(null);
                           setRegions((prev) => prev.filter((item) => item.id !== r.id));
                         }}
-                        aria-label={`Remove redacted area ${idx + 1}`}
+                        aria-label={t('imgObfuscate.redaction.removeAreaAria', { index: idx + 1 })}
                         className="text-text-muted hover:text-status-danger"
                       >
                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -799,11 +820,11 @@ export default function ImgObfuscateTool() {
             )}
 
             <SegmentedControl
-              label="Redaction Style"
+              label={t('imgObfuscate.redaction.styleLabel')}
               options={[
-                { value: 'pixelate', label: 'Pixelate' },
-                { value: 'blur', label: 'Blur' },
-                { value: 'solid', label: 'Black Bar' },
+                { value: 'pixelate', label: t('imgObfuscate.styles.pixelate') },
+                { value: 'blur', label: t('imgObfuscate.styles.blur') },
+                { value: 'solid', label: t('imgObfuscate.styles.solid') },
               ]}
               value={activeStyle}
               onChange={handleStyleChange}
@@ -811,7 +832,7 @@ export default function ImgObfuscateTool() {
 
             {activeStyle === 'pixelate' && (
               <SliderField
-                label="Mosaic Block Size"
+                label={t('imgObfuscate.redaction.mosaicBlockSize')}
                 value={pixelSize}
                 min={6}
                 max={36}
@@ -824,7 +845,7 @@ export default function ImgObfuscateTool() {
 
             {activeStyle === 'blur' && (
               <SliderField
-                label="Blur Strength"
+                label={t('imgObfuscate.redaction.blurStrength')}
                 value={blurStrength}
                 min={6}
                 max={42}
@@ -836,12 +857,12 @@ export default function ImgObfuscateTool() {
             )}
           </OptionGroup>
 
-          <OptionGroup title="Export Format">
+          <OptionGroup title={t('imgObfuscate.export.title')}>
             <SegmentedControl
-              label="Output Format"
+              label={t('imgObfuscate.export.outputFormat')}
               options={[
-                { value: 'png', label: 'PNG (Lossless)' },
-                { value: 'jpeg', label: 'JPG (Compact)' },
+                { value: 'png', label: t('imgObfuscate.export.pngLossless') },
+                { value: 'jpeg', label: t('imgObfuscate.export.jpgCompact') },
               ]}
               value={exportFormat}
               onChange={setExportFormat}
@@ -857,25 +878,44 @@ export default function ImgObfuscateTool() {
             <>
               <ResultStatBar
                 items={[
-                  { label: 'Dimensions', value: `${imgWidth}×${imgHeight}` },
+                  { label: t('imgObfuscate.stats.dimensions'), value: `${imgWidth}×${imgHeight}` },
                   {
-                    label: 'Redacted Areas',
+                    label: t('imgObfuscate.stats.redactedAreas'),
                     value: String(regions.length),
                     tone: regions.length > 0 ? 'success' : 'default',
                   },
                   {
-                    label: 'Watermark',
-                    value: watermark.enabled && watermark.text.trim() ? 'Active' : 'Off',
+                    label: t('imgObfuscate.stats.watermark'),
+                    value:
+                      watermark.enabled && watermark.text.trim()
+                        ? t('imgObfuscate.stats.watermarkActive')
+                        : t('imgObfuscate.stats.watermarkOff'),
                   },
-                  { label: 'Metadata', value: 'EXIF Stripped', tone: 'success' },
+                  {
+                    label: t('imgObfuscate.stats.metadata'),
+                    value: t('imgObfuscate.stats.exifStripped'),
+                    tone: 'success',
+                  },
                 ]}
               />
 
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  aria-label={exporting ? 'Exporting...' : `Save ${exportFormat.toUpperCase()}`}
-                  title={exporting ? 'Exporting...' : `Save ${exportFormat.toUpperCase()}`}
+                  aria-label={
+                    exporting
+                      ? t('imgObfuscate.export.exporting')
+                      : t('imgObfuscate.export.saveFormat', {
+                          format: exportFormat.toUpperCase(),
+                        })
+                  }
+                  title={
+                    exporting
+                      ? t('imgObfuscate.export.exporting')
+                      : t('imgObfuscate.export.saveFormat', {
+                          format: exportFormat.toUpperCase(),
+                        })
+                  }
                   disabled={exporting}
                   onClick={() => void handleExport('save')}
                   className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-accent text-accent-foreground hover:opacity-90 disabled:opacity-50"
@@ -884,8 +924,8 @@ export default function ImgObfuscateTool() {
                 </button>
                 <button
                   type="button"
-                  aria-label="Share"
-                  title="Share"
+                  aria-label={t('imgObfuscate.export.share')}
+                  title={t('imgObfuscate.export.share')}
                   disabled={exporting}
                   onClick={() => void handleExport('share')}
                   className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border-default bg-surface-card text-text-primary hover:border-border-strong disabled:opacity-50"
@@ -903,9 +943,14 @@ export default function ImgObfuscateTool() {
               <div className="flex items-start gap-2 rounded-xl border border-border-default bg-surface-subtle/60 px-3.5 py-2.5 text-xs text-text-muted">
                 <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
                 <span>
-                  For maximum security on sensitive ID numbers, use <strong>Pixelate</strong> or{' '}
-                  <strong>Black Bar</strong> — heavy blur can sometimes be partially reversed on
-                  high-contrast text.
+                  <Trans
+                    ns="tools-image"
+                    i18nKey="imgObfuscate.output.securityTip"
+                    components={{
+                      pixelate: <strong />,
+                      solid: <strong />,
+                    }}
+                  />
                 </span>
               </div>
             </>

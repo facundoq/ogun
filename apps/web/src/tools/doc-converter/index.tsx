@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActionBar,
   ErrorBanner,
@@ -32,6 +33,7 @@ const TO_OPTS = [
 ] as const;
 
 export default function DocConverterTool() {
+  const { t } = useTranslation('tools-docs');
   const [from, setFrom] = useState<'markdown' | 'html' | 'txt' | 'docx'>('markdown');
   const [to, setTo] = useState<'html' | 'markdown' | 'txt' | 'docx' | 'pdf'>('html');
   const [textInput, setTextInput] = useState(
@@ -92,7 +94,10 @@ export default function DocConverterTool() {
         setResult(out);
         if (to === 'docx' || to === 'pdf') {
           setTextOutput(
-            `Generated ${to.toUpperCase()} binary (${out.bytes.byteLength} bytes). Tap Save or Share to export.`,
+            t('docConverter.generatedBinary', {
+              format: to.toUpperCase(),
+              bytes: out.bytes.byteLength,
+            }),
           );
         } else {
           setTextOutput(new TextDecoder().decode(out.bytes));
@@ -118,15 +123,15 @@ export default function DocConverterTool() {
       cliCommand={TOOL.cliTemplate({ from, to })}
       inputPanel={
         <OptionGroup
-          title="Document Conversion"
-          description="Preserves headings, bold/italic/underline, alignment, lists, tables, and Spanish/Latin accents offline."
+          title={t('docConverter.title')}
+          description={t('docConverter.description')}
         >
-          <SegmentedControl label="From" options={FROM_OPTS} value={from} onChange={setFrom} />
-          <SegmentedControl label="To" options={TO_OPTS} value={to} onChange={setTo} />
+          <SegmentedControl label={t('docConverter.from')} options={FROM_OPTS} value={from} onChange={setFrom} />
+          <SegmentedControl label={t('docConverter.to')} options={TO_OPTS} value={to} onChange={setTo} />
           {from === 'docx' ? (
             <FileDropzone
               accept=".docx"
-              label="Drop a Word (.docx) file"
+              label={t('docConverter.dropDocx')}
               file={file}
               onFile={setFile}
               onClear={() => setFile(null)}
@@ -134,7 +139,7 @@ export default function DocConverterTool() {
           ) : (
             <TextWorkbench
               singlePane
-              inputLabel={`Input (${from.toUpperCase()})`}
+              inputLabel={t('docConverter.inputLabel', { format: from.toUpperCase() })}
               inputValue={textInput}
               onInputChange={setTextInput}
               rows={8}
@@ -149,7 +154,7 @@ export default function DocConverterTool() {
             <ResultStatBar
               beforeBytes={Number(result.stats.inputBytes ?? 0)}
               afterBytes={result.bytes.byteLength}
-              items={[{ label: 'Format', value: to.toUpperCase(), tone: 'success' }]}
+              items={[{ label: t('docConverter.formatStat'), value: to.toUpperCase(), tone: 'success' }]}
             />
           )}
           {(result || textOutput) && (
@@ -157,7 +162,7 @@ export default function DocConverterTool() {
               <TextWorkbench
                 singlePane
                 readOnlyInput
-                inputLabel={`Output (${to.toUpperCase()})`}
+                inputLabel={t('docConverter.outputLabel', { format: to.toUpperCase() })}
                 inputValue={textOutput}
                 downloadFilename={outFilename}
                 rows={11}

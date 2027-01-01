@@ -1,3 +1,4 @@
+import { i18n } from '../../i18n';
 import {
   BLEND_MODES,
   type AnchorPosition,
@@ -70,8 +71,18 @@ export function createInitialLayers(
         : bg === 'custom'
           ? customBg
           : null;
-  const bgLayer = createLayer(width, height, 'Background', fill);
-  const drawLayer = createLayer(width, height, 'Layer 1', null);
+  const bgLayer = createLayer(
+    width,
+    height,
+    i18n.t('pixelEditor.layers.background', { ns: 'tools-image' }),
+    fill,
+  );
+  const drawLayer = createLayer(
+    width,
+    height,
+    i18n.t('pixelEditor.layers.layerNumber', { ns: 'tools-image', number: 1 }),
+    null,
+  );
   return [bgLayer, drawLayer];
 }
 
@@ -83,7 +94,7 @@ export function duplicateLayer(layer: Layer): Layer {
   }
   return {
     id: nextLayerId(),
-    name: `${layer.name} Copy`,
+    name: i18n.t('pixelEditor.layers.layerCopy', { ns: 'tools-image', name: layer.name }),
     visible: layer.visible,
     locked: false,
     opacity: layer.opacity,
@@ -317,7 +328,10 @@ export async function canvasToBlobBytes(
     canvas.toBlob(
       (b) => {
         if (b) resolve(b);
-        else reject(new Error(`Failed to encode ${mimeType}`));
+        else
+          reject(
+            new Error(i18n.t('pixelEditor.errors.encodeFailed', { ns: 'tools-image', mimeType })),
+          );
       },
       mimeType,
       mimeType === 'image/png' ? undefined : quality,
@@ -332,7 +346,8 @@ export async function loadImageElement(file: File | Blob): Promise<HTMLImageElem
     return await new Promise<HTMLImageElement>((resolve, reject) => {
       const img = new Image();
       img.onload = () => resolve(img);
-      img.onerror = () => reject(new Error('Failed to decode image file.'));
+      img.onerror = () =>
+        reject(new Error(i18n.t('pixelEditor.errors.decodeImageFailed', { ns: 'tools-image' })));
       img.src = url;
     });
   } finally {
@@ -387,7 +402,7 @@ export async function deserializeProject(jsonText: string): Promise<{
   activeLayerId: string;
 }> {
   if (typeof jsonText !== 'string' || jsonText.length > MAX_PROJECT_JSON_BYTES) {
-    throw new Error('Project file exceeds maximum allowed size (50 MB).');
+    throw new Error(i18n.t('pixelEditor.errors.projectTooLarge', { ns: 'tools-image' }));
   }
   const parsed = JSON.parse(jsonText) as Partial<SerializedProject> | null;
   if (
@@ -408,23 +423,23 @@ export async function deserializeProject(jsonText: string): Promise<{
     parsed.layers.length === 0 ||
     parsed.layers.length > MAX_PROJECT_LAYERS
   ) {
-    throw new Error('Invalid ogun paint project file.');
+    throw new Error(i18n.t('pixelEditor.errors.invalidProject', { ns: 'tools-image' }));
   }
 
   const layers: Layer[] = [];
   for (const item of parsed.layers) {
     if (!item || typeof item !== 'object') {
-      throw new Error('Invalid layer entry in project file.');
+      throw new Error(i18n.t('pixelEditor.errors.invalidLayerEntry', { ns: 'tools-image' }));
     }
     if (
       typeof item.pngDataUrl !== 'string' ||
       !SAFE_LAYER_DATA_URL_RE.test(item.pngDataUrl)
     ) {
-      throw new Error('Invalid or unsafe layer image URL in project file.');
+      throw new Error(i18n.t('pixelEditor.errors.invalidLayerUrl', { ns: 'tools-image' }));
     }
     const safeName = typeof item.name === 'string' && item.name.trim()
       ? item.name.slice(0, 120)
-      : 'Layer';
+      : i18n.t('pixelEditor.layers.layerFallback', { ns: 'tools-image' });
     const safeId = typeof item.id === 'string' && item.id.trim()
       ? item.id.slice(0, 80)
       : nextLayerId();
@@ -441,7 +456,12 @@ export async function deserializeProject(jsonText: string): Promise<{
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
       const el = new Image();
       el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error(`Failed to decode layer "${safeName}"`));
+      el.onerror = () =>
+        reject(
+          new Error(
+            i18n.t('pixelEditor.errors.decodeLayerFailed', { ns: 'tools-image', name: safeName }),
+          ),
+        );
       el.src = item.pngDataUrl;
     });
     const ctx = canvas.getContext('2d');

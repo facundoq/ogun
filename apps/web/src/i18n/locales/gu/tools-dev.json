@@ -1,0 +1,189 @@
+{
+  "calcNetwork": {
+    "inputTitle": "CIDR / સબનેટ ઇનપુટ",
+    "inputAria": "CIDR અથવા IP સબનેટ",
+    "inputPlaceholder": "10.0.0.1/24 અથવા 2001:db8::1/64",
+    "version": "આવૃત્તિ",
+    "prefix": "પ્રિફિક્સ",
+    "totalIps": "કુલ IP",
+    "breakdownTitle": "સબનેટ વિગતો",
+    "network": "નેટવર્ક",
+    "broadcast": "બ્રોડકાસ્ટ",
+    "netmask": "નેટમાસ્ક",
+    "wildcard": "વાઇલ્ડકાર્ડ",
+    "firstHost": "પ્રથમ હોસ્ટ",
+    "lastHost": "છેલ્લો હોસ્ટ"
+  },
+  "netUrl": {
+    "title": "વેબ અને નેટવર્ક ઇન્સ્પેક્ટર",
+    "toolLabel": "ટૂલ",
+    "tabs": {
+      "url": "URL અને Punycode",
+      "html": "HTML એન્ટિટીઝ",
+      "ua": "User-Agent",
+      "http": "HTTP સ્થિતિ"
+    },
+    "url": {
+      "inputLabel": "તપાસવા માટે URL",
+      "protocol": "પ્રોટોકોલ",
+      "host": "હોસ્ટ",
+      "idnHomograph": "IDN / હોમોગ્રાફ",
+      "warning": "ચેતવણી",
+      "clean": "સ્વચ્છ",
+      "origin": "ઓરિજિન:",
+      "port": "પોર્ટ:",
+      "defaultPort": "(ડિફોલ્ટ)",
+      "path": "પાથ:",
+      "hash": "હેશ:",
+      "queryParamsTitle": "ક્વેરી પેરામીટર્સ ({{count}})",
+      "queryKeyAria": "ક્વેરી કી {{index}}",
+      "queryValueAria": "ક્વેરી મૂલ્ય {{index}}",
+      "removeParamAria": "પેરામીટર {{index}} દૂર કરો",
+      "addParam": "પેરામીટર ઉમેરો"
+    },
+    "html": {
+      "directionLabel": "દિશા",
+      "escape": "એન્ટિટીઝ એસ્કેપ કરો",
+      "unescape": "એન્ટિટીઝ અનએસ્કેપ કરો",
+      "inputLabel": "HTML / ટેક્સ્ટ ઇનપુટ",
+      "escapedOutput": "એસ્કેપ કરેલી HTML એન્ટિટીઝ",
+      "decodedOutput": "ડીકોડ કરેલું ટેક્સ્ટ"
+    },
+    "ua": {
+      "inputLabel": "User-Agent સ્ટ્રિંગ",
+      "browser": "બ્રાઉઝર",
+      "os": "OS",
+      "device": "ઉપકરણ"
+    },
+    "http": {
+      "searchLabel": "સ્થિતિ કોડ શોધો",
+      "searchPlaceholder": "404, ટાઇમઆઉટ, રીડાયરેક્ટ...",
+      "colCode": "કોડ",
+      "colReason": "કારણ",
+      "colDescription": "વર્ણન"
+    }
+  },
+  "barcodeStudio": {
+    "generate": {
+      "settingsTitle": "બારકોડ અને QR સેટિંગ્સ",
+      "symbologyLabel": "સિમ્બોલોજી",
+      "contentAria": "બારકોડ અથવા QR સામગ્રી",
+      "contentPlaceholder": "URL, ટેક્સ્ટ અથવા આંકડાકીય બારકોડ...",
+      "moduleScale": "મોડ્યુલ સ્કેલ",
+      "format": "ફોર્મેટ",
+      "pngSize": "PNG કદ",
+      "previewAlt": "બનાવેલો {{format}} બારકોડ"
+    },
+    "scan": {
+      "inputTitle": "સ્કેન કરવા માટે ઇમેજ",
+      "dropzoneLabel": "QR કોડ અથવા બારકોડ ધરાવતી ઇમેજ ડ્રોપ કરો",
+      "outputTitle": "ડીકોડ કરેલું પેલોડ",
+      "detected": "ઓળખાયેલું"
+    }
+  },
+  "devAdvanced": {
+    "hex": {
+      "inputTitle": "બાઇનરી ઇનપુટ",
+      "inputDescription": "મેજિક બાઇટ્સ ઓળખવા, શેનોન એન્ટ્રોપી ગણવા, સ્ટ્રિંગ્સ કાઢવા અને Hex તપાસવા માટે કોઈપણ ફાઇલ ડ્રોપ કરો.",
+      "dropzoneLabel": "કોઈપણ બાઇનરી અથવા અજ્ઞાત ફાઇલ ડ્રોપ કરો",
+      "textInputLabel": "અથવા UTF-8 ટેક્સ્ટ બાઇટ્સ તપાસો",
+      "minStringLength": "ન્યૂનતમ પ્રિન્ટ કરી શકાય તેવી સ્ટ્રિંગ લંબાઈ ({{length}})",
+      "detectedFormat": "ઓળખાયેલું ફોર્મેટ",
+      "unknown": "અજ્ઞાત",
+      "entropy": "એન્ટ્રોપી",
+      "printable": "પ્રિન્ટ કરી શકાય તેવું",
+      "nulls": "નલ્સ",
+      "shannonEntropy": "શેનોન એન્ટ્રોપી",
+      "hexDumpPage": "Hex ડમ્પ — પૃષ્ઠ {{page}} / {{totalPages}} (ઓફસેટ 0x{{offset}})",
+      "prevPageAria": "પાછલું Hex પૃષ્ઠ",
+      "nextPageAria": "આગલું Hex પૃષ્ઠ",
+      "empty": "(ખાલી)",
+      "stringsTitle": "પ્રિન્ટ કરી શકાય તેવી સ્ટ્રિંગ્સ ({{count}})",
+      "stringsDescription": "પેલોડમાં મળેલા ફિલ્ટર કરેલા ASCII ક્રમ.",
+      "stringsFilterPlaceholder": "કાઢેલી સ્ટ્રિંગ્સ ફિલ્ટર કરો...",
+      "noStrings": "કોઈ મેળ ખાતી પ્રિન્ટ કરી શકાય તેવી સ્ટ્રિંગ્સ નથી."
+    },
+    "jsonTypes": {
+      "inputTitle": "JSON સ્રોત અને લક્ષ્ય",
+      "inputDescription": "નેસ્ટેડ સ્ટ્રક્ટ્સ, વૈકલ્પિક એરે ફીલ્ડ્સ અને સ્કીમા અનુમાન કરો.",
+      "targetLabel": "લક્ષ્ય",
+      "rootTypeName": "રૂટ ટાઇપ નામ",
+      "jsonInputLabel": "JSON ઇનપુટ",
+      "generatedLabel": "બનાવેલું {{target}}"
+    }
+  },
+  "designCssGen": {
+    "controlsTitle": "સ્ટાઇલ નિયંત્રણો",
+    "controlsDescription": "લાઇવ CSS અને Tailwind વિઝ્યુઅલ જનરેટર.",
+    "generatorLabel": "જનરેટર",
+    "frostedGlassPreview": "ફ્રોસ્ટેડ ગ્લાસ પૂર્વાવલોકન",
+    "livePreview": "લાઇવ પૂર્વાવલોકન",
+    "mode": "મોડ",
+    "tailwind": "Tailwind",
+    "cssCode": "CSS કોડ",
+    "tailwindSnippet": "Tailwind ક્લાસ સ્નિપેટ",
+    "resetPreset": "પ્રીસેટ રીસેટ કરો",
+    "modes": {
+      "gradient": "ગ્રેડિયન્ટ",
+      "shadow": "બોક્સ શેડો",
+      "radius": "બોર્ડર રેડિયસ",
+      "glass": "ગ્લાસમોર્ફિઝમ"
+    },
+    "gradientKinds": {
+      "linear": "લિનિયર",
+      "radial": "રેડિયલ",
+      "conic": "કોનિક"
+    },
+    "gradient": {
+      "typeLabel": "પ્રકાર",
+      "angle": "ખૂણો ({{angle}}°)",
+      "removeStopAria": "સ્ટોપ {{index}} દૂર કરો",
+      "addStop": "સ્ટોપ",
+      "colorHex": "રંગ Hex",
+      "position": "સ્થાન ({{position}}%)"
+    },
+    "shadow": {
+      "offsetX": "ઓફસેટ X ({{value}}px)",
+      "offsetY": "ઓફસેટ Y ({{value}}px)",
+      "blur": "બ્લર ({{value}}px)",
+      "spread": "ફેલાવો ({{value}}px)",
+      "opacity": "અપારદર્શિતા ({{value}})",
+      "color": "રંગ",
+      "inset": "અંદરનો શેડો (Inset)"
+    },
+    "radius": {
+      "linkCorners": "બધા ચાર ખૂણાઓને લિંક કરો",
+      "topLeft": "ઉપર ડાબે ({{value}}px)",
+      "topRight": "ઉપર જમણે ({{value}}px)",
+      "bottomLeft": "નીચે ડાબે ({{value}}px)",
+      "bottomRight": "નીચે જમણે ({{value}}px)"
+    },
+    "glass": {
+      "tintOpacity": "ટિન્ટ અપારદર્શિતા ({{value}})",
+      "backdropBlur": "બેકડ્રોપ બ્લર ({{value}}px)",
+      "borderOpacity": "બોર્ડર અપારદર્શિતા ({{value}})",
+      "radius": "રેડિયસ ({{value}}px)",
+      "tintColor": "ટિન્ટ રંગ"
+    }
+  },
+  "archiveStudio": {
+    "extract": {
+      "inputTitle": "આર્કાઇવ તપાસો અને કાઢો",
+      "dropzoneLabel": ".zip, .tar, .tar.gz, .gz અથવા .7z આર્કાઇવ ડ્રોપ કરો",
+      "format": "ફોર્મેટ",
+      "entries": "એન્ટ્રીઝ",
+      "contentsTitle": "આર્કાઇવ સામગ્રી (કોઈપણ ફાઇલ પર કાઢો ક્લિક કરો)",
+      "directory": "ડિરેક્ટરી",
+      "extractButton": "કાઢો"
+    },
+    "create": {
+      "buildButton": ".{{format}} આર્કાઇવ બનાવો",
+      "inputTitle": "આર્કાઇવ બનાવો (.zip / .7z / .tar.gz / .tar)",
+      "formatLabel": "આઉટપુટ આર્કાઇવ ફોર્મેટ",
+      "dropzoneLabel": "લોકલ રીતે પેક કરવા માટે ફાઇલો ઉમેરો",
+      "removeFileAria": "ફાઇલ દૂર કરો",
+      "successTitle": "આર્કાઇવ સફળતાપૂર્વક બનાવ્યું",
+      "archiveStat": "આર્કાઇવ"
+    }
+  }
+}

@@ -1,0 +1,189 @@
+{
+  "calcNetwork": {
+    "inputTitle": "CIDR- / Subnetz-Eingabe",
+    "inputAria": "CIDR oder IP-Subnetz",
+    "inputPlaceholder": "10.0.0.1/24 oder 2001:db8::1/64",
+    "version": "Version",
+    "prefix": "Präfix",
+    "totalIps": "IPs gesamt",
+    "breakdownTitle": "Subnetz-Aufschlüsselung",
+    "network": "Netzwerk",
+    "broadcast": "Broadcast",
+    "netmask": "Netzmaske",
+    "wildcard": "Wildcard-Maske",
+    "firstHost": "Erster Host",
+    "lastHost": "Letzter Host"
+  },
+  "netUrl": {
+    "title": "Web- & Netzwerk-Inspektor",
+    "toolLabel": "Werkzeug",
+    "tabs": {
+      "url": "URL & Punycode",
+      "html": "HTML-Entitäten",
+      "ua": "User-Agent",
+      "http": "HTTP-Status"
+    },
+    "url": {
+      "inputLabel": "Zu prüfende URL",
+      "protocol": "Protokoll",
+      "host": "Host",
+      "idnHomograph": "IDN / Homograph",
+      "warning": "Warnung",
+      "clean": "Unauffällig",
+      "origin": "Origin:",
+      "port": "Port:",
+      "defaultPort": "(Standard)",
+      "path": "Pfad:",
+      "hash": "Hash:",
+      "queryParamsTitle": "Abfrageparameter ({{count}})",
+      "queryKeyAria": "Abfrageschlüssel {{index}}",
+      "queryValueAria": "Abfragewert {{index}}",
+      "removeParamAria": "Parameter {{index}} entfernen",
+      "addParam": "Parameter hinzufügen"
+    },
+    "html": {
+      "directionLabel": "Richtung",
+      "escape": "Entitäten maskieren",
+      "unescape": "Entitäten demaskieren",
+      "inputLabel": "HTML- / Texteingabe",
+      "escapedOutput": "Maskierte HTML-Entitäten",
+      "decodedOutput": "Dekodierter Text"
+    },
+    "ua": {
+      "inputLabel": "User-Agent-Zeichenkette",
+      "browser": "Browser",
+      "os": "Betriebssystem",
+      "device": "Gerät"
+    },
+    "http": {
+      "searchLabel": "Statuscodes suchen",
+      "searchPlaceholder": "404, Timeout, Weiterleitung...",
+      "colCode": "Code",
+      "colReason": "Bezeichnung",
+      "colDescription": "Beschreibung"
+    }
+  },
+  "barcodeStudio": {
+    "generate": {
+      "settingsTitle": "Barcode- & QR-Einstellungen",
+      "symbologyLabel": "Symbologie",
+      "contentAria": "Barcode- oder QR-Inhalt",
+      "contentPlaceholder": "URL, Text oder numerischer Barcode...",
+      "moduleScale": "Modulskalierung",
+      "format": "Format",
+      "pngSize": "PNG-Größe",
+      "previewAlt": "Generierter {{format}}-Barcode"
+    },
+    "scan": {
+      "inputTitle": "Bild zum Scannen",
+      "dropzoneLabel": "Bild mit einem QR-Code oder Barcode hier ablegen",
+      "outputTitle": "Dekodierte Nutzdaten",
+      "detected": "Erkannt"
+    }
+  },
+  "devAdvanced": {
+    "hex": {
+      "inputTitle": "Binäreingabe",
+      "inputDescription": "Lege eine beliebige Datei ab, um Magic Bytes zu erkennen, die Shannon-Entropie zu berechnen, Strings zu extrahieren und den Hex-Dump zu prüfen.",
+      "dropzoneLabel": "Beliebige Binär- oder unbekannte Datei hier ablegen",
+      "textInputLabel": "Oder UTF-8-Textbytes prüfen",
+      "minStringLength": "Mindestlänge druckbarer Strings ({{length}})",
+      "detectedFormat": "Erkanntes Format",
+      "unknown": "Unbekannt",
+      "entropy": "Entropie",
+      "printable": "Druckbar",
+      "nulls": "Nullbytes",
+      "shannonEntropy": "Shannon-Entropie",
+      "hexDumpPage": "Hex-Dump — Seite {{page}} / {{totalPages}} (Offset 0x{{offset}})",
+      "prevPageAria": "Vorherige Hex-Seite",
+      "nextPageAria": "Nächste Hex-Seite",
+      "empty": "(leer)",
+      "stringsTitle": "Druckbare Strings ({{count}})",
+      "stringsDescription": "Gefilterte ASCII-Sequenzen in den Nutzdaten.",
+      "stringsFilterPlaceholder": "Extrahierte Strings filtern...",
+      "noStrings": "Keine passenden druckbaren Strings."
+    },
+    "jsonTypes": {
+      "inputTitle": "JSON-Quelle & Ziel",
+      "inputDescription": "Leite verschachtelte Strukturen, optionale Array-Felder und Schemas ab.",
+      "targetLabel": "Ziel",
+      "rootTypeName": "Name des Wurzeltyps",
+      "jsonInputLabel": "JSON-Eingabe",
+      "generatedLabel": "Generiertes {{target}}"
+    }
+  },
+  "designCssGen": {
+    "controlsTitle": "Stil-Einstellungen",
+    "controlsDescription": "Visueller Live-Generator für CSS & Tailwind.",
+    "generatorLabel": "Generator",
+    "frostedGlassPreview": "Milchglas-Vorschau",
+    "livePreview": "Live-Vorschau",
+    "mode": "Modus",
+    "tailwind": "Tailwind",
+    "cssCode": "CSS-Code",
+    "tailwindSnippet": "Tailwind-Klassen-Snippet",
+    "resetPreset": "Vorlage zurücksetzen",
+    "modes": {
+      "gradient": "Verlauf",
+      "shadow": "Box-Schatten",
+      "radius": "Eckenradius",
+      "glass": "Glassmorphismus"
+    },
+    "gradientKinds": {
+      "linear": "Linear",
+      "radial": "Radial",
+      "conic": "Konisch"
+    },
+    "gradient": {
+      "typeLabel": "Typ",
+      "angle": "Winkel ({{angle}}°)",
+      "removeStopAria": "Farbstopp {{index}} entfernen",
+      "addStop": "Farbstopp",
+      "colorHex": "Farbe (Hex)",
+      "position": "Position ({{position}}%)"
+    },
+    "shadow": {
+      "offsetX": "Versatz X ({{value}}px)",
+      "offsetY": "Versatz Y ({{value}}px)",
+      "blur": "Unschärfe ({{value}}px)",
+      "spread": "Ausbreitung ({{value}}px)",
+      "opacity": "Deckkraft ({{value}})",
+      "color": "Farbe",
+      "inset": "Innenliegender Schatten"
+    },
+    "radius": {
+      "linkCorners": "Alle vier Ecken koppeln",
+      "topLeft": "Oben links ({{value}}px)",
+      "topRight": "Oben rechts ({{value}}px)",
+      "bottomLeft": "Unten links ({{value}}px)",
+      "bottomRight": "Unten rechts ({{value}}px)"
+    },
+    "glass": {
+      "tintOpacity": "Tönungs-Deckkraft ({{value}})",
+      "backdropBlur": "Hintergrund-Unschärfe ({{value}}px)",
+      "borderOpacity": "Rahmen-Deckkraft ({{value}})",
+      "radius": "Radius ({{value}}px)",
+      "tintColor": "Tönungsfarbe"
+    }
+  },
+  "archiveStudio": {
+    "extract": {
+      "inputTitle": "Archiv prüfen & entpacken",
+      "dropzoneLabel": ".zip-, .tar-, .tar.gz-, .gz- oder .7z-Archiv hier ablegen",
+      "format": "Format",
+      "entries": "Einträge",
+      "contentsTitle": "Archivinhalt (bei einer beliebigen Datei auf Entpacken klicken)",
+      "directory": "Verzeichnis",
+      "extractButton": "Entpacken"
+    },
+    "create": {
+      "buildButton": ".{{format}}-Archiv erstellen",
+      "inputTitle": "Archiv erstellen (.zip / .7z / .tar.gz / .tar)",
+      "formatLabel": "Ausgabe-Archivformat",
+      "dropzoneLabel": "Dateien zum lokalen Packen hinzufügen",
+      "removeFileAria": "Datei entfernen",
+      "successTitle": "Archiv erfolgreich erstellt",
+      "archiveStat": "Archiv"
+    }
+  }
+}

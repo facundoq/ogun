@@ -1,0 +1,189 @@
+{
+  "calcNetwork": {
+    "inputTitle": "Ввід CIDR / підмережі",
+    "inputAria": "CIDR або IP-підмережа",
+    "inputPlaceholder": "10.0.0.1/24 або 2001:db8::1/64",
+    "version": "Версія",
+    "prefix": "Префікс",
+    "totalIps": "Усього IP",
+    "breakdownTitle": "Розбір підмережі",
+    "network": "Мережа",
+    "broadcast": "Широкомовний",
+    "netmask": "Маска підмережі",
+    "wildcard": "Зворотна маска",
+    "firstHost": "Перший хост",
+    "lastHost": "Останній хост"
+  },
+  "netUrl": {
+    "title": "Інспектор мережі та вебданих",
+    "toolLabel": "Інструмент",
+    "tabs": {
+      "url": "URL і Punycode",
+      "html": "HTML-сутності",
+      "ua": "User-Agent",
+      "http": "Статус HTTP"
+    },
+    "url": {
+      "inputLabel": "URL для перевірки",
+      "protocol": "Протокол",
+      "host": "Хост",
+      "idnHomograph": "IDN / Омографи",
+      "warning": "Попередження",
+      "clean": "Чисто",
+      "origin": "Джерело (origin):",
+      "port": "Порт:",
+      "defaultPort": "(за замовчуванням)",
+      "path": "Шлях:",
+      "hash": "Хеш:",
+      "queryParamsTitle": "Параметри запиту ({{count}})",
+      "queryKeyAria": "Ключ параметра {{index}}",
+      "queryValueAria": "Значення параметра {{index}}",
+      "removeParamAria": "Видалити параметр {{index}}",
+      "addParam": "Додати параметр"
+    },
+    "html": {
+      "directionLabel": "Напрямок",
+      "escape": "Екранувати сутності",
+      "unescape": "Декодувати сутності",
+      "inputLabel": "Ввід HTML / тексту",
+      "escapedOutput": "Екрановані HTML-сутності",
+      "decodedOutput": "Декодований текст"
+    },
+    "ua": {
+      "inputLabel": "Рядок User-Agent",
+      "browser": "Браузер",
+      "os": "ОС",
+      "device": "Пристрій"
+    },
+    "http": {
+      "searchLabel": "Пошук кодів статусу",
+      "searchPlaceholder": "404, тайм-аут, перенаправлення...",
+      "colCode": "Код",
+      "colReason": "Причина",
+      "colDescription": "Опис"
+    }
+  },
+  "barcodeStudio": {
+    "generate": {
+      "settingsTitle": "Налаштування штрихкодів і QR",
+      "symbologyLabel": "Символіка",
+      "contentAria": "Вміст штрихкоду або QR-коду",
+      "contentPlaceholder": "URL, текст або числовий штрихкод...",
+      "moduleScale": "Масштаб модуля",
+      "format": "Формат",
+      "pngSize": "Розмір PNG",
+      "previewAlt": "Згенерований штрихкод {{format}}"
+    },
+    "scan": {
+      "inputTitle": "Зображення для сканування",
+      "dropzoneLabel": "Перетягніть зображення з QR-кодом або штрихкодом",
+      "outputTitle": "Декодовані дані",
+      "detected": "Виявлено"
+    }
+  },
+  "devAdvanced": {
+    "hex": {
+      "inputTitle": "Бінарні дані",
+      "inputDescription": "Перетягніть будь-який файл для визначення сигнатур, обчислення ентропії Шеннона, вилучення рядків і перегляду Hex.",
+      "dropzoneLabel": "Перетягніть будь-який бінарний або невідомий файл",
+      "textInputLabel": "Або перевірте байти тексту UTF-8",
+      "minStringLength": "Мін. довжина друкованого рядка ({{length}})",
+      "detectedFormat": "Визначений формат",
+      "unknown": "Невідомо",
+      "entropy": "Ентропія",
+      "printable": "Друковані",
+      "nulls": "Нульові байти",
+      "shannonEntropy": "Ентропія Шеннона",
+      "hexDumpPage": "Hex-дамп — Сторінка {{page}} / {{totalPages}} (зміщення 0x{{offset}})",
+      "prevPageAria": "Попередня сторінка Hex",
+      "nextPageAria": "Наступна сторінка Hex",
+      "empty": "(порожньо)",
+      "stringsTitle": "Друковані рядки ({{count}})",
+      "stringsDescription": "Відфільтровані послідовності ASCII, знайдені в даних.",
+      "stringsFilterPlaceholder": "Фільтрувати вилучені рядки...",
+      "noStrings": "Відповідних друкованих рядків не знайдено."
+    },
+    "jsonTypes": {
+      "inputTitle": "Вихідний JSON і ціль",
+      "inputDescription": "Визначайте вкладені структури, необов'язкові поля масивів і схеми.",
+      "targetLabel": "Ціль",
+      "rootTypeName": "Ім'я кореневого типу",
+      "jsonInputLabel": "Ввід JSON",
+      "generatedLabel": "Згенерований код: {{target}}"
+    }
+  },
+  "designCssGen": {
+    "controlsTitle": "Параметри стилю",
+    "controlsDescription": "Візуальний генератор CSS і Tailwind у реальному часі.",
+    "generatorLabel": "Генератор",
+    "frostedGlassPreview": "Попередній перегляд матового скла",
+    "livePreview": "Попередній перегляд",
+    "mode": "Режим",
+    "tailwind": "Tailwind",
+    "cssCode": "Код CSS",
+    "tailwindSnippet": "Фрагмент класів Tailwind",
+    "resetPreset": "Скинути пресет",
+    "modes": {
+      "gradient": "Градієнт",
+      "shadow": "Тінь блока",
+      "radius": "Заокруглення кутів",
+      "glass": "Гласморфізм"
+    },
+    "gradientKinds": {
+      "linear": "Лінійний",
+      "radial": "Радіальний",
+      "conic": "Конічний"
+    },
+    "gradient": {
+      "typeLabel": "Тип",
+      "angle": "Кут ({{angle}}°)",
+      "removeStopAria": "Видалити точку кольору {{index}}",
+      "addStop": "Точка",
+      "colorHex": "Колір (Hex)",
+      "position": "Позиція ({{position}}%)"
+    },
+    "shadow": {
+      "offsetX": "Зміщення X ({{value}}px)",
+      "offsetY": "Зміщення Y ({{value}}px)",
+      "blur": "Розмиття ({{value}}px)",
+      "spread": "Розтягнення ({{value}}px)",
+      "opacity": "Непрозорість ({{value}})",
+      "color": "Колір",
+      "inset": "Внутрішня тінь"
+    },
+    "radius": {
+      "linkCorners": "Зв'язати всі чотири кути",
+      "topLeft": "Верхній лівий ({{value}}px)",
+      "topRight": "Верхній правий ({{value}}px)",
+      "bottomLeft": "Нижній лівий ({{value}}px)",
+      "bottomRight": "Нижній правий ({{value}}px)"
+    },
+    "glass": {
+      "tintOpacity": "Непрозорість відтінку ({{value}})",
+      "backdropBlur": "Розмиття фону ({{value}}px)",
+      "borderOpacity": "Непрозорість рамки ({{value}})",
+      "radius": "Радіус ({{value}}px)",
+      "tintColor": "Колір відтінку"
+    }
+  },
+  "archiveStudio": {
+    "extract": {
+      "inputTitle": "Перевірка та розпакування архіву",
+      "dropzoneLabel": "Перетягніть архів .zip, .tar, .tar.gz, .gz або .7z",
+      "format": "Формат",
+      "entries": "Елементи",
+      "contentsTitle": "Вміст архіву (натисніть «Вилучити» на будь-якому файлі)",
+      "directory": "Каталог",
+      "extractButton": "Вилучити"
+    },
+    "create": {
+      "buildButton": "Зібрати архів .{{format}}",
+      "inputTitle": "Створення архіву (.zip / .7z / .tar.gz / .tar)",
+      "formatLabel": "Вихідний формат архіву",
+      "dropzoneLabel": "Додайте файли для локального пакування",
+      "removeFileAria": "Видалити файл",
+      "successTitle": "Архів успішно створено",
+      "archiveStat": "Архів"
+    }
+  }
+}

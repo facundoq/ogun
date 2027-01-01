@@ -1,5 +1,6 @@
 import { Plus, RotateCcw, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ErrorBanner,
   OptionGroup,
@@ -110,6 +111,7 @@ function loadSavedZones(): string[] {
 }
 
 export function CalcDateTool() {
+  const { t } = useTranslation('tools-calc');
   const [fromDate, setFromDate] = useState('2026-01-01');
   const [toDate, setToDate] = useState('2026-12-31');
   const [diff, setDiff] = useState<DateDiffResult | null>(null);
@@ -150,11 +152,11 @@ export function CalcDateTool() {
       tool={DATE_TOOL}
       cliCommand={DATE_TOOL.cliTemplate({ fromDate, toDate })}
       inputPanel={
-        <OptionGroup title="Date Range">
+        <OptionGroup title={t('calcDatetime.date.title')}>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="flex flex-col gap-1">
               <label htmlFor="calc-date-start" className="text-xs font-semibold text-text-muted">
-                Start Date
+                {t('calcDatetime.date.startDate')}
               </label>
               <input
                 id="calc-date-start"
@@ -166,7 +168,7 @@ export function CalcDateTool() {
             </div>
             <div className="flex flex-col gap-1">
               <label htmlFor="calc-date-end" className="text-xs font-semibold text-text-muted">
-                End Date
+                {t('calcDatetime.date.endDate')}
               </label>
               <input
                 id="calc-date-end"
@@ -185,9 +187,9 @@ export function CalcDateTool() {
           {diff && (
             <ResultStatBar
               items={[
-                { label: 'Total Days', value: String(diff.totalDays), tone: 'success' },
-                { label: 'Weeks', value: `${diff.weeks}w ${diff.remainingDays}d` },
-                { label: 'ISO Weeks', value: `W${diff.fromIsoWeek} → W${diff.toIsoWeek}` },
+                { label: t('calcDatetime.date.totalDays'), value: String(diff.totalDays), tone: 'success' },
+                { label: t('calcDatetime.date.weeks'), value: `${diff.weeks}w ${diff.remainingDays}d` },
+                { label: t('calcDatetime.date.isoWeeks'), value: `W${diff.fromIsoWeek} → W${diff.toIsoWeek}` },
               ]}
             />
           )}
@@ -198,6 +200,7 @@ export function CalcDateTool() {
 }
 
 export function CalcTimestampTool() {
+  const { t } = useTranslation('tools-calc');
   const [tsInput, setTsInput] = useState('now');
   const [tsInfo, setTsInfo] = useState<TimestampInfo | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -223,14 +226,14 @@ export function CalcTimestampTool() {
       tool={TIMESTAMP_TOOL}
       cliCommand={TIMESTAMP_TOOL.cliTemplate({ ts: tsInput })}
       inputPanel={
-        <OptionGroup title="Unix Epoch or ISO-8601 Input">
+        <OptionGroup title={t('calcDatetime.timestamp.title')}>
           <div className="flex gap-2">
             <input
               type="text"
-              aria-label="Unix epoch or ISO-8601 timestamp"
+              aria-label={t('calcDatetime.timestamp.inputAria')}
               value={tsInput}
               onChange={(e) => setTsInput(e.target.value)}
-              placeholder="now, 1700000000, or 2026-06-01T12:00:00Z"
+              placeholder={t('calcDatetime.timestamp.placeholder')}
               className="min-h-11 flex-1 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
             />
             <button
@@ -238,7 +241,7 @@ export function CalcTimestampTool() {
               onClick={() => setTsInput('now')}
               className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 text-xs font-semibold text-text-primary hover:border-accent"
             >
-              Now
+              {t('calcDatetime.timestamp.now')}
             </button>
           </div>
         </OptionGroup>
@@ -247,22 +250,22 @@ export function CalcTimestampTool() {
         <>
           <ErrorBanner error={error} onDismiss={() => setError(null)} />
           {tsInfo && (
-            <OptionGroup title="Timestamp Breakdown">
+            <OptionGroup title={t('calcDatetime.timestamp.breakdownTitle')}>
               <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 font-mono text-xs tabular-nums">
                 <div className="rounded-xl border border-border-default bg-surface-subtle p-2.5">
-                  <dt className="text-text-muted">Unix (s)</dt>
+                  <dt className="text-text-muted">{t('calcDatetime.timestamp.unixSeconds')}</dt>
                   <dd className="mt-0.5 font-semibold text-text-primary">{tsInfo.unixSeconds}</dd>
                 </div>
                 <div className="rounded-xl border border-border-default bg-surface-subtle p-2.5">
-                  <dt className="text-text-muted">ISO-8601 UTC</dt>
+                  <dt className="text-text-muted">{t('calcDatetime.timestamp.isoUtc')}</dt>
                   <dd className="mt-0.5 font-semibold text-text-primary">{tsInfo.isoUtc}</dd>
                 </div>
                 <div className="rounded-xl border border-border-default bg-surface-subtle p-2.5">
-                  <dt className="text-text-muted">RFC-2822</dt>
+                  <dt className="text-text-muted">{t('calcDatetime.timestamp.rfc2822')}</dt>
                   <dd className="mt-0.5 font-semibold text-text-primary">{tsInfo.rfc2822}</dd>
                 </div>
                 <div className="rounded-xl border border-border-default bg-surface-subtle p-2.5">
-                  <dt className="text-text-muted">Weekday / ISO Week</dt>
+                  <dt className="text-text-muted">{t('calcDatetime.timestamp.weekdayIsoWeek')}</dt>
                   <dd className="mt-0.5 font-semibold text-text-primary">
                     {tsInfo.weekday} · W{tsInfo.isoWeek}
                   </dd>
@@ -277,6 +280,7 @@ export function CalcTimestampTool() {
 }
 
 export function CalcClockTool() {
+  const { t } = useTranslation('tools-calc');
   const [tsInput, setTsInput] = useState('now');
   const [zones, setZones] = useState<string[]>(() => loadSavedZones());
   const [zoneSearch, setZoneSearch] = useState('');
@@ -352,14 +356,14 @@ export function CalcClockTool() {
       cliCommand={CLOCK_TOOL.cliTemplate()}
       inputPanel={
         <>
-          <OptionGroup title="Reference Instant">
+          <OptionGroup title={t('calcDatetime.clock.referenceTitle')}>
             <div className="flex gap-2">
               <input
                 type="text"
-                aria-label="Reference instant"
+                aria-label={t('calcDatetime.clock.referenceAria')}
                 value={tsInput}
                 onChange={(e) => setTsInput(e.target.value)}
-                placeholder="now, 1700000000, or 2026-06-01T12:00:00Z"
+                placeholder={t('calcDatetime.timestamp.placeholder')}
                 className="min-h-11 flex-1 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
               />
               <button
@@ -367,14 +371,14 @@ export function CalcClockTool() {
                 onClick={() => setTsInput('now')}
                 className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 text-xs font-semibold text-text-primary hover:border-accent"
               >
-                Now
+                {t('calcDatetime.timestamp.now')}
               </button>
             </div>
           </OptionGroup>
 
           <OptionGroup
-            title="Timezones & Cities"
-            description="Search any city or IANA timezone to add it to the grid."
+            title={t('calcDatetime.clock.timezonesTitle')}
+            description={t('calcDatetime.clock.timezonesDescription')}
           >
             <div className="flex flex-col gap-2.5">
               <input
@@ -387,20 +391,20 @@ export function CalcClockTool() {
                     handleAddZone();
                   }
                 }}
-                aria-label="Search timezones or cities"
-                placeholder="Search city or timezone (e.g. Paris, Seoul, UTC)..."
+                aria-label={t('calcDatetime.clock.searchAria')}
+                placeholder={t('calcDatetime.clock.searchPlaceholder')}
                 className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
               />
               <div className="flex gap-2">
                 <select
                   value={effectiveSelectedZone}
                   onChange={(e) => setSelectedZone(e.target.value)}
-                  aria-label="Select timezone or city"
+                  aria-label={t('calcDatetime.clock.selectAria')}
                   disabled={availableZones.length === 0}
                   className="min-h-11 min-w-0 flex-1 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-xs text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40 disabled:opacity-50"
                 >
                   {availableZones.length === 0 ? (
-                    <option value="">No matching timezones</option>
+                    <option value="">{t('calcDatetime.clock.noMatches')}</option>
                   ) : (
                     availableZones.map((tz) => (
                       <option key={tz} value={tz}>
@@ -416,7 +420,7 @@ export function CalcClockTool() {
                   className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-accent px-3.5 text-xs font-semibold text-accent-foreground hover:opacity-90 disabled:opacity-45"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
-                  Add
+                  {t('calcDatetime.clock.add')}
                 </button>
               </div>
               {!isDefaultZones && (
@@ -426,7 +430,7 @@ export function CalcClockTool() {
                   className="inline-flex min-h-9 items-center gap-1.5 self-start rounded-lg border border-border-default bg-surface-subtle px-3 text-xs font-medium text-text-muted hover:border-border-strong hover:text-text-primary"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                  Reset Defaults
+                  {t('calcDatetime.clock.resetDefaults')}
                 </button>
               )}
             </div>
@@ -437,7 +441,7 @@ export function CalcClockTool() {
         <>
           <ErrorBanner error={error} onDismiss={() => setError(null)} />
           {clocks.length > 0 ? (
-            <OptionGroup title={`World Clock Grid (${clocks.length})`}>
+            <OptionGroup title={t('calcDatetime.clock.gridTitle', { count: clocks.length })}>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 font-mono text-xs tabular-nums">
                 {clocks.map((c) => (
                   <div
@@ -458,8 +462,8 @@ export function CalcClockTool() {
                         <button
                           type="button"
                           onClick={() => handleRemoveZone(c.timezone)}
-                          aria-label={`Remove ${c.timezone}`}
-                          title={`Remove ${c.timezone}`}
+                          aria-label={t('calcDatetime.clock.removeZone', { timezone: c.timezone })}
+                          title={t('calcDatetime.clock.removeZone', { timezone: c.timezone })}
                           className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-transparent text-text-muted hover:border-border-default hover:bg-surface-card hover:text-status-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                         >
                           <X className="h-3.5 w-3.5" aria-hidden="true" />

@@ -55,6 +55,8 @@ import {
   type ComponentType,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
+import type { ParseKeys } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { ErrorBanner, OpenWithToolMenu, ToolShell, useTheme } from '../../components/ui';
 import { saveFile, shareFile, useToolHandoff } from '../../platform';
 import { useIsToolActive } from '../../platform/toolChain';
@@ -131,38 +133,38 @@ import {
 
 interface ToolMeta {
   id: PixelToolId;
-  label: string;
+  labelKey: ParseKeys<'tools-image'>;
   shortcut?: string;
   group: 'nav' | 'select' | 'draw' | 'fill' | 'shape';
   Icon: ComponentType<{ className?: string }>;
 }
 
 const TOOL_ROW_1: readonly ToolMeta[] = [
-  { id: 'brush', label: 'Soft Brush', shortcut: 'B', group: 'draw', Icon: Brush },
-  { id: 'pencil', label: 'Pixel Pencil', shortcut: 'P', group: 'draw', Icon: Pencil },
-  { id: 'eraser', label: 'Eraser', shortcut: 'E', group: 'draw', Icon: Eraser },
-  { id: 'bucket', label: 'Paint Bucket', shortcut: 'G', group: 'fill', Icon: PaintBucket },
-  { id: 'eyedropper', label: 'Eyedropper', shortcut: 'I', group: 'fill', Icon: Pipette },
-  { id: 'gradient', label: 'Gradient Fill', group: 'fill', Icon: Blend },
-  { id: 'marker', label: 'Calligraphy Marker', group: 'draw', Icon: Highlighter },
-  { id: 'spray', label: 'Spray / Airbrush', group: 'draw', Icon: SprayCan },
-  { id: 'smudge', label: 'Smudge / Blend', group: 'draw', Icon: Sparkles },
-  { id: 'blur-brush', label: 'Blur Brush', group: 'draw', Icon: Droplet },
-  { id: 'text', label: 'Text Tool', shortcut: 'T', group: 'shape', Icon: Type },
+  { id: 'brush', labelKey: 'pixelEditor.tools.softBrush', shortcut: 'B', group: 'draw', Icon: Brush },
+  { id: 'pencil', labelKey: 'pixelEditor.tools.pixelPencil', shortcut: 'P', group: 'draw', Icon: Pencil },
+  { id: 'eraser', labelKey: 'pixelEditor.tools.eraser', shortcut: 'E', group: 'draw', Icon: Eraser },
+  { id: 'bucket', labelKey: 'pixelEditor.tools.paintBucket', shortcut: 'G', group: 'fill', Icon: PaintBucket },
+  { id: 'eyedropper', labelKey: 'pixelEditor.tools.eyedropper', shortcut: 'I', group: 'fill', Icon: Pipette },
+  { id: 'gradient', labelKey: 'pixelEditor.tools.gradientFill', group: 'fill', Icon: Blend },
+  { id: 'marker', labelKey: 'pixelEditor.tools.calligraphyMarker', group: 'draw', Icon: Highlighter },
+  { id: 'spray', labelKey: 'pixelEditor.tools.sprayAirbrush', group: 'draw', Icon: SprayCan },
+  { id: 'smudge', labelKey: 'pixelEditor.tools.smudgeBlend', group: 'draw', Icon: Sparkles },
+  { id: 'blur-brush', labelKey: 'pixelEditor.tools.blurBrush', group: 'draw', Icon: Droplet },
+  { id: 'text', labelKey: 'pixelEditor.tools.textTool', shortcut: 'T', group: 'shape', Icon: Type },
 ];
 
 const TOOL_ROW_2: readonly ToolMeta[] = [
-  { id: 'line', label: 'Line', group: 'shape', Icon: Minus },
-  { id: 'rect', label: 'Rectangle', group: 'shape', Icon: Square },
-  { id: 'ellipse', label: 'Ellipse', group: 'shape', Icon: Circle },
-  { id: 'polygon', label: 'Polygon / Star', group: 'shape', Icon: Hexagon },
-  { id: 'select-rect', label: 'Rect Select', shortcut: 'M', group: 'select', Icon: SquareDashed },
-  { id: 'select-ellipse', label: 'Ellipse Select', group: 'select', Icon: Circle },
-  { id: 'select-lasso', label: 'Lasso Select', shortcut: 'L', group: 'select', Icon: Lasso },
-  { id: 'select-wand', label: 'Magic Wand', shortcut: 'W', group: 'select', Icon: Wand2 },
-  { id: 'move', label: 'Move Layer', shortcut: 'V', group: 'nav', Icon: Move },
-  { id: 'crop', label: 'Crop Canvas', shortcut: 'C', group: 'nav', Icon: Crop },
-  { id: 'hand', label: 'Pan Canvas', shortcut: 'H', group: 'nav', Icon: Hand },
+  { id: 'line', labelKey: 'pixelEditor.tools.line', group: 'shape', Icon: Minus },
+  { id: 'rect', labelKey: 'pixelEditor.tools.rectangle', group: 'shape', Icon: Square },
+  { id: 'ellipse', labelKey: 'pixelEditor.tools.ellipse', group: 'shape', Icon: Circle },
+  { id: 'polygon', labelKey: 'pixelEditor.tools.polygonStar', group: 'shape', Icon: Hexagon },
+  { id: 'select-rect', labelKey: 'pixelEditor.tools.rectSelect', shortcut: 'M', group: 'select', Icon: SquareDashed },
+  { id: 'select-ellipse', labelKey: 'pixelEditor.tools.ellipseSelect', group: 'select', Icon: Circle },
+  { id: 'select-lasso', labelKey: 'pixelEditor.tools.lassoSelect', shortcut: 'L', group: 'select', Icon: Lasso },
+  { id: 'select-wand', labelKey: 'pixelEditor.tools.magicWand', shortcut: 'W', group: 'select', Icon: Wand2 },
+  { id: 'move', labelKey: 'pixelEditor.tools.moveLayer', shortcut: 'V', group: 'nav', Icon: Move },
+  { id: 'crop', labelKey: 'pixelEditor.tools.cropCanvas', shortcut: 'C', group: 'nav', Icon: Crop },
+  { id: 'hand', labelKey: 'pixelEditor.tools.panCanvas', shortcut: 'H', group: 'nav', Icon: Hand },
 ];
 
 const TOOLS: readonly ToolMeta[] = [...TOOL_ROW_1, ...TOOL_ROW_2];
@@ -175,12 +177,12 @@ const TOOLS_BY_ID: Readonly<Record<PixelToolId, ToolMeta>> = TOOLS.reduce(
   {} as Record<PixelToolId, ToolMeta>,
 );
 
-const TOOL_GROUPS: readonly { group: ToolMeta['group']; label: string }[] = [
-  { group: 'draw', label: 'Draw' },
-  { group: 'fill', label: 'Fill' },
-  { group: 'shape', label: 'Shapes' },
-  { group: 'select', label: 'Select' },
-  { group: 'nav', label: 'Canvas' },
+const TOOL_GROUPS: readonly { group: ToolMeta['group']; labelKey: ParseKeys<'tools-image'> }[] = [
+  { group: 'draw', labelKey: 'pixelEditor.toolGroups.draw' },
+  { group: 'fill', labelKey: 'pixelEditor.toolGroups.fill' },
+  { group: 'shape', labelKey: 'pixelEditor.toolGroups.shape' },
+  { group: 'select', labelKey: 'pixelEditor.toolGroups.select' },
+  { group: 'nav', labelKey: 'pixelEditor.toolGroups.nav' },
 ];
 
 const QUICK_COLORS: readonly string[] = [
@@ -281,6 +283,7 @@ function applyCanvasOntoLayerWithMask(
 }
 
 export default function PixelEditorTool() {
+  const { t } = useTranslation('tools-image');
   const tool = getToolById('img-paint');
   const { fullscreen, toggleFullscreen } = useTheme();
   const isToolActive = useIsToolActive();
@@ -420,12 +423,19 @@ export default function PixelEditorTool() {
     if (historyRef.current.length === 0 && layers.length > 0) {
       const initialId = layers[layers.length - 1].id;
       setActiveLayerId(initialId);
-      const snap = captureSnapshot('New Canvas', docSize.width, docSize.height, layers, initialId, null);
+      const snap = captureSnapshot(
+        t('pixelEditor.history.newCanvas'),
+        docSize.width,
+        docSize.height,
+        layers,
+        initialId,
+        null,
+      );
       historyRef.current = [snap];
       historyIdxRef.current = 0;
       setHistoryState({ canUndo: false, canRedo: false });
     }
-  }, [layers, docSize.width, docSize.height]);
+  }, [layers, docSize.width, docSize.height, t]);
 
   // Fit canvas to viewport on first mount (especially helpful on mobile 390px screens)
   const fitCanvasToViewport = useCallback(
@@ -778,8 +788,12 @@ export default function PixelEditorTool() {
       canUndo: historyIdxRef.current > 0,
       canRedo: historyIdxRef.current < historyRef.current.length - 1,
     });
-    flashStatus(`Undid: ${historyRef.current[historyIdxRef.current + 1]?.label ?? ''}`);
-  }, [flashStatus]);
+    flashStatus(
+      t('pixelEditor.status.undid', {
+        label: historyRef.current[historyIdxRef.current + 1]?.label ?? '',
+      }),
+    );
+  }, [flashStatus, t]);
 
   const handleRedo = useCallback(() => {
     if (historyIdxRef.current >= historyRef.current.length - 1) return;
@@ -796,8 +810,8 @@ export default function PixelEditorTool() {
       canUndo: historyIdxRef.current > 0,
       canRedo: historyIdxRef.current < historyRef.current.length - 1,
     });
-    flashStatus(`Redid: ${snap.label}`);
-  }, [flashStatus]);
+    flashStatus(t('pixelEditor.status.redid', { label: snap.label }));
+  }, [flashStatus, t]);
 
   // ── Selection & Clipboard Actions ──
   const handleSelectAll = useCallback(() => {
@@ -808,8 +822,8 @@ export default function PixelEditorTool() {
       height: docSize.height,
     });
     setSelection(mask);
-    flashStatus('Selected entire canvas');
-  }, [docSize, flashStatus]);
+    flashStatus(t('pixelEditor.status.selectedAll'));
+  }, [docSize, flashStatus, t]);
 
   const handleDeselect = useCallback(() => {
     setSelection(null);
@@ -819,8 +833,8 @@ export default function PixelEditorTool() {
   const handleInvertSelection = useCallback(() => {
     if (!selection) return;
     setSelection(invertMask(selection));
-    flashStatus('Inverted selection');
-  }, [selection, flashStatus]);
+    flashStatus(t('pixelEditor.status.invertedSelection'));
+  }, [selection, flashStatus, t]);
 
   const handleClearSelection = useCallback(() => {
     if (!activeLayer || activeLayer.locked) return;
@@ -830,9 +844,15 @@ export default function PixelEditorTool() {
     clearMaskedPixels(imgData.data, selection?.data ?? null);
     ctx.putImageData(imgData, 0, 0);
     setRenderVersion((v) => v + 1);
-    pushHistory(selection ? 'Clear Selection' : 'Clear Layer');
-    flashStatus(selection ? 'Cleared selected pixels' : 'Cleared active layer');
-  }, [activeLayer, docSize, selection, pushHistory, flashStatus]);
+    pushHistory(
+      selection ? t('pixelEditor.history.clearSelection') : t('pixelEditor.history.clearLayer'),
+    );
+    flashStatus(
+      selection
+        ? t('pixelEditor.status.clearedSelection')
+        : t('pixelEditor.status.clearedLayer'),
+    );
+  }, [activeLayer, docSize, selection, pushHistory, flashStatus, t]);
 
   const handleCopySelection = useCallback(
     (cut: boolean) => {
@@ -870,22 +890,27 @@ export default function PixelEditorTool() {
         clearMaskedPixels(full.data, selection?.data ?? null);
         lctx.putImageData(full, 0, 0);
         setRenderVersion((v) => v + 1);
-        pushHistory('Cut Selection');
-        flashStatus('Cut selection to clipboard');
+        pushHistory(t('pixelEditor.history.cutSelection'));
+        flashStatus(t('pixelEditor.status.cutSelection'));
       } else {
-        flashStatus('Copied selection to clipboard');
+        flashStatus(t('pixelEditor.status.copiedSelection'));
       }
     },
-    [activeLayer, selection, docSize, pushHistory, flashStatus],
+    [activeLayer, selection, docSize, pushHistory, flashStatus, t],
   );
 
   const handlePasteAsLayer = useCallback(() => {
     const clip = clipboardRef.current;
     if (!clip) {
-      flashStatus('Clipboard is empty — copy a selection first');
+      flashStatus(t('pixelEditor.status.clipboardEmpty'));
       return;
     }
-    const pasted = createLayer(docSize.width, docSize.height, `Pasted Layer`, null);
+    const pasted = createLayer(
+      docSize.width,
+      docSize.height,
+      t('pixelEditor.layers.pastedLayer'),
+      null,
+    );
     const pctx = pasted.canvas.getContext('2d');
     if (pctx) {
       const dx = Math.max(0, Math.round((docSize.width - clip.width) / 2));
@@ -896,9 +921,16 @@ export default function PixelEditorTool() {
     setLayers(nextLayers);
     setActiveLayerId(pasted.id);
     setRenderVersion((v) => v + 1);
-    pushHistory('Paste Layer', nextLayers, docSize.width, docSize.height, pasted.id, selection);
-    flashStatus('Pasted as new layer');
-  }, [docSize, layers, selection, pushHistory, flashStatus]);
+    pushHistory(
+      t('pixelEditor.history.pasteLayer'),
+      nextLayers,
+      docSize.width,
+      docSize.height,
+      pasted.id,
+      selection,
+    );
+    flashStatus(t('pixelEditor.status.pastedLayer'));
+  }, [docSize, layers, selection, pushHistory, flashStatus, t]);
 
   // ── Canvas & Document Transforms ──
   const handleCreateNew = useCallback(
@@ -911,11 +943,11 @@ export default function PixelEditorTool() {
       setSelection(null);
       setCropRect(null);
       setRenderVersion((v) => v + 1);
-      pushHistory('New Canvas', nextLayers, w, h, nextId, null);
+      pushHistory(t('pixelEditor.history.newCanvas'), nextLayers, w, h, nextId, null);
       setTimeout(() => fitCanvasToViewport(w, h), 20);
-      flashStatus(`Created ${w} × ${h} canvas`);
+      flashStatus(t('pixelEditor.status.createdCanvas', { width: w, height: h }));
     },
-    [pushHistory, fitCanvasToViewport, flashStatus],
+    [pushHistory, fitCanvasToViewport, flashStatus, t],
   );
 
   const handleOpenImage = useCallback(
@@ -925,7 +957,7 @@ export default function PixelEditorTool() {
         const img = await loadImageElement(file);
         const w = Math.max(1, img.naturalWidth);
         const h = Math.max(1, img.naturalHeight);
-        const baseName = file.name.replace(/\.[^.]+$/, '') || 'Image';
+        const baseName = file.name.replace(/\.[^.]+$/, '') || t('pixelEditor.layers.imageFallback');
         const imgLayer = createLayer(w, h, baseName, null);
         imgLayer.canvas.getContext('2d')?.drawImage(img, 0, 0);
         const nextLayers = [imgLayer];
@@ -935,14 +967,21 @@ export default function PixelEditorTool() {
         setSelection(null);
         setCropRect(null);
         setRenderVersion((v) => v + 1);
-        pushHistory(`Open ${file.name}`, nextLayers, w, h, imgLayer.id, null);
+        pushHistory(
+          t('pixelEditor.history.openFile', { name: file.name }),
+          nextLayers,
+          w,
+          h,
+          imgLayer.id,
+          null,
+        );
         setTimeout(() => fitCanvasToViewport(w, h), 20);
-        flashStatus(`Opened ${file.name} (${w} × ${h})`);
+        flashStatus(t('pixelEditor.status.openedImage', { name: file.name, width: w, height: h }));
       } catch (err) {
         setError(err);
       }
     },
-    [pushHistory, fitCanvasToViewport, flashStatus],
+    [pushHistory, fitCanvasToViewport, flashStatus, t],
   );
 
   useToolHandoff('img-paint', {
@@ -964,7 +1003,7 @@ export default function PixelEditorTool() {
         const layer = createLayer(
           docSize.width,
           docSize.height,
-          file.name.replace(/\.[^.]+$/, '') || 'Imported Layer',
+          file.name.replace(/\.[^.]+$/, '') || t('pixelEditor.layers.importedLayer'),
           null,
         );
         const ctx = layer.canvas.getContext('2d');
@@ -978,13 +1017,20 @@ export default function PixelEditorTool() {
         setLayers(nextLayers);
         setActiveLayerId(layer.id);
         setRenderVersion((v) => v + 1);
-        pushHistory(`Import ${file.name}`, nextLayers, docSize.width, docSize.height, layer.id, selection);
-        flashStatus(`Imported "${layer.name}" as new layer`);
+        pushHistory(
+          t('pixelEditor.history.importFile', { name: file.name }),
+          nextLayers,
+          docSize.width,
+          docSize.height,
+          layer.id,
+          selection,
+        );
+        flashStatus(t('pixelEditor.status.importedLayer', { name: layer.name }));
       } catch (err) {
         setError(err);
       }
     },
-    [docSize, layers, selection, pushHistory, flashStatus],
+    [docSize, layers, selection, pushHistory, flashStatus, t],
   );
 
   const handleResizeImage = useCallback(
@@ -998,11 +1044,11 @@ export default function PixelEditorTool() {
       setSelection(null);
       setCropRect(null);
       setRenderVersion((v) => v + 1);
-      pushHistory('Resize Image', nextLayers, w, h, resolvedActiveLayerId, null);
+      pushHistory(t('pixelEditor.history.resizeImage'), nextLayers, w, h, resolvedActiveLayerId, null);
       setTimeout(() => fitCanvasToViewport(w, h), 20);
-      flashStatus(`Resized image to ${w} × ${h}`);
+      flashStatus(t('pixelEditor.status.resizedImage', { width: w, height: h }));
     },
-    [layers, resolvedActiveLayerId, pushHistory, fitCanvasToViewport, flashStatus],
+    [layers, resolvedActiveLayerId, pushHistory, fitCanvasToViewport, flashStatus, t],
   );
 
   const handleResizeCanvas = useCallback(
@@ -1016,11 +1062,11 @@ export default function PixelEditorTool() {
       setSelection(null);
       setCropRect(null);
       setRenderVersion((v) => v + 1);
-      pushHistory('Resize Canvas', nextLayers, w, h, resolvedActiveLayerId, null);
+      pushHistory(t('pixelEditor.history.resizeCanvas'), nextLayers, w, h, resolvedActiveLayerId, null);
       setTimeout(() => fitCanvasToViewport(w, h), 20);
-      flashStatus(`Resized canvas to ${w} × ${h}`);
+      flashStatus(t('pixelEditor.status.resizedCanvas', { width: w, height: h }));
     },
-    [layers, resolvedActiveLayerId, pushHistory, fitCanvasToViewport, flashStatus],
+    [layers, resolvedActiveLayerId, pushHistory, fitCanvasToViewport, flashStatus, t],
   );
 
   const applyCropRect = useCallback(
@@ -1038,11 +1084,11 @@ export default function PixelEditorTool() {
       setSelection(null);
       setCropRect(null);
       setRenderVersion((v) => v + 1);
-      pushHistory('Crop Canvas', nextLayers, w, h, resolvedActiveLayerId, null);
+      pushHistory(t('pixelEditor.history.cropCanvas'), nextLayers, w, h, resolvedActiveLayerId, null);
       setTimeout(() => fitCanvasToViewport(w, h), 20);
-      flashStatus(`Cropped to ${w} × ${h}`);
+      flashStatus(t('pixelEditor.status.cropped', { width: w, height: h }));
     },
-    [docSize, layers, resolvedActiveLayerId, pushHistory, fitCanvasToViewport, flashStatus],
+    [docSize, layers, resolvedActiveLayerId, pushHistory, fitCanvasToViewport, flashStatus, t],
   );
 
   const handleCropToSelection = useCallback(() => {
@@ -1064,10 +1110,17 @@ export default function PixelEditorTool() {
       setSelection(null);
       setCropRect(null);
       setRenderVersion((v) => v + 1);
-      pushHistory(`Rotate Canvas ${deg}°`, nextLayers, nextW, nextH, resolvedActiveLayerId, null);
-      flashStatus(`Rotated canvas ${deg}°`);
+      pushHistory(
+        t('pixelEditor.history.rotateCanvas', { degrees: deg }),
+        nextLayers,
+        nextW,
+        nextH,
+        resolvedActiveLayerId,
+        null,
+      );
+      flashStatus(t('pixelEditor.status.rotatedCanvas', { degrees: deg }));
     },
-    [layers, docSize, resolvedActiveLayerId, pushHistory, flashStatus],
+    [layers, docSize, resolvedActiveLayerId, pushHistory, flashStatus, t],
   );
 
   const handleFlipCanvas = useCallback(
@@ -1080,29 +1133,47 @@ export default function PixelEditorTool() {
       setSelection(null);
       setRenderVersion((v) => v + 1);
       pushHistory(
-        dir === 'horizontal' ? 'Flip Canvas H' : 'Flip Canvas V',
+        dir === 'horizontal'
+          ? t('pixelEditor.history.flipCanvasH')
+          : t('pixelEditor.history.flipCanvasV'),
         nextLayers,
         docSize.width,
         docSize.height,
         resolvedActiveLayerId,
         null,
       );
-      flashStatus(`Flipped canvas ${dir === 'horizontal' ? 'horizontally' : 'vertically'}`);
+      flashStatus(
+        dir === 'horizontal'
+          ? t('pixelEditor.status.flippedHorizontal')
+          : t('pixelEditor.status.flippedVertical'),
+      );
     },
-    [layers, docSize, resolvedActiveLayerId, pushHistory, flashStatus],
+    [layers, docSize, resolvedActiveLayerId, pushHistory, flashStatus, t],
   );
 
   // ── Layer Operations ──
   const handleAddLayer = useCallback(() => {
-    const layer = createLayer(docSize.width, docSize.height, `Layer ${layers.length + 1}`, null);
+    const layer = createLayer(
+      docSize.width,
+      docSize.height,
+      t('pixelEditor.layers.layerNumber', { number: layers.length + 1 }),
+      null,
+    );
     const idx = layers.findIndex((l) => l.id === resolvedActiveLayerId);
     const nextLayers = [...layers];
     nextLayers.splice(idx >= 0 ? idx + 1 : nextLayers.length, 0, layer);
     setLayers(nextLayers);
     setActiveLayerId(layer.id);
     setRenderVersion((v) => v + 1);
-    pushHistory('Add Layer', nextLayers, docSize.width, docSize.height, layer.id, selection);
-  }, [docSize, layers, resolvedActiveLayerId, selection, pushHistory]);
+    pushHistory(
+      t('pixelEditor.history.addLayer'),
+      nextLayers,
+      docSize.width,
+      docSize.height,
+      layer.id,
+      selection,
+    );
+  }, [docSize, layers, resolvedActiveLayerId, selection, pushHistory, t]);
 
   const handleDuplicateLayer = useCallback(
     (id: string) => {
@@ -1114,9 +1185,16 @@ export default function PixelEditorTool() {
       setLayers(nextLayers);
       setActiveLayerId(dup.id);
       setRenderVersion((v) => v + 1);
-      pushHistory('Duplicate Layer', nextLayers, docSize.width, docSize.height, dup.id, selection);
+      pushHistory(
+        t('pixelEditor.history.duplicateLayer'),
+        nextLayers,
+        docSize.width,
+        docSize.height,
+        dup.id,
+        selection,
+      );
     },
-    [layers, docSize, selection, pushHistory],
+    [layers, docSize, selection, pushHistory, t],
   );
 
   const handleDeleteLayer = useCallback(
@@ -1128,9 +1206,16 @@ export default function PixelEditorTool() {
       setLayers(nextLayers);
       setActiveLayerId(nextActive);
       setRenderVersion((v) => v + 1);
-      pushHistory('Delete Layer', nextLayers, docSize.width, docSize.height, nextActive, selection);
+      pushHistory(
+        t('pixelEditor.history.deleteLayer'),
+        nextLayers,
+        docSize.width,
+        docSize.height,
+        nextActive,
+        selection,
+      );
     },
-    [layers, docSize, selection, pushHistory],
+    [layers, docSize, selection, pushHistory, t],
   );
 
   const handleMoveLayerOrder = useCallback(
@@ -1144,9 +1229,16 @@ export default function PixelEditorTool() {
       nextLayers.splice(target, 0, item);
       setLayers(nextLayers);
       setRenderVersion((v) => v + 1);
-      pushHistory('Reorder Layer', nextLayers, docSize.width, docSize.height, resolvedActiveLayerId, selection);
+      pushHistory(
+        t('pixelEditor.history.reorderLayer'),
+        nextLayers,
+        docSize.width,
+        docSize.height,
+        resolvedActiveLayerId,
+        selection,
+      );
     },
-    [layers, docSize, resolvedActiveLayerId, selection, pushHistory],
+    [layers, docSize, resolvedActiveLayerId, selection, pushHistory, t],
   );
 
   const handleToggleLayerVisibility = useCallback((id: string) => {
@@ -1195,10 +1287,17 @@ export default function PixelEditorTool() {
       setLayers(nextLayers);
       setActiveLayerId(merged.id);
       setRenderVersion((v) => v + 1);
-      pushHistory('Merge Down', nextLayers, docSize.width, docSize.height, merged.id, selection);
-      flashStatus(`Merged "${upper.name}" into "${lower.name}"`);
+      pushHistory(
+        t('pixelEditor.history.mergeDown'),
+        nextLayers,
+        docSize.width,
+        docSize.height,
+        merged.id,
+        selection,
+      );
+      flashStatus(t('pixelEditor.status.mergedDown', { upper: upper.name, lower: lower.name }));
     },
-    [layers, docSize, selection, pushHistory, flashStatus],
+    [layers, docSize, selection, pushHistory, flashStatus, t],
   );
 
   const handleFlattenAll = useCallback(() => {
@@ -1206,7 +1305,7 @@ export default function PixelEditorTool() {
     const flatCanvas = flattenLayersToCanvas(layers, docSize.width, docSize.height);
     const flatLayer: Layer = {
       id: layers[0].id,
-      name: 'Flattened',
+      name: t('pixelEditor.layers.flattened'),
       visible: true,
       locked: false,
       opacity: 100,
@@ -1217,9 +1316,16 @@ export default function PixelEditorTool() {
     setLayers(nextLayers);
     setActiveLayerId(flatLayer.id);
     setRenderVersion((v) => v + 1);
-    pushHistory('Flatten Image', nextLayers, docSize.width, docSize.height, flatLayer.id, selection);
-    flashStatus('Flattened all visible layers');
-  }, [layers, docSize, selection, pushHistory, flashStatus]);
+    pushHistory(
+      t('pixelEditor.history.flattenImage'),
+      nextLayers,
+      docSize.width,
+      docSize.height,
+      flatLayer.id,
+      selection,
+    );
+    flashStatus(t('pixelEditor.status.flattenedAll'));
+  }, [layers, docSize, selection, pushHistory, flashStatus, t]);
 
   const handleFlipActiveLayer = useCallback(
     (id: string, dir: 'horizontal' | 'vertical') => {
@@ -1230,9 +1336,16 @@ export default function PixelEditorTool() {
       );
       setLayers(nextLayers);
       setRenderVersion((v) => v + 1);
-      pushHistory('Flip Layer', nextLayers, docSize.width, docSize.height, resolvedActiveLayerId, selection);
+      pushHistory(
+        t('pixelEditor.history.flipLayer'),
+        nextLayers,
+        docSize.width,
+        docSize.height,
+        resolvedActiveLayerId,
+        selection,
+      );
     },
-    [layers, docSize, resolvedActiveLayerId, selection, pushHistory],
+    [layers, docSize, resolvedActiveLayerId, selection, pushHistory, t],
   );
 
   const handleRotateActiveLayer90 = useCallback(
@@ -1247,9 +1360,16 @@ export default function PixelEditorTool() {
       const nextLayers = layers.map((l) => (l.id === id ? { ...l, canvas: centered } : l));
       setLayers(nextLayers);
       setRenderVersion((v) => v + 1);
-      pushHistory('Rotate Layer 90°', nextLayers, docSize.width, docSize.height, resolvedActiveLayerId, selection);
+      pushHistory(
+        t('pixelEditor.history.rotateLayer90'),
+        nextLayers,
+        docSize.width,
+        docSize.height,
+        resolvedActiveLayerId,
+        selection,
+      );
     },
-    [layers, docSize, resolvedActiveLayerId, selection, pushHistory],
+    [layers, docSize, resolvedActiveLayerId, selection, pushHistory, t],
   );
 
   const handleApplyFilter = useCallback(
@@ -1262,10 +1382,10 @@ export default function PixelEditorTool() {
       ctx.putImageData(imgData, 0, 0);
       setFiltersOpen(false);
       setRenderVersion((v) => v + 1);
-      pushHistory(`Filter: ${label}`);
-      flashStatus(`Applied ${label}`);
+      pushHistory(t('pixelEditor.history.filter', { label }));
+      flashStatus(t('pixelEditor.status.appliedFilter', { label }));
     },
-    [activeLayer, docSize, pushHistory, flashStatus],
+    [activeLayer, docSize, pushHistory, flashStatus, t],
   );
 
   // ── Export & Project Save/Load ──
@@ -1312,16 +1432,16 @@ export default function PixelEditorTool() {
       try {
         const { bytes, filename, mimeType } = await renderExportBytes(format, quality);
         if (share) {
-          await shareFile(bytes, filename, mimeType, 'ogun pixel drawing');
+          await shareFile(bytes, filename, mimeType, t('pixelEditor.share.title'));
         } else {
           await saveFile(bytes, filename, mimeType);
         }
-        flashStatus(`Exported ${filename}`);
+        flashStatus(t('pixelEditor.status.exported', { filename }));
       } catch (err) {
         setError(err);
       }
     },
-    [renderExportBytes, flashStatus],
+    [renderExportBytes, flashStatus, t],
   );
 
   const handleSaveProject = useCallback(() => {
@@ -1329,11 +1449,11 @@ export default function PixelEditorTool() {
       const json = serializeProject(docSize.width, docSize.height, layers, resolvedActiveLayerId);
       const bytes = new TextEncoder().encode(json);
       void saveFile(bytes, 'ogun-project.ogunpaint.json', 'application/json');
-      flashStatus('Saved multi-layer project');
+      flashStatus(t('pixelEditor.status.savedProject'));
     } catch (err) {
       setError(err);
     }
-  }, [docSize, layers, resolvedActiveLayerId, flashStatus]);
+  }, [docSize, layers, resolvedActiveLayerId, flashStatus, t]);
 
   const handleLoadProjectFile = useCallback(
     async (file: File) => {
@@ -1347,14 +1467,21 @@ export default function PixelEditorTool() {
         setSelection(null);
         setCropRect(null);
         setRenderVersion((v) => v + 1);
-        pushHistory(`Load ${file.name}`, loaded.layers, loaded.width, loaded.height, loaded.activeLayerId, null);
+        pushHistory(
+          t('pixelEditor.history.loadFile', { name: file.name }),
+          loaded.layers,
+          loaded.width,
+          loaded.height,
+          loaded.activeLayerId,
+          null,
+        );
         setTimeout(() => fitCanvasToViewport(loaded.width, loaded.height), 20);
-        flashStatus(`Loaded project (${loaded.layers.length} layers)`);
+        flashStatus(t('pixelEditor.status.loadedProject', { count: loaded.layers.length }));
       } catch (err) {
         setError(err);
       }
     },
-    [pushHistory, fitCanvasToViewport, flashStatus],
+    [pushHistory, fitCanvasToViewport, flashStatus, t],
   );
 
   // ── Keyboard Shortcuts ──
@@ -1676,10 +1803,10 @@ export default function PixelEditorTool() {
         const sampled = rgbaToHex(px[0], px[1], px[2]).toUpperCase();
         if (e.altKey) {
           setBgColor(sampled);
-          flashStatus(`Sampled secondary color ${sampled}`);
+          flashStatus(t('pixelEditor.status.sampledSecondary', { color: sampled }));
         } else {
           setFgColor(sampled);
-          flashStatus(`Sampled primary color ${sampled}`);
+          flashStatus(t('pixelEditor.status.sampledPrimary', { color: sampled }));
         }
       }
       return;
@@ -1702,7 +1829,7 @@ export default function PixelEditorTool() {
       );
       const mode = e.shiftKey ? 'add' : e.altKey ? 'subtract' : settings.selectionMode;
       setSelection(combineMasks(selection, incoming, mode));
-      flashStatus('Magic Wand selection updated');
+      flashStatus(t('pixelEditor.status.wandUpdated'));
       return;
     }
 
@@ -1715,7 +1842,7 @@ export default function PixelEditorTool() {
       effectiveTool === 'text' ||
       effectiveTool === 'move';
     if (mutatesPixels && (!activeLayer || activeLayer.locked)) {
-      flashStatus('Active layer is locked — unlock or select another layer');
+      flashStatus(t('pixelEditor.status.layerLocked'));
       return;
     }
 
@@ -1741,7 +1868,7 @@ export default function PixelEditorTool() {
         ctx.putImageData(imgData, 0, 0);
         redrawDisplay();
         setRenderVersion((v) => v + 1);
-        pushHistory('Bucket Fill');
+        pushHistory(t('pixelEditor.history.bucketFill'));
       }
       return;
     }
@@ -1750,7 +1877,7 @@ export default function PixelEditorTool() {
     if (effectiveTool === 'text' && activeLayer) {
       const text = settings.textValue.trim();
       if (!text) {
-        flashStatus('Enter text in the options bar first');
+        flashStatus(t('pixelEditor.status.textEmpty'));
         return;
       }
       const overlay = createOffscreenCanvas(docSize.width, docSize.height);
@@ -1766,7 +1893,7 @@ export default function PixelEditorTool() {
       applyCanvasOntoLayerWithMask(activeLayer, overlay, selection?.data ?? null);
       redrawDisplay();
       setRenderVersion((v) => v + 1);
-      pushHistory(`Text "${text.slice(0, 16)}"`);
+      pushHistory(t('pixelEditor.history.text', { text: text.slice(0, 16) }));
       return;
     }
 
@@ -1908,7 +2035,8 @@ export default function PixelEditorTool() {
     if (isDrawingTool(inter.tool) || inter.tool === 'move') {
       if (inter.dirty) {
         setRenderVersion((v) => v + 1);
-        const label = TOOLS.find((t) => t.id === inter.tool)?.label ?? 'Draw';
+        const match = TOOLS.find((item) => item.id === inter.tool);
+        const label = match ? t(match.labelKey) : t('pixelEditor.history.draw');
         pushHistory(label);
       }
       return;
@@ -1960,7 +2088,7 @@ export default function PixelEditorTool() {
       applyCanvasOntoLayerWithMask(activeLayer, overlay, selection?.data ?? null);
       redrawDisplay();
       setRenderVersion((v) => v + 1);
-      pushHistory('Gradient Fill');
+      pushHistory(t('pixelEditor.history.gradientFill'));
       drawOverlay();
       return;
     }
@@ -2020,7 +2148,8 @@ export default function PixelEditorTool() {
       applyCanvasOntoLayerWithMask(activeLayer, overlay, selection?.data ?? null);
       redrawDisplay();
       setRenderVersion((v) => v + 1);
-      pushHistory(TOOLS.find((t) => t.id === inter.tool)?.label ?? 'Shape');
+      const match = TOOLS.find((item) => item.id === inter.tool);
+      pushHistory(match ? t(match.labelKey) : t('pixelEditor.history.shape'));
       drawOverlay();
     }
   };
@@ -2028,9 +2157,9 @@ export default function PixelEditorTool() {
   const selectionBounds = useMemo(() => getMaskBounds(selection), [selection]);
   const cycleSymmetry = () => {
     const idx = SYMMETRY_OPTIONS.findIndex((o) => o.value === settings.symmetry);
-    const next = SYMMETRY_OPTIONS[(idx + 1) % SYMMETRY_OPTIONS.length].value;
-    setSettings((s) => ({ ...s, symmetry: next }));
-    flashStatus(`Symmetry: ${SYMMETRY_OPTIONS[(idx + 1) % SYMMETRY_OPTIONS.length].label}`);
+    const nextOpt = SYMMETRY_OPTIONS[(idx + 1) % SYMMETRY_OPTIONS.length];
+    setSettings((s) => ({ ...s, symmetry: nextOpt.value }));
+    flashStatus(t('pixelEditor.status.symmetry', { mode: t(nextOpt.labelKey) }));
   };
 
   const canvasCursor =
@@ -2072,7 +2201,7 @@ export default function PixelEditorTool() {
         ref={topPanelRef}
         data-testid="pixel-top-panel"
         role="toolbar"
-        aria-label="Drawing toolbar"
+        aria-label={t('pixelEditor.toolbar.ariaLabel')}
         className={`relative flex flex-col bg-surface-card ${
           fullscreen ? 'shrink-0 pt-[env(safe-area-inset-top)]' : ''
         }`}
@@ -2084,8 +2213,8 @@ export default function PixelEditorTool() {
               type="button"
               onClick={handleUndo}
               disabled={!historyState.canUndo}
-              title="Undo (Ctrl+Z)"
-              aria-label="Undo"
+              title={t('pixelEditor.toolbar.undoTitle')}
+              aria-label={t('pixelEditor.toolbar.undo')}
               className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-text-primary transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-35"
             >
               <Undo2 className="h-4 w-4" />
@@ -2094,8 +2223,8 @@ export default function PixelEditorTool() {
               type="button"
               onClick={handleRedo}
               disabled={!historyState.canRedo}
-              title="Redo (Ctrl+Shift+Z)"
-              aria-label="Redo"
+              title={t('pixelEditor.toolbar.redoTitle')}
+              aria-label={t('pixelEditor.toolbar.redo')}
               className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-text-primary transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-35"
             >
               <Redo2 className="h-4 w-4" />
@@ -2112,8 +2241,8 @@ export default function PixelEditorTool() {
                 setColorPickerOpen((o) => !o);
               }}
               aria-expanded={colorPickerOpen}
-              aria-label={`Color picker (Primary ${fgColor}, Secondary ${bgColor})`}
-              title="Click to open full color picker (X to swap, D to reset)"
+              aria-label={t('pixelEditor.toolbar.colorPickerAria', { fg: fgColor, bg: bgColor })}
+              title={t('pixelEditor.toolbar.colorPickerTitle')}
               className={`relative h-9 w-9 shrink-0 rounded-lg bg-surface-subtle/70 p-0.5 transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                 colorPickerOpen ? 'ring-2 ring-accent' : ''
               }`}
@@ -2133,14 +2262,14 @@ export default function PixelEditorTool() {
                 setFgColor(bgColor);
                 setBgColor(fgColor);
               }}
-              title="Swap primary & secondary colors (X)"
-              aria-label="Swap colors"
+              title={t('pixelEditor.toolbar.swapColorsTitle')}
+              aria-label={t('pixelEditor.toolbar.swapColors')}
               className="inline-flex h-8 w-7 shrink-0 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-subtle hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <ArrowLeftRight className="h-3.5 w-3.5" />
             </button>
             <div
-              aria-label="Quick color swatches"
+              aria-label={t('pixelEditor.toolbar.quickColorSwatchesAria')}
               className="hidden items-center gap-1 xl:flex"
             >
               {QUICK_COLORS.slice(0, 8).map((hex) => {
@@ -2154,8 +2283,12 @@ export default function PixelEditorTool() {
                       if (colorSlot === 'fg') setFgColor(hex);
                       else setBgColor(hex);
                     }}
-                    aria-label={`Quick color ${hex}`}
-                    title={`Set ${colorSlot === 'fg' ? 'primary' : 'secondary'} color to ${hex}`}
+                    aria-label={t('pixelEditor.toolbar.quickColorAria', { hex })}
+                    title={
+                      colorSlot === 'fg'
+                        ? t('pixelEditor.toolbar.setPrimaryColorTo', { hex })
+                        : t('pixelEditor.toolbar.setSecondaryColorTo', { hex })
+                    }
                     className={`h-5 w-5 rounded-full transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                       isSelected ? 'ring-2 ring-accent ring-offset-1 ring-offset-surface-card' : ''
                     }`}
@@ -2174,7 +2307,8 @@ export default function PixelEditorTool() {
             {visibleLruTools.map((id) => {
               const meta = TOOLS_BY_ID[id];
               if (!meta) return null;
-              const { label, shortcut, Icon } = meta;
+              const { labelKey, shortcut, Icon } = meta;
+              const label = t(labelKey);
               const active = activeTool === id;
               return (
                 <button
@@ -2184,7 +2318,11 @@ export default function PixelEditorTool() {
                   onClick={() => selectTool(id)}
                   aria-pressed={active}
                   aria-label={label}
-                  title={shortcut ? `${label} (${shortcut})` : label}
+                  title={
+                    shortcut
+                      ? t('pixelEditor.toolbar.toolShortcutTitle', { label, shortcut })
+                      : label
+                  }
                   className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                     active
                       ? 'bg-accent text-accent-foreground shadow-xs'
@@ -2207,8 +2345,8 @@ export default function PixelEditorTool() {
                 setAllToolsOpen((o) => !o);
               }}
               aria-expanded={allToolsOpen}
-              aria-label="All tools"
-              title="Browse all drawing and editing tools"
+              aria-label={t('pixelEditor.toolbar.allToolsAria')}
+              title={t('pixelEditor.toolbar.allToolsTitle')}
               className={`inline-flex h-9 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                 allToolsOpen
                   ? 'bg-accent-soft text-accent'
@@ -2216,7 +2354,7 @@ export default function PixelEditorTool() {
               }`}
             >
               <LayoutGrid className="h-4 w-4" />
-              <span className="hidden sm:inline">Tools</span>
+              <span className="hidden sm:inline">{t('pixelEditor.toolbar.allToolsLabel')}</span>
               <ChevronDown className={`h-3 w-3 transition-transform ${allToolsOpen ? 'rotate-180' : ''}`} />
             </button>
 
@@ -2224,8 +2362,8 @@ export default function PixelEditorTool() {
               type="button"
               onClick={() => setOptionsOpen((o) => !o)}
               aria-expanded={showContextOptions}
-              aria-label="Tool options"
-              title="Toggle tool options"
+              aria-label={t('pixelEditor.toolbar.toolOptionsAria')}
+              title={t('pixelEditor.toolbar.toolOptionsTitle')}
               className={`inline-flex h-9 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                 showContextOptions
                   ? 'bg-accent-soft text-accent'
@@ -2241,9 +2379,17 @@ export default function PixelEditorTool() {
             <button
               type="button"
               onClick={toggleFullscreen}
-              aria-label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+              aria-label={
+                fullscreen
+                  ? t('pixelEditor.toolbar.exitFullscreen')
+                  : t('pixelEditor.toolbar.fullscreen')
+              }
               aria-pressed={fullscreen}
-              title={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+              title={
+                fullscreen
+                  ? t('pixelEditor.toolbar.exitFullscreenTitle')
+                  : t('pixelEditor.toolbar.enterFullscreenTitle')
+              }
               className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                 fullscreen
                   ? 'bg-accent-soft text-accent'
@@ -2286,19 +2432,19 @@ export default function PixelEditorTool() {
         {allToolsOpen && (
           <div
             role="dialog"
-            aria-label="All drawing and editing tools"
+            aria-label={t('pixelEditor.toolbar.allToolsDialogAria')}
             className="absolute right-2 top-full z-40 mt-1 w-80 max-w-[calc(100vw-1rem)] rounded-2xl bg-surface-card p-3 shadow-2xl ring-1 ring-border-default/60"
           >
             <div className="flex flex-col gap-2.5">
-              {TOOL_GROUPS.map(({ group, label: groupLabel }) => {
-                const items = TOOLS.filter((t) => t.group === group);
+              {TOOL_GROUPS.map(({ group, labelKey: groupLabelKey }) => {
+                const items = TOOLS.filter((item) => item.group === group);
                 return (
                   <div key={group} className="flex flex-col gap-1">
                     <span className="text-[10px] font-semibold uppercase tracking-wider text-text-muted">
-                      {groupLabel}
+                      {t(groupLabelKey)}
                     </span>
                     <div className="grid grid-cols-2 gap-1">
-                      {items.map(({ id, label, shortcut, Icon }) => {
+                      {items.map(({ id, labelKey, shortcut, Icon }) => {
                         const active = activeTool === id;
                         return (
                           <button
@@ -2313,7 +2459,7 @@ export default function PixelEditorTool() {
                             }`}
                           >
                             <Icon className="h-3.5 w-3.5 shrink-0" />
-                            <span className="min-w-0 flex-1 truncate">{label}</span>
+                            <span className="min-w-0 flex-1 truncate">{t(labelKey)}</span>
                             {shortcut && (
                               <span
                                 className={`font-mono text-[10px] ${
@@ -2338,17 +2484,17 @@ export default function PixelEditorTool() {
         {showContextOptions && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 bg-surface-subtle/50 px-2.5 py-1.5 text-xs">
             <span className="font-semibold text-accent">
-              {TOOLS_BY_ID[activeTool]?.label}
+              {TOOLS_BY_ID[activeTool] ? t(TOOLS_BY_ID[activeTool].labelKey) : ''}
             </span>
 
             {/* Drawing / Painting options */}
             {isDrawingTool(activeTool) && (
               <>
                 <label className="inline-flex items-center gap-2 text-text-muted">
-                  Size
+                  {t('pixelEditor.options.size')}
                   <input
                     type="range"
-                    aria-label="Brush size"
+                    aria-label={t('pixelEditor.options.brushSizeAria')}
                     min={1}
                     max={160}
                     value={settings.size}
@@ -2358,10 +2504,10 @@ export default function PixelEditorTool() {
                   <span className="w-9 font-mono text-text-primary">{settings.size}px</span>
                 </label>
                 <label className="inline-flex items-center gap-2 text-text-muted">
-                  Opacity
+                  {t('pixelEditor.options.opacity')}
                   <input
                     type="range"
-                    aria-label="Tool opacity"
+                    aria-label={t('pixelEditor.options.toolOpacityAria')}
                     min={1}
                     max={100}
                     value={settings.opacity}
@@ -2372,10 +2518,10 @@ export default function PixelEditorTool() {
                 </label>
                 {(activeTool === 'brush' || activeTool === 'eraser') && (
                   <label className="inline-flex items-center gap-2 text-text-muted">
-                    Hardness
+                    {t('pixelEditor.options.hardness')}
                     <input
                       type="range"
-                      aria-label="Brush hardness"
+                      aria-label={t('pixelEditor.options.brushHardnessAria')}
                       min={0}
                       max={100}
                       value={settings.hardness}
@@ -2387,7 +2533,7 @@ export default function PixelEditorTool() {
                 )}
                 {activeTool === 'marker' && (
                   <label className="inline-flex items-center gap-2 text-text-muted">
-                    Angle
+                    {t('pixelEditor.options.angle')}
                     <input
                       type="range"
                       min={0}
@@ -2403,7 +2549,7 @@ export default function PixelEditorTool() {
                 )}
                 {activeTool === 'spray' && (
                   <label className="inline-flex items-center gap-2 text-text-muted">
-                    Density
+                    {t('pixelEditor.options.density')}
                     <input
                       type="range"
                       min={10}
@@ -2419,7 +2565,7 @@ export default function PixelEditorTool() {
                 )}
                 {activeTool === 'smudge' && (
                   <label className="inline-flex items-center gap-2 text-text-muted">
-                    Strength
+                    {t('pixelEditor.options.strength')}
                     <input
                       type="range"
                       min={10}
@@ -2434,9 +2580,9 @@ export default function PixelEditorTool() {
                   </label>
                 )}
                 <label className="inline-flex items-center gap-1.5 text-text-muted">
-                  Symmetry
+                  {t('pixelEditor.options.symmetry')}
                   <select
-                    aria-label="Symmetry mode"
+                    aria-label={t('pixelEditor.options.symmetryModeAria')}
                     value={settings.symmetry}
                     onChange={(e) =>
                       setSettings((s) => ({ ...s, symmetry: e.target.value as SymmetryMode }))
@@ -2445,7 +2591,7 @@ export default function PixelEditorTool() {
                   >
                     {SYMMETRY_OPTIONS.map((o) => (
                       <option key={o.value} value={o.value}>
-                        {o.label}
+                        {t(o.labelKey)}
                       </option>
                     ))}
                   </select>
@@ -2457,10 +2603,10 @@ export default function PixelEditorTool() {
             {(activeTool === 'bucket' || activeTool === 'select-wand') && (
               <>
                 <label className="inline-flex items-center gap-2 text-text-muted">
-                  Tolerance
+                  {t('pixelEditor.options.tolerance')}
                   <input
                     type="range"
-                    aria-label="Color tolerance"
+                    aria-label={t('pixelEditor.options.colorToleranceAria')}
                     min={0}
                     max={200}
                     value={settings.tolerance}
@@ -2476,7 +2622,7 @@ export default function PixelEditorTool() {
                     onChange={(e) => setSettings((s) => ({ ...s, contiguous: e.target.checked }))}
                     className="accent-accent"
                   />
-                  Contiguous
+                  {t('pixelEditor.options.contiguous')}
                 </label>
               </>
             )}
@@ -2497,7 +2643,7 @@ export default function PixelEditorTool() {
                             : 'text-text-muted hover:text-text-primary'
                         }`}
                       >
-                        {m}
+                        {t(`pixelEditor.selectionModes.${m}`)}
                       </button>
                     ))}
                   </div>
@@ -2507,7 +2653,7 @@ export default function PixelEditorTool() {
                   onClick={handleSelectAll}
                   className="rounded-md bg-surface-card px-2 py-1 text-text-primary hover:bg-surface-subtle"
                 >
-                  All
+                  {t('pixelEditor.options.all')}
                 </button>
                 {selection && (
                   <>
@@ -2516,41 +2662,41 @@ export default function PixelEditorTool() {
                       onClick={handleDeselect}
                       className="rounded-md bg-surface-card px-2 py-1 text-text-primary hover:bg-surface-subtle"
                     >
-                      Deselect
+                      {t('pixelEditor.options.deselect')}
                     </button>
                     <button
                       type="button"
                       onClick={handleInvertSelection}
                       className="rounded-md bg-surface-card px-2 py-1 text-text-primary hover:bg-surface-subtle"
                     >
-                      Invert
+                      {t('pixelEditor.options.invert')}
                     </button>
                     <button
                       type="button"
                       onClick={() => handleCopySelection(false)}
-                      title="Copy selection (Ctrl+C)"
+                      title={t('pixelEditor.options.copyTitle')}
                       className="inline-flex items-center gap-1 rounded-md bg-surface-card px-2 py-1 text-text-primary hover:bg-surface-subtle"
                     >
                       <Copy className="h-3 w-3" />
-                      Copy
+                      {t('pixelEditor.options.copy')}
                     </button>
                     <button
                       type="button"
                       onClick={() => handleCopySelection(true)}
-                      title="Cut selection (Ctrl+X)"
+                      title={t('pixelEditor.options.cutTitle')}
                       className="inline-flex items-center gap-1 rounded-md bg-surface-card px-2 py-1 text-text-primary hover:bg-surface-subtle"
                     >
                       <Scissors className="h-3 w-3" />
-                      Cut
+                      {t('pixelEditor.options.cut')}
                     </button>
                     <button
                       type="button"
                       onClick={handleClearSelection}
-                      title="Clear selected pixels (Delete)"
+                      title={t('pixelEditor.options.clearTitle')}
                       className="inline-flex items-center gap-1 rounded-md bg-surface-card px-2 py-1 text-status-danger hover:bg-surface-subtle"
                     >
                       <Trash2 className="h-3 w-3" />
-                      Clear
+                      {t('pixelEditor.options.clear')}
                     </button>
                     <button
                       type="button"
@@ -2558,18 +2704,18 @@ export default function PixelEditorTool() {
                       className="inline-flex items-center gap-1 rounded-md bg-accent-soft px-2 py-1 font-medium text-accent hover:opacity-90"
                     >
                       <Crop className="h-3 w-3" />
-                      Crop
+                      {t('pixelEditor.options.crop')}
                     </button>
                   </>
                 )}
                 <button
                   type="button"
                   onClick={handlePasteAsLayer}
-                  title="Paste clipboard as new layer (Ctrl+V)"
+                  title={t('pixelEditor.options.pasteTitle')}
                   className="inline-flex items-center gap-1 rounded-md bg-surface-card px-2 py-1 text-text-primary hover:bg-surface-subtle"
                 >
                   <ClipboardPaste className="h-3 w-3" />
-                  Paste
+                  {t('pixelEditor.options.paste')}
                 </button>
               </div>
             )}
@@ -2588,10 +2734,10 @@ export default function PixelEditorTool() {
                         : 'bg-surface-card text-text-primary hover:bg-surface-subtle'
                     }`}
                   >
-                    {k}
+                    {t(`pixelEditor.gradientKinds.${k}`)}
                   </button>
                 ))}
-                <span className="text-text-muted">Drag on canvas (Primary → Secondary color)</span>
+                <span className="text-text-muted">{t('pixelEditor.options.gradientHint')}</span>
               </div>
             )}
 
@@ -2611,13 +2757,13 @@ export default function PixelEditorTool() {
                             : 'text-text-muted hover:text-text-primary'
                         }`}
                       >
-                        {m}
+                        {t(`pixelEditor.shapeModes.${m}`)}
                       </button>
                     ))}
                   </div>
                 )}
                 <label className="inline-flex items-center gap-1.5 text-text-muted">
-                  Stroke
+                  {t('pixelEditor.options.stroke')}
                   <input
                     type="range"
                     min={1}
@@ -2630,7 +2776,7 @@ export default function PixelEditorTool() {
                 </label>
                 {activeTool === 'rect' && (
                   <label className="inline-flex items-center gap-1.5 text-text-muted">
-                    Radius
+                    {t('pixelEditor.options.radius')}
                     <input
                       type="range"
                       min={0}
@@ -2647,7 +2793,7 @@ export default function PixelEditorTool() {
                 {activeTool === 'polygon' && (
                   <>
                     <label className="inline-flex items-center gap-1.5 text-text-muted">
-                      Sides
+                      {t('pixelEditor.options.sides')}
                       <input
                         type="number"
                         min={3}
@@ -2669,7 +2815,7 @@ export default function PixelEditorTool() {
                         onChange={(e) => setSettings((s) => ({ ...s, polygonStar: e.target.checked }))}
                         className="accent-accent"
                       />
-                      Star
+                      {t('pixelEditor.options.star')}
                     </label>
                   </>
                 )}
@@ -2681,14 +2827,14 @@ export default function PixelEditorTool() {
               <>
                 <input
                   type="text"
-                  aria-label="Text to stamp"
+                  aria-label={t('pixelEditor.options.textAria')}
                   value={settings.textValue}
                   onChange={(e) => setSettings((s) => ({ ...s, textValue: e.target.value }))}
-                  placeholder="Text to stamp..."
+                  placeholder={t('pixelEditor.options.textPlaceholder')}
                   className="min-h-7 w-40 rounded-md bg-surface-card px-2.5 text-xs text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 />
                 <label className="inline-flex items-center gap-1.5 text-text-muted">
-                  Size
+                  {t('pixelEditor.options.size')}
                   <input
                     type="number"
                     min={8}
@@ -2713,7 +2859,7 @@ export default function PixelEditorTool() {
                       : 'bg-surface-card text-text-primary hover:bg-surface-subtle'
                   }`}
                 >
-                  B
+                  {t('pixelEditor.options.bold')}
                 </button>
                 <button
                   type="button"
@@ -2725,9 +2871,9 @@ export default function PixelEditorTool() {
                       : 'bg-surface-card text-text-primary hover:bg-surface-subtle'
                   }`}
                 >
-                  I
+                  {t('pixelEditor.options.italic')}
                 </button>
-                <span className="text-text-muted">Click canvas to place text</span>
+                <span className="text-text-muted">{t('pixelEditor.options.textHint')}</span>
               </>
             )}
 
@@ -2737,25 +2883,28 @@ export default function PixelEditorTool() {
                 {cropRect ? (
                   <>
                     <span className="font-mono text-text-primary">
-                      {cropRect.width} × {cropRect.height}px
+                      {t('pixelEditor.options.cropDimensions', {
+                        width: cropRect.width,
+                        height: cropRect.height,
+                      })}
                     </span>
                     <button
                       type="button"
                       onClick={() => applyCropRect(cropRect)}
                       className="rounded-md bg-accent px-2.5 py-1 font-semibold text-accent-foreground"
                     >
-                      Apply Crop
+                      {t('pixelEditor.options.applyCrop')}
                     </button>
                     <button
                       type="button"
                       onClick={() => setCropRect(null)}
                       className="rounded-md bg-surface-card px-2.5 py-1 text-text-primary hover:bg-surface-subtle"
                     >
-                      Cancel
+                      {t('pixelEditor.options.cancel')}
                     </button>
                   </>
                 ) : (
-                  <span className="text-text-muted">Drag on canvas to define crop bounds</span>
+                  <span className="text-text-muted">{t('pixelEditor.options.cropHint')}</span>
                 )}
               </div>
             )}
@@ -2825,13 +2974,13 @@ export default function PixelEditorTool() {
             {/* Floating Sumo-Paint-style Right Quick Controls (Size, Symmetry, Opacity) */}
             {isDrawingTool(activeTool) && (
               <div
-                aria-label="Quick brush controls"
+                aria-label={t('pixelEditor.floating.quickBrushControlsAria')}
                 className="absolute right-1.5 top-1/2 z-20 flex -translate-y-1/2 flex-col items-center gap-2 rounded-xl bg-zinc-950/80 px-1 py-2.5 text-[10px] text-zinc-200 shadow-lg backdrop-blur-xs"
               >
                 <span className="font-mono">{settings.size}</span>
                 <input
                   type="range"
-                  aria-label="Quick brush size"
+                  aria-label={t('pixelEditor.floating.quickBrushSizeAria')}
                   min={1}
                   max={120}
                   value={settings.size}
@@ -2841,8 +2990,8 @@ export default function PixelEditorTool() {
                 <button
                   type="button"
                   onClick={cycleSymmetry}
-                  title={`Symmetry: ${settings.symmetry} (click to cycle)`}
-                  aria-label="Cycle symmetry mode"
+                  title={t('pixelEditor.floating.cycleSymmetryTitle', { mode: settings.symmetry })}
+                  aria-label={t('pixelEditor.floating.cycleSymmetryAria')}
                   className={`inline-flex h-7 w-7 items-center justify-center rounded-lg ${
                     settings.symmetry !== 'none'
                       ? 'bg-accent/25 text-accent'
@@ -2853,7 +3002,7 @@ export default function PixelEditorTool() {
                 </button>
                 <input
                   type="range"
-                  aria-label="Quick brush opacity"
+                  aria-label={t('pixelEditor.floating.quickBrushOpacityAria')}
                   min={1}
                   max={100}
                   value={settings.opacity}
@@ -2878,7 +3027,7 @@ export default function PixelEditorTool() {
                 width={docSize.width}
                 height={docSize.height}
                 data-testid="pixel-editor-canvas"
-                aria-label="Pixel image editor canvas"
+                aria-label={t('pixelEditor.canvas.ariaLabel')}
                 onPointerDown={handlePointerDown}
                 onPointerMove={handlePointerMove}
                 onPointerUp={handlePointerUp}
@@ -2901,20 +3050,21 @@ export default function PixelEditorTool() {
             <div
               ref={floatingBarRef}
               data-testid="pixel-floating-bar"
-              aria-label="Quick drawing bar"
+              aria-label={t('pixelEditor.floating.quickDrawingBarAria')}
               className="absolute bottom-3 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 rounded-2xl border border-zinc-700/70 bg-zinc-950/85 p-1.5 shadow-xl backdrop-blur-xs"
             >
               {(() => {
                 const lastDrawMeta = TOOLS_BY_ID[lastDrawingTool] ?? TOOLS_BY_ID.brush;
                 const LastDrawIcon = lastDrawMeta.Icon;
+                const lastDrawLabel = t(lastDrawMeta.labelKey);
                 return (
                   <>
                     <button
                       type="button"
                       data-tool-id="hand"
-                      aria-label="Pan tool"
+                      aria-label={t('pixelEditor.floating.panToolAria')}
                       aria-pressed={activeTool === 'hand'}
-                      title="Pan Canvas (H)"
+                      title={t('pixelEditor.floating.panToolTitle')}
                       onClick={() => selectTool('hand')}
                       className={`inline-flex h-10 w-10 items-center justify-center rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                         activeTool === 'hand'
@@ -2928,9 +3078,11 @@ export default function PixelEditorTool() {
                     <button
                       type="button"
                       data-tool-id={lastDrawMeta.id}
-                      aria-label={`Last drawing tool: ${lastDrawMeta.label}`}
+                      aria-label={t('pixelEditor.floating.lastDrawingToolAria', {
+                        tool: lastDrawLabel,
+                      })}
                       aria-pressed={activeTool === lastDrawMeta.id}
-                      title={lastDrawMeta.label}
+                      title={lastDrawLabel}
                       onClick={() => selectTool(lastDrawMeta.id)}
                       className={`inline-flex h-10 w-10 items-center justify-center rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                         activeTool === lastDrawMeta.id
@@ -2943,9 +3095,12 @@ export default function PixelEditorTool() {
 
                     <button
                       type="button"
-                      aria-label={`Quick color picker (Primary ${fgColor}, Secondary ${bgColor})`}
+                      aria-label={t('pixelEditor.floating.quickColorPickerAria', {
+                        fg: fgColor,
+                        bg: bgColor,
+                      })}
                       aria-expanded={floatingColorPickerOpen}
-                      title="Color picker"
+                      title={t('pixelEditor.floating.quickColorPickerTitle')}
                       onClick={() => {
                         setColorPickerOpen(false);
                         setFloatingColorPickerOpen((o) => !o);
@@ -2995,19 +3150,28 @@ export default function PixelEditorTool() {
           <div className="flex flex-wrap items-center justify-between gap-2 bg-zinc-950/90 px-2.5 py-1 font-mono text-[11px] text-zinc-300">
             <div className="flex flex-wrap items-center gap-3">
               <span>
-                {docSize.width} × {docSize.height} px
+                {t('pixelEditor.statusBar.dimensions', {
+                  width: docSize.width,
+                  height: docSize.height,
+                })}
               </span>
               <span>
-                {cursorPos ? `X:${cursorPos.x} Y:${cursorPos.y}` : 'X:— Y:—'}
+                {cursorPos
+                  ? t('pixelEditor.statusBar.cursor', { x: cursorPos.x, y: cursorPos.y })
+                  : t('pixelEditor.statusBar.cursorEmpty')}
               </span>
               {activeLayer && (
                 <span className="hidden text-zinc-400 sm:inline">
-                  Layer: <strong className="text-zinc-100">{activeLayer.name}</strong>
+                  {t('pixelEditor.statusBar.layer')}{' '}
+                  <strong className="text-zinc-100">{activeLayer.name}</strong>
                 </span>
               )}
               {selectionBounds && (
                 <span className="text-accent">
-                  Sel: {selectionBounds.width}×{selectionBounds.height}
+                  {t('pixelEditor.statusBar.selection', {
+                    width: selectionBounds.width,
+                    height: selectionBounds.height,
+                  })}
                 </span>
               )}
               {statusMessage && <span className="text-accent">{statusMessage}</span>}
@@ -3018,8 +3182,8 @@ export default function PixelEditorTool() {
                 type="button"
                 disabled={zoom <= MIN_ZOOM}
                 onClick={() => setZoom((z) => Math.max(MIN_ZOOM, +(z / 1.25).toFixed(2)))}
-                title="Zoom out (-)"
-                aria-label="Zoom out"
+                title={t('pixelEditor.statusBar.zoomOutTitle')}
+                aria-label={t('pixelEditor.statusBar.zoomOut')}
                 className="inline-flex h-7 w-7 items-center justify-center rounded-md text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100 disabled:opacity-40"
               >
                 <ZoomOut className="h-3.5 w-3.5" />
@@ -3027,7 +3191,7 @@ export default function PixelEditorTool() {
               <button
                 type="button"
                 onClick={() => fitCanvasToViewport()}
-                title="Fit canvas to viewport (0)"
+                title={t('pixelEditor.statusBar.fitTitle')}
                 className="inline-flex h-7 items-center gap-1 rounded-md px-1.5 tabular-nums text-zinc-200 hover:bg-zinc-800"
               >
                 <Maximize2 className="h-3 w-3 text-zinc-400" />
@@ -3037,8 +3201,8 @@ export default function PixelEditorTool() {
                 type="button"
                 disabled={zoom >= MAX_ZOOM}
                 onClick={() => setZoom((z) => Math.min(MAX_ZOOM, +(z * 1.25).toFixed(2)))}
-                title="Zoom in (+)"
-                aria-label="Zoom in"
+                title={t('pixelEditor.statusBar.zoomInTitle')}
+                aria-label={t('pixelEditor.statusBar.zoomIn')}
                 className="inline-flex h-7 w-7 items-center justify-center rounded-md text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100 disabled:opacity-40"
               >
                 <ZoomIn className="h-3.5 w-3.5" />
@@ -3047,8 +3211,8 @@ export default function PixelEditorTool() {
                 type="button"
                 onClick={() => setShowPixelGrid((v) => !v)}
                 aria-pressed={showPixelGrid}
-                title="Toggle pixel grid (visible at ≥400% zoom)"
-                aria-label="Toggle pixel grid"
+                title={t('pixelEditor.statusBar.pixelGridTitle')}
+                aria-label={t('pixelEditor.statusBar.pixelGridAria')}
                 className={`inline-flex h-7 w-7 items-center justify-center rounded-md ${
                   showPixelGrid ? 'bg-accent/25 text-accent' : 'text-zinc-300 hover:bg-zinc-800'
                 }`}
@@ -3059,13 +3223,13 @@ export default function PixelEditorTool() {
                 type="button"
                 onClick={() => setLayersOpen((v) => !v)}
                 aria-pressed={layersOpen}
-                title="Toggle Layers panel"
+                title={t('pixelEditor.statusBar.layersTitle')}
                 className={`inline-flex h-7 items-center gap-1 rounded-md px-2 font-sans text-xs font-medium ${
                   layersOpen ? 'bg-accent/25 text-accent' : 'text-zinc-300 hover:bg-zinc-800'
                 }`}
               >
                 <LayersIcon className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Layers</span>
+                <span className="hidden sm:inline">{t('pixelEditor.statusBar.layers')}</span>
                 <span className="font-mono text-[10px]">({layers.length})</span>
               </button>
             </div>
@@ -3113,20 +3277,20 @@ export default function PixelEditorTool() {
           <button
             type="button"
             onClick={() => void handleExportImage('png', 0.92, false)}
-            title="Save drawing as PNG"
+            title={t('pixelEditor.bottomBar.saveTitle')}
             className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-accent-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <Save className="h-3.5 w-3.5" />
-            <span>Save</span>
+            <span>{t('pixelEditor.bottomBar.save')}</span>
           </button>
           <button
             type="button"
             onClick={() => setActiveModal('export')}
-            title="Export with format, quality, share, or project options"
+            title={t('pixelEditor.bottomBar.exportTitle')}
             className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-surface-subtle px-3 text-xs font-semibold text-text-primary transition-colors hover:bg-surface-subtle/80 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <Download className="h-3.5 w-3.5" />
-            <span>Export</span>
+            <span>{t('pixelEditor.bottomBar.export')}</span>
           </button>
           <OpenWithToolMenu
             sourceToolId="img-paint"
@@ -3134,7 +3298,7 @@ export default function PixelEditorTool() {
             getBinary={renderExportPngBytes}
             placement="top"
             borderless
-            label="Open with Tool"
+            label={t('pixelEditor.bottomBar.openWithTool')}
           />
         </div>
 
@@ -3143,27 +3307,27 @@ export default function PixelEditorTool() {
           <button
             type="button"
             onClick={() => setActiveModal('new')}
-            title="New canvas"
+            title={t('pixelEditor.bottomBar.newTitle')}
             className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-surface-subtle/70 px-2.5 text-xs font-medium text-text-primary hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <FilePlus2 className="h-3.5 w-3.5 text-accent" />
-            <span className="hidden sm:inline">New</span>
+            <span className="hidden sm:inline">{t('pixelEditor.bottomBar.new')}</span>
           </button>
           <button
             type="button"
             onClick={() => openImageInputRef.current?.click()}
-            title="Open image file"
+            title={t('pixelEditor.bottomBar.openTitle')}
             className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-surface-subtle/70 px-2.5 text-xs font-medium text-text-primary hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <FolderOpen className="h-3.5 w-3.5 text-accent" />
-            <span className="hidden sm:inline">Open</span>
+            <span className="hidden sm:inline">{t('pixelEditor.bottomBar.open')}</span>
           </button>
           <input
             ref={openImageInputRef}
             type="file"
             accept="image/*"
             className="hidden"
-            aria-label="Open image into pixel editor"
+            aria-label={t('pixelEditor.bottomBar.openAria')}
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (f) void handleOpenImage(f);
@@ -3174,11 +3338,11 @@ export default function PixelEditorTool() {
             type="button"
             onClick={() => setFiltersOpen(true)}
             disabled={!activeLayer || activeLayer.locked}
-            title="Pixel filters & color adjustments"
+            title={t('pixelEditor.bottomBar.filtersTitle')}
             className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-surface-subtle/70 px-2.5 text-xs font-medium text-text-primary hover:bg-surface-subtle hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40"
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Filters</span>
+            <span className="hidden sm:inline">{t('pixelEditor.bottomBar.filters')}</span>
           </button>
 
           <div ref={imageMenuRef} className="relative">
@@ -3190,21 +3354,21 @@ export default function PixelEditorTool() {
                 setImageMenuOpen((o) => !o);
               }}
               aria-expanded={imageMenuOpen}
-              aria-label="Image actions"
+              aria-label={t('pixelEditor.bottomBar.imageActionsAria')}
               className={`inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                 imageMenuOpen
                   ? 'bg-accent-soft text-accent'
                   : 'bg-surface-subtle/70 text-text-primary hover:bg-surface-subtle'
               }`}
             >
-              <span>Image</span>
+              <span>{t('pixelEditor.bottomBar.image')}</span>
               <ChevronDown className={`h-3 w-3 transition-transform ${imageMenuOpen ? 'rotate-180' : ''}`} />
             </button>
 
             {imageMenuOpen && (
               <div
                 role="menu"
-                aria-label="Image actions menu"
+                aria-label={t('pixelEditor.bottomBar.imageMenuAria')}
                 className="absolute bottom-full right-0 z-50 mb-1.5 flex w-56 flex-col gap-0.5 rounded-2xl bg-surface-card p-1.5 shadow-2xl ring-1 ring-border-default/60"
               >
                 <button
@@ -3216,7 +3380,7 @@ export default function PixelEditorTool() {
                   }}
                   className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-text-primary hover:bg-surface-subtle"
                 >
-                  Resize Image
+                  {t('pixelEditor.bottomBar.resizeImage')}
                 </button>
                 <button
                   type="button"
@@ -3227,7 +3391,7 @@ export default function PixelEditorTool() {
                   }}
                   className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-text-primary hover:bg-surface-subtle"
                 >
-                  Resize Canvas
+                  {t('pixelEditor.bottomBar.resizeCanvas')}
                 </button>
                 <button
                   type="button"
@@ -3239,7 +3403,7 @@ export default function PixelEditorTool() {
                   className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-text-primary hover:bg-surface-subtle"
                 >
                   <RotateCw className="h-3.5 w-3.5 text-text-muted" />
-                  <span>Rotate 90°</span>
+                  <span>{t('pixelEditor.bottomBar.rotate90')}</span>
                 </button>
                 <button
                   type="button"
@@ -3251,7 +3415,7 @@ export default function PixelEditorTool() {
                   className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-text-primary hover:bg-surface-subtle"
                 >
                   <FlipHorizontal className="h-3.5 w-3.5 text-text-muted" />
-                  <span>Flip Horizontal</span>
+                  <span>{t('pixelEditor.bottomBar.flipHorizontal')}</span>
                 </button>
                 <button
                   type="button"
@@ -3263,7 +3427,7 @@ export default function PixelEditorTool() {
                   className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-text-primary hover:bg-surface-subtle"
                 >
                   <FlipVertical className="h-3.5 w-3.5 text-text-muted" />
-                  <span>Flip Vertical</span>
+                  <span>{t('pixelEditor.bottomBar.flipVertical')}</span>
                 </button>
                 <button
                   type="button"
@@ -3275,7 +3439,7 @@ export default function PixelEditorTool() {
                   className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-text-primary hover:bg-surface-subtle"
                 >
                   <Save className="h-3.5 w-3.5 text-text-muted" />
-                  <span>Save Project (.ogunpaint.json)</span>
+                  <span>{t('pixelEditor.bottomBar.saveProject')}</span>
                 </button>
               </div>
             )}
@@ -3314,7 +3478,6 @@ export default function PixelEditorTool() {
       tool={tool}
       layout="studio"
       fixedViewport={fullscreen}
-      hideFloatingFullscreenExit
       inputPanel={studioContent}
       outputPanel={null}
     />

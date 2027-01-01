@@ -8,6 +8,7 @@ import {
   type Slide as PptxSlide,
 } from 'pptxtojson';
 import type { LoadedFile } from '../../components/ui/FileDropzone';
+import { i18n } from '../../i18n';
 import {
   isSafeDataImageUrl,
   sanitizeOfficeHtml,
@@ -299,7 +300,7 @@ function mapPptxElement(
             ? 'line'
             : 'bar';
       const series: SlideChartSeries[] = el.data.map((item, idx) => ({
-        label: item.key || `Series ${idx + 1}`,
+        label: item.key || i18n.t('slidesViewer.seriesFallback', { ns: 'tools-docs', number: idx + 1 }),
         values: (item.values ?? []).map((v) => ({ x: String(v.x ?? ''), y: Number(v.y) || 0 })),
         color: safeColor(el.colors?.[idx]) ?? DEFAULT_COLORS[idx % DEFAULT_COLORS.length],
       }));
@@ -478,7 +479,9 @@ function deriveSlideTitle(elements: SlideElement[], plainText: string, index: nu
     }
   }
   const firstLine = plainText.split(/\r?\n/).find((l) => l.trim().length > 0)?.trim();
-  return firstLine ? firstLine.slice(0, 80) : `Slide ${index}`;
+  return firstLine
+    ? firstLine.slice(0, 80)
+    : i18n.t('slidesViewer.slideFallback', { ns: 'tools-docs', number: index });
 }
 
 async function parsePptxFile(file: LoadedFile, ext: string): Promise<PresentationDeck> {
@@ -513,12 +516,12 @@ async function parsePptxFile(file: LoadedFile, ext: string): Promise<Presentatio
 
   const formatLabel =
     ext === 'ppsx'
-      ? 'PowerPoint Show (.ppsx)'
+      ? i18n.t('slidesViewer.formats.ppsx', { ns: 'tools-docs' })
       : ext === 'potx'
-        ? 'PowerPoint Template (.potx)'
+        ? i18n.t('slidesViewer.formats.potx', { ns: 'tools-docs' })
         : ext === 'pptm'
-          ? 'PowerPoint Macro Deck (.pptm)'
-          : 'PowerPoint Presentation (.pptx)';
+          ? i18n.t('slidesViewer.formats.pptm', { ns: 'tools-docs' })
+          : i18n.t('slidesViewer.formats.pptx', { ns: 'tools-docs' });
 
   return {
     format: 'pptx',
@@ -572,11 +575,11 @@ async function parseOdpFile(file: LoadedFile, ext: string): Promise<Presentation
     const zip = await JSZip.loadAsync(file.bytes);
     const contentEntry = getZipCaseInsensitive(zip, 'content.xml');
     if (!contentEntry) {
-      throw new Error('Invalid ODP file: missing content.xml.');
+      throw new Error(i18n.t('slidesViewer.errors.odpMissingContent', { ns: 'tools-docs' }));
     }
     const contentBytes = await contentEntry.async('uint8array');
     if (contentBytes.byteLength > MAX_XML_BYTES) {
-      throw new Error('ODP content.xml exceeds safety limit.');
+      throw new Error(i18n.t('slidesViewer.errors.odpXmlLimit', { ns: 'tools-docs' }));
     }
     contentDoc = parser.parseFromString(decodeUtf8(contentBytes), 'application/xml');
 
@@ -748,10 +751,10 @@ async function parseOdpFile(file: LoadedFile, ext: string): Promise<Presentation
 
   const formatLabel =
     ext === 'fodp'
-      ? 'Flat OpenDocument Presentation (.fodp)'
+      ? i18n.t('slidesViewer.formats.fodp', { ns: 'tools-docs' })
       : ext === 'otp'
-        ? 'OpenDocument Presentation Template (.otp)'
-        : 'OpenDocument Presentation (.odp)';
+        ? i18n.t('slidesViewer.formats.otp', { ns: 'tools-docs' })
+        : i18n.t('slidesViewer.formats.odp', { ns: 'tools-docs' });
 
   return {
     format: 'odp',
@@ -825,7 +828,7 @@ function parseMarkdownDeck(file: LoadedFile): PresentationDeck {
 
   return {
     format: 'markdown',
-    formatLabel: 'Markdown Slide Deck (.md)',
+    formatLabel: i18n.t('slidesViewer.formats.markdown', { ns: 'tools-docs' }),
     widthPt: 960,
     heightPt: 540,
     metadata: {
@@ -860,7 +863,7 @@ function parseHtmlDeck(file: LoadedFile): PresentationDeck {
 
   return {
     format: 'html',
-    formatLabel: 'HTML Slide Deck (.html)',
+    formatLabel: i18n.t('slidesViewer.formats.html', { ns: 'tools-docs' }),
     widthPt: 960,
     heightPt: 540,
     metadata: {
@@ -975,9 +978,17 @@ export function computeSlideFitScale(
 export function exportDeckPlainText(deck: PresentationDeck): string {
   return deck.slides
     .map((s) => {
-      const lines = [`=== Slide ${s.index}: ${s.title} ===`];
+      const lines = [
+        i18n.t('slidesViewer.exportSlideHeader', {
+          ns: 'tools-docs',
+          index: s.index,
+          title: s.title,
+        }),
+      ];
       if (s.plainText) lines.push(s.plainText);
-      if (s.note) lines.push('', `[Speaker Notes]`, s.note);
+      if (s.note) {
+        lines.push('', i18n.t('slidesViewer.exportSpeakerNotes', { ns: 'tools-docs' }), s.note);
+      }
       return lines.join('\n');
     })
     .join('\n\n');

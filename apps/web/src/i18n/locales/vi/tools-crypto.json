@@ -1,0 +1,200 @@
+{
+  "cryptoHash": {
+    "mode": {
+      "text": "Văn bản",
+      "file": "Tệp"
+    },
+    "inputSource": "Nguồn đầu vào",
+    "plaintextInput": "Đầu vào văn bản thuần",
+    "plaintextPlaceholder": "Nhập hoặc dán văn bản để băm trực tiếp...",
+    "dropFile": "Thả bất kỳ tệp nào để băm",
+    "verifyChecksum": "Xác minh checksum (tùy chọn)",
+    "expectedChecksumLabel": "Checksum Hex dự kiến",
+    "expectedChecksumPlaceholder": "Dán mã Hex BLAKE3, SHA-256, SHA-512, SHA-1 hoặc MD5 dự kiến...",
+    "checksumMatch": "Checksum khớp với {{algorithm}}",
+    "checksumMismatch": "Không có mã băm nào khớp với checksum này",
+    "statBytes": "Byte",
+    "statAlgorithms": "Thuật toán",
+    "computedDigests": "Mã băm đã tính",
+    "copyDigestLabel": "Sao chép mã băm {{algorithm}}",
+    "copied": "Đã sao chép",
+    "copy": "Sao chép"
+  },
+  "cryptoId": {
+    "regenerate": "Tạo lại",
+    "count": "Số lượng",
+    "length": "Độ dài",
+    "generated": "Đã tạo",
+    "id": {
+      "optionsTitle": "Tùy chọn trình tạo ID",
+      "format": "Định dạng",
+      "customAlphabet": "Bộ ký tự tùy chỉnh",
+      "customAlphabetLabel": "Bộ ký tự NanoID tùy chỉnh",
+      "customAlphabetPlaceholder": "Mặc định 64 ký tự an toàn cho URL",
+      "uppercase": "Xuất chữ hoa",
+      "uppercaseDescription": "Hiển thị chữ cái Hex / Base32 ở dạng in hoa",
+      "generatedIds": "ID đã tạo"
+    },
+    "password": {
+      "modePassword": "Mật khẩu",
+      "modePassphrase": "Cụm mật khẩu",
+      "optionsTitle": "Tùy chọn trình tạo bí mật",
+      "type": "Loại",
+      "symbols": "Ký hiệu (!@#$...)",
+      "characterClasses": "Nhóm ký tự",
+      "uppercase": "Chữ hoa (A–Z)",
+      "lowercase": "Chữ thường (a–z)",
+      "digits": "Chữ số (0–9)",
+      "excludeAmbiguous": "Loại bỏ ký tự dễ nhầm lẫn",
+      "excludeAmbiguousDescription": "Loại bỏ I, l, 1, O, 0, o",
+      "wordCount": "Số từ",
+      "capitalizeWords": "Viết hoa chữ cái đầu mỗi từ",
+      "appendNumber": "Thêm số có 2 chữ số",
+      "separator": "Dấu phân cách",
+      "separatorLabel": "Dấu phân cách từ",
+      "pinLength": "Độ dài PIN",
+      "entropy": "Entropy",
+      "entropyValue": "{{bits}} bit",
+      "strength": "Độ mạnh",
+      "strengthWeak": "yếu",
+      "strengthFair": "trung bình",
+      "strengthStrong": "mạnh",
+      "strengthVeryStrong": "Rất mạnh",
+      "generatedSecrets": "Bí mật đã tạo"
+    }
+  },
+  "cryptoJwt": {
+    "durationDaysHours": "{{days}} ngày {{hours}} giờ",
+    "durationHoursMinutes": "{{hours}} giờ {{mins}} phút",
+    "durationMinutes": "{{mins}} phút",
+    "expiredAgo": "Đã hết hạn {{duration}} trước",
+    "validFor": "Còn hiệu lực trong {{duration}}",
+    "unknownAlgorithm": "không rõ",
+    "verificationFailed": "Xác minh thất bại",
+    "jwtTitle": "JSON Web Token",
+    "encodedJwt": "JWT đã mã hóa",
+    "jwtPlaceholder": "Dán JWT (header.payload.signature)...",
+    "verifyTitle": "Xác minh chữ ký HMAC (tùy chọn)",
+    "secretLabel": "Khóa bí mật dùng chung HMAC",
+    "secretPlaceholder": "Khóa dùng chung cho HS256 / HS384 / HS512...",
+    "statAlg": "Thuật toán",
+    "statStatus": "Trạng thái",
+    "headerJson": "Header (JSON)",
+    "payloadClaimsJson": "Payload Claims (JSON)"
+  },
+  "cryptoEncode": {
+    "direction": {
+      "encode": "Mã hóa",
+      "decode": "Giải mã"
+    },
+    "source": {
+      "text": "Văn bản",
+      "file": "Tệp / Data-URI"
+    },
+    "settingsTitle": "Cài đặt mã hóa",
+    "directionLabel": "Chiều chuyển đổi",
+    "formatLabel": "Định dạng",
+    "sourceLabel": "Nguồn",
+    "dropFile": "Thả bất kỳ tệp nhị phân/hình ảnh nào để mã hóa",
+    "plaintext": "Văn bản thuần",
+    "encodedLabel": "Đã mã hóa ({{format}})",
+    "decodedOutput": "Đầu ra đã giải mã"
+  },
+  "cryptoEncrypt": {
+    "action": {
+      "encrypt": "Mã hóa",
+      "decrypt": "Giải mã"
+    },
+    "outputFormat": {
+      "ascii": "Văn bản ASCII",
+      "binary": "Nhị phân"
+    },
+    "inputType": {
+      "text": "Văn bản",
+      "file": "Tệp"
+    },
+    "cipherHints": {
+      "age": "Định dạng Age chuẩn — tương thích với age CLI.",
+      "aes256gcm": "Thuật toán mã hóa xác thực AES-256-GCM với dẫn xuất khóa PBKDF2-SHA256.",
+      "xchacha20poly1305": "Thuật toán mã hóa xác thực hiện đại với nonce 192-bit, nhanh trên phần mềm.",
+      "chacha20poly1305": "Thuật toán mã hóa xác thực RFC 8439 được dùng trong TLS 1.3 và WireGuard.",
+      "opensslAes256cbc": "Tương thích với openssl enc -d -aes-256-cbc -pbkdf2 (CBC không xác thực; ưu tiên Age/AEAD trừ khi cần tương thích OpenSSL)."
+    },
+    "encryptFile": "Mã hóa tệp",
+    "decryptFile": "Giải mã tệp",
+    "optionsTitle": "Tùy chọn mã hóa",
+    "descLargeFile": "Phát hiện tệp lớn (>2 MB) — nhấp vào nút giữa đầu vào và đầu ra khi đã sẵn sàng.",
+    "descDecrypt": "Tự động phát hiện Age, AES-256-GCM, XChaCha20-Poly1305, ChaCha20-Poly1305 và OpenSSL AES-256-CBC (nhị phân hoặc ASCII/Base64).",
+    "descEncrypt": "Chạy trực tiếp tự động ngay khi nhập cụm mật khẩu.",
+    "infoAge": "<age>Age</age> sử dụng scrypt + ChaCha20-Poly1305 và tương thích trực tiếp với <cmd>age</cmd> CLI.",
+    "infoAead": "<aes>AES-256-GCM</aes>, <xchacha>XChaCha20-Poly1305</xchacha> và <chacha>ChaCha20-Poly1305</chacha> tạo khóa 256-bit qua PBKDF2-HMAC-SHA256 (100.000 vòng lặp) với salt ngẫu nhiên 128-bit và thẻ mã hóa xác thực.",
+    "infoOpenssl": "<openssl>OpenSSL AES-256-CBC</openssl> tương ứng với <cmd>openssl enc -aes-256-cbc -pbkdf2 -salt</cmd> (thêm <flag>-a</flag> cho Base64 ASCII). CBC không được xác thực; hãy ưu tiên Age hoặc thuật toán AEAD trừ khi cần tương thích OpenSSL.",
+    "actionLabel": "Thao tác",
+    "cipherLabel": "Thuật toán mã hóa",
+    "outputFormatLabel": "Định dạng đầu ra",
+    "inputTypeLabel": "Loại đầu vào",
+    "passphraseLabel": "Cụm mật khẩu",
+    "passphrasePlaceholder": "Nhập cụm mật khẩu mạnh...",
+    "rememberPassphraseFile": "<bold>Ghi nhớ cụm mật khẩu của bạn:</bold> mọi thứ được mã hóa cục bộ và không bao giờ được lưu lại. Nếu không có đúng cụm mật khẩu này, tệp của bạn sẽ không thể giải mã hoặc khôi phục sau này.",
+    "rememberPassphraseMessage": "<bold>Ghi nhớ cụm mật khẩu của bạn:</bold> mọi thứ được mã hóa cục bộ và không bao giờ được lưu lại. Nếu không có đúng cụm mật khẩu này, tin nhắn của bạn sẽ không thể giải mã hoặc khôi phục sau này.",
+    "plaintext": "Văn bản thuần",
+    "encryptedText": "Văn bản đã mã hóa",
+    "binaryReadyTitle": "Đầu ra nhị phân đã mã hóa sẵn sàng",
+    "binaryReadyBody": "Lưu <file>{{filename}}</file> bên dưới, hoặc chuyển Định dạng đầu ra sang <bold>Văn bản ASCII</bold> để lấy khối văn bản có thể sao chép và dán.",
+    "outputPreview": "Xem trước đầu ra"
+  },
+  "cryptoKeygen": {
+    "regenerate": "Tạo lại",
+    "optionsTitle": "Tùy chọn cặp khóa SSH",
+    "optionsDescription": "Tự động tạo cặp khóa Ed25519 mới mỗi khi tùy chọn thay đổi.",
+    "commentLabel": "Chú thích khóa",
+    "commentPlaceholder": "you@hostname",
+    "passphraseLabel": "Cụm mật khẩu khóa riêng tư (tùy chọn)",
+    "passphrasePlaceholder": "Để trống nếu không mã hóa khóa",
+    "statType": "Loại",
+    "statFingerprint": "Dấu vân tay",
+    "publicKeyLabel": "Khóa công khai (id_ed25519.pub)",
+    "privateKeyLabel": "Khóa riêng tư (id_ed25519)"
+  },
+  "cryptoAdvanced": {
+    "totp": {
+      "optionsTitle": "Bí mật TOTP / otpauth:// tạm thời",
+      "optionsDescription": "Công cụ kiểm thử tạm thời nghiêm ngặt — bí mật chỉ nằm trong bộ nhớ và không bao giờ được lưu hay gửi đi.",
+      "secretLabel": "Bí mật Base32 hoặc URI `otpauth://`",
+      "secretPlaceholder": "JBSWY3DPEHPK3PXP hoặc otpauth://totp/...",
+      "algorithm": "Thuật toán",
+      "digits": "Số chữ số",
+      "digitsOption_other": "{{count}} chữ số",
+      "period": "Chu kỳ (giây)",
+      "issuer": "Nhà phát hành",
+      "account": "Tài khoản",
+      "liveCodeLabel": "Mã một lần {{algorithm}} trực tiếp",
+      "rotatesIn": "Đổi mã sau {{seconds}} giây · Bộ đếm {{counter}}",
+      "uriLabel": "URI otpauth://",
+      "openAsQr": "Mở URI dưới dạng mã QR"
+    },
+    "cert": {
+      "optionsTitle": "Chuỗi PEM hoặc Chứng chỉ DER",
+      "optionsDescription": "Thả tệp .pem, .crt, .cer hoặc .der, hoặc dán các khối PEM.",
+      "dropFile": "Thả tệp chứng chỉ (.pem, .crt, .cer, .der)",
+      "pastePem": "Hoặc dán chứng chỉ PEM",
+      "pemPlaceholder": "-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----",
+      "statCertificates": "Chứng chỉ",
+      "statEncoding": "Mã hóa",
+      "certHeading": "Chứng chỉ #{{index}} · X.509 v{{version}}",
+      "expired": "Đã hết hạn",
+      "withinValidity": "Còn hiệu lực",
+      "selfIssued": "Tự phát hành",
+      "subject": "Chủ thể",
+      "issuer": "Nhà phát hành",
+      "validFrom": "Có hiệu lực từ",
+      "validUntil": "Có hiệu lực đến",
+      "serial": "Số sê-ri",
+      "algorithms": "Thuật toán",
+      "san": "Tên thay thế chủ thể (SAN)",
+      "sha256Fingerprint": "Dấu vân tay SHA-256",
+      "sha1Fingerprint": "Dấu vân tay SHA-1",
+      "inspectAnother": "Kiểm tra chứng chỉ khác"
+    }
+  }
+}

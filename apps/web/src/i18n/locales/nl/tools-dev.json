@@ -1,0 +1,189 @@
+{
+  "calcNetwork": {
+    "inputTitle": "CIDR- / subnetinvoer",
+    "inputAria": "CIDR of IP-subnet",
+    "inputPlaceholder": "10.0.0.1/24 of 2001:db8::1/64",
+    "version": "Versie",
+    "prefix": "Prefix",
+    "totalIps": "Totaal aantal IP's",
+    "breakdownTitle": "Subnetoverzicht",
+    "network": "Netwerk",
+    "broadcast": "Broadcast",
+    "netmask": "Netmask",
+    "wildcard": "Wildcard",
+    "firstHost": "Eerste host",
+    "lastHost": "Laatste host"
+  },
+  "netUrl": {
+    "title": "Web- & netwerkinspecteur",
+    "toolLabel": "Tool",
+    "tabs": {
+      "url": "URL & Punycode",
+      "html": "HTML-entiteiten",
+      "ua": "User-Agent",
+      "http": "HTTP-status"
+    },
+    "url": {
+      "inputLabel": "Te inspecteren URL",
+      "protocol": "Protocol",
+      "host": "Host",
+      "idnHomograph": "IDN / Homograaf",
+      "warning": "Waarschuwing",
+      "clean": "Schoon",
+      "origin": "Origin:",
+      "port": "Poort:",
+      "defaultPort": "(standaard)",
+      "path": "Pad:",
+      "hash": "Hash:",
+      "queryParamsTitle": "Queryparameters ({{count}})",
+      "queryKeyAria": "Querysleutel {{index}}",
+      "queryValueAria": "Querywaarde {{index}}",
+      "removeParamAria": "Parameter {{index}} verwijderen",
+      "addParam": "Parameter toevoegen"
+    },
+    "html": {
+      "directionLabel": "Richting",
+      "escape": "Entiteiten escapen",
+      "unescape": "Entiteiten unescapen",
+      "inputLabel": "HTML- / tekstinvoer",
+      "escapedOutput": "Geëscapete HTML-entiteiten",
+      "decodedOutput": "Gedecodeerde tekst"
+    },
+    "ua": {
+      "inputLabel": "User-Agent-string",
+      "browser": "Browser",
+      "os": "Besturingssysteem",
+      "device": "Apparaat"
+    },
+    "http": {
+      "searchLabel": "Statuscodes zoeken",
+      "searchPlaceholder": "404, timeout, redirect...",
+      "colCode": "Code",
+      "colReason": "Reden",
+      "colDescription": "Beschrijving"
+    }
+  },
+  "barcodeStudio": {
+    "generate": {
+      "settingsTitle": "Barcode- & QR-instellingen",
+      "symbologyLabel": "Symbologie",
+      "contentAria": "Barcode- of QR-inhoud",
+      "contentPlaceholder": "URL, tekst of numerieke barcode...",
+      "moduleScale": "Moduleschaal",
+      "format": "Formaat",
+      "pngSize": "PNG-grootte",
+      "previewAlt": "Gegenereerde {{format}}-barcode"
+    },
+    "scan": {
+      "inputTitle": "Te scannen afbeelding",
+      "dropzoneLabel": "Sleep een afbeelding met een QR-code of barcode hierheen",
+      "outputTitle": "Gedecodeerde inhoud",
+      "detected": "Gedetecteerd"
+    }
+  },
+  "devAdvanced": {
+    "hex": {
+      "inputTitle": "Binaire invoer",
+      "inputDescription": "Sleep een bestand hierheen om magic bytes te detecteren, Shannon-entropie te berekenen, strings te extraheren en Hex te inspecteren.",
+      "dropzoneLabel": "Sleep een binair of onbekend bestand hierheen",
+      "textInputLabel": "Of inspecteer UTF-8-tekstbytes",
+      "minStringLength": "Min. lengte afdrukbare string ({{length}})",
+      "detectedFormat": "Gedetecteerd formaat",
+      "unknown": "Onbekend",
+      "entropy": "Entropie",
+      "printable": "Afdrukbaar",
+      "nulls": "Nulbytes",
+      "shannonEntropy": "Shannon-entropie",
+      "hexDumpPage": "Hex-dump — Pagina {{page}} / {{totalPages}} (offset 0x{{offset}})",
+      "prevPageAria": "Vorige Hex-pagina",
+      "nextPageAria": "Volgende Hex-pagina",
+      "empty": "(leeg)",
+      "stringsTitle": "Afdrukbare strings ({{count}})",
+      "stringsDescription": "Gefilterde ASCII-reeksen gevonden in de payload.",
+      "stringsFilterPlaceholder": "Geëxtraheerde strings filteren...",
+      "noStrings": "Geen overeenkomende afdrukbare strings."
+    },
+    "jsonTypes": {
+      "inputTitle": "JSON-bron & -doel",
+      "inputDescription": "Leid geneste structs, optionele arrayvelden en schema's af.",
+      "targetLabel": "Doel",
+      "rootTypeName": "Naam hoofdtype",
+      "jsonInputLabel": "JSON-invoer",
+      "generatedLabel": "Gegenereerde {{target}}"
+    }
+  },
+  "designCssGen": {
+    "controlsTitle": "Stijlinstellingen",
+    "controlsDescription": "Live visuele CSS- & Tailwind-generator.",
+    "generatorLabel": "Generator",
+    "frostedGlassPreview": "Voorbeeld matglas",
+    "livePreview": "Live voorbeeld",
+    "mode": "Modus",
+    "tailwind": "Tailwind",
+    "cssCode": "CSS-code",
+    "tailwindSnippet": "Tailwind-klassensnippet",
+    "resetPreset": "Voorinstelling herstellen",
+    "modes": {
+      "gradient": "Verloop",
+      "shadow": "Schaduw",
+      "radius": "Randradius",
+      "glass": "Glassmorphism"
+    },
+    "gradientKinds": {
+      "linear": "Lineair",
+      "radial": "Radiaal",
+      "conic": "Conisch"
+    },
+    "gradient": {
+      "typeLabel": "Type",
+      "angle": "Hoek ({{angle}}°)",
+      "removeStopAria": "Stop {{index}} verwijderen",
+      "addStop": "Stop",
+      "colorHex": "Hex-kleur",
+      "position": "Positie ({{position}}%)"
+    },
+    "shadow": {
+      "offsetX": "Verschuiving X ({{value}}px)",
+      "offsetY": "Verschuiving Y ({{value}}px)",
+      "blur": "Vervaging ({{value}}px)",
+      "spread": "Spreiding ({{value}}px)",
+      "opacity": "Dekking ({{value}})",
+      "color": "Kleur",
+      "inset": "Binnenschaduw"
+    },
+    "radius": {
+      "linkCorners": "Alle vier de hoeken koppelen",
+      "topLeft": "Linksboven ({{value}}px)",
+      "topRight": "Rechtsboven ({{value}}px)",
+      "bottomLeft": "Linksonder ({{value}}px)",
+      "bottomRight": "Rechtsonder ({{value}}px)"
+    },
+    "glass": {
+      "tintOpacity": "Tintdekking ({{value}})",
+      "backdropBlur": "Achtergrondvervaging ({{value}}px)",
+      "borderOpacity": "Randdekking ({{value}})",
+      "radius": "Radius ({{value}}px)",
+      "tintColor": "Tintkleur"
+    }
+  },
+  "archiveStudio": {
+    "extract": {
+      "inputTitle": "Archief inspecteren & uitpakken",
+      "dropzoneLabel": "Sleep een .zip-, .tar-, .tar.gz-, .gz- of .7z-archief hierheen",
+      "format": "Formaat",
+      "entries": "Items",
+      "contentsTitle": "Archiefinhoud (klik op Uitpakken bij een bestand)",
+      "directory": "Map",
+      "extractButton": "Uitpakken"
+    },
+    "create": {
+      "buildButton": ".{{format}}-archief maken",
+      "inputTitle": "Archief maken (.zip / .7z / .tar.gz / .tar)",
+      "formatLabel": "Formaat van uitvoerarchief",
+      "dropzoneLabel": "Voeg bestanden toe om lokaal in te pakken",
+      "removeFileAria": "Bestand verwijderen",
+      "successTitle": "Archief succesvol gemaakt",
+      "archiveStat": "Archief"
+    }
+  }
+}

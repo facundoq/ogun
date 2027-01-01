@@ -1,0 +1,201 @@
+{
+  "cryptoHash": {
+    "mode": {
+      "text": "متن",
+      "file": "فائل"
+    },
+    "inputSource": "ان پٹ ذریعہ",
+    "plaintextInput": "سادہ متن ان پٹ",
+    "plaintextPlaceholder": "لائیو ہیش نکالنے کے لیے متن ٹائپ یا پیسٹ کریں...",
+    "dropFile": "ہیش نکالنے کے لیے کوئی بھی فائل ڈراپ کریں",
+    "verifyChecksum": "چیک سم کی تصدیق کریں (اختیاری)",
+    "expectedChecksumLabel": "متوقع چیک سم hex",
+    "expectedChecksumPlaceholder": "متوقع BLAKE3، SHA-256، SHA-512، SHA-1 یا MD5 hex پیسٹ کریں...",
+    "checksumMatch": "چیک سم {{algorithm}} سے مطابقت رکھتا ہے",
+    "checksumMismatch": "کوئی شمار شدہ ڈائجسٹ اس چیک سم سے مطابقت نہیں رکھتا",
+    "statBytes": "بائٹس",
+    "statAlgorithms": "الگورتھم",
+    "computedDigests": "شمار شدہ ڈائجسٹ",
+    "copyDigestLabel": "{{algorithm}} ڈائجسٹ کاپی کریں",
+    "copied": "کاپی ہو گیا",
+    "copy": "کاپی کریں"
+  },
+  "cryptoId": {
+    "regenerate": "دوبارہ بنائیں",
+    "count": "تعداد",
+    "length": "لمبائی",
+    "generated": "تیار شدہ",
+    "id": {
+      "optionsTitle": "ID جنریٹر کے اختیارات",
+      "format": "فارمیٹ",
+      "customAlphabet": "حسبِ منشا حروفِ تہجی",
+      "customAlphabetLabel": "حسبِ منشا NanoID حروف",
+      "customAlphabetPlaceholder": "ڈیفالٹ URL-محفوظ 64 حروف کا سیٹ",
+      "uppercase": "بڑے حروف میں آؤٹ پٹ",
+      "uppercaseDescription": "hex / Base32 حروف کو بڑے حروف میں دکھائیں",
+      "generatedIds": "تیار شدہ IDs"
+    },
+    "password": {
+      "modePassword": "پاس ورڈ",
+      "modePassphrase": "پاس فریز",
+      "optionsTitle": "سیکریٹ جنریٹر کے اختیارات",
+      "type": "قسم",
+      "symbols": "علامات (!@#$...)",
+      "characterClasses": "حروف کی اقسام",
+      "uppercase": "بڑے حروف (A–Z)",
+      "lowercase": "چھوٹے حروف (a–z)",
+      "digits": "ہندسے (0–9)",
+      "excludeAmbiguous": "مبہم حروف خارج کریں",
+      "excludeAmbiguousDescription": "I، l، 1، O، 0 اور o کو ہٹاتا ہے",
+      "wordCount": "الفاظ کی تعداد",
+      "capitalizeWords": "الفاظ کا پہلا حرف بڑا کریں",
+      "appendNumber": "آخر میں 2 ہندسوں کا نمبر شامل کریں",
+      "separator": "جدا کار",
+      "separatorLabel": "الفاظ کا جدا کار",
+      "pinLength": "PIN کی لمبائی",
+      "entropy": "اینٹروپی",
+      "entropyValue": "{{bits}} بٹس",
+      "strength": "مضبوطی",
+      "strengthWeak": "کمزور",
+      "strengthFair": "مناسب",
+      "strengthStrong": "مضبوط",
+      "strengthVeryStrong": "بہت مضبوط",
+      "generatedSecrets": "تیار شدہ راز"
+    }
+  },
+  "cryptoJwt": {
+    "durationDaysHours": "{{days}} دن {{hours}} گھنٹے",
+    "durationHoursMinutes": "{{hours}} گھنٹے {{mins}} منٹ",
+    "durationMinutes": "{{mins}} منٹ",
+    "expiredAgo": "{{duration}} پہلے میعاد ختم ہو چکی",
+    "validFor": "{{duration}} تک کارآمد",
+    "unknownAlgorithm": "نامعلوم",
+    "verificationFailed": "تصدیق ناکام ہو گئی",
+    "jwtTitle": "JSON Web Token",
+    "encodedJwt": "انکوڈ شدہ JWT",
+    "jwtPlaceholder": "ایک JWT (header.payload.signature) پیسٹ کریں...",
+    "verifyTitle": "HMAC دستخط کی تصدیق کریں (اختیاری)",
+    "secretLabel": "HMAC مشترکہ سیکریٹ",
+    "secretPlaceholder": "HS256 / HS384 / HS512 کے لیے مشترکہ سیکریٹ...",
+    "statAlg": "Alg",
+    "statStatus": "حالت",
+    "headerJson": "ہیڈر (JSON)",
+    "payloadClaimsJson": "پے لوڈ کلیمز (JSON)"
+  },
+  "cryptoEncode": {
+    "direction": {
+      "encode": "انکوڈ",
+      "decode": "ڈیکوڈ"
+    },
+    "source": {
+      "text": "متن",
+      "file": "فائل / Data-URI"
+    },
+    "settingsTitle": "انکوڈنگ کی ترتیبات",
+    "directionLabel": "سمت",
+    "formatLabel": "فارمیٹ",
+    "sourceLabel": "ذریعہ",
+    "dropFile": "انکوڈ کرنے کے لیے کوئی بھی بائنری یا تصویری فائل ڈراپ کریں",
+    "plaintext": "سادہ متن",
+    "encodedLabel": "انکوڈ شدہ ({{format}})",
+    "decodedOutput": "ڈیکوڈ شدہ آؤٹ پٹ"
+  },
+  "cryptoEncrypt": {
+    "action": {
+      "encrypt": "انکرپٹ",
+      "decrypt": "ڈکرپٹ"
+    },
+    "outputFormat": {
+      "ascii": "ASCII متن",
+      "binary": "بائنری"
+    },
+    "inputType": {
+      "text": "متن",
+      "file": "فائل"
+    },
+    "cipherHints": {
+      "age": "معیاری age فارمیٹ — age CLI کے ساتھ ہم آہنگ۔",
+      "aes256gcm": "PBKDF2-SHA256 کی ڈیرائیویشن کے ساتھ مصدقہ AES-256-GCM سائفر۔",
+      "xchacha20poly1305": "192 بٹ nonce کے ساتھ جدید مصدقہ سائفر، سافٹ ویئر میں تیز۔",
+      "chacha20poly1305": "RFC 8439 مصدقہ سائفر جو TLS 1.3 اور WireGuard میں استعمال ہوتا ہے۔",
+      "opensslAes256cbc": "openssl enc -d -aes-256-cbc -pbkdf2 کے ساتھ ہم آہنگ (غیر مصدقہ CBC؛ جب تک OpenSSL کی ہم آہنگی ضروری نہ ہو، Age/AEAD کو ترجیح دیں)۔"
+    },
+    "encryptFile": "فائل انکرپٹ کریں",
+    "decryptFile": "فائل ڈکرپٹ کریں",
+    "optionsTitle": "انکرپشن کے اختیارات",
+    "descLargeFile": "بڑی فائل شناخت ہوئی ہے (>2 MB) — تیار ہونے پر ان پٹ اور آؤٹ پٹ کے درمیان موجود بٹن پر کلک کریں۔",
+    "descDecrypt": "خودکار طور پر Age، AES-256-GCM، XChaCha20-Poly1305، ChaCha20-Poly1305 اور OpenSSL AES-256-CBC (بائنری یا ASCII/Base64) کو پہچان لیتا ہے۔",
+    "descEncrypt": "پاس فریز درج کرتے ہی خودکار طور پر لائیو چلتا ہے۔",
+    "infoAge": "<age>Age</age> میں scrypt + ChaCha20-Poly1305 استعمال ہوتا ہے اور یہ براہِ راست <cmd>age</cmd> CLI کے ساتھ کام کرتا ہے۔",
+    "infoAead": "<aes>AES-256-GCM</aes>، <xchacha>XChaCha20-Poly1305</xchacha> اور <chacha>ChaCha20-Poly1305</chacha> بے ترتیب 128 بٹ salt اور مصدقہ انکرپشن ٹیگز کے ساتھ PBKDF2-HMAC-SHA256 (100,000 تکرار) کے ذریعے 256 بٹ کلیدیں بناتے ہیں۔",
+    "infoOpenssl": "<openssl>OpenSSL AES-256-CBC</openssl> کمانڈ <cmd>openssl enc -aes-256-cbc -pbkdf2 -salt</cmd> سے مطابقت رکھتا ہے (Base64 ASCII کے لیے <flag>-a</flag> شامل کریں)۔ CBC غیر مصدقہ ہے؛ جب تک OpenSSL کی مطابقت ضروری نہ ہو، Age یا کسی AEAD سائفر کو ترجیح دیں۔",
+    "actionLabel": "عمل",
+    "cipherLabel": "سائفر",
+    "outputFormatLabel": "آؤٹ پٹ فارمیٹ",
+    "inputTypeLabel": "ان پٹ کی قسم",
+    "passphraseLabel": "پاس فریز",
+    "passphrasePlaceholder": "مضبوط پاس فریز درج کریں...",
+    "rememberPassphraseFile": "<bold>اپنا پاس فریز یاد رکھیں:</bold> سب کچھ مقامی طور پر انکرپٹ ہوتا ہے اور کبھی محفوظ نہیں کیا جاتا۔ اس عین پاس فریز کے بغیر آپ کی فائل بعد میں ڈکرپٹ یا بحال نہیں کی جا سکے گی۔",
+    "rememberPassphraseMessage": "<bold>اپنا پاس فریز یاد رکھیں:</bold> سب کچھ مقامی طور پر انکرپٹ ہوتا ہے اور کبھی محفوظ نہیں کیا جاتا۔ اس عین پاس فریز کے بغیر آپ کا پیغام بعد میں ڈکرپٹ یا بحال نہیں کیا جا سکے گا۔",
+    "plaintext": "سادہ متن",
+    "encryptedText": "انکرپٹ شدہ متن",
+    "binaryReadyTitle": "انکرپٹ شدہ بائنری آؤٹ پٹ تیار ہے",
+    "binaryReadyBody": "نیچے <file>{{filename}}</file> محفوظ کریں، یا کاپی پیسٹ کے قابل بلاک کے لیے آؤٹ پٹ فارمیٹ کو <bold>ASCII متن</bold> پر تبدیل کریں۔",
+    "outputPreview": "آؤٹ پٹ کا پیش نظارہ"
+  },
+  "cryptoKeygen": {
+    "regenerate": "دوبارہ بنائیں",
+    "optionsTitle": "SSH کلید جوڑی کے اختیارات",
+    "optionsDescription": "جب بھی اختیارات تبدیل ہوں، خودکار طور پر ایک نیا Ed25519 کلید جوڑا بناتا ہے۔",
+    "commentLabel": "کلید کا تبصرہ",
+    "commentPlaceholder": "you@hostname",
+    "passphraseLabel": "نجی کلید کا پاس فریز (اختیاری)",
+    "passphrasePlaceholder": "بغیر انکرپٹ شدہ کلید کے لیے خالی چھوڑ دیں",
+    "statType": "قسم",
+    "statFingerprint": "فنگر پرنٹ",
+    "publicKeyLabel": "عوامی کلید (id_ed25519.pub)",
+    "privateKeyLabel": "نجی کلید (id_ed25519)"
+  },
+  "cryptoAdvanced": {
+    "totp": {
+      "optionsTitle": "عارضی TOTP / otpauth:// سیکریٹ",
+      "optionsDescription": "مکمل طور پر عارضی ٹیسٹر — راز صرف میموری میں رہتے ہیں اور کبھی محفوظ یا ارسال نہیں کیے جاتے۔",
+      "secretLabel": "Base32 سیکریٹ یا `otpauth://` URI",
+      "secretPlaceholder": "JBSWY3DPEHPK3PXP یا otpauth://totp/...",
+      "algorithm": "الگورتھم",
+      "digits": "ہندسے",
+      "digitsOption_one": "{{count}} ہندسہ",
+      "digitsOption_other": "{{count}} ہندسے",
+      "period": "دورانیہ (سیکنڈ)",
+      "issuer": "جاری کنندہ",
+      "account": "اکاؤنٹ",
+      "liveCodeLabel": "لائیو {{algorithm}} یک وقتی کوڈ",
+      "rotatesIn": "{{seconds}} سیکنڈ میں تبدیل ہوگا · کاؤنٹر {{counter}}",
+      "uriLabel": "otpauth:// URI",
+      "openAsQr": "URI کو QR کے طور پر کھولیں"
+    },
+    "cert": {
+      "optionsTitle": "PEM چین یا DER سرٹیفکیٹ",
+      "optionsDescription": ".pem، .crt، .cer یا .der فائلیں ڈراپ کریں یا PEM بلاکس پیسٹ کریں۔",
+      "dropFile": "سرٹیفکیٹ فائل ڈراپ کریں (.pem, .crt, .cer, .der)",
+      "pastePem": "یا PEM سرٹیفکیٹ پیسٹ کریں",
+      "pemPlaceholder": "-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----",
+      "statCertificates": "سرٹیفکیٹس",
+      "statEncoding": "انکوڈنگ",
+      "certHeading": "سرٹیفکیٹ #{{index}} · X.509 v{{version}}",
+      "expired": "میعاد ختم",
+      "withinValidity": "میعاد کے اندر",
+      "selfIssued": "خود جاری کردہ",
+      "subject": "موضوع",
+      "issuer": "جاری کنندہ",
+      "validFrom": "کارآمد از",
+      "validUntil": "کارآمد تا",
+      "serial": "سیریل",
+      "algorithms": "الگورتھم",
+      "san": "موضوع کے متبادل نام (SAN)",
+      "sha256Fingerprint": "SHA-256 فنگر پرنٹ",
+      "sha1Fingerprint": "SHA-1 فنگر پرنٹ",
+      "inspectAnother": "دوسرا سرٹیفکیٹ دیکھیں"
+    }
+  }
+}

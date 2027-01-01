@@ -1,5 +1,6 @@
 import { ArrowLeftRight, Pause, Play, RotateCcw } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { HexColorPicker } from 'react-colorful';
 import {
   ErrorBanner,
@@ -24,6 +25,7 @@ const POMODORO_TOOL = getToolById('calc-pomodoro');
 const POMO_KEY = 'ogun-pomodoro-sessions';
 
 export function DesignContrastTool() {
+  const { t } = useTranslation('tools-calc');
   const [fg, setFg] = useState('#0F172A');
   const [bg, setBg] = useState('#F8FAFC');
   const [contrast, setContrast] = useState<ContrastResult | null>(null);
@@ -61,7 +63,7 @@ export function DesignContrastTool() {
       tool={CONTRAST_TOOL}
       cliCommand={CONTRAST_TOOL.cliTemplate({ fg, bg })}
       inputPanel={
-        <OptionGroup title="Color Pair">
+        <OptionGroup title={t('calcDesignEveryday.contrast.title')}>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between gap-2">
@@ -69,7 +71,7 @@ export function DesignContrastTool() {
                   htmlFor="contrast-fg-hex"
                   className="text-xs font-semibold text-text-muted"
                 >
-                  Foreground
+                  {t('calcDesignEveryday.contrast.foreground')}
                 </label>
                 <span
                   aria-hidden="true"
@@ -85,7 +87,7 @@ export function DesignContrastTool() {
               <input
                 id="contrast-fg-hex"
                 type="text"
-                aria-label="Foreground hex color"
+                aria-label={t('calcDesignEveryday.contrast.foregroundHexAria')}
                 value={fg}
                 onChange={(e) => setFg(e.target.value)}
                 className="min-h-10 w-full rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-xs text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
@@ -98,7 +100,7 @@ export function DesignContrastTool() {
                   htmlFor="contrast-bg-hex"
                   className="text-xs font-semibold text-text-muted"
                 >
-                  Background
+                  {t('calcDesignEveryday.contrast.background')}
                 </label>
                 <span
                   aria-hidden="true"
@@ -114,7 +116,7 @@ export function DesignContrastTool() {
               <input
                 id="contrast-bg-hex"
                 type="text"
-                aria-label="Background hex color"
+                aria-label={t('calcDesignEveryday.contrast.backgroundHexAria')}
                 value={bg}
                 onChange={(e) => setBg(e.target.value)}
                 className="min-h-10 w-full rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-xs text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
@@ -128,7 +130,7 @@ export function DesignContrastTool() {
             className="inline-flex min-h-10 items-center justify-center gap-1.5 self-start rounded-xl border border-border-default bg-surface-subtle px-3.5 text-xs font-semibold text-text-primary hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <ArrowLeftRight className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-            Swap Colors
+            {t('calcDesignEveryday.contrast.swapColors')}
           </button>
         </OptionGroup>
       }
@@ -140,18 +142,22 @@ export function DesignContrastTool() {
               <ResultStatBar
                 items={[
                   {
-                    label: 'Ratio',
+                    label: t('calcDesignEveryday.contrast.ratio'),
                     value: `${contrast.ratio}:1`,
                     tone: contrast.aaNormal ? 'success' : 'danger',
                   },
                   {
-                    label: 'AA Normal',
-                    value: contrast.aaNormal ? 'PASS' : 'FAIL',
+                    label: t('calcDesignEveryday.contrast.aaNormal'),
+                    value: contrast.aaNormal
+                      ? t('calcDesignEveryday.contrast.pass')
+                      : t('calcDesignEveryday.contrast.fail'),
                     tone: contrast.aaNormal ? 'success' : 'danger',
                   },
                   {
-                    label: 'AAA Normal',
-                    value: contrast.aaaNormal ? 'PASS' : 'FAIL',
+                    label: t('calcDesignEveryday.contrast.aaaNormal'),
+                    value: contrast.aaaNormal
+                      ? t('calcDesignEveryday.contrast.pass')
+                      : t('calcDesignEveryday.contrast.fail'),
                     tone: contrast.aaaNormal ? 'success' : 'warning',
                   },
                 ]}
@@ -160,9 +166,11 @@ export function DesignContrastTool() {
                 className="rounded-2xl border border-border-default p-6 text-center"
                 style={{ backgroundColor: contrast.background, color: contrast.foreground }}
               >
-                <p className="text-2xl font-bold">Precision Contrast Preview</p>
+                <p className="text-2xl font-bold">
+                  {t('calcDesignEveryday.contrast.previewHeading')}
+                </p>
                 <p className="mt-2 text-sm">
-                  Body text requires at least 4.5:1 for WCAG AA and 7.0:1 for WCAG AAA.
+                  {t('calcDesignEveryday.contrast.previewBody')}
                 </p>
               </div>
             </>
@@ -174,6 +182,7 @@ export function DesignContrastTool() {
 }
 
 export function DesignAspectTool() {
+  const { t } = useTranslation('tools-calc');
   const [width, setWidth] = useState(1920);
   const [height, setHeight] = useState(1080);
   const [diag, setDiag] = useState(27);
@@ -197,9 +206,9 @@ export function DesignAspectTool() {
       tool={ASPECT_TOOL}
       cliCommand={ASPECT_TOOL.cliTemplate({ width, height })}
       inputPanel={
-        <OptionGroup title="Display Dimensions">
+        <OptionGroup title={t('calcDesignEveryday.aspect.title')}>
           <SliderField
-            label="Width (px)"
+            label={t('calcDesignEveryday.aspect.width')}
             value={width}
             min={100}
             max={7680}
@@ -208,7 +217,7 @@ export function DesignAspectTool() {
             onChange={setWidth}
           />
           <SliderField
-            label="Height (px)"
+            label={t('calcDesignEveryday.aspect.height')}
             value={height}
             min={100}
             max={4320}
@@ -217,7 +226,7 @@ export function DesignAspectTool() {
             onChange={setHeight}
           />
           <SliderField
-            label="Screen Diagonal"
+            label={t('calcDesignEveryday.aspect.screenDiagonal')}
             value={diag}
             min={4}
             max={85}
@@ -254,20 +263,28 @@ export function DesignAspectTool() {
                 <ResultStatBar
                   items={[
                     {
-                      label: 'Aspect Ratio',
+                      label: t('calcDesignEveryday.aspect.aspectRatio'),
                       value: `${aspect.ratioW}:${aspect.ratioH}`,
                       tone: 'success',
                     },
-                    { label: 'Decimal', value: String(aspect.decimal) },
-                    ...(aspect.ppi ? [{ label: 'Pixel Density', value: `${aspect.ppi} PPI` }] : []),
+                    { label: t('calcDesignEveryday.aspect.decimal'), value: String(aspect.decimal) },
+                    ...(aspect.ppi
+                      ? [{ label: t('calcDesignEveryday.aspect.pixelDensity'), value: `${aspect.ppi} PPI` }]
+                      : []),
                   ]}
                 />
-                <OptionGroup title="Display Preview">
+                <OptionGroup title={t('calcDesignEveryday.aspect.previewTitle')}>
                   <div className="flex flex-col items-center gap-3">
                     <svg
                       viewBox="0 0 420 260"
                       role="img"
-                      aria-label={`Display preview: ${width}×${height} (${aspect.ratioW}:${aspect.ratioH}), ${diag} inch diagonal`}
+                      aria-label={t('calcDesignEveryday.aspect.svgAria', {
+                        width,
+                        height,
+                        ratioW: aspect.ratioW,
+                        ratioH: aspect.ratioH,
+                        diag,
+                      })}
                       className="w-full max-w-md rounded-xl border border-border-default bg-surface-subtle"
                     >
                       <defs>
@@ -387,8 +404,12 @@ export function DesignAspectTool() {
                     </svg>
 
                     <p className="font-mono text-xs text-text-muted tabular-nums">
-                      Physical size: {physWIn.toFixed(1)}" × {physHIn.toFixed(1)}" (
-                      {physWCm.toFixed(1)} × {physHCm.toFixed(1)} cm)
+                      {t('calcDesignEveryday.aspect.physicalSize', {
+                        wIn: physWIn.toFixed(1),
+                        hIn: physHIn.toFixed(1),
+                        wCm: physWCm.toFixed(1),
+                        hCm: physHCm.toFixed(1),
+                      })}
                     </p>
                   </div>
                 </OptionGroup>
@@ -402,6 +423,7 @@ export function DesignAspectTool() {
 }
 
 export function CalcBillTool() {
+  const { t } = useTranslation('tools-calc');
   const [subtotal, setSubtotal] = useState(120);
   const [tax, setTax] = useState(0);
   const [tip, setTip] = useState(0);
@@ -435,9 +457,9 @@ export function CalcBillTool() {
       tool={BILL_TOOL}
       cliCommand={BILL_TOOL.cliTemplate()}
       inputPanel={
-        <OptionGroup title="Bill Details">
+        <OptionGroup title={t('calcDesignEveryday.bill.title')}>
           <SliderField
-            label="Subtotal"
+            label={t('calcDesignEveryday.bill.subtotal')}
             value={subtotal}
             min={1}
             max={2000}
@@ -447,7 +469,7 @@ export function CalcBillTool() {
             onChange={setSubtotal}
           />
           <SliderField
-            label="Tax"
+            label={t('calcDesignEveryday.bill.tax')}
             value={tax}
             min={0}
             max={30}
@@ -457,7 +479,7 @@ export function CalcBillTool() {
             onChange={setTax}
           />
           <SliderField
-            label="Tip"
+            label={t('calcDesignEveryday.bill.tip')}
             value={tip}
             min={0}
             max={40}
@@ -467,7 +489,7 @@ export function CalcBillTool() {
             onChange={setTip}
           />
           <SliderField
-            label="Discount"
+            label={t('calcDesignEveryday.bill.discount')}
             value={discount}
             min={0}
             max={90}
@@ -477,7 +499,7 @@ export function CalcBillTool() {
             onChange={setDiscount}
           />
           <SliderField
-            label="People"
+            label={t('calcDesignEveryday.bill.people')}
             value={people}
             min={1}
             max={30}
@@ -491,26 +513,26 @@ export function CalcBillTool() {
         <>
           <ErrorBanner error={error} onDismiss={() => setError(null)} />
           {bill && (
-            <OptionGroup title="Bill Summary">
+            <OptionGroup title={t('calcDesignEveryday.bill.summaryTitle')}>
               <dl className="grid grid-cols-2 gap-3 font-mono text-sm tabular-nums">
                 <div className="rounded-xl border border-border-default bg-surface-subtle p-3">
-                  <dt className="text-xs text-text-muted">Per Person</dt>
+                  <dt className="text-xs text-text-muted">{t('calcDesignEveryday.bill.perPerson')}</dt>
                   <dd className="mt-1 text-2xl font-bold text-accent">
                     ${bill.perPerson.toFixed(2)}
                   </dd>
                 </div>
                 <div className="rounded-xl border border-border-default bg-surface-subtle p-3">
-                  <dt className="text-xs text-text-muted">Grand Total</dt>
+                  <dt className="text-xs text-text-muted">{t('calcDesignEveryday.bill.grandTotal')}</dt>
                   <dd className="mt-1 text-2xl font-bold text-text-primary">
                     ${bill.grandTotal.toFixed(2)}
                   </dd>
                 </div>
                 <div className="rounded-xl border border-border-default bg-surface-subtle p-3">
-                  <dt className="text-xs text-text-muted">Tax</dt>
+                  <dt className="text-xs text-text-muted">{t('calcDesignEveryday.bill.tax')}</dt>
                   <dd className="mt-1 font-semibold">${bill.taxAmount.toFixed(2)}</dd>
                 </div>
                 <div className="rounded-xl border border-border-default bg-surface-subtle p-3">
-                  <dt className="text-xs text-text-muted">Tip</dt>
+                  <dt className="text-xs text-text-muted">{t('calcDesignEveryday.bill.tip')}</dt>
                   <dd className="mt-1 font-semibold">${bill.tipAmount.toFixed(2)}</dd>
                 </div>
               </dl>
@@ -523,6 +545,7 @@ export function CalcBillTool() {
 }
 
 export function CalcPomodoroTool() {
+  const { t } = useTranslation('tools-calc');
   const [pomoMins, setPomoMins] = useState(25);
   const [secondsLeft, setSecondsLeft] = useState(25 * 60);
   const [running, setRunning] = useState(false);
@@ -565,9 +588,9 @@ export function CalcPomodoroTool() {
       tool={POMODORO_TOOL}
       cliCommand={POMODORO_TOOL.cliTemplate()}
       inputPanel={
-        <OptionGroup title="Timer Settings">
+        <OptionGroup title={t('calcDesignEveryday.pomodoro.settingsTitle')}>
           <SliderField
-            label="Focus Interval"
+            label={t('calcDesignEveryday.pomodoro.focusInterval')}
             value={pomoMins}
             min={5}
             max={60}
@@ -583,7 +606,7 @@ export function CalcPomodoroTool() {
         </OptionGroup>
       }
       outputPanel={
-        <OptionGroup title="Offline Focus Timer">
+        <OptionGroup title={t('calcDesignEveryday.pomodoro.timerTitle')}>
           <div className="flex flex-col items-center gap-4 py-4">
             <p className="font-mono text-6xl font-bold tabular-nums text-accent">
               {mm}:{ss}
@@ -595,7 +618,9 @@ export function CalcPomodoroTool() {
                 className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent px-5 text-sm font-semibold text-accent-foreground"
               >
                 {running ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-                {running ? 'Pause' : 'Start Focus'}
+                {running
+                  ? t('calcDesignEveryday.pomodoro.pause')
+                  : t('calcDesignEveryday.pomodoro.startFocus')}
               </button>
               <button
                 type="button"
@@ -606,11 +631,11 @@ export function CalcPomodoroTool() {
                 className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-default bg-surface-subtle px-4 text-sm font-medium text-text-primary"
               >
                 <RotateCcw className="h-4 w-4" />
-                Reset
+                {t('calcDesignEveryday.pomodoro.reset')}
               </button>
             </div>
             <p className="font-mono text-xs tabular-nums text-text-muted">
-              Completed local focus sessions: {sessions}
+              {t('calcDesignEveryday.pomodoro.completedSessions', { count: sessions })}
             </p>
           </div>
         </OptionGroup>

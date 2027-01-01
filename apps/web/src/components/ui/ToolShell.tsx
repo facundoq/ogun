@@ -226,7 +226,6 @@ interface AppBarProps {
   showBack?: boolean;
   showLocalBadge?: boolean;
   compact?: boolean;
-  hideFloatingFullscreenExit?: boolean;
   searchQuery?: string;
   onSearchChange?: (value: string) => void;
 }
@@ -245,7 +244,6 @@ export function GlobalAppBar({
   showBack = false,
   showLocalBadge = false,
   compact = false,
-  hideFloatingFullscreenExit = false,
   searchQuery,
   onSearchChange,
 }: AppBarProps) {
@@ -319,20 +317,7 @@ export function GlobalAppBar({
   };
 
   if (fullscreen) {
-    if (hideFloatingFullscreenExit) return null;
-    return (
-      <button
-        type="button"
-        data-testid="floating-fullscreen-exit"
-        aria-label={t('config.exitFullscreen')}
-        title={t('config.exitFullscreenTitle')}
-        onClick={() => setFullscreen(false)}
-        className="fixed right-3 top-[calc(env(safe-area-inset-top)+0.75rem)] z-50 inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border-strong bg-surface-card/90 px-3 text-xs font-semibold text-text-primary shadow-lg backdrop-blur-sm transition-colors hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-      >
-        <Minimize className="h-4 w-4" aria-hidden="true" />
-        <span>{t('config.exitFullscreen')}</span>
-      </button>
-    );
+    return null;
   }
 
   return (
@@ -766,7 +751,6 @@ interface ToolShellProps {
   layout?: 'split' | 'stacked' | 'studio';
   fixedViewport?: boolean;
   hideAppBar?: boolean;
-  hideFloatingFullscreenExit?: boolean;
 }
 
 export function ToolShell({
@@ -779,7 +763,6 @@ export function ToolShell({
   layout = 'split',
   fixedViewport = false,
   hideAppBar = false,
-  hideFloatingFullscreenExit = false,
 }: ToolShellProps) {
   const { t } = useTranslation(['common', 'registry']);
   const { showCliCommand, fullscreen } = useTheme();
@@ -826,7 +809,6 @@ export function ToolShell({
           showBack
           showLocalBadge
           compact={fixedViewport}
-          hideFloatingFullscreenExit={hideFloatingFullscreenExit}
         />
       )}
 

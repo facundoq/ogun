@@ -1,5 +1,6 @@
 import { Film, Music } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActionBar,
   ErrorBanner,
@@ -42,6 +43,7 @@ const VIDEO_CODEC_LABELS: Record<VideoCodec, string> = {
 };
 
 function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string }) {
+  const { t } = useTranslation('tools-media');
   const tool = getToolById(toolId);
 
   const [file, setFile] = useState<LoadedFile | null>(null);
@@ -182,12 +184,18 @@ function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string 
 
   const primaryLabel =
     mode === 'audio'
-      ? `Extract ${audioFmt.toUpperCase()}`
+      ? t('videoAudioStudio.primary.extract', { format: audioFmt.toUpperCase() })
       : mode === 'resize'
-        ? `Crop & Export ${videoFmt.toUpperCase()}`
+        ? t('videoAudioStudio.primary.cropExport', { format: videoFmt.toUpperCase() })
         : mode === 'trim'
-          ? `Trim & Compress ${videoFmt.toUpperCase()}`
-          : `Convert to ${videoFmt.toUpperCase()}`;
+          ? t('videoAudioStudio.primary.trimCompress', { format: videoFmt.toUpperCase() })
+          : t('videoAudioStudio.primary.convert', { format: videoFmt.toUpperCase() });
+
+  const getCodecLabel = (codec: VideoCodec) => {
+    if (codec === 'auto') return t('videoAudioStudio.codec.auto');
+    if (codec === 'copy') return t('videoAudioStudio.codec.copy');
+    return VIDEO_CODEC_LABELS[codec];
+  };
 
   const actions = (
     <ActionBar
@@ -203,16 +211,25 @@ function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string 
   const inputPanel = (
     <>
       <OptionGroup
-        title={mode === 'audio' ? 'Source Media' : 'Source Video'}
+        title={mode === 'audio' ? t('videoAudioStudio.sourceMedia') : t('videoAudioStudio.sourceVideo')}
         info={
           desktopCaps?.nativeFfmpeg
-            ? `Native Desktop FFmpeg active (${desktopCaps.ffmpegVersion ?? 'system FFmpeg'}) — multi-threaded hardware speed with H.265, VP9, and AV1 support.`
-            : `FFmpeg WASM Engine · Runtime: ${mediaEngine.isMultiThreaded() ? 'Multi-Threaded SharedArrayBuffer' : 'Single-Threaded (no COOP/COEP required)'}. ${mediaEngine.isBundledOffline() ? 'Bundled locally inside this app for 100% offline use — no download required.' : 'Core loads on-demand (~31 MB) on first run and runs locally in your browser.'}`
+            ? t('videoAudioStudio.engineInfo.native', {
+                version: desktopCaps.ffmpegVersion ?? t('videoAudioStudio.engineInfo.systemFfmpeg'),
+              })
+            : t('videoAudioStudio.engineInfo.wasm', {
+                runtime: mediaEngine.isMultiThreaded()
+                  ? t('videoAudioStudio.engineInfo.multiThreaded')
+                  : t('videoAudioStudio.engineInfo.singleThreaded'),
+                availability: mediaEngine.isBundledOffline()
+                  ? t('videoAudioStudio.engineInfo.bundledOffline')
+                  : t('videoAudioStudio.engineInfo.onDemand'),
+              })
         }
       >
         <FileDropzone
           accept={mode === 'audio' ? 'video/*,audio/*' : 'video/*'}
-          label={mode === 'audio' ? 'Drop a video or audio clip' : 'Drop a video clip'}
+          label={mode === 'audio' ? t('videoAudioStudio.dropAudio') : t('videoAudioStudio.dropVideo')}
           file={file}
           onFile={(f) => {
             setFile(f);
@@ -226,18 +243,22 @@ function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string 
       </OptionGroup>
 
       <OptionGroup
-        title={mode === 'audio' ? 'Audio Output Settings' : 'Transcode Settings'}
+        title={
+          mode === 'audio'
+            ? t('videoAudioStudio.audioOutputSettings')
+            : t('videoAudioStudio.transcodeSettings')
+        }
         info={
           mode === 'convert' && videoFmt !== 'gif'
             ? desktopCaps?.nativeFfmpeg
-              ? `Native desktop FFmpeg unlocked for ${videoFmt.toUpperCase()} — includes H.264, H.265 (x265), VP9, AV1 (SVT), and Stream Copy.`
-              : `Only codecs compatible with ${videoFmt.toUpperCase()} in the browser FFmpeg WASM engine are shown (H.264/x264, VP8, MPEG-4, and Stream Copy). H.265, VP9, and AV1 unlock automatically on Desktop with native FFmpeg or via the native CLI.`
+              ? t('videoAudioStudio.codecInfo.native', { format: videoFmt.toUpperCase() })
+              : t('videoAudioStudio.codecInfo.wasm', { format: videoFmt.toUpperCase() })
             : undefined
         }
       >
         {mode === 'audio' ? (
           <SegmentedControl
-            label="Audio Format"
+            label={t('videoAudioStudio.audioFormat')}
             options={[
               { value: 'mp3', label: 'MP3' },
               { value: 'wav', label: 'WAV' },
@@ -250,7 +271,7 @@ function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string 
           />
         ) : (
           <SegmentedControl
-            label="Output Container"
+            label={t('videoAudioStudio.outputContainer')}
             options={[
               { value: 'mp4', label: 'MP4' },
               { value: 'webm', label: 'WebM' },
@@ -269,24 +290,24 @@ function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string 
           <>
             {videoFmt !== 'gif' && (
               <SegmentedControl
-                label="Video Codec"
+                label={t('videoAudioStudio.videoCodec')}
                 options={availableCodecs.map((c) => ({
                   value: c,
-                  label: VIDEO_CODEC_LABELS[c],
+                  label: getCodecLabel(c),
                 }))}
                 value={effectiveCodec}
                 onChange={setVideoCodec}
               />
             )}
             <SegmentedControl
-              label="Resolution"
+              label={t('videoAudioStudio.resolution')}
               options={[
-                { value: 'original', label: 'Original' },
+                { value: 'original', label: t('videoAudioStudio.original') },
                 { value: '1080', label: '1080p' },
                 { value: '720', label: '720p' },
                 { value: '480', label: '480p' },
                 { value: '360', label: '360p' },
-                { value: 'custom', label: 'Custom' },
+                { value: 'custom', label: t('videoAudioStudio.custom') },
               ]}
               value={resolutionPreset}
               onChange={handleResolutionChange}
@@ -295,44 +316,41 @@ function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string 
               <div className="flex flex-col gap-2 rounded-xl border border-border-default bg-surface-subtle/50 p-3">
                 <div className="grid grid-cols-2 gap-3">
                   <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">
-                    <span>Width (px)</span>
+                    <span>{t('videoAudioStudio.widthPx')}</span>
                     <input
                       type="number"
                       inputMode="numeric"
                       min={16}
                       max={7680}
                       step={2}
-                      placeholder="Auto"
+                      placeholder={t('videoAudioStudio.autoPlaceholder')}
                       value={customWidth}
                       onChange={(e) => setCustomWidth(e.target.value)}
                       className="min-h-10 rounded-lg border border-border-default bg-surface-card px-3 font-mono text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
                     />
                   </label>
                   <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">
-                    <span>Height (px)</span>
+                    <span>{t('videoAudioStudio.heightPx')}</span>
                     <input
                       type="number"
                       inputMode="numeric"
                       min={16}
                       max={7680}
                       step={2}
-                      placeholder="Auto"
+                      placeholder={t('videoAudioStudio.autoPlaceholder')}
                       value={customHeight}
                       onChange={(e) => setCustomHeight(e.target.value)}
                       className="min-h-10 rounded-lg border border-border-default bg-surface-card px-3 font-mono text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
                     />
                   </label>
                 </div>
-                <p className="text-[11px] text-text-muted">
-                  Leave width or height blank to preserve aspect ratio automatically (rounded to
-                  even pixels for codec compatibility).
-                </p>
+                <p className="text-[11px] text-text-muted">{t('videoAudioStudio.customResHint')}</p>
               </div>
             )}
             {videoFmt !== 'gif' && (
               <ToggleField
-                label="Remove audio track"
-                description="Remove sound completely to produce a smaller, silent video."
+                label={t('videoAudioStudio.removeAudioLabel')}
+                description={t('videoAudioStudio.removeAudioDesc')}
                 checked={removeAudio}
                 onChange={setRemoveAudio}
               />
@@ -343,9 +361,9 @@ function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string 
         {mode === 'resize' && (
           <>
             <SegmentedControl
-              label="Social Aspect Ratio"
+              label={t('videoAudioStudio.socialAspectRatio')}
               options={[
-                { value: 'original', label: 'Original' },
+                { value: 'original', label: t('videoAudioStudio.original') },
                 { value: '16:9', label: '16:9' },
                 { value: '1:1', label: '1:1' },
                 { value: '9:16', label: '9:16' },
@@ -354,7 +372,7 @@ function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string 
               onChange={setAspectPreset}
             />
             <SliderField
-              label="Output Width"
+              label={t('videoAudioStudio.outputWidth')}
               value={scaleWidth}
               min={240}
               max={1920}
@@ -369,7 +387,7 @@ function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string 
         {mode === 'trim' && (
           <>
             <SliderField
-              label="Start Time"
+              label={t('videoAudioStudio.startTime')}
               value={startSec}
               min={0}
               max={300}
@@ -378,7 +396,7 @@ function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string 
               onChange={setStartSec}
             />
             <SliderField
-              label="Clip Duration"
+              label={t('videoAudioStudio.clipDuration')}
               value={durSec}
               min={1}
               max={180}
@@ -387,7 +405,7 @@ function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string 
               onChange={setDurSec}
             />
             <SliderField
-              label="Target Size Budget"
+              label={t('videoAudioStudio.targetSizeBudget')}
               value={targetMb}
               min={1}
               max={100}
@@ -411,7 +429,7 @@ function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string 
         onCancel={() => abortRef.current?.abort()}
       />
       {result ? (
-        <OptionGroup title="Processed Media Ready">
+        <OptionGroup title={t('videoAudioStudio.processedMediaReady')}>
           {resultUrl && result.mimeType.startsWith('video/') && (
             <video
               controls
@@ -433,7 +451,13 @@ function MediaOperationTool({ mode, toolId }: { mode: MediaMode; toolId: string 
           <ResultStatBar
             beforeBytes={file?.size}
             afterBytes={result.bytes.byteLength}
-            items={[{ label: 'Format', value: result.suggestedExt.toUpperCase(), tone: 'success' }]}
+            items={[
+              {
+                label: t('videoAudioStudio.stats.format'),
+                value: result.suggestedExt.toUpperCase(),
+                tone: 'success',
+              },
+            ]}
           />
           <ActionBar binary={{ bytes: result.bytes, filename: outName, mimeType: result.mimeType }} />
         </OptionGroup>

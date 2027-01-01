@@ -1,5 +1,6 @@
 import { ArrowLeftRight, Check, Copy } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActionBar,
   ErrorBanner,
@@ -34,6 +35,7 @@ interface DiffOutputState extends HighlightedDiffResult {
 }
 
 export default function PdfDiffTool() {
+  const { t } = useTranslation('tools-pdf');
   const [prevFile, setPrevFile] = useState<LoadedFile | null>(null);
   const [refFile, setRefFile] = useState<LoadedFile | null>(null);
   const [tolerance, setTolerance] = useState(24);
@@ -103,7 +105,7 @@ export default function PdfDiffTool() {
       setGenerating(true);
       setError(null);
       setDiffOutput(null);
-      setProgress({ current: 0, total: 1, stage: 'Loading PDFs locally...' });
+      setProgress({ current: 0, total: 1, stage: t('pdfDiff.loadingPdfs') });
 
       try {
         const [prevRes, refRes] = await Promise.allSettled([
@@ -171,7 +173,7 @@ export default function PdfDiffTool() {
         clearTimeout(timer);
       }
     };
-  }, [prevFile, refFile, tolerance]);
+  }, [prevFile, refFile, tolerance, t]);
 
   const handleSwap = useCallback(() => {
     setPrevFile(refFile);
@@ -191,14 +193,14 @@ export default function PdfDiffTool() {
   };
 
   const inputPanel = (
-    <OptionGroup title="Compare Two PDF Documents">
+    <OptionGroup title={t('pdfDiff.title')}>
       <div className="grid grid-cols-1 items-stretch gap-2.5 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
         <FileDropzone
           variant="compact"
           testId="pdf-diff-upload-previous"
           accept="application/pdf,.pdf"
-          label="Previous PDF"
-          hint="Drop or select PDF"
+          label={t('pdfDiff.previousLabel')}
+          hint={t('pdfDiff.dropzoneHint')}
           enablePaste={false}
           file={prevFile}
           onFile={(f) => {
@@ -216,12 +218,12 @@ export default function PdfDiffTool() {
             type="button"
             onClick={handleSwap}
             disabled={!prevFile && !refFile}
-            aria-label="Swap Previous and Reference PDFs"
-            title="Swap Previous and Reference PDFs"
+            aria-label={t('pdfDiff.swapAria')}
+            title={t('pdfDiff.swapAria')}
             className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-border-default bg-surface-card px-3 text-xs font-medium text-text-primary transition-colors hover:border-border-strong hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-40"
           >
             <ArrowLeftRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Swap Reference</span>
+            <span>{t('pdfDiff.swapButton')}</span>
           </button>
         </div>
 
@@ -229,8 +231,8 @@ export default function PdfDiffTool() {
           variant="compact"
           testId="pdf-diff-upload-reference"
           accept="application/pdf,.pdf"
-          label="Reference PDF"
-          hint="Drop or select PDF"
+          label={t('pdfDiff.referenceLabel')}
+          hint={t('pdfDiff.dropzoneHint')}
           enablePaste={false}
           file={refFile}
           onFile={(f) => {
@@ -246,7 +248,7 @@ export default function PdfDiffTool() {
 
       <div className="space-y-2.5 border-t border-border-default pt-3">
         <SliderField
-          label="Sensitivity"
+          label={t('pdfDiff.sensitivityLabel')}
           value={tolerance}
           min={5}
           max={80}
@@ -260,14 +262,14 @@ export default function PdfDiffTool() {
               className="h-3 w-3 rounded-xs border border-green-600/80 bg-green-500/30"
               aria-hidden="true"
             />
-            Added
+            {t('pdfDiff.legendAdded')}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span
               className="h-3 w-3 rounded-xs border border-amber-600/80 bg-amber-500/30"
               aria-hidden="true"
             />
-            Modified
+            {t('pdfDiff.legendModified')}
           </span>
         </div>
       </div>
@@ -283,35 +285,35 @@ export default function PdfDiffTool() {
         <div className="flex min-h-40 items-center justify-center rounded-2xl border border-border-default bg-surface-card p-6">
           <OgunLoader
             size="md"
-            label={progress?.stage ?? 'Generating highlighted diff PDF...'}
+            label={progress?.stage ?? t('pdfDiff.generatingFallback')}
           />
         </div>
       )}
 
       {bothLoaded && diffOutput && (
         <>
-          <OptionGroup title="Highlighted Diff PDF Ready">
+          <OptionGroup title={t('pdfDiff.outputReadyTitle')}>
             <ResultStatBar
               beforeBytes={refFile?.size}
               afterBytes={diffOutput.pdfBytes.byteLength}
               durationMs={diffOutput.durationMs}
               items={[
-                { label: 'File', value: diffOutput.filename, tone: 'success' },
+                { label: t('pdfDiff.statFile'), value: diffOutput.filename, tone: 'success' },
                 {
-                  label: 'Changed Pages',
+                  label: t('pdfDiff.statChangedPages'),
                   value: `${diffOutput.changedPages} / ${diffOutput.totalComparedPages}`,
                   tone: diffOutput.changedPages > 0 ? 'warning' : 'success',
                 },
-                { label: 'Output Pages', value: String(diffOutput.pageCount) },
+                { label: t('pdfDiff.statOutputPages'), value: String(diffOutput.pageCount) },
                 ...(diffOutput.textDiff
                   ? [
                       {
-                        label: 'Text Added',
+                        label: t('pdfDiff.statTextAdded'),
                         value: `+${diffOutput.textDiff.insertions}`,
                         tone: 'success' as const,
                       },
                       {
-                        label: 'Text Removed',
+                        label: t('pdfDiff.statTextRemoved'),
                         value: `-${diffOutput.textDiff.deletions}`,
                         tone: 'danger' as const,
                       },
@@ -347,7 +349,7 @@ export default function PdfDiffTool() {
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-default px-4 py-2.5">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-text-muted">
-                Extracted Text Diff
+                {t('pdfDiff.extractedTextDiffTitle')}
               </h2>
               {diffOutput.textDiff && diffOutput.textDiff.unified && (
                 <button
@@ -358,12 +360,12 @@ export default function PdfDiffTool() {
                   {copied ? (
                     <>
                       <Check className="h-3.5 w-3.5 text-status-success" aria-hidden="true" />
-                      <span className="text-status-success">Copied</span>
+                      <span className="text-status-success">{t('pdfDiff.copied')}</span>
                     </>
                   ) : (
                     <>
                       <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Copy</span>
+                      <span>{t('pdfDiff.copy')}</span>
                     </>
                   )}
                 </button>
@@ -371,15 +373,11 @@ export default function PdfDiffTool() {
             </div>
 
             {!diffOutput.prevFullText && !diffOutput.refFullText ? (
-              <p className="px-4 py-4 text-xs text-text-muted">
-                No selectable text detected in either PDF (they may be scanned or image-only). Visual changes are still highlighted in the generated PDF above.
-              </p>
+              <p className="px-4 py-4 text-xs text-text-muted">{t('pdfDiff.noSelectableText')}</p>
             ) : diffOutput.textDiff &&
               diffOutput.textDiff.insertions === 0 &&
               diffOutput.textDiff.deletions === 0 ? (
-              <p className="px-4 py-4 text-xs text-text-muted">
-                Extracted text is identical between both PDFs.
-              </p>
+              <p className="px-4 py-4 text-xs text-text-muted">{t('pdfDiff.identicalText')}</p>
             ) : (
               <div className="max-h-96 overflow-auto font-mono text-xs tabular-nums">
                 {diffOutput.textDiff?.lines.map((line, i) => (

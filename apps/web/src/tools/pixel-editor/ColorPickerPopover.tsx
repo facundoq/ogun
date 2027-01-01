@@ -1,6 +1,7 @@
 import { ArrowLeftRight, RotateCcw, X } from 'lucide-react';
 import { useState } from 'react';
 import { HexColorPicker } from 'react-colorful';
+import { useTranslation } from 'react-i18next';
 import { SWATCH_PALETTE } from './types';
 
 interface ColorPickerPopoverProps {
@@ -26,6 +27,7 @@ export function ColorPickerPopover({
   onReset,
   onClose,
 }: ColorPickerPopoverProps) {
+  const { t } = useTranslation('tools-image');
   const current = activeSlot === 'fg' ? fgColor : bgColor;
   const setCurrent = activeSlot === 'fg' ? onChangeFg : onChangeBg;
   const [hexDraft, setHexDraft] = useState(current.toUpperCase());
@@ -47,7 +49,7 @@ export function ColorPickerPopover({
   return (
     <div
       role="dialog"
-      aria-label="Color picker"
+      aria-label={t('pixelEditor.colorPicker.dialogAria')}
       className="w-64 rounded-2xl border border-border-strong bg-surface-card p-3.5 shadow-xl"
     >
       <div className="mb-2.5 flex items-center justify-between gap-2">
@@ -68,7 +70,7 @@ export function ColorPickerPopover({
               className="h-3 w-3 rounded-xs border border-border-strong"
               style={{ backgroundColor: fgColor }}
             />
-            Primary
+            {t('pixelEditor.colorPicker.primary')}
           </button>
           <button
             type="button"
@@ -86,13 +88,13 @@ export function ColorPickerPopover({
               className="h-3 w-3 rounded-xs border border-border-strong"
               style={{ backgroundColor: bgColor }}
             />
-            Secondary
+            {t('pixelEditor.colorPicker.secondary')}
           </button>
         </div>
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close color picker"
+          aria-label={t('pixelEditor.colorPicker.closeAria')}
           className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-text-muted hover:bg-surface-subtle hover:text-text-primary"
         >
           <X className="h-4 w-4" />
@@ -105,7 +107,7 @@ export function ColorPickerPopover({
 
       <div className="mb-3 flex items-center gap-1.5">
         <label className="sr-only" htmlFor="pixel-hex-input">
-          Hex color
+          {t('pixelEditor.colorPicker.hexLabel')}
         </label>
         <input
           id="pixel-hex-input"
@@ -121,8 +123,8 @@ export function ColorPickerPopover({
             onSwap();
             setHexDraft((activeSlot === 'fg' ? bgColor : fgColor).toUpperCase());
           }}
-          title="Swap primary & secondary colors (X)"
-          aria-label="Swap primary and secondary colors"
+          title={t('pixelEditor.colorPicker.swapTitle')}
+          aria-label={t('pixelEditor.colorPicker.swapAria')}
           className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-default bg-surface-subtle text-text-muted hover:text-text-primary"
         >
           <ArrowLeftRight className="h-3.5 w-3.5" />
@@ -133,8 +135,8 @@ export function ColorPickerPopover({
             onReset();
             setHexDraft(activeSlot === 'fg' ? '#000000' : '#FFFFFF');
           }}
-          title="Reset to black & white (D)"
-          aria-label="Reset colors to black and white"
+          title={t('pixelEditor.colorPicker.resetTitle')}
+          aria-label={t('pixelEditor.colorPicker.resetAria')}
           className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-default bg-surface-subtle text-text-muted hover:text-text-primary"
         >
           <RotateCcw className="h-3.5 w-3.5" />
@@ -147,7 +149,7 @@ export function ColorPickerPopover({
             key={swatch}
             type="button"
             onClick={() => handlePickerChange(swatch)}
-            aria-label={`Select color ${swatch}`}
+            aria-label={t('pixelEditor.colorPicker.selectColorAria', { hex: swatch })}
             title={swatch}
             className={`h-6 w-6 rounded-md border transition-transform hover:scale-110 ${
               current.toUpperCase() === swatch

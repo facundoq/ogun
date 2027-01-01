@@ -11,6 +11,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActionBar,
   ErrorBanner,
@@ -74,6 +75,7 @@ function parsePageSelection(spec: string, maxPages: number): number[] {
 }
 
 export function PdfToImagesTool() {
+  const { t } = useTranslation('tools-pdf');
   const [file, setFile] = useState<LoadedFile | null>(null);
   const [pageCount, setPageCount] = useState<number | null>(null);
   const [dpi, setDpi] = useState<'72' | '150' | '300'>('150');
@@ -142,7 +144,11 @@ export function PdfToImagesTool() {
 
       for (let i = 0; i < targets.length; i++) {
         const p = targets[i];
-        setProgress({ current: i + 1, total: targets.length, stage: `Rendering page ${p}/${doc.numPages}` });
+        setProgress({
+          current: i + 1,
+          total: targets.length,
+          stage: t('pdfAdvanced.toImages.renderingPage', { page: p, total: doc.numPages }),
+        });
         const canvas = document.createElement('canvas');
         await doc.renderPageToCanvas({ pageNumber: p, canvas, scale, rotation: 0, dpr: 1 }).promise;
         const blob = await new Promise<Blob | null>((resolve) =>
@@ -183,12 +189,12 @@ export function PdfToImagesTool() {
       tool={TO_IMAGES_TOOL}
       inputPanel={
         <OptionGroup
-          title="PDF to Rendered Page Images"
-          description="Renders full pages (text, tables, vector graphics) into images locally. To extract raw embedded photos only, use PDF Image Extractor."
+          title={t('pdfAdvanced.toImages.title')}
+          description={t('pdfAdvanced.toImages.description')}
         >
           <FileDropzone
             accept="application/pdf,.pdf"
-            label="Drop a PDF document"
+            label={t('pdfAdvanced.toImages.dropzoneLabel')}
             file={file}
             onFile={(f) => void loadPdf(f)}
             onClear={() => {
@@ -199,20 +205,22 @@ export function PdfToImagesTool() {
             }}
           />
           {pageCount !== null && (
-            <p className="text-xs text-text-muted">{pageCount} pages detected.</p>
+            <p className="text-xs text-text-muted">
+              {t('pdfAdvanced.toImages.pagesDetected', { count: pageCount })}
+            </p>
           )}
           <SegmentedControl
-            label="Resolution (DPI)"
+            label={t('pdfAdvanced.toImages.resolutionLabel')}
             options={[
-              { value: '72', label: '72 DPI' },
-              { value: '150', label: '150 DPI' },
-              { value: '300', label: '300 DPI' },
+              { value: '72', label: t('pdfAdvanced.toImages.dpiOption', { dpi: 72 }) },
+              { value: '150', label: t('pdfAdvanced.toImages.dpiOption', { dpi: 150 }) },
+              { value: '300', label: t('pdfAdvanced.toImages.dpiOption', { dpi: 300 }) },
             ]}
             value={dpi}
             onChange={setDpi}
           />
           <SegmentedControl
-            label="Image Format"
+            label={t('pdfAdvanced.toImages.imageFormatLabel')}
             options={[
               { value: 'png', label: 'PNG' },
               { value: 'jpeg', label: 'JPEG' },
@@ -222,12 +230,12 @@ export function PdfToImagesTool() {
             onChange={setFormat}
           />
           <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">
-            Pages (optional, e.g. 1-3,5 — blank for all)
+            {t('pdfAdvanced.toImages.pagesRangeLabel')}
             <input
               type="text"
               value={range}
               onChange={(e) => setRange(e.target.value)}
-              placeholder="All pages"
+              placeholder={t('pdfAdvanced.toImages.pagesRangePlaceholder')}
               className="min-h-9 rounded-lg border border-border-default bg-surface-subtle px-2.5 font-mono text-xs text-text-primary"
             />
           </label>
@@ -241,20 +249,30 @@ export function PdfToImagesTool() {
             <>
               <ResultStatBar
                 afterBytes={zipResult?.bytes.byteLength}
-                items={[{ label: 'Rendered Pages', value: String(thumbs.length), tone: 'success' }]}
+                items={[
+                  {
+                    label: t('pdfAdvanced.toImages.renderedPagesStat'),
+                    value: String(thumbs.length),
+                    tone: 'success',
+                  },
+                ]}
               />
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {thumbs.map((t) => (
-                  <div key={t.name} className="flex flex-col gap-1.5 rounded-xl border border-border-default bg-surface-card p-2">
-                    <img src={t.url} alt={`Page ${t.page}`} className="h-36 w-full rounded object-contain bg-surface-subtle" />
+                {thumbs.map((thumb) => (
+                  <div key={thumb.name} className="flex flex-col gap-1.5 rounded-xl border border-border-default bg-surface-card p-2">
+                    <img
+                      src={thumb.url}
+                      alt={t('pdfAdvanced.toImages.pageAlt', { page: thumb.page })}
+                      className="h-36 w-full rounded object-contain bg-surface-subtle"
+                    />
                     <div className="flex items-center justify-between gap-1 text-[11px]">
-                      <span className="truncate font-mono text-text-primary">P{t.page}</span>
+                      <span className="truncate font-mono text-text-primary">P{thumb.page}</span>
                       <button
                         type="button"
-                        onClick={() => void saveFile(t.bytes, t.name, t.mime)}
+                        onClick={() => void saveFile(thumb.bytes, thumb.name, thumb.mime)}
                         className="rounded border border-border-default px-1.5 py-0.5 font-medium hover:border-accent"
                       >
-                        Save
+                        {t('pdfAdvanced.toImages.save')}
                       </button>
                     </div>
                   </div>
@@ -263,7 +281,7 @@ export function PdfToImagesTool() {
             </>
           )}
           <ActionBar
-            primaryLabel="Render Pages to Images"
+            primaryLabel={t('pdfAdvanced.toImages.primaryAction')}
             primaryIcon={<ImageIcon className="h-4 w-4" />}
             onPrimary={() => void handleRender()}
             primaryDisabled={!file}
@@ -288,6 +306,7 @@ interface OrgItem {
 }
 
 export function PdfOrganizeTool() {
+  const { t } = useTranslation('tools-pdf');
   const [file, setFile] = useState<LoadedFile | null>(null);
   const [items, setItems] = useState<OrgItem[]>([]);
   const [result, setResult] = useState<BinaryResult | null>(null);
@@ -381,12 +400,12 @@ export function PdfOrganizeTool() {
       cliCommand={ORGANIZE_TOOL.cliTemplate()}
       inputPanel={
         <OptionGroup
-          title="Source PDF & Quick Actions"
-          description="Reorder, duplicate, delete, rotate individual pages, reverse order, or insert blank A4 pages."
+          title={t('pdfAdvanced.organize.title')}
+          description={t('pdfAdvanced.organize.description')}
         >
           <FileDropzone
             accept="application/pdf,.pdf"
-            label="Drop a PDF to organize"
+            label={t('pdfAdvanced.organize.dropzoneLabel')}
             file={file}
             onFile={(f) => void loadPdf(f)}
             onClear={() => {
@@ -403,7 +422,7 @@ export function PdfOrganizeTool() {
                 onClick={() => setItems((prev) => prev.slice().reverse())}
                 className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-border-default bg-surface-card px-3 text-xs hover:border-accent"
               >
-                <FlipVertical2 className="h-3.5 w-3.5" /> Reverse All
+                <FlipVertical2 className="h-3.5 w-3.5" /> {t('pdfAdvanced.organize.reverseAll')}
               </button>
               <button
                 type="button"
@@ -415,7 +434,7 @@ export function PdfOrganizeTool() {
                 }
                 className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-border-default bg-surface-card px-3 text-xs hover:border-accent"
               >
-                <FilePlus2 className="h-3.5 w-3.5" /> Add Blank A4
+                <FilePlus2 className="h-3.5 w-3.5" /> {t('pdfAdvanced.organize.addBlankA4')}
               </button>
             </div>
           )}
@@ -432,23 +451,28 @@ export function PdfOrganizeTool() {
                   className="flex flex-col gap-2 rounded-xl border border-border-default bg-surface-card p-2.5 text-xs"
                 >
                   <div className="flex items-center justify-between font-mono text-text-primary">
-                    <span>#{idx + 1} · {it.page === null ? 'Blank A4' : `Src P${it.page}`}</span>
+                    <span>
+                      #{idx + 1} ·{' '}
+                      {it.page === null
+                        ? t('pdfAdvanced.organize.blankA4')
+                        : t('pdfAdvanced.organize.sourcePage', { page: it.page })}
+                    </span>
                     {it.rotateDeg !== 0 && <span className="text-accent">{it.rotateDeg}°</span>}
                   </div>
                   {it.thumbUrl && (
                     <img
                       src={it.thumbUrl}
-                      alt={`Page ${it.page}`}
+                      alt={t('pdfAdvanced.organize.pageAlt', { page: it.page ?? idx + 1 })}
                       className="mx-auto h-24 rounded object-contain"
                       style={{ transform: `rotate(${it.rotateDeg}deg)` }}
                     />
                   )}
                   <div className="flex flex-wrap items-center gap-1">
-                    <button type="button" aria-label="Move up" onClick={() => move(idx, -1)} disabled={idx === 0} className="rounded border border-border-default p-1 disabled:opacity-40"><ArrowUp className="h-3.5 w-3.5" /></button>
-                    <button type="button" aria-label="Move down" onClick={() => move(idx, 1)} disabled={idx === items.length - 1} className="rounded border border-border-default p-1 disabled:opacity-40"><ArrowDown className="h-3.5 w-3.5" /></button>
-                    <button type="button" aria-label="Rotate 90 degrees" onClick={() => setItems((prev) => prev.map((x, i) => (i === idx ? { ...x, rotateDeg: (x.rotateDeg + 90) % 360 } : x)))} className="rounded border border-border-default p-1"><RotateCw className="h-3.5 w-3.5" /></button>
-                    <button type="button" aria-label="Duplicate page" onClick={() => setItems((prev) => [...prev.slice(0, idx + 1), { ...it, key: `${it.key}-d-${Date.now()}` }, ...prev.slice(idx + 1)])} className="rounded border border-border-default p-1"><Copy className="h-3.5 w-3.5" /></button>
-                    <button type="button" aria-label="Delete page" onClick={() => setItems((prev) => prev.filter((_, i) => i !== idx))} className="rounded border border-border-default p-1 text-status-danger"><Trash2 className="h-3.5 w-3.5" /></button>
+                    <button type="button" aria-label={t('pdfAdvanced.organize.moveUp')} onClick={() => move(idx, -1)} disabled={idx === 0} className="rounded border border-border-default p-1 disabled:opacity-40"><ArrowUp className="h-3.5 w-3.5" /></button>
+                    <button type="button" aria-label={t('pdfAdvanced.organize.moveDown')} onClick={() => move(idx, 1)} disabled={idx === items.length - 1} className="rounded border border-border-default p-1 disabled:opacity-40"><ArrowDown className="h-3.5 w-3.5" /></button>
+                    <button type="button" aria-label={t('pdfAdvanced.organize.rotate90')} onClick={() => setItems((prev) => prev.map((x, i) => (i === idx ? { ...x, rotateDeg: (x.rotateDeg + 90) % 360 } : x)))} className="rounded border border-border-default p-1"><RotateCw className="h-3.5 w-3.5" /></button>
+                    <button type="button" aria-label={t('pdfAdvanced.organize.duplicatePage')} onClick={() => setItems((prev) => [...prev.slice(0, idx + 1), { ...it, key: `${it.key}-d-${Date.now()}` }, ...prev.slice(idx + 1)])} className="rounded border border-border-default p-1"><Copy className="h-3.5 w-3.5" /></button>
+                    <button type="button" aria-label={t('pdfAdvanced.organize.deletePage')} onClick={() => setItems((prev) => prev.filter((_, i) => i !== idx))} className="rounded border border-border-default p-1 text-status-danger"><Trash2 className="h-3.5 w-3.5" /></button>
                   </div>
                 </div>
               ))}
@@ -457,11 +481,17 @@ export function PdfOrganizeTool() {
           {result && (
             <ResultStatBar
               afterBytes={result.bytes.byteLength}
-              items={[{ label: 'Output Pages', value: String(result.stats.outputPages), tone: 'success' }]}
+              items={[
+                {
+                  label: t('pdfAdvanced.organize.outputPagesStat'),
+                  value: String(result.stats.outputPages),
+                  tone: 'success',
+                },
+              ]}
             />
           )}
           <ActionBar
-            primaryLabel="Build Organized PDF"
+            primaryLabel={t('pdfAdvanced.organize.primaryAction')}
             primaryIcon={<FlipVertical2 className="h-4 w-4" />}
             onPrimary={() => void handleApply()}
             primaryDisabled={!file || items.length === 0}
@@ -479,6 +509,7 @@ export function PdfOrganizeTool() {
 }
 
 export function PdfTextOcrTool() {
+  const { t } = useTranslation('tools-pdf');
   const [file, setFile] = useState<LoadedFile | null>(null);
   const [mode, setMode] = useState<'extract' | 'ocr'>('extract');
   const [lang, setLang] = useState<'eng' | 'spa' | 'fra' | 'deu' | 'por'>('eng');
@@ -510,9 +541,13 @@ export function PdfTextOcrTool() {
       if (mode === 'extract') {
         const parts: string[] = [];
         for (let p = 1; p <= doc.numPages; p++) {
-          setProgress({ current: p, total: doc.numPages, stage: `Extracting text page ${p}/${doc.numPages}` });
+          setProgress({
+            current: p,
+            total: doc.numPages,
+            stage: t('pdfAdvanced.textOcr.extractingPage', { page: p, total: doc.numPages }),
+          });
           const pageTxt = await doc.getPageText(p);
-          parts.push(`--- Page ${p} ---\n${pageTxt}`);
+          parts.push(`${t('pdfAdvanced.textOcr.pageMarker', { page: p })}\n${pageTxt}`);
         }
         setText(parts.join('\n\n'));
       } else {
@@ -521,7 +556,11 @@ export function PdfTextOcrTool() {
         try {
           const pageTexts: string[] = [];
           for (let p = 1; p <= doc.numPages; p++) {
-            setProgress({ current: p, total: doc.numPages, stage: `OCR scanning page ${p}/${doc.numPages}` });
+            setProgress({
+              current: p,
+              total: doc.numPages,
+              stage: t('pdfAdvanced.textOcr.ocrScanningPage', { page: p, total: doc.numPages }),
+            });
             const canvas = document.createElement('canvas');
             await doc.renderPageToCanvas({ pageNumber: p, canvas, scale: 2, rotation: 0, dpr: 1 }).promise;
             const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/png'));
@@ -532,7 +571,11 @@ export function PdfTextOcrTool() {
             const res = await worker.recognize(blob);
             pageTexts.push(res.data.text);
           }
-          setText(pageTexts.map((t, i) => `--- Page ${i + 1} ---\n${t}`).join('\n\n'));
+          setText(
+            pageTexts
+              .map((pageTxt, i) => `${t('pdfAdvanced.textOcr.pageMarker', { page: i + 1 })}\n${pageTxt}`)
+              .join('\n\n'),
+          );
           const pdfOut = await engines.pdf.embedOcr(file.bytes, pageTexts);
           setSearchablePdf(pdfOut);
         } finally {
@@ -553,26 +596,26 @@ export function PdfTextOcrTool() {
       tool={TEXT_TOOL}
       inputPanel={
         <OptionGroup
-          title="PDF Text & Searchable OCR"
-          description="Extract native text instantly or OCR scanned pages locally to embed an invisible searchable text layer."
+          title={t('pdfAdvanced.textOcr.title')}
+          description={t('pdfAdvanced.textOcr.description')}
           info={
             HAS_BUNDLED_OFFLINE_ASSETS
-              ? 'All 5 Tesseract OCR language packs are bundled offline inside this app.'
-              : 'Selected Tesseract OCR language packs are self-hosted and cached locally.'
+              ? t('pdfAdvanced.textOcr.infoBundled')
+              : t('pdfAdvanced.textOcr.infoCached')
           }
         >
           <SegmentedControl
-            label="Mode"
+            label={t('pdfAdvanced.textOcr.modeLabel')}
             options={[
-              { value: 'extract', label: 'Extract Text' },
-              { value: 'ocr', label: 'OCR Searchable PDF' },
+              { value: 'extract', label: t('pdfAdvanced.textOcr.modeExtract') },
+              { value: 'ocr', label: t('pdfAdvanced.textOcr.modeOcr') },
             ]}
             value={mode}
             onChange={setMode}
           />
           {mode === 'ocr' && (
             <SegmentedControl
-              label="OCR Language"
+              label={t('pdfAdvanced.textOcr.ocrLanguageLabel')}
               options={[
                 { value: 'eng', label: 'ENG' },
                 { value: 'spa', label: 'SPA' },
@@ -586,7 +629,7 @@ export function PdfTextOcrTool() {
           )}
           <FileDropzone
             accept="application/pdf,.pdf"
-            label="Drop a PDF document"
+            label={t('pdfAdvanced.textOcr.dropzoneLabel')}
             file={file}
             onFile={(f) => {
               setFile(f);
@@ -609,14 +652,18 @@ export function PdfTextOcrTool() {
             <TextWorkbench
               singlePane
               readOnlyInput
-              inputLabel="Extracted / Recognized Text"
+              inputLabel={t('pdfAdvanced.textOcr.outputLabel')}
               inputValue={text}
               downloadFilename="pdf-text.txt"
               rows={12}
             />
           )}
           <ActionBar
-            primaryLabel={mode === 'ocr' ? 'Run OCR & Build Searchable PDF' : 'Extract Text'}
+            primaryLabel={
+              mode === 'ocr'
+                ? t('pdfAdvanced.textOcr.primaryOcr')
+                : t('pdfAdvanced.textOcr.primaryExtract')
+            }
             primaryIcon={<ScanText className="h-4 w-4" />}
             onPrimary={() => void handleRun()}
             primaryDisabled={!file}
@@ -635,6 +682,7 @@ export function PdfTextOcrTool() {
 }
 
 export function PdfMetadataTool() {
+  const { t } = useTranslation('tools-pdf');
   const [file, setFile] = useState<LoadedFile | null>(null);
   const [report, setReport] = useState<PdfMetadataReport | null>(null);
   const [title, setTitle] = useState('');
@@ -757,12 +805,12 @@ export function PdfMetadataTool() {
       cliCommand={METADATA_TOOL.cliTemplate()}
       inputPanel={
         <OptionGroup
-          title="PDF Privacy & Metadata"
-          description="Inspect /Info & XMP fields, spot JavaScript/attachments, edit tags, or strip all tracking metadata."
+          title={t('pdfAdvanced.metadata.title')}
+          description={t('pdfAdvanced.metadata.description')}
         >
           <FileDropzone
             accept="application/pdf,.pdf"
-            label="Drop a PDF document"
+            label={t('pdfAdvanced.metadata.dropzoneLabel')}
             file={file}
             onFile={(f) => void inspect(f)}
             onClear={() => {
@@ -773,27 +821,27 @@ export function PdfMetadataTool() {
           />
           {report && (
             <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
-              {[
-                ['Title', title, setTitle],
-                ['Author', author, setAuthor],
-                ['Subject', subject, setSubject],
-                ['Keywords', keywords, setKeywords],
-                ['Creator', creator, setCreator],
-                ['Producer', producer, setProducer],
-              ].map(([label, val, setter]) => (
-                <label key={label as string} className="flex flex-col gap-1 text-text-muted">
-                  {label as string}
+              {([
+                [t('pdfAdvanced.metadata.fieldTitle'), title, setTitle],
+                [t('pdfAdvanced.metadata.fieldAuthor'), author, setAuthor],
+                [t('pdfAdvanced.metadata.fieldSubject'), subject, setSubject],
+                [t('pdfAdvanced.metadata.fieldKeywords'), keywords, setKeywords],
+                [t('pdfAdvanced.metadata.fieldCreator'), creator, setCreator],
+                [t('pdfAdvanced.metadata.fieldProducer'), producer, setProducer],
+              ] as const).map(([label, val, setter]) => (
+                <label key={label} className="flex flex-col gap-1 text-text-muted">
+                  {label}
                   <input
                     type="text"
-                    value={val as string}
-                    onChange={(e) => (setter as (v: string) => void)(e.target.value)}
+                    value={val}
+                    onChange={(e) => setter(e.target.value)}
                     className="min-h-9 rounded-lg border border-border-default bg-surface-subtle px-2.5 text-text-primary"
                   />
                 </label>
               ))}
               <label className="flex items-center gap-2 text-text-primary sm:col-span-2">
                 <input type="checkbox" checked={stripXmp} onChange={(e) => setStripXmp(e.target.checked)} />
-                Remove XMP `/Metadata` stream when saving
+                {t('pdfAdvanced.metadata.removeXmp')}
               </label>
             </div>
           )}
@@ -805,11 +853,29 @@ export function PdfMetadataTool() {
           {report && (
             <ResultStatBar
               items={[
-                { label: 'Pages', value: String(report.pageCount) },
-                { label: 'XMP Stream', value: report.hasXmpMetadata ? 'Present' : 'None', tone: report.hasXmpMetadata ? 'warning' : 'success' },
-                { label: 'JavaScript', value: report.hasJavascript ? 'Detected!' : 'None', tone: report.hasJavascript ? 'warning' : 'success' },
-                { label: 'Attachments', value: String(report.embeddedFileCount) },
-                { label: 'Annotations', value: String(report.annotationCount) },
+                { label: t('pdfAdvanced.metadata.statPages'), value: String(report.pageCount) },
+                {
+                  label: t('pdfAdvanced.metadata.statXmp'),
+                  value: report.hasXmpMetadata
+                    ? t('pdfAdvanced.metadata.statusPresent')
+                    : t('pdfAdvanced.metadata.statusNone'),
+                  tone: report.hasXmpMetadata ? 'warning' : 'success',
+                },
+                {
+                  label: t('pdfAdvanced.metadata.statJavascript'),
+                  value: report.hasJavascript
+                    ? t('pdfAdvanced.metadata.statusDetected')
+                    : t('pdfAdvanced.metadata.statusNone'),
+                  tone: report.hasJavascript ? 'warning' : 'success',
+                },
+                {
+                  label: t('pdfAdvanced.metadata.statAttachments'),
+                  value: String(report.embeddedFileCount),
+                },
+                {
+                  label: t('pdfAdvanced.metadata.statAnnotations'),
+                  value: String(report.annotationCount),
+                },
               ]}
             />
           )}
@@ -821,12 +887,12 @@ export function PdfMetadataTool() {
                 onClick={() => void handleStrip()}
                 className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-status-danger/40 bg-status-danger/10 px-3 text-xs font-semibold text-status-danger hover:bg-status-danger/20 disabled:opacity-45"
               >
-                <ShieldAlert className="h-3.5 w-3.5" /> Strip All Metadata
+                <ShieldAlert className="h-3.5 w-3.5" /> {t('pdfAdvanced.metadata.stripAll')}
               </button>
             </div>
           )}
           <ActionBar
-            primaryLabel="Save Updated Metadata"
+            primaryLabel={t('pdfAdvanced.metadata.primaryAction')}
             primaryIcon={<ShieldAlert className="h-4 w-4" />}
             onPrimary={() => void handleSave()}
             primaryDisabled={!file}
@@ -844,6 +910,7 @@ export function PdfMetadataTool() {
 }
 
 export function PdfLayoutTool() {
+  const { t } = useTranslation('tools-pdf');
   const [file, setFile] = useState<LoadedFile | null>(null);
   const [mode, setMode] = useState<'nup' | 'crop'>('nup');
   const [grid, setGrid] = useState<'2x1' | '1x2' | '2x2'>('2x1');
@@ -889,21 +956,21 @@ export function PdfLayoutTool() {
       cliCommand={LAYOUT_TOOL.cliTemplate()}
       inputPanel={
         <OptionGroup
-          title="Crop Margins or N-Up Imposition"
-          description="Trim wide margins or impose 2-up / 4-up PDF pages onto single sheets locally."
+          title={t('pdfAdvanced.layout.title')}
+          description={t('pdfAdvanced.layout.description')}
         >
           <SegmentedControl
-            label="Mode"
+            label={t('pdfAdvanced.layout.modeLabel')}
             options={[
-              { value: 'nup', label: 'N-Up Layout' },
-              { value: 'crop', label: 'Crop Margins' },
+              { value: 'nup', label: t('pdfAdvanced.layout.modeNup') },
+              { value: 'crop', label: t('pdfAdvanced.layout.modeCrop') },
             ]}
             value={mode}
             onChange={setMode}
           />
           <FileDropzone
             accept="application/pdf,.pdf"
-            label="Drop a PDF document"
+            label={t('pdfAdvanced.layout.dropzoneLabel')}
             file={file}
             onFile={(f) => {
               setFile(f);
@@ -917,26 +984,26 @@ export function PdfLayoutTool() {
           {mode === 'nup' ? (
             <>
               <SegmentedControl
-                label="Pages per Sheet"
+                label={t('pdfAdvanced.layout.pagesPerSheetLabel')}
                 options={[
-                  { value: '2x1', label: '2-Up (2×1)' },
-                  { value: '1x2', label: '2-Up (1×2)' },
-                  { value: '2x2', label: '4-Up (2×2)' },
+                  { value: '2x1', label: t('pdfAdvanced.layout.grid2x1') },
+                  { value: '1x2', label: t('pdfAdvanced.layout.grid1x2') },
+                  { value: '2x2', label: t('pdfAdvanced.layout.grid2x2') },
                 ]}
                 value={grid}
                 onChange={setGrid}
               />
               <label className="flex items-center gap-2 text-xs text-text-primary">
                 <input type="checkbox" checked={landscape} onChange={(e) => setLandscape(e.target.checked)} />
-                Landscape output sheet (A4)
+                {t('pdfAdvanced.layout.landscapeOutput')}
               </label>
             </>
           ) : (
             <div className="grid grid-cols-2 gap-2.5 text-xs">
-              <label className="flex flex-col gap-1 text-text-muted">Top ({topPct}%)<input type="range" min={0} max={40} value={topPct} onChange={(e) => setTopPct(Number(e.target.value))} /></label>
-              <label className="flex flex-col gap-1 text-text-muted">Right ({rightPct}%)<input type="range" min={0} max={40} value={rightPct} onChange={(e) => setRightPct(Number(e.target.value))} /></label>
-              <label className="flex flex-col gap-1 text-text-muted">Bottom ({bottomPct}%)<input type="range" min={0} max={40} value={bottomPct} onChange={(e) => setBottomPct(Number(e.target.value))} /></label>
-              <label className="flex flex-col gap-1 text-text-muted">Left ({leftPct}%)<input type="range" min={0} max={40} value={leftPct} onChange={(e) => setLeftPct(Number(e.target.value))} /></label>
+              <label className="flex flex-col gap-1 text-text-muted">{t('pdfAdvanced.layout.topPct', { pct: topPct })}<input type="range" min={0} max={40} value={topPct} onChange={(e) => setTopPct(Number(e.target.value))} /></label>
+              <label className="flex flex-col gap-1 text-text-muted">{t('pdfAdvanced.layout.rightPct', { pct: rightPct })}<input type="range" min={0} max={40} value={rightPct} onChange={(e) => setRightPct(Number(e.target.value))} /></label>
+              <label className="flex flex-col gap-1 text-text-muted">{t('pdfAdvanced.layout.bottomPct', { pct: bottomPct })}<input type="range" min={0} max={40} value={bottomPct} onChange={(e) => setBottomPct(Number(e.target.value))} /></label>
+              <label className="flex flex-col gap-1 text-text-muted">{t('pdfAdvanced.layout.leftPct', { pct: leftPct })}<input type="range" min={0} max={40} value={leftPct} onChange={(e) => setLeftPct(Number(e.target.value))} /></label>
             </div>
           )}
         </OptionGroup>
@@ -950,7 +1017,10 @@ export function PdfLayoutTool() {
               afterBytes={result.bytes.byteLength}
               items={[
                 {
-                  label: mode === 'nup' ? 'Output Sheets' : 'Pages',
+                  label:
+                    mode === 'nup'
+                      ? t('pdfAdvanced.layout.statOutputSheets')
+                      : t('pdfAdvanced.layout.statPages'),
                   value: String(result.stats.outputSheets ?? result.stats.pageCount ?? ''),
                   tone: 'success',
                 },
@@ -958,7 +1028,11 @@ export function PdfLayoutTool() {
             />
           )}
           <ActionBar
-            primaryLabel={mode === 'nup' ? `Create ${grid} PDF` : 'Crop PDF Margins'}
+            primaryLabel={
+              mode === 'nup'
+                ? t('pdfAdvanced.layout.primaryNup', { grid })
+                : t('pdfAdvanced.layout.primaryCrop')
+            }
             primaryIcon={<RotateCw className="h-4 w-4" />}
             onPrimary={() => void handleRun()}
             primaryDisabled={!file}

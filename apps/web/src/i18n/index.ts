@@ -4,6 +4,14 @@ import { CATEGORY_LABELS, setToolSearchLocalizer } from '../registry/tools';
 import enCommon from './locales/en/common.json';
 import enPages from './locales/en/pages.json';
 import enRegistry from './locales/en/registry.json';
+import enToolsCalc from './locales/en/tools-calc.json';
+import enToolsCrypto from './locales/en/tools-crypto.json';
+import enToolsDev from './locales/en/tools-dev.json';
+import enToolsDocs from './locales/en/tools-docs.json';
+import enToolsImage from './locales/en/tools-image.json';
+import enToolsMedia from './locales/en/tools-media.json';
+import enToolsPdf from './locales/en/tools-pdf.json';
+import enToolsText from './locales/en/tools-text.json';
 import enUi from './locales/en/ui.json';
 import enWorkflows from './locales/en/workflows.json';
 import {
@@ -21,7 +29,31 @@ type RegistryResource = typeof enRegistry;
 type UiResource = typeof enUi;
 type PagesResource = typeof enPages;
 type WorkflowsResource = typeof enWorkflows;
-type NamespaceName = 'common' | 'registry' | 'ui' | 'pages' | 'workflows';
+type ToolsCryptoResource = typeof enToolsCrypto;
+type ToolsTextResource = typeof enToolsText;
+type ToolsCalcResource = typeof enToolsCalc;
+type ToolsDevResource = typeof enToolsDev;
+type ToolsDocsResource = typeof enToolsDocs;
+type ToolsImageResource = typeof enToolsImage;
+type ToolsMediaResource = typeof enToolsMedia;
+type ToolsPdfResource = typeof enToolsPdf;
+export const TOOL_DOMAINS = [
+  'tools-crypto',
+  'tools-text',
+  'tools-calc',
+  'tools-dev',
+  'tools-docs',
+  'tools-image',
+  'tools-media',
+  'tools-pdf',
+] as const;
+type NamespaceName =
+  | 'common'
+  | 'registry'
+  | 'ui'
+  | 'pages'
+  | 'workflows'
+  | (typeof TOOL_DOMAINS)[number];
 type JsonLoader<T> = () => Promise<{ default: Partial<T> }>;
 
 // Vite splits each non-English locale JSON into its own lazy chunk (100% offline, zero CDN)
@@ -33,6 +65,30 @@ const LOCALE_LOADERS: Record<NamespaceName, Record<string, JsonLoader<unknown>>>
   workflows: import.meta.glob<{ default: Partial<WorkflowsResource> }>(
     './locales/*/workflows.json',
   ),
+  'tools-crypto': import.meta.glob<{ default: Partial<ToolsCryptoResource> }>(
+    './locales/*/tools-crypto.json',
+  ),
+  'tools-text': import.meta.glob<{ default: Partial<ToolsTextResource> }>(
+    './locales/*/tools-text.json',
+  ),
+  'tools-calc': import.meta.glob<{ default: Partial<ToolsCalcResource> }>(
+    './locales/*/tools-calc.json',
+  ),
+  'tools-dev': import.meta.glob<{ default: Partial<ToolsDevResource> }>(
+    './locales/*/tools-dev.json',
+  ),
+  'tools-docs': import.meta.glob<{ default: Partial<ToolsDocsResource> }>(
+    './locales/*/tools-docs.json',
+  ),
+  'tools-image': import.meta.glob<{ default: Partial<ToolsImageResource> }>(
+    './locales/*/tools-image.json',
+  ),
+  'tools-media': import.meta.glob<{ default: Partial<ToolsMediaResource> }>(
+    './locales/*/tools-media.json',
+  ),
+  'tools-pdf': import.meta.glob<{ default: Partial<ToolsPdfResource> }>(
+    './locales/*/tools-pdf.json',
+  ),
 };
 
 const LOADED_NAMESPACES: Record<NamespaceName, Set<LocaleCode>> = {
@@ -41,6 +97,14 @@ const LOADED_NAMESPACES: Record<NamespaceName, Set<LocaleCode>> = {
   ui: new Set([DEFAULT_LOCALE]),
   pages: new Set([DEFAULT_LOCALE]),
   workflows: new Set([DEFAULT_LOCALE]),
+  'tools-crypto': new Set([DEFAULT_LOCALE]),
+  'tools-text': new Set([DEFAULT_LOCALE]),
+  'tools-calc': new Set([DEFAULT_LOCALE]),
+  'tools-dev': new Set([DEFAULT_LOCALE]),
+  'tools-docs': new Set([DEFAULT_LOCALE]),
+  'tools-image': new Set([DEFAULT_LOCALE]),
+  'tools-media': new Set([DEFAULT_LOCALE]),
+  'tools-pdf': new Set([DEFAULT_LOCALE]),
 };
 
 function getLoader(ns: NamespaceName, code: LocaleCode): JsonLoader<unknown> | null {
@@ -67,6 +131,13 @@ export function hasBundledWorkflowsPack(code: LocaleCode): boolean {
   return code === DEFAULT_LOCALE || Boolean(getLoader('workflows', code));
 }
 
+export function hasBundledToolsPack(
+  domain: (typeof TOOL_DOMAINS)[number],
+  code: LocaleCode,
+): boolean {
+  return code === DEFAULT_LOCALE || Boolean(getLoader(domain, code));
+}
+
 export function applyDocumentLocale(code: LocaleCode): void {
   if (typeof document === 'undefined') return;
   const meta = getLocaleMeta(code);
@@ -75,7 +146,14 @@ export function applyDocumentLocale(code: LocaleCode): void {
 }
 
 export async function loadLocaleResources(code: LocaleCode): Promise<void> {
-  const namespaces: NamespaceName[] = ['common', 'registry', 'ui', 'pages', 'workflows'];
+  const namespaces: NamespaceName[] = [
+    'common',
+    'registry',
+    'ui',
+    'pages',
+    'workflows',
+    ...TOOL_DOMAINS,
+  ];
   const tasks: Promise<void>[] = [];
 
   for (const ns of namespaces) {
@@ -143,12 +221,20 @@ void i18n.use(initReactI18next).init({
       ui: enUi,
       pages: enPages,
       workflows: enWorkflows,
+      'tools-crypto': enToolsCrypto,
+      'tools-text': enToolsText,
+      'tools-calc': enToolsCalc,
+      'tools-dev': enToolsDev,
+      'tools-docs': enToolsDocs,
+      'tools-image': enToolsImage,
+      'tools-media': enToolsMedia,
+      'tools-pdf': enToolsPdf,
     },
   },
   lng: DEFAULT_LOCALE,
   fallbackLng: DEFAULT_LOCALE,
   defaultNS: 'common',
-  ns: ['common', 'registry', 'ui', 'pages', 'workflows'],
+  ns: ['common', 'registry', 'ui', 'pages', 'workflows', ...TOOL_DOMAINS],
   interpolation: {
     escapeValue: false,
   },

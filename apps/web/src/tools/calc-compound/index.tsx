@@ -1,5 +1,6 @@
 import { Download } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActionBar,
   ErrorBanner,
@@ -26,30 +27,6 @@ import { CompoundChart, type CompoundChartMode } from './CompoundChart';
 
 const COMPOUND_TOOL = getToolById('calc-compound');
 
-const CURRENCY_OPTIONS = [
-  { value: 'USD', label: 'USD ($)' },
-  { value: 'EUR', label: 'EUR (€)' },
-  { value: 'GBP', label: 'GBP (£)' },
-  { value: 'JPY', label: 'JPY (¥)' },
-] as const;
-
-const CONTRIBUTION_FREQ_OPTIONS = [
-  { value: 'none', label: 'None' },
-  { value: 'monthly', label: 'Monthly' },
-  { value: 'quarterly', label: 'Quarterly' },
-  { value: 'annually', label: 'Annually' },
-] as const;
-
-const TIMING_OPTIONS = [
-  { value: 'end', label: 'End of Period' },
-  { value: 'beginning', label: 'Beginning of Period' },
-] as const;
-
-const CHART_MODE_OPTIONS = [
-  { value: 'stacked', label: 'Stacked Bar' },
-  { value: 'curve', label: 'Growth Curve' },
-] as const;
-
 const PRINCIPAL_PRESETS = [1000, 10000, 50000, 100000] as const;
 
 function MetricCard({ label, value }: { label: string; value: string }) {
@@ -64,7 +41,45 @@ function MetricCard({ label, value }: { label: string; value: string }) {
 }
 
 export function CalcCompoundTool() {
+  const { t } = useTranslation('tools-calc');
   const [currency, setCurrency] = useState<CurrencyCode>('USD');
+
+  const currencyOptions = useMemo(
+    () =>
+      [
+        { value: 'USD', label: t('calcCompound.currencyOptions.USD') },
+        { value: 'EUR', label: t('calcCompound.currencyOptions.EUR') },
+        { value: 'GBP', label: t('calcCompound.currencyOptions.GBP') },
+        { value: 'JPY', label: t('calcCompound.currencyOptions.JPY') },
+      ] as const,
+    [t],
+  );
+  const contributionFreqOptions = useMemo(
+    () =>
+      [
+        { value: 'none', label: t('calcCompound.contributionFreq.none') },
+        { value: 'monthly', label: t('calcCompound.contributionFreq.monthly') },
+        { value: 'quarterly', label: t('calcCompound.contributionFreq.quarterly') },
+        { value: 'annually', label: t('calcCompound.contributionFreq.annually') },
+      ] as const,
+    [t],
+  );
+  const timingOptions = useMemo(
+    () =>
+      [
+        { value: 'end', label: t('calcCompound.timing.end') },
+        { value: 'beginning', label: t('calcCompound.timing.beginning') },
+      ] as const,
+    [t],
+  );
+  const chartModeOptions = useMemo(
+    () =>
+      [
+        { value: 'stacked', label: t('calcCompound.chartModes.stacked') },
+        { value: 'curve', label: t('calcCompound.chartModes.curve') },
+      ] as const,
+    [t],
+  );
   const [principalText, setPrincipalText] = useState('10000');
   const [annualRate, setAnnualRate] = useState(7);
   const [years, setYears] = useState(10);
@@ -184,10 +199,10 @@ export function CalcCompoundTool() {
       cliCommand={COMPOUND_TOOL.cliTemplate()}
       inputPanel={
         <>
-          <OptionGroup title="Investment Parameters">
+          <OptionGroup title={t('calcCompound.params.investmentTitle')}>
             <SegmentedControl
-              label="Currency"
-              options={CURRENCY_OPTIONS}
+              label={t('calcCompound.params.currency')}
+              options={currencyOptions}
               value={currency}
               onChange={setCurrency}
             />
@@ -197,7 +212,7 @@ export function CalcCompoundTool() {
                 htmlFor="compound-principal"
                 className="text-sm font-medium text-text-primary"
               >
-                Initial Principal ({symbol})
+                {t('calcCompound.params.initialPrincipalLabel', { symbol })}
               </label>
               <input
                 id="compound-principal"
@@ -223,7 +238,7 @@ export function CalcCompoundTool() {
             </div>
 
             <SliderField
-              label="Annual Interest Rate"
+              label={t('calcCompound.params.annualRate')}
               value={annualRate}
               min={0}
               max={50}
@@ -234,7 +249,7 @@ export function CalcCompoundTool() {
             />
 
             <SliderField
-              label="Time Horizon (Years)"
+              label={t('calcCompound.params.timeHorizon')}
               value={years}
               min={1}
               max={60}
@@ -249,7 +264,7 @@ export function CalcCompoundTool() {
                 htmlFor="compound-frequency"
                 className="text-sm font-medium text-text-primary"
               >
-                Compounding Frequency
+                {t('calcCompound.params.compoundingFrequency')}
               </label>
               <select
                 id="compound-frequency"
@@ -259,20 +274,20 @@ export function CalcCompoundTool() {
               >
                 {COMPOUNDING_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
-                    {opt.label}
+                    {t(`calcCompound.compounding.${opt.value}`)}
                   </option>
                 ))}
               </select>
             </div>
           </OptionGroup>
 
-          <OptionGroup title="Regular Contributions & Inflation">
+          <OptionGroup title={t('calcCompound.params.contributionsTitle')}>
             <div className="flex flex-col gap-1.5">
               <label
                 htmlFor="compound-contribution"
                 className="text-sm font-medium text-text-primary"
               >
-                Regular Contribution ({symbol})
+                {t('calcCompound.params.regularContributionLabel', { symbol })}
               </label>
               <input
                 id="compound-contribution"
@@ -286,23 +301,23 @@ export function CalcCompoundTool() {
             </div>
 
             <SegmentedControl
-              label="Contribution Frequency"
-              options={CONTRIBUTION_FREQ_OPTIONS}
+              label={t('calcCompound.params.contributionFrequency')}
+              options={contributionFreqOptions}
               value={contributionFrequency}
               onChange={setContributionFrequency}
             />
 
             {contributionFrequency !== 'none' && (
               <SegmentedControl
-                label="Contribution Timing"
-                options={TIMING_OPTIONS}
+                label={t('calcCompound.params.contributionTiming')}
+                options={timingOptions}
                 value={contributionTiming}
                 onChange={setContributionTiming}
               />
             )}
 
             <SliderField
-              label="Annual Inflation Rate"
+              label={t('calcCompound.params.annualInflationRate')}
               value={inflationRate}
               min={0}
               max={20}
@@ -322,27 +337,27 @@ export function CalcCompoundTool() {
               <ResultStatBar
                 items={[
                   {
-                    label: 'Final Balance',
+                    label: t('calcCompound.results.finalBalance'),
                     value: formatMoney(result.finalBalance, currency),
                     tone: 'success',
                   },
                   {
-                    label: 'Total Interest',
+                    label: t('calcCompound.results.totalInterest'),
                     value: formatMoney(result.totalInterest, currency),
                     tone: 'success',
                   },
                   {
-                    label: 'Total Invested',
+                    label: t('calcCompound.results.totalInvested'),
                     value: formatMoney(result.totalInvested, currency),
                   },
                   {
-                    label: 'Effective APY',
+                    label: t('calcCompound.results.effectiveApy'),
                     value: `${result.effectiveAnnualRatePercent.toFixed(2)}%`,
                   },
                   ...(showReal
                     ? [
                         {
-                          label: 'Real Value',
+                          label: t('calcCompound.results.realValue'),
                           value: formatMoney(result.realFinalBalance, currency),
                         },
                       ]
@@ -350,72 +365,81 @@ export function CalcCompoundTool() {
                 ]}
               />
 
-              <OptionGroup title="Growth Visualization">
+              <OptionGroup title={t('calcCompound.results.growthTitle')}>
                 <SegmentedControl
-                  label="Chart Type"
-                  options={CHART_MODE_OPTIONS}
+                  label={t('calcCompound.results.chartType')}
+                  options={chartModeOptions}
                   value={chartMode}
                   onChange={setChartMode}
                 />
                 <CompoundChart result={result} currency={currency} mode={chartMode} />
               </OptionGroup>
 
-              <OptionGroup title="Summary Metrics">
+              <OptionGroup title={t('calcCompound.results.summaryTitle')}>
                 <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                   <MetricCard
-                    label="Initial Principal"
+                    label={t('calcCompound.results.initialPrincipal')}
                     value={formatMoney(result.totalPrincipal, currency)}
                   />
                   <MetricCard
-                    label="Regular Contributions"
+                    label={t('calcCompound.results.regularContributions')}
                     value={formatMoney(result.totalContributions, currency)}
                   />
                   <MetricCard
-                    label="Total Interest"
+                    label={t('calcCompound.results.totalInterest')}
                     value={formatMoney(result.totalInterest, currency)}
                   />
                   <MetricCard
-                    label="Interest Share of Final"
+                    label={t('calcCompound.results.interestShare')}
                     value={`${result.interestSharePercent.toFixed(1)}%`}
                   />
                   <MetricCard
-                    label="Growth Multiple"
+                    label={t('calcCompound.results.growthMultiple')}
                     value={`${result.growthMultiple.toFixed(2)}×`}
                   />
                   <MetricCard
-                    label="Doubling Time (Exact / Rule of 72)"
+                    label={t('calcCompound.results.doublingTime')}
                     value={
                       result.exactDoublingYears !== null && result.ruleOf72Years !== null
-                        ? `${result.exactDoublingYears.toFixed(1)} yr / ${result.ruleOf72Years.toFixed(1)} yr`
+                        ? t('calcCompound.results.doublingTimeValue', {
+                            exact: result.exactDoublingYears.toFixed(1),
+                            rule: result.ruleOf72Years.toFixed(1),
+                          })
                         : '—'
                     }
                   />
                   {showReal && (
                     <MetricCard
-                      label="Real Final Balance"
+                      label={t('calcCompound.results.realFinalBalance')}
                       value={formatMoney(result.realFinalBalance, currency)}
                     />
                   )}
                 </dl>
               </OptionGroup>
 
-              <OptionGroup title="Year-by-Year Schedule">
+              <OptionGroup title={t('calcCompound.results.scheduleTitle')}>
                 <div className="max-h-80 overflow-auto rounded-xl border border-border-default">
                   <table className="w-full text-left font-mono text-xs tabular-nums">
                     <thead className="sticky top-0 bg-surface-subtle text-text-muted">
                       <tr>
-                        <th className="px-3 py-2 font-sans font-semibold">Year</th>
-                        <th className="px-3 py-2 text-right font-sans font-semibold">Start</th>
-                        <th className="px-3 py-2 text-right font-sans font-semibold">
-                          Contributions
+                        <th className="px-3 py-2 font-sans font-semibold">
+                          {t('calcCompound.results.colYear')}
                         </th>
-                        <th className="px-3 py-2 text-right font-sans font-semibold">Interest</th>
                         <th className="px-3 py-2 text-right font-sans font-semibold">
-                          Ending Balance
+                          {t('calcCompound.results.colStart')}
+                        </th>
+                        <th className="px-3 py-2 text-right font-sans font-semibold">
+                          {t('calcCompound.results.colContributions')}
+                        </th>
+                        <th className="px-3 py-2 text-right font-sans font-semibold">
+                          {t('calcCompound.results.colInterest')}
+                        </th>
+                        <th className="px-3 py-2 text-right font-sans font-semibold">
+                          {t('calcCompound.results.colEndingBalance')}
                         </th>
                         {showReal && (
                           <th className="px-3 py-2 text-right font-sans font-semibold">
-                            Real Value
+                            {t('calcCompound.results.realValue')}
                           </th>
                         )}
                       </tr>
@@ -466,7 +490,7 @@ export function CalcCompoundTool() {
                       className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border-default bg-surface-subtle px-3.5 text-xs font-semibold text-text-primary hover:border-accent"
                     >
                       <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                      JSON Summary
+                      {t('calcCompound.results.jsonSummary')}
                     </button>
                   }
                 />

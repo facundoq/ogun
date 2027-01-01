@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type {
   PresentationSlide,
   SlideChartSeries,
@@ -15,6 +16,7 @@ function InlineSlideChart({
   width: number;
   height: number;
 }) {
+  const { t } = useTranslation('tools-docs');
   const pad = 28;
   const innerW = Math.max(40, width - pad * 2);
   const innerH = Math.max(40, height - pad * 2);
@@ -33,7 +35,7 @@ function InlineSlideChart({
     const palette = ['#2563eb', '#f97316', '#10b981', '#8b5cf6', '#eab308', '#ec4899'];
 
     return (
-      <svg viewBox={`0 0 ${width} ${height}`} className="h-full w-full" role="img" aria-label="Pie chart">
+      <svg viewBox={`0 0 ${width} ${height}`} className="h-full w-full" role="img" aria-label={t('slidesViewer.pieChartAria')}>
         {items.map((item, i) => {
           const slice = (Math.max(0, item.y) / total) * Math.PI * 2;
           const x1 = cx + Math.cos(angle) * r;
@@ -51,7 +53,7 @@ function InlineSlideChart({
 
   if (chartType === 'line') {
     return (
-      <svg viewBox={`0 0 ${width} ${height}`} className="h-full w-full" role="img" aria-label="Line chart">
+      <svg viewBox={`0 0 ${width} ${height}`} className="h-full w-full" role="img" aria-label={t('slidesViewer.lineChartAria')}>
         <line x1={pad} y1={pad + innerH} x2={pad + innerW} y2={pad + innerH} stroke="#94a3b8" strokeWidth={1} />
         <line x1={pad} y1={pad} x2={pad} y2={pad + innerH} stroke="#94a3b8" strokeWidth={1} />
         {series.map((s, si) => {
@@ -81,7 +83,7 @@ function InlineSlideChart({
   const barW = Math.max(4, (groupW * 0.72) / Math.max(1, series.length));
 
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} className="h-full w-full" role="img" aria-label="Bar chart">
+    <svg viewBox={`0 0 ${width} ${height}`} className="h-full w-full" role="img" aria-label={t('slidesViewer.barChartAria')}>
       <line x1={pad} y1={pad + innerH} x2={pad + innerW} y2={pad + innerH} stroke="#94a3b8" strokeWidth={1} />
       {labels.map((lbl, li) => (
         <g key={`${lbl}-${li}`}>

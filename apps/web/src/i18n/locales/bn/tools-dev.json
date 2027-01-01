@@ -1,0 +1,189 @@
+{
+  "calcNetwork": {
+    "inputTitle": "CIDR / সাবনেট ইনপুট",
+    "inputAria": "CIDR বা IP সাবনেট",
+    "inputPlaceholder": "10.0.0.1/24 বা 2001:db8::1/64",
+    "version": "সংস্করণ",
+    "prefix": "প্রিফিক্স",
+    "totalIps": "মোট IP",
+    "breakdownTitle": "সাবনেট বিবরণ",
+    "network": "নেটওয়ার্ক",
+    "broadcast": "ব্রডকাস্ট",
+    "netmask": "নেটমাস্ক",
+    "wildcard": "ওয়াইল্ডকার্ড",
+    "firstHost": "প্রথম হোস্ট",
+    "lastHost": "শেষ হোস্ট"
+  },
+  "netUrl": {
+    "title": "ওয়েব ও নেটওয়ার্ক ইনস্পেক্টর",
+    "toolLabel": "টুল",
+    "tabs": {
+      "url": "URL ও Punycode",
+      "html": "HTML এন্টিটি",
+      "ua": "User-Agent",
+      "http": "HTTP স্ট্যাটাস"
+    },
+    "url": {
+      "inputLabel": "পরীক্ষার জন্য URL",
+      "protocol": "প্রোটোকল",
+      "host": "হোস্ট",
+      "idnHomograph": "IDN / হোমোগ্রাফ",
+      "warning": "সতর্কবার্তা",
+      "clean": "পরিষ্কার",
+      "origin": "অরিজিন:",
+      "port": "পোর্ট:",
+      "defaultPort": "(ডিফল্ট)",
+      "path": "পাথ:",
+      "hash": "হ্যাশ:",
+      "queryParamsTitle": "কোয়েরি প্যারামিটার ({{count}})",
+      "queryKeyAria": "কোয়েরি কী {{index}}",
+      "queryValueAria": "কোয়েরি মান {{index}}",
+      "removeParamAria": "প্যারামিটার {{index}} সরান",
+      "addParam": "প্যারামিটার যোগ করুন"
+    },
+    "html": {
+      "directionLabel": "দিক",
+      "escape": "এন্টিটি এস্কেপ করুন",
+      "unescape": "এন্টিটি আনএস্কেপ করুন",
+      "inputLabel": "HTML / টেক্সট ইনপুট",
+      "escapedOutput": "এস্কেপ করা HTML এন্টিটি",
+      "decodedOutput": "ডিকোড করা টেক্সট"
+    },
+    "ua": {
+      "inputLabel": "User-Agent স্ট্রিং",
+      "browser": "ব্রাউজার",
+      "os": "OS",
+      "device": "ডিভাইস"
+    },
+    "http": {
+      "searchLabel": "স্ট্যাটাস কোড খুঁজুন",
+      "searchPlaceholder": "404, টাইমআউট, রিডাইরেক্ট...",
+      "colCode": "কোড",
+      "colReason": "কারণ",
+      "colDescription": "বিবরণ"
+    }
+  },
+  "barcodeStudio": {
+    "generate": {
+      "settingsTitle": "বারকোড ও QR সেটিংস",
+      "symbologyLabel": "সিম্বোলজি",
+      "contentAria": "বারকোড বা QR-এর বিষয়বস্তু",
+      "contentPlaceholder": "URL, টেক্সট বা সংখ্যাসূচক বারকোড...",
+      "moduleScale": "মডিউল স্কেল",
+      "format": "ফরম্যাট",
+      "pngSize": "PNG আকার",
+      "previewAlt": "তৈরি হওয়া {{format}} বারকোড"
+    },
+    "scan": {
+      "inputTitle": "স্ক্যান করার ছবি",
+      "dropzoneLabel": "QR কোড বা বারকোড থাকা একটি ছবি ড্রপ করুন",
+      "outputTitle": "ডিকোড করা পেলোড",
+      "detected": "শনাক্ত হয়েছে"
+    }
+  },
+  "devAdvanced": {
+    "hex": {
+      "inputTitle": "বাইনারি ইনপুট",
+      "inputDescription": "ম্যাজিক বাইট শনাক্ত করতে, শ্যানন এনট্রপি হিসাব করতে, স্ট্রিং বের করতে এবং Hex পরীক্ষা করতে যেকোনো ফাইল ড্রপ করুন।",
+      "dropzoneLabel": "যেকোনো বাইনারি বা অজানা ফাইল ড্রপ করুন",
+      "textInputLabel": "অথবা UTF-8 টেক্সট বাইট পরীক্ষা করুন",
+      "minStringLength": "প্রিন্টেবল স্ট্রিংয়ের ন্যূনতম দৈর্ঘ্য ({{length}})",
+      "detectedFormat": "শনাক্ত করা ফরম্যাট",
+      "unknown": "অজানা",
+      "entropy": "এনট্রপি",
+      "printable": "প্রিন্টেবল",
+      "nulls": "নাল (Nulls)",
+      "shannonEntropy": "শ্যানন এনট্রপি",
+      "hexDumpPage": "Hex ডাম্প — পৃষ্ঠা {{page}} / {{totalPages}} (অফসেট 0x{{offset}})",
+      "prevPageAria": "আগের Hex পৃষ্ঠা",
+      "nextPageAria": "পরের Hex পৃষ্ঠা",
+      "empty": "(খালি)",
+      "stringsTitle": "প্রিন্টেবল স্ট্রিং ({{count}})",
+      "stringsDescription": "পেলোডে পাওয়া ফিল্টার করা ASCII অনুক্রম।",
+      "stringsFilterPlaceholder": "বের করা স্ট্রিং ফিল্টার করুন...",
+      "noStrings": "মিলছে এমন কোনো প্রিন্টেবল স্ট্রিং পাওয়া যায়নি।"
+    },
+    "jsonTypes": {
+      "inputTitle": "JSON উৎস ও লক্ষ্য",
+      "inputDescription": "নেস্টেড স্ট্রাক্ট, ঐচ্ছিক অ্যারে ফিল্ড এবং স্কিমা অনুমান করুন।",
+      "targetLabel": "লক্ষ্য",
+      "rootTypeName": "রুট টাইপের নাম",
+      "jsonInputLabel": "JSON ইনপুট",
+      "generatedLabel": "তৈরি হওয়া {{target}}"
+    }
+  },
+  "designCssGen": {
+    "controlsTitle": "স্টাইল নিয়ন্ত্রণ",
+    "controlsDescription": "লাইভ CSS ও Tailwind ভিজ্যুয়াল জেনারেটর।",
+    "generatorLabel": "জেনারেটর",
+    "frostedGlassPreview": "ফ্রস্টেড গ্লাস প্রিভিউ",
+    "livePreview": "লাইভ প্রিভিউ",
+    "mode": "মোড",
+    "tailwind": "Tailwind",
+    "cssCode": "CSS কোড",
+    "tailwindSnippet": "Tailwind ক্লাস স্নিপেট",
+    "resetPreset": "প্রিসেট রিসেট করুন",
+    "modes": {
+      "gradient": "গ্রেডিয়েন্ট",
+      "shadow": "বক্স শ্যাডো",
+      "radius": "বর্ডার রেডিয়াস",
+      "glass": "গ্লাসমরফিজম"
+    },
+    "gradientKinds": {
+      "linear": "লিনিয়ার",
+      "radial": "রেডিয়াল",
+      "conic": "কনিক"
+    },
+    "gradient": {
+      "typeLabel": "ধরন",
+      "angle": "কোণ ({{angle}}°)",
+      "removeStopAria": "স্টপ {{index}} সরান",
+      "addStop": "স্টপ",
+      "colorHex": "রঙ Hex",
+      "position": "অবস্থান ({{position}}%)"
+    },
+    "shadow": {
+      "offsetX": "অফসেট X ({{value}}px)",
+      "offsetY": "অফসেট Y ({{value}}px)",
+      "blur": "ব্লার ({{value}}px)",
+      "spread": "ছড়ানো ({{value}}px)",
+      "opacity": "স্বচ্ছতা ({{value}})",
+      "color": "রঙ",
+      "inset": "ভেতরের শ্যাডো (Inset)"
+    },
+    "radius": {
+      "linkCorners": "চারটি কোণ একসাথে যুক্ত করুন",
+      "topLeft": "উপরে বাম ({{value}}px)",
+      "topRight": "উপরে ডান ({{value}}px)",
+      "bottomLeft": "নিচে বাম ({{value}}px)",
+      "bottomRight": "নিচে ডান ({{value}}px)"
+    },
+    "glass": {
+      "tintOpacity": "টিন্ট অপাসিটি ({{value}})",
+      "backdropBlur": "ব্যাকড্রপ ব্লার ({{value}}px)",
+      "borderOpacity": "বর্ডার অপাসিটি ({{value}})",
+      "radius": "রেডিয়াস ({{value}}px)",
+      "tintColor": "টিন্টের রঙ"
+    }
+  },
+  "archiveStudio": {
+    "extract": {
+      "inputTitle": "আর্কাইভ পরীক্ষা ও এক্সট্রাক্ট করুন",
+      "dropzoneLabel": "একটি .zip, .tar, .tar.gz, .gz বা .7z আর্কাইভ ড্রপ করুন",
+      "format": "ফরম্যাট",
+      "entries": "এন্ট্রি",
+      "contentsTitle": "আর্কাইভের বিষয়বস্তু (যেকোনো ফাইলে এক্সট্রাক্ট ক্লিক করুন)",
+      "directory": "ডিরেক্টরি",
+      "extractButton": "এক্সট্রাক্ট করুন"
+    },
+    "create": {
+      "buildButton": ".{{format}} আর্কাইভ তৈরি করুন",
+      "inputTitle": "আর্কাইভ তৈরি করুন (.zip / .7z / .tar.gz / .tar)",
+      "formatLabel": "আউটপুট আর্কাইভ ফরম্যাট",
+      "dropzoneLabel": "লোকালি প্যাক করতে ফাইল যোগ করুন",
+      "removeFileAria": "ফাইল সরান",
+      "successTitle": "আর্কাইভ সফলভাবে তৈরি হয়েছে",
+      "archiveStat": "আর্কাইভ"
+    }
+  }
+}

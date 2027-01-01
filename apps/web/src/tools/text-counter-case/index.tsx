@@ -1,5 +1,6 @@
 import { Check, Copy } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ErrorBanner,
   OptionGroup,
@@ -14,20 +15,21 @@ import { getToolById } from '../../registry/tools';
 const COUNTER_TOOL = getToolById('text-counter');
 const CASE_TOOL = getToolById('text-case');
 
-const CASE_LABELS: [string, string][] = [
-  ['uppercase', 'UPPERCASE'],
-  ['lowercase', 'lowercase'],
-  ['titleCase', 'Title Case'],
-  ['sentenceCase', 'Sentence case'],
-  ['camelCase', 'camelCase'],
-  ['pascalCase', 'PascalCase'],
-  ['snakeCase', 'snake_case'],
-  ['kebabCase', 'kebab-case'],
-  ['constantCase', 'CONSTANT_CASE'],
-  ['dotCase', 'dot.case'],
-];
+const CASE_KEYS = [
+  'uppercase',
+  'lowercase',
+  'titleCase',
+  'sentenceCase',
+  'camelCase',
+  'pascalCase',
+  'snakeCase',
+  'kebabCase',
+  'constantCase',
+  'dotCase',
+] as const;
 
 export function TextCounterTool() {
+  const { t } = useTranslation('tools-text');
   const [text, setText] = useState('ogun offline multitool — fast Rust WASM utilities!');
   const [stats, setStats] = useState<TextStats | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -58,7 +60,7 @@ export function TextCounterTool() {
       inputPanel={
         <TextWorkbench
           singlePane
-          inputLabel="Text Input"
+          inputLabel={t('textCounterCase.textInput')}
           inputValue={text}
           onInputChange={setText}
           rows={10}
@@ -71,26 +73,37 @@ export function TextCounterTool() {
             <>
               <ResultStatBar
                 items={[
-                  { label: 'Words', value: String(stats.words), tone: 'success' },
-                  { label: 'Characters', value: String(stats.characters) },
-                  { label: 'Read Time', value: `${stats.readingTimeSeconds}s` },
+                  { label: t('textCounterCase.words'), value: String(stats.words), tone: 'success' },
+                  { label: t('textCounterCase.characters'), value: String(stats.characters) },
+                  {
+                    label: t('textCounterCase.readTime'),
+                    value: t('textCounterCase.secondsShort', { value: stats.readingTimeSeconds }),
+                  },
                 ]}
               />
-              <OptionGroup title="Live Unicode Metrics">
+              <OptionGroup title={t('textCounterCase.liveUnicodeMetrics')}>
                 <dl className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 font-mono text-xs tabular-nums">
                   {[
-                    ['Words', stats.words],
-                    ['Characters', stats.characters],
-                    ['No Spaces', stats.charactersNoSpaces],
-                    ['Graphemes', stats.graphemes],
-                    ['Sentences', stats.sentences],
-                    ['Paragraphs', stats.paragraphs],
-                    ['Lines', stats.lines],
-                    ['Read Time', `${stats.readingTimeSeconds}s`],
-                    ['Speak Time', `${stats.speakingTimeSeconds}s`],
-                  ].map(([label, val]) => (
+                    ['words', t('textCounterCase.words'), stats.words],
+                    ['characters', t('textCounterCase.characters'), stats.characters],
+                    ['noSpaces', t('textCounterCase.noSpaces'), stats.charactersNoSpaces],
+                    ['graphemes', t('textCounterCase.graphemes'), stats.graphemes],
+                    ['sentences', t('textCounterCase.sentences'), stats.sentences],
+                    ['paragraphs', t('textCounterCase.paragraphs'), stats.paragraphs],
+                    ['lines', t('textCounterCase.lines'), stats.lines],
+                    [
+                      'readTime',
+                      t('textCounterCase.readTime'),
+                      t('textCounterCase.secondsShort', { value: stats.readingTimeSeconds }),
+                    ],
+                    [
+                      'speakTime',
+                      t('textCounterCase.speakTime'),
+                      t('textCounterCase.secondsShort', { value: stats.speakingTimeSeconds }),
+                    ],
+                  ].map(([id, label, val]) => (
                     <div
-                      key={String(label)}
+                      key={String(id)}
                       className="rounded-xl border border-border-default bg-surface-subtle p-2.5"
                     >
                       <dt className="text-text-muted">{label}</dt>
@@ -108,6 +121,7 @@ export function TextCounterTool() {
 }
 
 export function TextCaseTool() {
+  const { t } = useTranslation('tools-text');
   const [text, setText] = useState('ogun offline multitool — fast Rust WASM utilities!');
   const [cases, setCases] = useState<Record<string, string>>({});
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -146,7 +160,7 @@ export function TextCaseTool() {
       inputPanel={
         <TextWorkbench
           singlePane
-          inputLabel="Text Input"
+          inputLabel={t('textCounterCase.textInput')}
           inputValue={text}
           onInputChange={setText}
           rows={10}
@@ -155,9 +169,10 @@ export function TextCaseTool() {
       outputPanel={
         <>
           <ErrorBanner error={error} onDismiss={() => setError(null)} />
-          <OptionGroup title="Case Conversions">
+          <OptionGroup title={t('textCounterCase.caseConversions')}>
             <div className="flex flex-col gap-2.5">
-              {CASE_LABELS.map(([key, label]) => {
+              {CASE_KEYS.map((key) => {
+                const label = t(`textCounterCase.cases.${key}`);
                 const val = cases[key] ?? '';
                 return (
                   <div
@@ -176,7 +191,7 @@ export function TextCaseTool() {
                         ) : (
                           <Copy className="h-3.5 w-3.5" />
                         )}
-                        Copy
+                        {t('textCounterCase.copy')}
                       </button>
                     </div>
                     <p className="break-all font-mono text-xs text-text-primary">{val || '—'}</p>

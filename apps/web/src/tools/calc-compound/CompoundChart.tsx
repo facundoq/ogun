@@ -15,6 +15,7 @@ import {
 } from 'chart.js';
 import { Download } from 'lucide-react';
 import { useEffect, useMemo, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../components/ui';
 import {
   formatMoney,
@@ -101,6 +102,7 @@ export function CompoundChart({
   currency: CurrencyCode;
   mode: CompoundChartMode;
 }) {
+  const { t } = useTranslation('tools-calc');
   const { resolved } = useTheme();
   const palette = useMemo(() => getPalette(resolved), [resolved]);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -109,13 +111,13 @@ export function CompoundChart({
   const showReal = result.input.inflationRatePercent > 0;
 
   const config = useMemo<ChartConfiguration>(() => {
-    const labels = result.schedule.map((r) => `Yr ${r.year}`);
+    const labels = result.schedule.map((r) => t('calcCompound.chart.yearLabel', { year: r.year }));
 
     if (mode === 'stacked') {
       const datasets: ChartDataset<'bar' | 'line', number[]>[] = [
         {
           type: 'bar',
-          label: 'Initial Principal',
+          label: t('calcCompound.chart.initialPrincipal'),
           data: result.schedule.map((r) => r.cumulativePrincipal),
           backgroundColor: palette.principalFill,
           borderColor: palette.principal,
@@ -124,7 +126,7 @@ export function CompoundChart({
         },
         {
           type: 'bar',
-          label: 'Regular Contributions',
+          label: t('calcCompound.chart.regularContributions'),
           data: result.schedule.map((r) => r.cumulativeContributions),
           backgroundColor: palette.contributionsFill,
           borderColor: palette.contributions,
@@ -133,7 +135,7 @@ export function CompoundChart({
         },
         {
           type: 'bar',
-          label: 'Compound Interest',
+          label: t('calcCompound.chart.compoundInterest'),
           data: result.schedule.map((r) => r.cumulativeInterest),
           backgroundColor: palette.interestFill,
           borderColor: palette.interest,
@@ -145,7 +147,7 @@ export function CompoundChart({
       if (showReal) {
         datasets.push({
           type: 'line',
-          label: 'Inflation-Adjusted Value',
+          label: t('calcCompound.chart.inflationAdjusted'),
           data: result.schedule.map((r) => r.realEndingBalance),
           borderColor: palette.real,
           backgroundColor: palette.real,
@@ -198,7 +200,7 @@ export function CompoundChart({
 
     const curveDatasets: ChartDataset<'line', number[]>[] = [
       {
-        label: 'Total Balance',
+        label: t('calcCompound.chart.totalBalance'),
         data: result.schedule.map((r) => r.endingBalance),
         borderColor: palette.interest,
         backgroundColor:
@@ -209,7 +211,7 @@ export function CompoundChart({
         fill: true,
       },
       {
-        label: 'Total Invested',
+        label: t('calcCompound.chart.totalInvested'),
         data: result.schedule.map((r) => r.cumulativeInvested),
         borderColor: palette.principal,
         backgroundColor:
@@ -223,7 +225,7 @@ export function CompoundChart({
 
     if (showReal) {
       curveDatasets.push({
-        label: 'Inflation-Adjusted Value',
+        label: t('calcCompound.chart.inflationAdjusted'),
         data: result.schedule.map((r) => r.realEndingBalance),
         borderColor: palette.real,
         borderWidth: 2,
@@ -269,7 +271,7 @@ export function CompoundChart({
         },
       },
     };
-  }, [result, currency, mode, palette, resolved, showReal]);
+  }, [result, currency, mode, palette, resolved, showReal, t]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -316,8 +318,8 @@ export function CompoundChart({
           role="img"
           aria-label={
             mode === 'stacked'
-              ? 'Stacked bar chart of compound interest growth by year'
-              : 'Line chart comparing total balance and total invested over time'
+              ? t('calcCompound.chart.stackedAria')
+              : t('calcCompound.chart.curveAria')
           }
         />
       </div>
@@ -328,7 +330,7 @@ export function CompoundChart({
           className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border-default bg-surface-subtle px-3 text-xs font-medium text-text-primary hover:border-border-strong"
         >
           <Download className="h-3.5 w-3.5" aria-hidden="true" />
-          Save PNG
+          {t('calcCompound.chart.savePng')}
         </button>
       </div>
     </div>

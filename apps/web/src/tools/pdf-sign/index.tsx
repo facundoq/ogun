@@ -21,6 +21,7 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ErrorBanner,
   FileDropzone,
@@ -46,16 +47,16 @@ const TOOL = getToolById('pdf-sign');
 type SigSourceMode = 'upload' | 'draw';
 
 const INK_COLORS = [
-  { label: 'Black', value: '#0F172A' },
-  { label: 'Navy', value: '#1E3A8A' },
-  { label: 'Blue', value: '#1D4ED8' },
+  { labelKey: 'pdfSign.inkColors.black', value: '#0F172A' },
+  { labelKey: 'pdfSign.inkColors.navy', value: '#1E3A8A' },
+  { labelKey: 'pdfSign.inkColors.blue', value: '#1D4ED8' },
 ] as const;
 
 const POSITION_PRESETS = [
-  { label: 'Bottom Right', x: 0.65, y: 0.8 },
-  { label: 'Bottom Left', x: 0.08, y: 0.8 },
-  { label: 'Bottom Center', x: 0.375, y: 0.8 },
-  { label: 'Top Right', x: 0.65, y: 0.06 },
+  { labelKey: 'pdfSign.presets.bottomRight', x: 0.65, y: 0.8 },
+  { labelKey: 'pdfSign.presets.bottomLeft', x: 0.08, y: 0.8 },
+  { labelKey: 'pdfSign.presets.bottomCenter', x: 0.375, y: 0.8 },
+  { labelKey: 'pdfSign.presets.topRight', x: 0.65, y: 0.06 },
 ] as const;
 
 function sanitizeStem(name: string | undefined): string {
@@ -81,6 +82,7 @@ function PdfPageCanvas({
   fallbackAspect: number;
   label: string;
 }) {
+  const { t } = useTranslation('tools-pdf');
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [rendered, setRendered] = useState(false);
   const [renderError, setRenderError] = useState(false);
@@ -164,11 +166,13 @@ function PdfPageCanvas({
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-white p-4 text-center text-xs text-slate-600">
           {renderError ? (
             <>
-              <span className="font-semibold">Page {pageNumber} placement guide</span>
-              <span>Preview unavailable for this PDF; coordinates map directly to page bounds.</span>
+              <span className="font-semibold">
+                {t('pdfSign.placementGuideTitle', { page: pageNumber })}
+              </span>
+              <span>{t('pdfSign.placementGuideDesc')}</span>
             </>
           ) : (
-            <span>Rendering page {pageNumber}...</span>
+            <span>{t('pdfSign.renderingPage', { page: pageNumber })}</span>
           )}
         </div>
       )}
@@ -182,6 +186,7 @@ function SignaturePad({
 }: {
   onChange: (pngBytes: Uint8Array | null, dims: { width: number; height: number } | null) => void;
 }) {
+  const { t } = useTranslation('tools-pdf');
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawingRef = useRef(false);
   const hasInkRef = useRef(false);
@@ -299,7 +304,7 @@ function SignaturePad({
   return (
     <div className="flex flex-col gap-2.5">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5" role="group" aria-label="Ink color">
+        <div className="flex items-center gap-1.5" role="group" aria-label={t('pdfSign.inkColorAria')}>
           {INK_COLORS.map((c) => {
             const active = inkColor === c.value;
             return (
@@ -319,7 +324,7 @@ function SignaturePad({
                   style={{ backgroundColor: c.value }}
                   aria-hidden="true"
                 />
-                {c.label}
+                {t(c.labelKey)}
               </button>
             );
           })}
@@ -331,7 +336,7 @@ function SignaturePad({
           className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-muted hover:text-status-danger disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           <Eraser className="h-3.5 w-3.5" aria-hidden="true" />
-          Clear
+          {t('pdfSign.clear')}
         </button>
       </div>
       <div className="ogun-checkerboard overflow-hidden rounded-xl border border-border-strong">
@@ -339,7 +344,7 @@ function SignaturePad({
           ref={canvasRef}
           width={640}
           height={220}
-          aria-label="Signature drawing pad"
+          aria-label={t('pdfSign.padAria')}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
@@ -347,14 +352,13 @@ function SignaturePad({
           className="block h-36 w-full cursor-crosshair touch-none"
         />
       </div>
-      <p className="text-xs text-text-muted">
-        Draw your signature above — exported automatically as a transparent PNG.
-      </p>
+      <p className="text-xs text-text-muted">{t('pdfSign.padHint')}</p>
     </div>
   );
 }
 
 export default function PdfSignTool() {
+  const { t } = useTranslation('tools-pdf');
   const { fullscreen, toggleFullscreen } = useTheme();
   const [pdfFile, setPdfFile] = useState<LoadedFile | null>(null);
   const [info, setInfo] = useState<PdfInfo | null>(null);
@@ -598,10 +602,10 @@ export default function PdfSignTool() {
 
   const inputPanel = (
     <>
-      <OptionGroup title="Source PDF">
+      <OptionGroup title={t('pdfSign.sourcePdfTitle')}>
         <FileDropzone
           accept="application/pdf,.pdf"
-          label="Drop a PDF document or browse"
+          label={t('pdfSign.sourcePdfDropzone')}
           file={pdfFile}
           onFile={(f) => void handlePdfUpload(f)}
           onClear={clearPdf}
@@ -610,24 +614,28 @@ export default function PdfSignTool() {
         {info && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-default bg-surface-subtle px-3.5 py-2 font-mono text-xs tabular-nums">
             <span className="font-semibold text-accent">
-              {info.pageCount} {info.pageCount === 1 ? 'page' : 'pages'}
+              {t('pdfSign.pageCount', { count: info.pageCount })}
             </span>
             <span className="text-text-muted">
-              PDF {info.version} · {Math.round(pageSize.width)}×{Math.round(pageSize.height)} pt
+              {t('pdfSign.pdfMeta', {
+                version: info.version,
+                width: Math.round(pageSize.width),
+                height: Math.round(pageSize.height),
+              })}
             </span>
           </div>
         )}
       </OptionGroup>
 
       <OptionGroup
-        title="Signature / Stamp Image"
-        description="Upload a PNG/JPG/WebP image (transparent PNGs keep their transparency) or draw a signature."
+        title={t('pdfSign.signatureTitle')}
+        description={t('pdfSign.signatureDesc')}
       >
         <SegmentedControl
-          label="Signature Source"
+          label={t('pdfSign.signatureSourceLabel')}
           options={[
-            { value: 'upload', label: 'Upload Image' },
-            { value: 'draw', label: 'Draw Signature' },
+            { value: 'upload', label: t('pdfSign.modeUpload') },
+            { value: 'draw', label: t('pdfSign.modeDraw') },
           ]}
           value={sigMode}
           onChange={setSigMode}
@@ -636,8 +644,8 @@ export default function PdfSignTool() {
         {sigMode === 'upload' ? (
           <FileDropzone
             accept="image/*"
-            label="Drop a signature or stamp image (PNG / JPG / WebP)"
-            hint="Transparent PNG backgrounds are preserved cleanly over the PDF page."
+            label={t('pdfSign.uploadDropzoneLabel')}
+            hint={t('pdfSign.uploadDropzoneHint')}
             file={uploadedImg}
             onFile={setUploadedImg}
             onClear={() => setUploadedImg(null)}
@@ -650,13 +658,17 @@ export default function PdfSignTool() {
 
       {pdfFile && (
         <OptionGroup
-          title="Position & Size"
-          description="Click or drag directly on the page preview, or adjust exact coordinates below."
+          title={t('pdfSign.positionTitle')}
+          description={t('pdfSign.positionDesc')}
         >
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Quick position presets">
+          <div
+            className="flex flex-wrap gap-1.5"
+            role="group"
+            aria-label={t('pdfSign.presetsAria')}
+          >
             {POSITION_PRESETS.map((preset) => (
               <button
-                key={preset.label}
+                key={preset.labelKey}
                 type="button"
                 onClick={() => {
                   setXRatio(preset.x);
@@ -664,13 +676,13 @@ export default function PdfSignTool() {
                 }}
                 className="inline-flex min-h-9 items-center rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-primary hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
-                {preset.label}
+                {t(preset.labelKey)}
               </button>
             ))}
           </div>
 
           <SliderField
-            label="Image Width"
+            label={t('pdfSign.imageWidthLabel')}
             value={Math.round(widthRatio * 100)}
             min={5}
             max={90}
@@ -681,7 +693,7 @@ export default function PdfSignTool() {
           />
 
           <SliderField
-            label="Horizontal Position (X)"
+            label={t('pdfSign.posXLabel')}
             value={Math.round(clampedX * 100)}
             min={0}
             max={Math.max(0, Math.round((1 - widthRatio) * 100))}
@@ -692,7 +704,7 @@ export default function PdfSignTool() {
           />
 
           <SliderField
-            label="Vertical Position (Y)"
+            label={t('pdfSign.posYLabel')}
             value={Math.round(clampedY * 100)}
             min={0}
             max={Math.max(0, Math.round((1 - heightRatio) * 100))}
@@ -712,11 +724,9 @@ export default function PdfSignTool() {
 
       {pdfFile && (
         <OptionGroup
-          title={`Page ${page} Placement Preview`}
+          title={t('pdfSign.previewTitle', { page })}
           description={
-            activeImageUrl
-              ? 'Click or drag on the page to position your signature, then save or share your signed PDF.'
-              : 'Add a signature image on the left to position it on this page.'
+            activeImageUrl ? t('pdfSign.previewDescReady') : t('pdfSign.previewDescEmpty')
           }
         >
           <div
@@ -739,7 +749,7 @@ export default function PdfSignTool() {
                   <div className="inline-flex items-center gap-1.5">
                     <button
                       type="button"
-                      aria-label="Previous page"
+                      aria-label={t('pdfSign.previousPage')}
                       disabled={page <= 1}
                       onClick={() => setPage((p) => Math.max(1, p - 1))}
                       className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-border-default bg-surface-card text-text-primary hover:border-border-strong disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
@@ -747,11 +757,11 @@ export default function PdfSignTool() {
                       <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                     </button>
                     <span className="min-w-20 text-center font-mono text-xs font-semibold tabular-nums text-text-primary">
-                      Page {page} / {info.pageCount}
+                      {t('pdfSign.pageOfTotal', { page, total: info.pageCount })}
                     </span>
                     <button
                       type="button"
-                      aria-label="Next page"
+                      aria-label={t('pdfSign.nextPage')}
                       disabled={page >= info.pageCount}
                       onClick={() => setPage((p) => Math.min(info.pageCount, p + 1))}
                       className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-border-default bg-surface-card text-text-primary hover:border-border-strong disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
@@ -761,16 +771,16 @@ export default function PdfSignTool() {
                   </div>
                 ) : (
                   <span className="font-mono text-xs font-semibold tabular-nums text-text-primary">
-                    Page {page}
+                    {t('pdfSign.pageSingle', { page })}
                   </span>
                 )}
 
                 {fullscreen && activeImageUrl && (
                   <label className="inline-flex items-center gap-2 text-xs text-text-muted">
-                    <span>Size</span>
+                    <span>{t('pdfSign.sizeLabel')}</span>
                     <input
                       type="range"
-                      aria-label="Signature width in fullscreen"
+                      aria-label={t('pdfSign.fullscreenWidthAria')}
                       min={5}
                       max={90}
                       step={1}
@@ -788,9 +798,9 @@ export default function PdfSignTool() {
               <button
                 type="button"
                 onClick={toggleFullscreen}
-                aria-label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+                aria-label={fullscreen ? t('pdfSign.exitFullscreen') : t('pdfSign.fullscreen')}
                 aria-pressed={fullscreen}
-                title={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+                title={fullscreen ? t('pdfSign.exitFullscreen') : t('pdfSign.enterFullscreen')}
                 className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                   fullscreen
                     ? 'border-accent/50 bg-accent-soft text-accent'
@@ -800,12 +810,12 @@ export default function PdfSignTool() {
                 {fullscreen ? (
                   <>
                     <Minimize className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Exit fullscreen</span>
+                    <span>{t('pdfSign.exitFullscreen')}</span>
                   </>
                 ) : (
                   <>
                     <Maximize className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Fullscreen</span>
+                    <span>{t('pdfSign.fullscreen')}</span>
                   </>
                 )}
               </button>
@@ -834,15 +844,19 @@ export default function PdfSignTool() {
                   pdfBytes={pdfFile.bytes}
                   pageNumber={page}
                   fallbackAspect={pageAspect}
-                  label={`PDF page ${page} preview`}
+                  label={t('pdfSign.pdfPagePreviewAria', { page })}
                 />
 
                 {activeImageUrl && (
                   <div
                     role="slider"
                     tabIndex={0}
-                    aria-label="Signature position on page (use arrow keys to nudge)"
-                    aria-valuetext={`X ${Math.round(clampedX * 100)}%, Y ${Math.round(clampedY * 100)}%, Width ${Math.round(widthRatio * 100)}%`}
+                    aria-label={t('pdfSign.overlayAria')}
+                    aria-valuetext={t('pdfSign.overlayValueText', {
+                      x: Math.round(clampedX * 100),
+                      y: Math.round(clampedY * 100),
+                      width: Math.round(widthRatio * 100),
+                    })}
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={Math.round(clampedX * 100)}
@@ -856,7 +870,7 @@ export default function PdfSignTool() {
                   >
                     <img
                       src={activeImageUrl}
-                      alt="Signature placement overlay"
+                      alt={t('pdfSign.overlayAlt')}
                       draggable={false}
                       className="pointer-events-none block h-auto w-full"
                     />
@@ -877,8 +891,8 @@ export default function PdfSignTool() {
             <div className="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
-                aria-label={busyAction === 'save' ? 'Saving...' : 'Save'}
-                title={busyAction === 'save' ? 'Saving...' : 'Save'}
+                aria-label={busyAction === 'save' ? t('pdfSign.saving') : t('pdfSign.save')}
+                title={busyAction === 'save' ? t('pdfSign.saving') : t('pdfSign.save')}
                 disabled={busyAction !== null}
                 onClick={() => void handleExportSigned('save')}
                 className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-accent text-accent-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-canvas"
@@ -891,8 +905,8 @@ export default function PdfSignTool() {
               </button>
               <button
                 type="button"
-                aria-label={busyAction === 'share' ? 'Sharing...' : 'Share'}
-                title={busyAction === 'share' ? 'Sharing...' : 'Share'}
+                aria-label={busyAction === 'share' ? t('pdfSign.sharing') : t('pdfSign.share')}
+                title={busyAction === 'share' ? t('pdfSign.sharing') : t('pdfSign.share')}
                 disabled={busyAction !== null}
                 onClick={() => void handleExportSigned('share')}
                 className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border-default bg-surface-card text-text-primary hover:border-border-strong hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-canvas"
@@ -918,9 +932,7 @@ export default function PdfSignTool() {
                 <PenTool className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
               )}
               <span>
-                {sigMode === 'upload'
-                  ? 'Upload a signature image to preview and position it here.'
-                  : 'Draw your signature on the pad to preview and position it here.'}
+                {sigMode === 'upload' ? t('pdfSign.emptyUploadHint') : t('pdfSign.emptyDrawHint')}
               </span>
             </div>
           )}
@@ -932,7 +944,6 @@ export default function PdfSignTool() {
   return (
     <ToolShell
       tool={TOOL}
-      hideFloatingFullscreenExit={Boolean(pdfFile)}
       cliCommand={TOOL.cliTemplate({
         page,
         x: clampedX.toFixed(2),

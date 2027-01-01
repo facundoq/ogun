@@ -1,5 +1,6 @@
 import { Loader2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   OptionGroup,
   ResultStatBar,
@@ -18,11 +19,6 @@ import {
 } from './cropPreview';
 
 type PreviewViewMode = 'output' | 'overlay';
-
-const VIEW_MODE_OPTIONS = [
-  { value: 'output', label: 'Output Preview' },
-  { value: 'overlay', label: 'Crop Area' },
-] as const;
 
 function useFirstVideoFrame(file: LoadedFile) {
   const [frame, setFrame] = useState<ExtractedVideoFrame | null>(null);
@@ -56,19 +52,19 @@ function useFirstVideoFrame(file: LoadedFile) {
 }
 
 function FirstFrameStatus({ loading, failed }: { loading: boolean; failed: boolean }) {
+  const { t } = useTranslation('tools-media');
   if (loading) {
     return (
       <div className="flex min-h-40 items-center justify-center gap-2 rounded-xl border border-border-default bg-surface-subtle/60 p-6 text-sm text-text-muted">
         <Loader2 className="h-4 w-4 animate-spin text-accent" aria-hidden="true" />
-        <span>Extracting first frame…</span>
+        <span>{t('videoAudioStudio.preview.extracting')}</span>
       </div>
     );
   }
   if (failed) {
     return (
       <p className="rounded-xl border border-border-default bg-surface-subtle/60 p-4 text-xs text-text-muted">
-        First-frame preview unavailable for this video format in browser. Export will still run via
-        FFmpeg.
+        {t('videoAudioStudio.preview.unavailable')}
       </p>
     );
   }
@@ -84,9 +80,19 @@ export function VideoCropPreview({
   aspectPreset: VideoAspectPreset;
   scaleWidth: number;
 }) {
+  const { t } = useTranslation('tools-media');
   const { frame, loading, failed } = useFirstVideoFrame(file);
   const [viewMode, setViewMode] = useState<PreviewViewMode>('output');
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  const viewModeOptions = useMemo(
+    () =>
+      [
+        { value: 'output', label: t('videoAudioStudio.preview.modeOutput') },
+        { value: 'overlay', label: t('videoAudioStudio.preview.modeOverlay') },
+      ] as const,
+    [t],
+  );
 
   const geometry = useMemo(
     () =>
@@ -105,13 +111,13 @@ export function VideoCropPreview({
   }, [frame, geometry, viewMode]);
 
   return (
-    <OptionGroup title="Output Preview (First Frame)">
+    <OptionGroup title={t('videoAudioStudio.preview.title')}>
       <FirstFrameStatus loading={loading} failed={failed} />
       {!loading && !failed && frame && geometry && (
         <div className="flex flex-col gap-3">
           <SegmentedControl
-            label="Preview Mode"
-            options={VIEW_MODE_OPTIONS}
+            label={t('videoAudioStudio.preview.modeLabel')}
+            options={viewModeOptions}
             value={viewMode}
             onChange={setViewMode}
           />
@@ -121,25 +127,36 @@ export function VideoCropPreview({
               role="img"
               aria-label={
                 viewMode === 'overlay'
-                  ? `Crop area overlay on first frame (${aspectPreset}, ${geometry.outWidth}×${geometry.outHeight})`
-                  : `Cropped output preview of first frame (${aspectPreset}, ${geometry.outWidth}×${geometry.outHeight})`
+                  ? t('videoAudioStudio.preview.cropOverlayAria', {
+                      aspect: aspectPreset,
+                      width: geometry.outWidth,
+                      height: geometry.outHeight,
+                    })
+                  : t('videoAudioStudio.preview.cropOutputAria', {
+                      aspect: aspectPreset,
+                      width: geometry.outWidth,
+                      height: geometry.outHeight,
+                    })
               }
               className="max-h-96 max-w-full rounded-lg"
             />
           </div>
           <ResultStatBar
             items={[
-              { label: 'Source', value: `${geometry.srcWidth}×${geometry.srcHeight}` },
               {
-                label: 'Output',
+                label: t('videoAudioStudio.stats.source'),
+                value: `${geometry.srcWidth}×${geometry.srcHeight}`,
+              },
+              {
+                label: t('videoAudioStudio.stats.output'),
                 value: `${geometry.outWidth}×${geometry.outHeight}`,
                 tone: 'success',
               },
-              { label: 'Aspect', value: aspectPreset },
+              { label: t('videoAudioStudio.stats.aspect'), value: aspectPreset },
               ...(geometry.croppedOutPercent >= 0.5
                 ? [
                     {
-                      label: 'Cropped',
+                      label: t('videoAudioStudio.stats.cropped'),
                       value: `-${Math.round(geometry.croppedOutPercent)}%`,
                       tone: 'warning' as const,
                     },
@@ -168,6 +185,7 @@ export function VideoConvertPreview({
   maxHeight?: number;
   removeAudio: boolean;
 }) {
+  const { t } = useTranslation('tools-media');
   const { frame, loading, failed } = useFirstVideoFrame(file);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -190,7 +208,7 @@ export function VideoConvertPreview({
   }, [frame, geometry]);
 
   return (
-    <OptionGroup title="Output Preview (First Frame)">
+    <OptionGroup title={t('videoAudioStudio.preview.title')}>
       <FirstFrameStatus loading={loading} failed={failed} />
       {!loading && !failed && frame && geometry && (
         <div className="flex flex-col gap-3">
@@ -198,24 +216,33 @@ export function VideoConvertPreview({
             <canvas
               ref={canvasRef}
               role="img"
-              aria-label={`Output preview of first frame (${outputFormat.toUpperCase()}, ${geometry.outWidth}×${geometry.outHeight})`}
+              aria-label={t('videoAudioStudio.preview.convertOutputAria', {
+                format: outputFormat.toUpperCase(),
+                width: geometry.outWidth,
+                height: geometry.outHeight,
+              })}
               className="max-h-96 max-w-full rounded-lg"
             />
           </div>
           <ResultStatBar
             items={[
-              { label: 'Source', value: `${geometry.srcWidth}×${geometry.srcHeight}` },
               {
-                label: 'Output',
+                label: t('videoAudioStudio.stats.source'),
+                value: `${geometry.srcWidth}×${geometry.srcHeight}`,
+              },
+              {
+                label: t('videoAudioStudio.stats.output'),
                 value: `${geometry.outWidth}×${geometry.outHeight}`,
                 tone: geometry.stretched ? 'warning' : 'success',
               },
-              { label: 'Format', value: outputFormat.toUpperCase() },
+              { label: t('videoAudioStudio.stats.format'), value: outputFormat.toUpperCase() },
               ...(outputFormat !== 'gif'
                 ? [
                     {
-                      label: 'Audio',
-                      value: removeAudio ? 'Muted' : 'Included',
+                      label: t('videoAudioStudio.stats.audio'),
+                      value: removeAudio
+                        ? t('videoAudioStudio.stats.muted')
+                        : t('videoAudioStudio.stats.included'),
                       tone: removeAudio ? ('warning' as const) : ('default' as const),
                     },
                   ]
@@ -223,8 +250,8 @@ export function VideoConvertPreview({
               ...(geometry.stretched
                 ? [
                     {
-                      label: 'Aspect',
-                      value: 'Stretched',
+                      label: t('videoAudioStudio.stats.aspect'),
+                      value: t('videoAudioStudio.stats.stretched'),
                       tone: 'warning' as const,
                     },
                   ]

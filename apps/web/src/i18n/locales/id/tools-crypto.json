@@ -1,0 +1,200 @@
+{
+  "cryptoHash": {
+    "mode": {
+      "text": "Teks",
+      "file": "File"
+    },
+    "inputSource": "Sumber Input",
+    "plaintextInput": "Input Teks Biasa",
+    "plaintextPlaceholder": "Ketik atau tempel teks untuk di-hash secara langsung...",
+    "dropFile": "Letakkan file apa saja untuk di-hash",
+    "verifyChecksum": "Verifikasi Checksum (Opsional)",
+    "expectedChecksumLabel": "Hex checksum yang diharapkan",
+    "expectedChecksumPlaceholder": "Tempel hex BLAKE3, SHA-256, SHA-512, SHA-1, atau MD5 yang diharapkan...",
+    "checksumMatch": "Checksum cocok dengan {{algorithm}}",
+    "checksumMismatch": "Tidak ada digest yang dihitung yang cocok dengan checksum ini",
+    "statBytes": "Byte",
+    "statAlgorithms": "Algoritma",
+    "computedDigests": "Digest yang Dihitung",
+    "copyDigestLabel": "Salin digest {{algorithm}}",
+    "copied": "Disalin",
+    "copy": "Salin"
+  },
+  "cryptoId": {
+    "regenerate": "Buat Ulang",
+    "count": "Jumlah",
+    "length": "Panjang",
+    "generated": "Dibuat",
+    "id": {
+      "optionsTitle": "Opsi Generator ID",
+      "format": "Format",
+      "customAlphabet": "Alfabet Kustom",
+      "customAlphabetLabel": "Alfabet NanoID kustom",
+      "customAlphabetPlaceholder": "Alfabet default 64 karakter aman untuk URL",
+      "uppercase": "Output huruf besar",
+      "uppercaseDescription": "Tampilkan huruf Hex / Base32 dalam huruf kapital",
+      "generatedIds": "ID yang Dibuat"
+    },
+    "password": {
+      "modePassword": "Kata Sandi",
+      "modePassphrase": "Frasa Sandi",
+      "optionsTitle": "Opsi Generator Rahasia",
+      "type": "Jenis",
+      "symbols": "Simbol (!@#$...)",
+      "characterClasses": "Kelas Karakter",
+      "uppercase": "Huruf besar (A–Z)",
+      "lowercase": "Huruf kecil (a–z)",
+      "digits": "Angka (0–9)",
+      "excludeAmbiguous": "Kecualikan karakter ambigu",
+      "excludeAmbiguousDescription": "Menghapus I, l, 1, O, 0, o",
+      "wordCount": "Jumlah Kata",
+      "capitalizeWords": "Kapitalkan kata",
+      "appendNumber": "Tambahkan angka 2 digit",
+      "separator": "Pemisah",
+      "separatorLabel": "Pemisah kata",
+      "pinLength": "Panjang PIN",
+      "entropy": "Entropi",
+      "entropyValue": "{{bits}} bit",
+      "strength": "Kekuatan",
+      "strengthWeak": "lemah",
+      "strengthFair": "cukup",
+      "strengthStrong": "kuat",
+      "strengthVeryStrong": "Sangat Kuat",
+      "generatedSecrets": "Rahasia yang Dibuat"
+    }
+  },
+  "cryptoJwt": {
+    "durationDaysHours": "{{days}} hr {{hours}} jam",
+    "durationHoursMinutes": "{{hours}} jam {{mins}} mnt",
+    "durationMinutes": "{{mins}} mnt",
+    "expiredAgo": "Kedaluwarsa {{duration}} lalu",
+    "validFor": "Berlaku selama {{duration}}",
+    "unknownAlgorithm": "tidak diketahui",
+    "verificationFailed": "Verifikasi gagal",
+    "jwtTitle": "JSON Web Token",
+    "encodedJwt": "JWT Terenkode",
+    "jwtPlaceholder": "Tempel JWT (header.payload.signature)...",
+    "verifyTitle": "Verifikasi Tanda Tangan HMAC (Opsional)",
+    "secretLabel": "Kunci rahasia bersama HMAC",
+    "secretPlaceholder": "Kunci rahasia bersama untuk HS256 / HS384 / HS512...",
+    "statAlg": "Alg",
+    "statStatus": "Status",
+    "headerJson": "Header (JSON)",
+    "payloadClaimsJson": "Klaim Payload (JSON)"
+  },
+  "cryptoEncode": {
+    "direction": {
+      "encode": "Enkode",
+      "decode": "Dekode"
+    },
+    "source": {
+      "text": "Teks",
+      "file": "File / Data-URI"
+    },
+    "settingsTitle": "Pengaturan Pengodean",
+    "directionLabel": "Arah",
+    "formatLabel": "Format",
+    "sourceLabel": "Sumber",
+    "dropFile": "Letakkan file biner/gambar apa saja untuk dienkode",
+    "plaintext": "Teks Biasa",
+    "encodedLabel": "Terenkode ({{format}})",
+    "decodedOutput": "Output Terdekode"
+  },
+  "cryptoEncrypt": {
+    "action": {
+      "encrypt": "Enkripsi",
+      "decrypt": "Dekripsi"
+    },
+    "outputFormat": {
+      "ascii": "Teks ASCII",
+      "binary": "Biner"
+    },
+    "inputType": {
+      "text": "Teks",
+      "file": "File"
+    },
+    "cipherHints": {
+      "age": "Format Age standar — kompatibel dengan CLI age.",
+      "aes256gcm": "Sandi AES-256-GCM terautentikasi dengan derivasi kunci PBKDF2-SHA256.",
+      "xchacha20poly1305": "Sandi terautentikasi modern dengan nonce 192-bit, cepat di perangkat lunak.",
+      "chacha20poly1305": "Sandi terautentikasi RFC 8439 yang digunakan di TLS 1.3 dan WireGuard.",
+      "opensslAes256cbc": "Kompatibel dengan openssl enc -d -aes-256-cbc -pbkdf2 (CBC tanpa autentikasi; utamakan Age/AEAD kecuali kompatibilitas OpenSSL diperlukan)."
+    },
+    "encryptFile": "Enkripsi File",
+    "decryptFile": "Dekripsi File",
+    "optionsTitle": "Opsi Enkripsi",
+    "descLargeFile": "File besar terdeteksi (>2 MB) — klik tombol di antara input dan output saat siap.",
+    "descDecrypt": "Otomatis mendeteksi Age, AES-256-GCM, XChaCha20-Poly1305, ChaCha20-Poly1305, dan OpenSSL AES-256-CBC (biner atau ASCII/Base64).",
+    "descEncrypt": "Berjalan langsung secara otomatis setelah frasa sandi dimasukkan.",
+    "infoAge": "<age>Age</age> menggunakan scrypt + ChaCha20-Poly1305 dan kompatibel langsung dengan CLI <cmd>age</cmd>.",
+    "infoAead": "<aes>AES-256-GCM</aes>, <xchacha>XChaCha20-Poly1305</xchacha>, dan <chacha>ChaCha20-Poly1305</chacha> menurunkan kunci 256-bit melalui PBKDF2-HMAC-SHA256 (100.000 iterasi) dengan salt acak 128-bit dan tag enkripsi terautentikasi.",
+    "infoOpenssl": "<openssl>OpenSSL AES-256-CBC</openssl> cocok dengan <cmd>openssl enc -aes-256-cbc -pbkdf2 -salt</cmd> (tambahkan <flag>-a</flag> untuk Base64 ASCII). CBC tidak terautentikasi; utamakan Age atau sandi AEAD kecuali interoperabilitas OpenSSL diperlukan.",
+    "actionLabel": "Tindakan",
+    "cipherLabel": "Sandi",
+    "outputFormatLabel": "Format Output",
+    "inputTypeLabel": "Jenis Input",
+    "passphraseLabel": "Frasa Sandi",
+    "passphrasePlaceholder": "Masukkan frasa sandi yang kuat...",
+    "rememberPassphraseFile": "<bold>Ingat frasa sandi Anda:</bold> semuanya dienkripsi secara lokal dan tidak pernah disimpan. Tanpa frasa sandi yang persis sama ini, file Anda tidak dapat didekripsi atau dipulihkan di kemudian hari.",
+    "rememberPassphraseMessage": "<bold>Ingat frasa sandi Anda:</bold> semuanya dienkripsi secara lokal dan tidak pernah disimpan. Tanpa frasa sandi yang persis sama ini, pesan Anda tidak dapat didekripsi atau dipulihkan di kemudian hari.",
+    "plaintext": "Teks Biasa",
+    "encryptedText": "Teks Terenkripsi",
+    "binaryReadyTitle": "Output biner terenkripsi siap",
+    "binaryReadyBody": "Simpan <file>{{filename}}</file> di bawah, atau ubah Format Output ke <bold>Teks ASCII</bold> untuk blok yang dapat disalin-tempel.",
+    "outputPreview": "Pratinjau Output"
+  },
+  "cryptoKeygen": {
+    "regenerate": "Buat Ulang",
+    "optionsTitle": "Opsi Pasangan Kunci SSH",
+    "optionsDescription": "Membuat pasangan kunci Ed25519 baru secara otomatis setiap kali opsi berubah.",
+    "commentLabel": "Komentar Kunci",
+    "commentPlaceholder": "you@hostname",
+    "passphraseLabel": "Frasa Sandi Kunci Privat (Opsional)",
+    "passphrasePlaceholder": "Kosongkan untuk kunci tanpa enkripsi",
+    "statType": "Jenis",
+    "statFingerprint": "Sidik Jari",
+    "publicKeyLabel": "Kunci Publik (id_ed25519.pub)",
+    "privateKeyLabel": "Kunci Privat (id_ed25519)"
+  },
+  "cryptoAdvanced": {
+    "totp": {
+      "optionsTitle": "Rahasia TOTP / otpauth:// Sementara",
+      "optionsDescription": "Penguji yang benar-benar sementara — rahasia hanya disimpan di memori dan tidak pernah disimpan atau dikirim.",
+      "secretLabel": "Rahasia Base32 atau URI `otpauth://`",
+      "secretPlaceholder": "JBSWY3DPEHPK3PXP atau otpauth://totp/...",
+      "algorithm": "Algoritma",
+      "digits": "Digit",
+      "digitsOption_other": "{{count}} Digit",
+      "period": "Periode (d)",
+      "issuer": "Penerbit",
+      "account": "Akun",
+      "liveCodeLabel": "Kode Sekali Pakai {{algorithm}} Langsung",
+      "rotatesIn": "Berganti dalam {{seconds}}d · Penghitung {{counter}}",
+      "uriLabel": "URI otpauth://",
+      "openAsQr": "Buka URI sebagai QR"
+    },
+    "cert": {
+      "optionsTitle": "Rantai PEM atau Sertifikat DER",
+      "optionsDescription": "Letakkan file .pem, .crt, .cer, atau .der atau tempel blok PEM.",
+      "dropFile": "Letakkan file sertifikat (.pem, .crt, .cer, .der)",
+      "pastePem": "Atau tempel sertifikat PEM",
+      "pemPlaceholder": "-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----",
+      "statCertificates": "Sertifikat",
+      "statEncoding": "Pengodean",
+      "certHeading": "Sert. #{{index}} · X.509 v{{version}}",
+      "expired": "Kedaluwarsa",
+      "withinValidity": "Dalam Masa Berlaku",
+      "selfIssued": "Diterbitkan Sendiri",
+      "subject": "Subjek",
+      "issuer": "Penerbit",
+      "validFrom": "Berlaku Mulai",
+      "validUntil": "Berlaku Hingga",
+      "serial": "Serial",
+      "algorithms": "Algoritma",
+      "san": "Nama Alternatif Subjek (SAN)",
+      "sha256Fingerprint": "Sidik Jari SHA-256",
+      "sha1Fingerprint": "Sidik Jari SHA-1",
+      "inspectAnother": "Periksa Lainnya"
+    }
+  }
+}

@@ -7,6 +7,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   clientPointToImagePixel,
   extractPixelNeighborhood,
@@ -30,10 +31,12 @@ export function PixelSamplerStage({
   imageUrl,
   sourcePixels,
   currentColor,
-  alt = 'Source image',
+  alt,
   onPickColor,
   onCancel,
 }: PixelSamplerStageProps) {
+  const { t } = useTranslation('tools-image');
+  const resolvedAlt = alt ?? t('aiBgRemove.sampler.defaultAlt');
   const imgRef = useRef<HTMLImageElement | null>(null);
   const pointerActiveRef = useRef(false);
   const handledByPointerRef = useRef(false);
@@ -136,14 +139,14 @@ export function PixelSamplerStage({
       <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border-default bg-surface-subtle/60 px-3.5 py-2.5">
         <div className="inline-flex items-center gap-2 text-xs font-medium text-text-primary">
           <Pipette className="h-4 w-4 shrink-0 text-accent" />
-          <span>Click or tap a pixel on the image to pick the key color</span>
+          <span>{t('aiBgRemove.sampler.instructions')}</span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           {hovered && loupeGrid ? (
             <div className="flex items-center gap-2 rounded-xl border border-border-default bg-surface-card px-2 py-1">
               <div
-                aria-label="Pixel loupe preview"
+                aria-label={t('aiBgRemove.sampler.loupeAria')}
                 className="grid h-14 w-14 shrink-0 grid-cols-7 grid-rows-7 overflow-hidden rounded-md border border-border-strong bg-zinc-900"
               >
                 {loupeGrid.flatMap((row, rIdx) =>
@@ -190,19 +193,19 @@ export function PixelSamplerStage({
                 className="h-3 w-3 rounded-xs border border-border-strong"
                 style={{ backgroundColor: currentColor }}
               />
-              <span>Current:</span>
+              <span>{t('aiBgRemove.sampler.currentLabel')}</span>
               <span className="font-mono text-text-primary">{currentColor.toUpperCase()}</span>
             </div>
           )}
 
           <button
             type="button"
-            aria-label="Cancel pixel picker"
+            aria-label={t('aiBgRemove.picker.cancelAria')}
             onClick={onCancel}
             className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-border-default bg-surface-card px-2.5 text-xs font-medium text-text-primary hover:border-border-strong hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <X className="h-3.5 w-3.5" />
-            <span>Cancel</span>
+            <span>{t('aiBgRemove.picker.cancel')}</span>
           </button>
         </div>
       </div>
@@ -212,8 +215,8 @@ export function PixelSamplerStage({
           <img
             ref={imgRef}
             src={imageUrl}
-            alt={alt}
-            aria-label="Click a pixel on the image to pick the chroma key color"
+            alt={resolvedAlt}
+            aria-label={t('aiBgRemove.sampler.imageAria')}
             draggable={false}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}

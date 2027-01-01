@@ -1,0 +1,189 @@
+{
+  "calcNetwork": {
+    "inputTitle": "Ввод CIDR / подсети",
+    "inputAria": "CIDR или IP-подсеть",
+    "inputPlaceholder": "10.0.0.1/24 или 2001:db8::1/64",
+    "version": "Версия",
+    "prefix": "Префикс",
+    "totalIps": "Всего IP",
+    "breakdownTitle": "Разбор подсети",
+    "network": "Сеть",
+    "broadcast": "Широковещательный",
+    "netmask": "Маска подсети",
+    "wildcard": "Обратная маска",
+    "firstHost": "Первый хост",
+    "lastHost": "Последний хост"
+  },
+  "netUrl": {
+    "title": "Инспектор сети и веб-данных",
+    "toolLabel": "Инструмент",
+    "tabs": {
+      "url": "URL и Punycode",
+      "html": "HTML-сущности",
+      "ua": "User-Agent",
+      "http": "Статус HTTP"
+    },
+    "url": {
+      "inputLabel": "URL для проверки",
+      "protocol": "Протокол",
+      "host": "Хост",
+      "idnHomograph": "IDN / Омографы",
+      "warning": "Предупреждение",
+      "clean": "Чисто",
+      "origin": "Источник (origin):",
+      "port": "Порт:",
+      "defaultPort": "(по умолчанию)",
+      "path": "Путь:",
+      "hash": "Хэш:",
+      "queryParamsTitle": "Параметры запроса ({{count}})",
+      "queryKeyAria": "Ключ параметра {{index}}",
+      "queryValueAria": "Значение параметра {{index}}",
+      "removeParamAria": "Удалить параметр {{index}}",
+      "addParam": "Добавить параметр"
+    },
+    "html": {
+      "directionLabel": "Направление",
+      "escape": "Экранировать сущности",
+      "unescape": "Декодировать сущности",
+      "inputLabel": "Ввод HTML / текста",
+      "escapedOutput": "Экранированные HTML-сущности",
+      "decodedOutput": "Декодированный текст"
+    },
+    "ua": {
+      "inputLabel": "Строка User-Agent",
+      "browser": "Браузер",
+      "os": "ОС",
+      "device": "Устройство"
+    },
+    "http": {
+      "searchLabel": "Поиск кодов статуса",
+      "searchPlaceholder": "404, таймаут, перенаправление...",
+      "colCode": "Код",
+      "colReason": "Причина",
+      "colDescription": "Описание"
+    }
+  },
+  "barcodeStudio": {
+    "generate": {
+      "settingsTitle": "Настройки штрихкодов и QR",
+      "symbologyLabel": "Символика",
+      "contentAria": "Содержимое штрихкода или QR-кода",
+      "contentPlaceholder": "URL, текст или числовой штрихкод...",
+      "moduleScale": "Масштаб модуля",
+      "format": "Формат",
+      "pngSize": "Размер PNG",
+      "previewAlt": "Сгенерированный штрихкод {{format}}"
+    },
+    "scan": {
+      "inputTitle": "Изображение для сканирования",
+      "dropzoneLabel": "Перетащите изображение с QR-кодом или штрихкодом",
+      "outputTitle": "Декодированные данные",
+      "detected": "Обнаружено"
+    }
+  },
+  "devAdvanced": {
+    "hex": {
+      "inputTitle": "Бинарные данные",
+      "inputDescription": "Перетащите любой файл для определения сигнатур, расчёта энтропии Шеннона, извлечения строк и просмотра Hex.",
+      "dropzoneLabel": "Перетащите любой бинарный или неизвестный файл",
+      "textInputLabel": "Или проверьте байты текста UTF-8",
+      "minStringLength": "Мин. длина печатной строки ({{length}})",
+      "detectedFormat": "Определённый формат",
+      "unknown": "Неизвестно",
+      "entropy": "Энтропия",
+      "printable": "Печатные",
+      "nulls": "Нулевые байты",
+      "shannonEntropy": "Энтропия Шеннона",
+      "hexDumpPage": "Hex-дамп — Страница {{page}} / {{totalPages}} (смещение 0x{{offset}})",
+      "prevPageAria": "Предыдущая страница Hex",
+      "nextPageAria": "Следующая страница Hex",
+      "empty": "(пусто)",
+      "stringsTitle": "Печатные строки ({{count}})",
+      "stringsDescription": "Отфильтрованные последовательности ASCII, найденные в данных.",
+      "stringsFilterPlaceholder": "Фильтр извлечённых строк...",
+      "noStrings": "Подходящие печатные строки не найдены."
+    },
+    "jsonTypes": {
+      "inputTitle": "Исходный JSON и цель",
+      "inputDescription": "Выводите вложенные структуры, необязательные поля массивов и схемы.",
+      "targetLabel": "Цель",
+      "rootTypeName": "Имя корневого типа",
+      "jsonInputLabel": "Ввод JSON",
+      "generatedLabel": "Сгенерированный код: {{target}}"
+    }
+  },
+  "designCssGen": {
+    "controlsTitle": "Параметры стиля",
+    "controlsDescription": "Визуальный генератор CSS и Tailwind в реальном времени.",
+    "generatorLabel": "Генератор",
+    "frostedGlassPreview": "Предпросмотр матового стекла",
+    "livePreview": "Предпросмотр",
+    "mode": "Режим",
+    "tailwind": "Tailwind",
+    "cssCode": "Код CSS",
+    "tailwindSnippet": "Фрагмент классов Tailwind",
+    "resetPreset": "Сбросить пресет",
+    "modes": {
+      "gradient": "Градиент",
+      "shadow": "Тень блока",
+      "radius": "Скругление углов",
+      "glass": "Глассморфизм"
+    },
+    "gradientKinds": {
+      "linear": "Линейный",
+      "radial": "Радиальный",
+      "conic": "Конический"
+    },
+    "gradient": {
+      "typeLabel": "Тип",
+      "angle": "Угол ({{angle}}°)",
+      "removeStopAria": "Удалить точку цвета {{index}}",
+      "addStop": "Точка",
+      "colorHex": "Цвет (Hex)",
+      "position": "Позиция ({{position}}%)"
+    },
+    "shadow": {
+      "offsetX": "Смещение X ({{value}}px)",
+      "offsetY": "Смещение Y ({{value}}px)",
+      "blur": "Размытие ({{value}}px)",
+      "spread": "Растяжение ({{value}}px)",
+      "opacity": "Непрозрачность ({{value}})",
+      "color": "Цвет",
+      "inset": "Внутренняя тень"
+    },
+    "radius": {
+      "linkCorners": "Связать все четыре угла",
+      "topLeft": "Верхний левый ({{value}}px)",
+      "topRight": "Верхний правый ({{value}}px)",
+      "bottomLeft": "Нижний левый ({{value}}px)",
+      "bottomRight": "Нижний правый ({{value}}px)"
+    },
+    "glass": {
+      "tintOpacity": "Непрозрачность оттенка ({{value}})",
+      "backdropBlur": "Размытие фона ({{value}}px)",
+      "borderOpacity": "Непрозрачность рамки ({{value}})",
+      "radius": "Радиус ({{value}}px)",
+      "tintColor": "Цвет оттенка"
+    }
+  },
+  "archiveStudio": {
+    "extract": {
+      "inputTitle": "Проверка и распаковка архива",
+      "dropzoneLabel": "Перетащите архив .zip, .tar, .tar.gz, .gz или .7z",
+      "format": "Формат",
+      "entries": "Элементы",
+      "contentsTitle": "Содержимое архива (нажмите «Извлечь» на любом файле)",
+      "directory": "Каталог",
+      "extractButton": "Извлечь"
+    },
+    "create": {
+      "buildButton": "Собрать архив .{{format}}",
+      "inputTitle": "Создание архива (.zip / .7z / .tar.gz / .tar)",
+      "formatLabel": "Выходной формат архива",
+      "dropzoneLabel": "Добавьте файлы для локальной упаковки",
+      "removeFileAria": "Удалить файл",
+      "successTitle": "Архив успешно создан",
+      "archiveStat": "Архив"
+    }
+  }
+}

@@ -1,0 +1,200 @@
+{
+  "cryptoHash": {
+    "mode": {
+      "text": "文本",
+      "file": "文件"
+    },
+    "inputSource": "输入来源",
+    "plaintextInput": "明文输入",
+    "plaintextPlaceholder": "输入或粘贴文本以实时计算哈希...",
+    "dropFile": "拖放任意文件以计算哈希",
+    "verifyChecksum": "校验哈希值（可选）",
+    "expectedChecksumLabel": "预期校验和（Hex）",
+    "expectedChecksumPlaceholder": "粘贴预期的 BLAKE3、SHA-256、SHA-512、SHA-1 或 MD5 Hex 值...",
+    "checksumMatch": "校验和与 {{algorithm}} 匹配",
+    "checksumMismatch": "没有计算出的摘要与此校验和匹配",
+    "statBytes": "字节",
+    "statAlgorithms": "算法",
+    "computedDigests": "计算出的摘要",
+    "copyDigestLabel": "复制 {{algorithm}} 摘要",
+    "copied": "已复制",
+    "copy": "复制"
+  },
+  "cryptoId": {
+    "regenerate": "重新生成",
+    "count": "数量",
+    "length": "长度",
+    "generated": "已生成",
+    "id": {
+      "optionsTitle": "ID 生成器选项",
+      "format": "格式",
+      "customAlphabet": "自定义字符集",
+      "customAlphabetLabel": "自定义 NanoID 字符集",
+      "customAlphabetPlaceholder": "默认为 URL 安全的 64 字符集",
+      "uppercase": "大写输出",
+      "uppercaseDescription": "将 Hex / Base32 字母显示为大写",
+      "generatedIds": "已生成的 ID"
+    },
+    "password": {
+      "modePassword": "密码",
+      "modePassphrase": "口令短语",
+      "optionsTitle": "密钥生成器选项",
+      "type": "类型",
+      "symbols": "符号 (!@#$...)",
+      "characterClasses": "字符类别",
+      "uppercase": "大写字母 (A–Z)",
+      "lowercase": "小写字母 (a–z)",
+      "digits": "数字 (0–9)",
+      "excludeAmbiguous": "排除易混淆字符",
+      "excludeAmbiguousDescription": "移除 I、l、1、O、0、o",
+      "wordCount": "词数",
+      "capitalizeWords": "首字母大写",
+      "appendNumber": "附加 2 位数字",
+      "separator": "分隔符",
+      "separatorLabel": "单词分隔符",
+      "pinLength": "PIN 长度",
+      "entropy": "熵值",
+      "entropyValue": "{{bits}} 位",
+      "strength": "强度",
+      "strengthWeak": "弱",
+      "strengthFair": "一般",
+      "strengthStrong": "强",
+      "strengthVeryStrong": "极强",
+      "generatedSecrets": "已生成的密钥"
+    }
+  },
+  "cryptoJwt": {
+    "durationDaysHours": "{{days}}天 {{hours}}小时",
+    "durationHoursMinutes": "{{hours}}小时 {{mins}}分钟",
+    "durationMinutes": "{{mins}}分钟",
+    "expiredAgo": "已于 {{duration}}前过期",
+    "validFor": "有效期剩余 {{duration}}",
+    "unknownAlgorithm": "未知",
+    "verificationFailed": "验证失败",
+    "jwtTitle": "JSON Web Token",
+    "encodedJwt": "已编码的 JWT",
+    "jwtPlaceholder": "粘贴 JWT (header.payload.signature)...",
+    "verifyTitle": "验证 HMAC 签名（可选）",
+    "secretLabel": "HMAC 共享密钥",
+    "secretPlaceholder": "用于 HS256 / HS384 / HS512 的共享密钥...",
+    "statAlg": "算法",
+    "statStatus": "状态",
+    "headerJson": "头部（JSON）",
+    "payloadClaimsJson": "载荷声明（JSON）"
+  },
+  "cryptoEncode": {
+    "direction": {
+      "encode": "编码",
+      "decode": "解码"
+    },
+    "source": {
+      "text": "文本",
+      "file": "文件 / Data-URI"
+    },
+    "settingsTitle": "编码设置",
+    "directionLabel": "方向",
+    "formatLabel": "格式",
+    "sourceLabel": "来源",
+    "dropFile": "拖放任意二进制/图片文件以编码",
+    "plaintext": "明文",
+    "encodedLabel": "已编码（{{format}}）",
+    "decodedOutput": "解码输出"
+  },
+  "cryptoEncrypt": {
+    "action": {
+      "encrypt": "加密",
+      "decrypt": "解密"
+    },
+    "outputFormat": {
+      "ascii": "ASCII 文本",
+      "binary": "二进制"
+    },
+    "inputType": {
+      "text": "文本",
+      "file": "文件"
+    },
+    "cipherHints": {
+      "age": "标准 Age 格式 —— 与 age CLI 兼容。",
+      "aes256gcm": "带 PBKDF2-SHA256 密钥派生的认证加密算法 AES-256-GCM。",
+      "xchacha20poly1305": "采用 192 位 nonce 的现代认证加密算法，软件实现速度快。",
+      "chacha20poly1305": "TLS 1.3 和 WireGuard 使用的 RFC 8439 认证加密算法。",
+      "opensslAes256cbc": "兼容 openssl enc -d -aes-256-cbc -pbkdf2（未认证的 CBC；除非需要兼容 OpenSSL，否则请优先选择 Age/AEAD）。"
+    },
+    "encryptFile": "加密文件",
+    "decryptFile": "解密文件",
+    "optionsTitle": "加密选项",
+    "descLargeFile": "检测到大文件（>2 MB）—— 准备好后点击输入与输出之间的按钮。",
+    "descDecrypt": "自动识别 Age、AES-256-GCM、XChaCha20-Poly1305、ChaCha20-Poly1305 和 OpenSSL AES-256-CBC（二进制或 ASCII/Base64）。",
+    "descEncrypt": "输入口令后将自动实时运行。",
+    "infoAge": "<age>Age</age> 使用 scrypt + ChaCha20-Poly1305，可与 <cmd>age</cmd> CLI 直接互通。",
+    "infoAead": "<aes>AES-256-GCM</aes>、<xchacha>XChaCha20-Poly1305</xchacha> 和 <chacha>ChaCha20-Poly1305</chacha> 通过 PBKDF2-HMAC-SHA256（100,000 次迭代）配合随机 128 位盐派生 256 位密钥，并使用认证加密标签。",
+    "infoOpenssl": "<openssl>OpenSSL AES-256-CBC</openssl> 与 <cmd>openssl enc -aes-256-cbc -pbkdf2 -salt</cmd> 兼容（添加 <flag>-a</flag> 生成 Base64 ASCII）。CBC 未经认证；除非需要与 OpenSSL 互通，否则请优先使用 Age 或 AEAD 算法。",
+    "actionLabel": "操作",
+    "cipherLabel": "加密算法",
+    "outputFormatLabel": "输出格式",
+    "inputTypeLabel": "输入类型",
+    "passphraseLabel": "口令",
+    "passphrasePlaceholder": "输入高强度口令...",
+    "rememberPassphraseFile": "<bold>请牢记您的口令：</bold>所有内容均在本地加密且绝不会保存。没有完全一致的口令，日后将无法解密或恢复您的文件。",
+    "rememberPassphraseMessage": "<bold>请牢记您的口令：</bold>所有内容均在本地加密且绝不会保存。没有完全一致的口令，日后将无法解密或恢复您的消息。",
+    "plaintext": "明文",
+    "encryptedText": "密文",
+    "binaryReadyTitle": "加密二进制输出已就绪",
+    "binaryReadyBody": "在下方保存 <file>{{filename}}</file>，或将输出格式切换为 <bold>ASCII 文本</bold> 以获取可直接复制粘贴的内容。",
+    "outputPreview": "输出预览"
+  },
+  "cryptoKeygen": {
+    "regenerate": "重新生成",
+    "optionsTitle": "SSH 密钥对选项",
+    "optionsDescription": "每当选项更改时，会自动生成新的 Ed25519 密钥对。",
+    "commentLabel": "密钥注释",
+    "commentPlaceholder": "you@hostname",
+    "passphraseLabel": "私钥口令（可选）",
+    "passphrasePlaceholder": "留空则生成未加密密钥",
+    "statType": "类型",
+    "statFingerprint": "指纹",
+    "publicKeyLabel": "公钥 (id_ed25519.pub)",
+    "privateKeyLabel": "私钥 (id_ed25519)"
+  },
+  "cryptoAdvanced": {
+    "totp": {
+      "optionsTitle": "临时 TOTP / otpauth:// 密钥",
+      "optionsDescription": "严格临时的测试工具 —— 密钥仅保留在内存中，绝不存储或发送。",
+      "secretLabel": "Base32 密钥或 `otpauth://` URI",
+      "secretPlaceholder": "JBSWY3DPEHPK3PXP 或 otpauth://totp/...",
+      "algorithm": "算法",
+      "digits": "位数",
+      "digitsOption_other": "{{count}} 位",
+      "period": "周期（秒）",
+      "issuer": "颁发者",
+      "account": "账户",
+      "liveCodeLabel": "实时 {{algorithm}} 动态验证码",
+      "rotatesIn": "{{seconds}} 秒后刷新 · 计数器 {{counter}}",
+      "uriLabel": "otpauth:// URI",
+      "openAsQr": "将 URI 打开为二维码"
+    },
+    "cert": {
+      "optionsTitle": "PEM 证书链或 DER 证书",
+      "optionsDescription": "拖放 .pem、.crt、.cer 或 .der 文件，或粘贴 PEM 文本块。",
+      "dropFile": "拖放证书文件（.pem、.crt、.cer、.der）",
+      "pastePem": "或粘贴 PEM 证书",
+      "pemPlaceholder": "-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----",
+      "statCertificates": "证书数量",
+      "statEncoding": "编码",
+      "certHeading": "证书 #{{index}} · X.509 v{{version}}",
+      "expired": "已过期",
+      "withinValidity": "在有效期内",
+      "selfIssued": "自签发",
+      "subject": "主题",
+      "issuer": "颁发者",
+      "validFrom": "生效时间",
+      "validUntil": "过期时间",
+      "serial": "序列号",
+      "algorithms": "算法",
+      "san": "主题备用名称（SAN）",
+      "sha256Fingerprint": "SHA-256 指纹",
+      "sha1Fingerprint": "SHA-1 指纹",
+      "inspectAnother": "检查另一份证书"
+    }
+  }
+}

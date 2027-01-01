@@ -1,6 +1,7 @@
 import { Check, Copy, Image as ImageIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { HexColorPicker } from 'react-colorful';
+import { useTranslation } from 'react-i18next';
 import {
   ActionBar,
   AdvancedAccordion,
@@ -170,6 +171,7 @@ async function convertSingleImage(
 }
 
 export function ImgConvertTool() {
+  const { t } = useTranslation('tools-image');
   const [files, setFiles] = useState<LoadedFile[]>([]);
   const [format, setFormat] = useState<ConvertFormat>('webp');
   const [quality, setQuality] = useState(85);
@@ -265,7 +267,13 @@ export function ImgConvertTool() {
           setBatchItems([]);
           setBatchZip(null);
           if (format === 'avif' || format === 'jxl' || format === 'jpeg') {
-            setProgress({ current: 1, total: 1, stage: `Encoding ${format === 'jpeg' ? 'MozJPEG' : format.toUpperCase()}...` });
+            setProgress({
+              current: 1,
+              total: 1,
+              stage: t('imgStudio.convert.encodingStage', {
+                codec: format === 'jpeg' ? 'MozJPEG' : format.toUpperCase(),
+              }),
+            });
           }
           const out = await convertSingleImage(files[0], format, convertOpts);
           if (runIdRef.current !== id) return;
@@ -281,7 +289,11 @@ export function ImgConvertTool() {
             setProgress({
               current: i + 1,
               total: files.length,
-              stage: `Converting ${i + 1}/${files.length}: ${f.name}`,
+              stage: t('imgStudio.convert.convertingStage', {
+                current: i + 1,
+                total: files.length,
+                name: f.name,
+              }),
             });
             const out = await convertSingleImage(f, format, convertOpts);
             const ext = out.suggestedExt || (format === 'jpeg' ? 'jpg' : format);
@@ -294,7 +306,11 @@ export function ImgConvertTool() {
             });
           }
           if (runIdRef.current !== id) return;
-          setProgress({ current: files.length, total: files.length, stage: 'Packing ZIP archive...' });
+          setProgress({
+            current: files.length,
+            total: files.length,
+            stage: t('imgStudio.convert.packingZipStage'),
+          });
           const zip = await engines.archive.create(
             outputs.map((o) => ({ name: o.filename, bytes: o.bytes })),
             'zip',
@@ -352,13 +368,13 @@ export function ImgConvertTool() {
       inputPanel={
         <>
           <OptionGroup
-            title="Source Images"
-            info="Powered by Squoosh WASM codecs (WebP, AVIF, JXL, MozJPEG, OxiPNG) plus GIF/BMP/ICO, with transparent AVIF, JXL, and iPhone HEIC/HEIF input decoding and multi-file batch ZIP export."
+            title={t('imgStudio.convert.sourceTitle')}
+            info={t('imgStudio.convert.sourceInfo')}
           >
             <FileDropzone
               accept="image/*,.heic,.heif,.jxl,.avif"
               multiple
-              label="Drop one or more images (PNG, JPG, WebP, HEIC, AVIF, JXL)"
+              label={t('imgStudio.convert.dropzone')}
               file={singleFile}
               onFile={(loaded) => {
                 setFiles([loaded]);
@@ -388,9 +404,9 @@ export function ImgConvertTool() {
             />
           </OptionGroup>
 
-          <OptionGroup title="Output Format & Codec Settings">
+          <OptionGroup title={t('imgStudio.convert.formatTitle')}>
             <SegmentedControl
-              label="Target Format"
+              label={t('imgStudio.convert.targetFormat')}
               options={[
                 { value: 'webp', label: 'WebP' },
                 { value: 'avif', label: 'AVIF' },
@@ -407,7 +423,9 @@ export function ImgConvertTool() {
 
             {supportsQuality && (
               <SliderField
-                label={`${format === 'jpeg' ? 'JPEG' : format.toUpperCase()} Quality`}
+                label={t('imgStudio.convert.qualityLabel', {
+                  format: format === 'jpeg' ? 'JPEG' : format.toUpperCase(),
+                })}
                 value={quality}
                 min={10}
                 max={100}
@@ -419,7 +437,7 @@ export function ImgConvertTool() {
 
             {format === 'png' && (
               <SliderField
-                label="PNG Compression Level (OxiPNG)"
+                label={t('imgStudio.convert.pngCompression')}
                 value={pngCompression}
                 min={0}
                 max={6}
@@ -431,20 +449,23 @@ export function ImgConvertTool() {
           </OptionGroup>
 
           <OptionGroup
-            title="Resize"
+            title={t('imgStudio.convert.resizeTitle')}
             description={
               sourceDims
-                ? `Source resolution: ${sourceDims.width}×${sourceDims.height} px`
-                : 'Optionally cap max width, scale by a factor, or set a target resolution.'
+                ? t('imgStudio.convert.sourceResolution', {
+                    width: sourceDims.width,
+                    height: sourceDims.height,
+                  })
+                : t('imgStudio.convert.resizeDescription')
             }
           >
             <SegmentedControl
-              label="Resize Mode"
+              label={t('imgStudio.convert.resizeMode')}
               options={[
-                { value: 'original', label: 'Original' },
-                { value: 'maxWidth', label: 'Max Width' },
-                { value: 'scale', label: 'Scale Factor' },
-                { value: 'resolution', label: 'Resolution' },
+                { value: 'original', label: t('imgStudio.convert.resizeOriginal') },
+                { value: 'maxWidth', label: t('imgStudio.convert.resizeMaxWidth') },
+                { value: 'scale', label: t('imgStudio.convert.resizeScale') },
+                { value: 'resolution', label: t('imgStudio.convert.resizeResolution') },
               ]}
               value={resizeMode}
               onChange={(next) => {
@@ -458,7 +479,7 @@ export function ImgConvertTool() {
 
             {resizeMode === 'maxWidth' && (
               <SliderField
-                label="Max Width (0 = original)"
+                label={t('imgStudio.convert.maxWidth')}
                 value={maxWidth}
                 min={0}
                 max={3840}
@@ -472,7 +493,7 @@ export function ImgConvertTool() {
             {resizeMode === 'scale' && (
               <>
                 <SliderField
-                  label="Scale Factor"
+                  label={t('imgStudio.convert.scaleFactor')}
                   value={scaleFactor}
                   min={0.25}
                   max={4}
@@ -508,7 +529,7 @@ export function ImgConvertTool() {
                       htmlFor="img-convert-width"
                       className="text-xs font-semibold text-text-muted"
                     >
-                      Width (px)
+                      {t('imgStudio.convert.widthLabel')}
                     </label>
                     <input
                       id="img-convert-width"
@@ -517,7 +538,11 @@ export function ImgConvertTool() {
                       max={16384}
                       value={targetWidth}
                       onChange={(e) => handleWidthChange(e.target.value)}
-                      placeholder={sourceDims ? String(sourceDims.width) : 'Auto'}
+                      placeholder={
+                        sourceDims
+                          ? String(sourceDims.width)
+                          : t('imgStudio.convert.autoPlaceholder')
+                      }
                       className="min-h-10 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-sm tabular-nums text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
                     />
                   </div>
@@ -526,7 +551,7 @@ export function ImgConvertTool() {
                       htmlFor="img-convert-height"
                       className="text-xs font-semibold text-text-muted"
                     >
-                      Height (px)
+                      {t('imgStudio.convert.heightLabel')}
                     </label>
                     <input
                       id="img-convert-height"
@@ -535,13 +560,17 @@ export function ImgConvertTool() {
                       max={16384}
                       value={targetHeight}
                       onChange={(e) => handleHeightChange(e.target.value)}
-                      placeholder={sourceDims ? String(sourceDims.height) : 'Auto'}
+                      placeholder={
+                        sourceDims
+                          ? String(sourceDims.height)
+                          : t('imgStudio.convert.autoPlaceholder')
+                      }
                       className="min-h-10 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-sm tabular-nums text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
                     />
                   </div>
                 </div>
                 <ToggleField
-                  label="Lock aspect ratio"
+                  label={t('imgStudio.convert.lockAspect')}
                   checked={lockAspect}
                   onChange={setLockAspect}
                 />
@@ -570,9 +599,18 @@ export function ImgConvertTool() {
                 afterBytes={result.bytes.byteLength}
                 durationMs={durationMs}
                 items={[
-                  { label: 'Output', value: result.suggestedExt.toUpperCase(), tone: 'success' },
+                  {
+                    label: t('imgStudio.convert.statOutput'),
+                    value: result.suggestedExt.toUpperCase(),
+                    tone: 'success',
+                  },
                   ...(result.stats.width
-                    ? [{ label: 'Dimensions', value: `${result.stats.width}×${result.stats.height}` }]
+                    ? [
+                        {
+                          label: t('imgStudio.convert.statDimensions'),
+                          value: `${result.stats.width}×${result.stats.height}`,
+                        },
+                      ]
                     : []),
                 ]}
               />
@@ -583,14 +621,18 @@ export function ImgConvertTool() {
           )}
 
           {isBatch && batchZip && (
-            <OptionGroup title={`Batch Converted (${batchItems.length} Images)`}>
+            <OptionGroup title={t('imgStudio.convert.batchTitle', { count: batchItems.length })}>
               <ResultStatBar
                 beforeBytes={batchBeforeBytes}
                 afterBytes={batchAfterBytes}
                 durationMs={durationMs}
                 items={[
-                  { label: 'Files', value: String(batchItems.length), tone: 'success' },
-                  { label: 'Format', value: format.toUpperCase() },
+                  {
+                    label: t('imgStudio.convert.statFiles'),
+                    value: String(batchItems.length),
+                    tone: 'success',
+                  },
+                  { label: t('imgStudio.convert.statFormat'), value: format.toUpperCase() },
                 ]}
               />
               <BatchOutputList items={batchItems} />
@@ -610,6 +652,7 @@ export function ImgConvertTool() {
 }
 
 export function ImgEditTool() {
+  const { t } = useTranslation('tools-image');
   const [file, setFile] = useState<LoadedFile | null>(null);
   const [format, setFormat] = useState<'png' | 'webp' | 'jpeg'>('png');
   const [targetWidth, setTargetWidth] = useState(0);
@@ -716,10 +759,10 @@ export function ImgEditTool() {
       })}
       inputPanel={
         <>
-          <OptionGroup title="Source Image">
+          <OptionGroup title={t('imgStudio.edit.sourceTitle')}>
             <FileDropzone
               accept="image/*,.heic,.heif,.jxl"
-              label="Drop an image to edit (PNG, JPG, WebP, HEIC, GIF, BMP)"
+              label={t('imgStudio.edit.dropzone')}
               file={file}
               onFile={(loaded) => {
                 setFile(loaded);
@@ -733,9 +776,9 @@ export function ImgEditTool() {
             />
           </OptionGroup>
 
-          <OptionGroup title="Transform & Resize">
+          <OptionGroup title={t('imgStudio.edit.transformTitle')}>
             <SliderField
-              label="Resize Width (0 = keep)"
+              label={t('imgStudio.edit.resizeWidth')}
               value={targetWidth}
               min={0}
               max={4096}
@@ -745,7 +788,7 @@ export function ImgEditTool() {
               onChange={setTargetWidth}
             />
             <SegmentedControl
-              label="Rotate"
+              label={t('imgStudio.edit.rotate')}
               options={[
                 { value: '0', label: '0°' },
                 { value: '90', label: '90°' },
@@ -755,13 +798,13 @@ export function ImgEditTool() {
               value={rotateDeg}
               onChange={setRotateDeg}
             />
-            <ToggleField label="Flip horizontal" checked={flipH} onChange={setFlipH} />
-            <ToggleField label="Flip vertical" checked={flipV} onChange={setFlipV} />
+            <ToggleField label={t('imgStudio.edit.flipH')} checked={flipH} onChange={setFlipH} />
+            <ToggleField label={t('imgStudio.edit.flipV')} checked={flipV} onChange={setFlipV} />
           </OptionGroup>
 
-          <OptionGroup title="Adjustments & Filters">
+          <OptionGroup title={t('imgStudio.edit.filtersTitle')}>
             <SliderField
-              label="Brightness"
+              label={t('imgStudio.edit.brightness')}
               value={brightness}
               min={-100}
               max={100}
@@ -770,7 +813,7 @@ export function ImgEditTool() {
               onChange={setBrightness}
             />
             <SliderField
-              label="Contrast"
+              label={t('imgStudio.edit.contrast')}
               value={contrast}
               min={-100}
               max={100}
@@ -778,25 +821,33 @@ export function ImgEditTool() {
               defaultValue={0}
               onChange={setContrast}
             />
-            <ToggleField label="Grayscale" checked={grayscale} onChange={setGrayscale} />
-            <ToggleField label="Invert colors" checked={invert} onChange={setInvert} />
-            <ToggleField label="Sharpen" checked={sharpen} onChange={setSharpen} />
+            <ToggleField
+              label={t('imgStudio.edit.grayscale')}
+              checked={grayscale}
+              onChange={setGrayscale}
+            />
+            <ToggleField label={t('imgStudio.edit.invert')} checked={invert} onChange={setInvert} />
+            <ToggleField
+              label={t('imgStudio.edit.sharpen')}
+              checked={sharpen}
+              onChange={setSharpen}
+            />
           </OptionGroup>
 
-          <AdvancedAccordion title="Framing, Watermark & Output Format">
+          <AdvancedAccordion title={t('imgStudio.edit.framingTitle')}>
             <SegmentedControl
-              label="Shape Mask"
+              label={t('imgStudio.edit.shapeMask')}
               options={[
-                { value: 'none', label: 'None' },
-                { value: 'rounded', label: 'Rounded' },
-                { value: 'circle', label: 'Circle' },
-                { value: 'polaroid', label: 'Polaroid' },
+                { value: 'none', label: t('imgStudio.edit.shapeNone') },
+                { value: 'rounded', label: t('imgStudio.edit.shapeRounded') },
+                { value: 'circle', label: t('imgStudio.edit.shapeCircle') },
+                { value: 'polaroid', label: t('imgStudio.edit.shapePolaroid') },
               ]}
               value={shapeMask}
               onChange={setShapeMask}
             />
             <SliderField
-              label="Border Width"
+              label={t('imgStudio.edit.borderWidth')}
               value={borderPx}
               min={0}
               max={64}
@@ -807,10 +858,12 @@ export function ImgEditTool() {
             />
             {borderPx > 0 && (
               <div className="flex items-center gap-3">
-                <span className="text-xs font-medium text-text-muted">Border Color</span>
+                <span className="text-xs font-medium text-text-muted">
+                  {t('imgStudio.edit.borderColor')}
+                </span>
                 <input
                   type="color"
-                  aria-label="Border color"
+                  aria-label={t('imgStudio.edit.borderColorAria')}
                   value={borderColor}
                   onChange={(e) => setBorderColor(e.target.value)}
                   className="h-9 w-12 cursor-pointer rounded-lg border border-border-default bg-surface-card p-0.5"
@@ -820,14 +873,14 @@ export function ImgEditTool() {
             )}
             <input
               type="text"
-              aria-label="Optional text watermark"
+              aria-label={t('imgStudio.edit.watermarkAria')}
               value={watermark}
               onChange={(e) => setWatermark(e.target.value)}
-              placeholder="Optional text watermark..."
+              placeholder={t('imgStudio.edit.watermarkPlaceholder')}
               className="min-h-11 rounded-xl border border-border-default bg-surface-card px-3 font-mono text-xs text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
             />
             <SegmentedControl
-              label="Output Format"
+              label={t('imgStudio.edit.outputFormat')}
               options={[
                 { value: 'png', label: 'PNG' },
                 { value: 'webp', label: 'WebP' },
@@ -855,9 +908,18 @@ export function ImgEditTool() {
                 afterBytes={result.bytes.byteLength}
                 durationMs={durationMs}
                 items={[
-                  { label: 'Output', value: result.suggestedExt.toUpperCase(), tone: 'success' },
+                  {
+                    label: t('imgStudio.edit.statOutput'),
+                    value: result.suggestedExt.toUpperCase(),
+                    tone: 'success',
+                  },
                   ...(result.stats.width
-                    ? [{ label: 'Dimensions', value: `${result.stats.width}×${result.stats.height}` }]
+                    ? [
+                        {
+                          label: t('imgStudio.edit.statDimensions'),
+                          value: `${result.stats.width}×${result.stats.height}`,
+                        },
+                      ]
                     : []),
                 ]}
               />
@@ -873,6 +935,7 @@ export function ImgEditTool() {
 }
 
 export function ImgExifTool() {
+  const { t } = useTranslation('tools-image');
   const [files, setFiles] = useState<LoadedFile[]>([]);
   const [metaReport, setMetaReport] = useState<ImageMetadataReport | null>(null);
   const [result, setResult] = useState<BinaryResult | null>(null);
@@ -915,7 +978,11 @@ export function ImgExifTool() {
           setProgress({
             current: i + 1,
             total: loadedList.length,
-            stage: `Stripping EXIF ${i + 1}/${loadedList.length}: ${f.name}`,
+            stage: t('imgStudio.exif.strippingStage', {
+              current: i + 1,
+              total: loadedList.length,
+              name: f.name,
+            }),
           });
           const normalized = await normalizeImageInput(f.bytes, f.name, f.type);
           const [meta, stripped] = await Promise.all([
@@ -931,14 +998,14 @@ export function ImgExifTool() {
             mimeType: stripped.mimeType,
             beforeBytes: f.size,
             bytes: stripped.bytes,
-            note: `${meta.metadataChunks.length} metadata chunks removed`,
+            note: t('imgStudio.exif.chunksRemoved', { count: meta.metadataChunks.length }),
           });
         }
         if (runIdRef.current !== id) return;
         setProgress({
           current: loadedList.length,
           total: loadedList.length,
-          stage: 'Packing cleaned ZIP archive...',
+          stage: t('imgStudio.exif.packingZipStage'),
         });
         const zip = await engines.archive.create(
           outputs.map((o) => ({ name: o.filename, bytes: o.bytes })),
@@ -975,13 +1042,13 @@ export function ImgExifTool() {
       cliCommand={EXIF_TOOL.cliTemplate()}
       inputPanel={
         <OptionGroup
-          title="Inspect & Clean Image Metadata"
-          description="Automatically inspects EXIF chunks and produces clean, metadata-free copies as soon as you drop one or multiple photos."
+          title={t('imgStudio.exif.title')}
+          description={t('imgStudio.exif.description')}
         >
           <FileDropzone
             accept="image/*,.heic,.heif,.jxl"
             multiple
-            label="Drop one or more photos (JPG, PNG, WebP, HEIC)"
+            label={t('imgStudio.exif.dropzone')}
             file={singleFile}
             onFile={(f) => void processFiles([f])}
             onFiles={(list) => void processFiles(list)}
@@ -1007,11 +1074,15 @@ export function ImgExifTool() {
           <ProgressOverlay visible={progress !== null} progress={progress} />
 
           {!isBatch && metaReport && (
-            <OptionGroup title="Metadata Report">
+            <OptionGroup title={t('imgStudio.exif.reportTitle')}>
               <div className="rounded-xl border border-border-default bg-surface-subtle p-3.5 text-xs font-mono text-text-muted">
                 <p className="font-semibold text-text-primary">
-                  {metaReport.format} · {metaReport.width}×{metaReport.height} ·{' '}
-                  {metaReport.metadataChunks.length} metadata chunks detected
+                  {t('imgStudio.exif.reportSummary', {
+                    format: metaReport.format,
+                    width: metaReport.width,
+                    height: metaReport.height,
+                    count: metaReport.metadataChunks.length,
+                  })}
                 </p>
                 {metaReport.metadataChunks.length > 0 ? (
                   metaReport.metadataChunks.map((c, i) => (
@@ -1020,22 +1091,23 @@ export function ImgExifTool() {
                     </p>
                   ))
                 ) : (
-                  <p className="mt-1.5 text-status-success">
-                    No embedded EXIF/metadata chunks found.
-                  </p>
+                  <p className="mt-1.5 text-status-success">{t('imgStudio.exif.noChunks')}</p>
                 )}
               </div>
             </OptionGroup>
           )}
           {!isBatch && result && (
-            <OptionGroup title="Metadata-Free Output">
+            <OptionGroup title={t('imgStudio.exif.outputTitle')}>
               <ResultStatBar
                 beforeBytes={singleFile?.size}
                 afterBytes={result.bytes.byteLength}
                 durationMs={durationMs}
                 items={[
-                  { label: 'File', value: outName, tone: 'success' },
-                  { label: 'Format', value: result.suggestedExt.toUpperCase() },
+                  { label: t('imgStudio.exif.statFile'), value: outName, tone: 'success' },
+                  {
+                    label: t('imgStudio.exif.statFormat'),
+                    value: result.suggestedExt.toUpperCase(),
+                  },
                 ]}
               />
               <ActionBar
@@ -1045,14 +1117,18 @@ export function ImgExifTool() {
           )}
 
           {isBatch && batchZip && (
-            <OptionGroup title={`Batch EXIF Cleaned (${batchItems.length} Photos)`}>
+            <OptionGroup title={t('imgStudio.exif.batchTitle', { count: batchItems.length })}>
               <ResultStatBar
                 beforeBytes={batchBeforeBytes}
                 afterBytes={batchAfterBytes}
                 durationMs={durationMs}
                 items={[
-                  { label: 'Cleaned', value: `${batchItems.length} photos`, tone: 'success' },
-                  { label: 'Output', value: 'ZIP' },
+                  {
+                    label: t('imgStudio.exif.statCleaned'),
+                    value: t('imgStudio.exif.statCleanedValue', { count: batchItems.length }),
+                    tone: 'success',
+                  },
+                  { label: t('imgStudio.exif.statOutput'), value: 'ZIP' },
                 ]}
               />
               <BatchOutputList items={batchItems} />
@@ -1072,6 +1148,7 @@ export function ImgExifTool() {
 }
 
 export function DesignColorTool() {
+  const { t } = useTranslation('tools-image');
   const [hexColor, setHexColor] = useState('#EA580C');
   const [colorModels, setColorModels] = useState<ColorModels | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -1115,7 +1192,7 @@ export function DesignColorTool() {
       tool={COLOR_TOOL}
       cliCommand={COLOR_TOOL.cliTemplate({ hexColor })}
       inputPanel={
-        <OptionGroup title="Pick or Enter Color">
+        <OptionGroup title={t('imgStudio.color.inputTitle')}>
           <HexColorPicker
             color={safeHex}
             onChange={(next) => setHexColor(next.toUpperCase())}
@@ -1129,7 +1206,7 @@ export function DesignColorTool() {
             />
             <input
               type="text"
-              aria-label="Hex color"
+              aria-label={t('imgStudio.color.hexAria')}
               value={hexColor}
               onChange={(e) => setHexColor(e.target.value)}
               className="min-h-11 flex-1 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
@@ -1141,7 +1218,7 @@ export function DesignColorTool() {
         <>
           <ErrorBanner error={error} onDismiss={() => setError(null)} />
           {colorModels && (
-            <OptionGroup title="Color Space Conversions">
+            <OptionGroup title={t('imgStudio.color.outputTitle')}>
               <div
                 className="h-16 rounded-xl border border-border-default"
                 style={{ backgroundColor: colorModels.hex }}
@@ -1158,7 +1235,7 @@ export function DesignColorTool() {
                     key={k}
                     type="button"
                     onClick={() => void handleCopy(k, v)}
-                    title={`Copy ${k}`}
+                    title={t('imgStudio.color.copyTitle', { model: k })}
                     className="flex items-center justify-between gap-2 rounded-xl border border-border-default bg-surface-subtle p-2.5 text-left hover:border-accent"
                   >
                     <div className="min-w-0">
@@ -1182,6 +1259,7 @@ export function DesignColorTool() {
 }
 
 export function DesignPaletteTool() {
+  const { t } = useTranslation('tools-image');
   const [file, setFile] = useState<LoadedFile | null>(null);
   const [count, setCount] = useState(6);
   const [palette, setPalette] = useState<ColorModels[]>([]);
@@ -1230,12 +1308,12 @@ export function DesignPaletteTool() {
       cliCommand={PALETTE_TOOL.cliTemplate({ count })}
       inputPanel={
         <OptionGroup
-          title="Source Image"
-          description="Drop any image to extract its dominant color swatches locally."
+          title={t('imgStudio.palette.sourceTitle')}
+          description={t('imgStudio.palette.description')}
         >
           <FileDropzone
             accept="image/*,.heic,.heif,.jxl"
-            label="Drop an image to extract a color palette"
+            label={t('imgStudio.palette.dropzone')}
             file={file}
             onFile={(f) => {
               setError(null);
@@ -1248,13 +1326,13 @@ export function DesignPaletteTool() {
             }}
           />
           <SliderField
-            label="Palette Size"
+            label={t('imgStudio.palette.sizeLabel')}
             value={count}
             min={2}
             max={12}
             step={1}
             defaultValue={6}
-            unit=" colors"
+            unit={t('imgStudio.palette.sizeUnit')}
             onChange={setCount}
           />
         </OptionGroup>
@@ -1263,7 +1341,7 @@ export function DesignPaletteTool() {
         <>
           <ErrorBanner error={error} onDismiss={() => setError(null)} />
           {palette.length > 0 && (
-            <OptionGroup title={`Extracted Palette (${palette.length} Colors)`}>
+            <OptionGroup title={t('imgStudio.palette.outputTitle', { count: palette.length })}>
               <div className="flex h-12 overflow-hidden rounded-xl border border-border-default">
                 {palette.map((c) => (
                   <div
@@ -1280,7 +1358,7 @@ export function DesignPaletteTool() {
                     key={c.hex}
                     type="button"
                     onClick={() => void handleCopyHex(c.hex)}
-                    title={`Copy ${c.hex}`}
+                    title={t('imgStudio.palette.copyHex', { hex: c.hex })}
                     className="flex items-center justify-between gap-2.5 rounded-xl border border-border-default bg-surface-subtle p-2.5 text-left font-mono text-xs hover:border-accent"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -1313,6 +1391,7 @@ export function DesignPaletteTool() {
 }
 
 export function DesignFaviconTool() {
+  const { t } = useTranslation('tools-image');
   const [file, setFile] = useState<LoadedFile | null>(null);
   const [appName, setAppName] = useState('ogun App');
   const [result, setResult] = useState<BinaryResult | null>(null);
@@ -1348,7 +1427,7 @@ export function DesignFaviconTool() {
   const actions = (
     <ActionBar
       verticalOnDesktop
-      primaryLabel="Generate Favicon ZIP Pack"
+      primaryLabel={t('imgStudio.favicon.generateAction')}
       primaryIcon={<ImageIcon className="h-4 w-4" />}
       onPrimary={() => void handleGenerate()}
       primaryDisabled={!file}
@@ -1362,10 +1441,10 @@ export function DesignFaviconTool() {
       cliCommand={FAVICON_TOOL.cliTemplate()}
       actionBar={actions}
       inputPanel={
-        <OptionGroup title="Source Icon & App Manifest">
+        <OptionGroup title={t('imgStudio.favicon.inputTitle')}>
           <FileDropzone
             accept="image/*,.heic,.heif,.jxl"
-            label="Drop a square logo or icon (PNG, JPG, WebP, HEIC)"
+            label={t('imgStudio.favicon.dropzone')}
             file={file}
             onFile={(loaded) => {
               setFile(loaded);
@@ -1379,10 +1458,10 @@ export function DesignFaviconTool() {
           />
           <input
             type="text"
-            aria-label="App name for site.webmanifest"
+            aria-label={t('imgStudio.favicon.appNameAria')}
             value={appName}
             onChange={(e) => setAppName(e.target.value)}
-            placeholder="App name for site.webmanifest"
+            placeholder={t('imgStudio.favicon.appNamePlaceholder')}
             className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
           />
         </OptionGroup>
@@ -1391,14 +1470,18 @@ export function DesignFaviconTool() {
         <>
           <ErrorBanner error={error} onDismiss={() => setError(null)} />
           {result && (
-            <OptionGroup title="Favicon Pack Ready">
+            <OptionGroup title={t('imgStudio.favicon.outputTitle')}>
               <ResultStatBar
                 beforeBytes={file?.size}
                 afterBytes={result.bytes.byteLength}
                 durationMs={durationMs}
                 items={[
-                  { label: 'File', value: 'favicon-pack.zip', tone: 'success' },
-                  { label: 'Output', value: 'ZIP' },
+                  {
+                    label: t('imgStudio.favicon.statFile'),
+                    value: 'favicon-pack.zip',
+                    tone: 'success',
+                  },
+                  { label: t('imgStudio.favicon.statOutput'), value: 'ZIP' },
                 ]}
               />
               <ActionBar

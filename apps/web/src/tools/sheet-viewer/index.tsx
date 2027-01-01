@@ -17,6 +17,7 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActionBar,
   ErrorBanner,
@@ -62,6 +63,7 @@ function fmtStatNum(val: number): string {
 }
 
 export default function SheetViewerTool() {
+  const { t } = useTranslation('tools-docs');
   const { fullscreen, toggleFullscreen } = useTheme();
   const isToolActive = useIsToolActive();
   const [file, setFile] = useState<LoadedFile | null>(null);
@@ -307,18 +309,18 @@ export default function SheetViewerTool() {
   const body = !file ? (
     <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
       <OptionGroup
-        title="Open a Spreadsheet or Table"
-        description="Inspect multi-sheet XLSX, XLSM, XLSB, XLS, ODS, FODS, CSV, TSV, SSV, JSON, NDJSON, YAML, TOML, XML, DIF, SYLK, and HTML tables."
+        title={t('sheetViewer.openTitle')}
+        description={t('sheetViewer.openDescription')}
       >
         <FileDropzone
           accept={ACCEPT_SHEETS}
-          label="Drop a spreadsheet or table file or browse"
+          label={t('sheetViewer.dropLabel')}
           file={null}
           onFile={(f) => loadNewFile(f)}
           onClear={() => loadNewFile(null)}
         />
         <p className="pt-1 text-xs text-text-muted">
-          Supports multi-sheet tabs, formulas, merged cells, column sorting, search &amp; filter, summary stats, and CSV/XLSX export.
+          {t('sheetViewer.supportsNote')}
         </p>
       </OptionGroup>
     </div>
@@ -348,7 +350,7 @@ export default function SheetViewerTool() {
         ref={fileInputRef}
         type="file"
         accept={ACCEPT_SHEETS}
-        aria-label="Open another spreadsheet file"
+        aria-label={t('sheetViewer.openAnotherAria')}
         className="hidden"
         onChange={(e) => {
           if (e.target.files && e.target.files.length > 0) {
@@ -393,7 +395,7 @@ export default function SheetViewerTool() {
             )}
             <button
               type="button"
-              aria-label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+              aria-label={fullscreen ? t('sheetViewer.exitFullscreen') : t('sheetViewer.fullscreen')}
               aria-pressed={fullscreen}
               onClick={toggleFullscreen}
               className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-medium ${
@@ -407,7 +409,7 @@ export default function SheetViewerTool() {
               ) : (
                 <Maximize className="h-3.5 w-3.5" aria-hidden="true" />
               )}
-              <span className="hidden sm:inline">{fullscreen ? 'Exit' : 'Fullscreen'}</span>
+              <span className="hidden sm:inline">{fullscreen ? t('sheetViewer.exit') : t('sheetViewer.fullscreen')}</span>
             </button>
           </div>
         </div>
@@ -435,10 +437,10 @@ export default function SheetViewerTool() {
                   )}
                 </span>
               ) : (
-                activeCellInfo.cell.display || <span className="text-text-muted">(empty)</span>
+                activeCellInfo.cell.display || <span className="text-text-muted">{t('sheetViewer.emptyCell')}</span>
               )
             ) : (
-              <span className="text-text-muted">Select a cell to inspect its value or formula</span>
+              <span className="text-text-muted">{t('sheetViewer.selectCellHint')}</span>
             )}
           </div>
           {activeCellInfo && (
@@ -448,12 +450,12 @@ export default function SheetViewerTool() {
               </span>
               <button
                 type="button"
-                aria-label="Copy cell value"
+                aria-label={t('sheetViewer.copyCellAria')}
                 onClick={() => void handleCopyCell()}
                 className="inline-flex h-6 shrink-0 items-center gap-1 rounded border border-border-default bg-surface-card px-1.5 text-[11px] text-text-primary hover:border-accent"
               >
                 <Copy className="h-3 w-3" aria-hidden="true" />
-                <span>{copiedCell ? 'Copied' : 'Copy'}</span>
+                <span>{copiedCell ? t('sheetViewer.copied') : t('sheetViewer.copy')}</span>
               </button>
             </>
           )}
@@ -466,13 +468,13 @@ export default function SheetViewerTool() {
 
         {loading && (
           <div className="flex h-full min-h-48 items-center justify-center p-6">
-            <OgunLoader size="md" label="Parsing spreadsheet locally..." />
+            <OgunLoader size="md" label={t('sheetViewer.loading')} />
           </div>
         )}
 
         {workbook?.truncated && (
           <div className="border-b border-status-warning/40 bg-status-warning/10 px-3 py-1.5 text-xs text-text-primary">
-            Large workbook truncated to safe display limits ({activeSheet?.rowCount.toLocaleString()} rows shown).
+            {t('sheetViewer.truncatedWarning', { rows: activeSheet?.rowCount.toLocaleString() })}
           </div>
         )}
 
@@ -502,7 +504,14 @@ export default function SheetViewerTool() {
                         <button
                           type="button"
                           onClick={() => cycleSort(cIdx)}
-                          aria-label={`Sort column ${colIndexToLetters(cIdx)}${headerText ? ` ${headerText}` : ''}`}
+                          aria-label={
+                            headerText
+                              ? t('sheetViewer.sortColumnNamedAria', {
+                                  col: colIndexToLetters(cIdx),
+                                  name: headerText,
+                                })
+                              : t('sheetViewer.sortColumnAria', { col: colIndexToLetters(cIdx) })
+                          }
                           className="flex w-full min-w-20 items-center justify-between gap-1.5 px-2 py-1 text-left text-xs hover:bg-surface-card/70"
                         >
                           <span className="flex min-w-0 flex-col">
@@ -583,7 +592,7 @@ export default function SheetViewerTool() {
                         >
                           {cell.formula && (
                             <span
-                              title={`Formula: ${cell.formula}`}
+                              title={t('sheetViewer.formulaTooltip', { formula: cell.formula })}
                               className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-accent"
                               aria-hidden="true"
                             />
@@ -606,12 +615,14 @@ export default function SheetViewerTool() {
                   className="inline-flex h-8 items-center gap-1 rounded-lg border border-border-default bg-surface-subtle px-2.5 disabled:opacity-40"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                  Prev
+                  {t('sheetViewer.prev')}
                 </button>
                 <span className="font-mono tabular-nums text-text-muted">
-                  Rows {safePage * ROWS_PER_PAGE + 1}–
-                  {Math.min(processed.rows.length, (safePage + 1) * ROWS_PER_PAGE)} of{' '}
-                  {processed.rows.length.toLocaleString()}
+                  {t('sheetViewer.rowsRange', {
+                    start: safePage * ROWS_PER_PAGE + 1,
+                    end: Math.min(processed.rows.length, (safePage + 1) * ROWS_PER_PAGE),
+                    total: processed.rows.length.toLocaleString(),
+                  })}
                 </span>
                 <button
                   type="button"
@@ -619,7 +630,7 @@ export default function SheetViewerTool() {
                   onClick={() => setRowPage((p) => Math.min(totalPages - 1, p + 1))}
                   className="inline-flex h-8 items-center gap-1 rounded-lg border border-border-default bg-surface-subtle px-2.5 disabled:opacity-40"
                 >
-                  Next
+                  {t('sheetViewer.next')}
                   <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </div>
@@ -632,7 +643,7 @@ export default function SheetViewerTool() {
       {workbook && workbook.sheets.length > 0 && (
         <div
           role="tablist"
-          aria-label="Workbook sheets"
+          aria-label={t('sheetViewer.sheetsTablistAria')}
           className="flex shrink-0 items-center gap-1 overflow-x-auto border-t border-border-default bg-surface-canvas px-2 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {workbook.sheets.map((sheet, idx) => {
@@ -685,7 +696,7 @@ export default function SheetViewerTool() {
                 <input
                   ref={searchInputRef}
                   type="search"
-                  aria-label="Search or filter sheet"
+                  aria-label={t('sheetViewer.searchAria')}
                   value={searchQuery}
                   onChange={(e) => {
                     setSearchQuery(e.target.value);
@@ -697,12 +708,15 @@ export default function SheetViewerTool() {
                       setSearchOpen(false);
                     }
                   }}
-                  placeholder="Find or filter cells..."
+                  placeholder={t('sheetViewer.searchPlaceholder')}
                   className="h-8 w-full rounded-lg border border-border-default bg-surface-subtle pl-8 pr-3 text-xs text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
                 />
               </div>
-              <div role="group" aria-label="Search mode" className="inline-flex rounded-lg border border-border-default bg-surface-subtle p-0.5">
-                {(['highlight', 'filter'] as const).map((m) => (
+              <div role="group" aria-label={t('sheetViewer.searchModeAria')} className="inline-flex rounded-lg border border-border-default bg-surface-subtle p-0.5">
+                {([
+                  ['highlight', t('sheetViewer.modeHighlight')],
+                  ['filter', t('sheetViewer.modeFilter')],
+                ] as const).map(([m, label]) => (
                   <button
                     key={m}
                     type="button"
@@ -715,18 +729,18 @@ export default function SheetViewerTool() {
                       filterMode === m ? 'bg-surface-card text-accent shadow-xs' : 'text-text-muted'
                     }`}
                   >
-                    {m}
+                    {label}
                   </button>
                 ))}
               </div>
               {searchQuery.trim() && (
                 <span className="shrink-0 font-mono text-xs tabular-nums text-text-muted">
-                  {processed.matchCount} hits
+                  {t('sheetViewer.hits', { count: processed.matchCount })}
                 </span>
               )}
               <button
                 type="button"
-                aria-label="Close search"
+                aria-label={t('sheetViewer.closeSearch')}
                 onClick={() => {
                   setSearchQuery('');
                   setSearchOpen(false);
@@ -741,13 +755,17 @@ export default function SheetViewerTool() {
           {configOpen && (
             <section
               data-testid="sheet-viewer-config-panel"
-              aria-label="Spreadsheet viewer configuration"
+              aria-label={t('sheetViewer.configAria')}
               className="space-y-2 border-b border-border-default/70 pb-2 pt-1"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <div role="group" aria-label="Row density" className="inline-flex rounded-lg border border-border-default bg-surface-subtle p-0.5">
-                    {(['compact', 'normal', 'comfortable'] as const).map((d) => (
+                  <div role="group" aria-label={t('sheetViewer.densityAria')} className="inline-flex rounded-lg border border-border-default bg-surface-subtle p-0.5">
+                    {([
+                      ['compact', t('sheetViewer.densityCompact')],
+                      ['normal', t('sheetViewer.densityNormal')],
+                      ['comfortable', t('sheetViewer.densityComfortable')],
+                    ] as const).map(([d, label]) => (
                       <button
                         key={d}
                         type="button"
@@ -757,7 +775,7 @@ export default function SheetViewerTool() {
                           density === d ? 'bg-surface-card text-accent shadow-xs' : 'text-text-muted'
                         }`}
                       >
-                        {d}
+                        {label}
                       </button>
                     ))}
                   </div>
@@ -769,7 +787,7 @@ export default function SheetViewerTool() {
                       useFirstRowAsHeader ? 'border-accent/50 bg-accent-soft text-accent' : 'border-border-default bg-surface-subtle text-text-primary'
                     }`}
                   >
-                    1st Row Header
+                    {t('sheetViewer.firstRowHeader')}
                   </button>
                   <button
                     type="button"
@@ -779,7 +797,7 @@ export default function SheetViewerTool() {
                       showGridlines ? 'border-accent/50 bg-accent-soft text-accent' : 'border-border-default bg-surface-subtle text-text-primary'
                     }`}
                   >
-                    Gridlines
+                    {t('sheetViewer.gridlines')}
                   </button>
                   <button
                     type="button"
@@ -789,7 +807,7 @@ export default function SheetViewerTool() {
                       wrapText ? 'border-accent/50 bg-accent-soft text-accent' : 'border-border-default bg-surface-subtle text-text-primary'
                     }`}
                   >
-                    Wrap Text
+                    {t('sheetViewer.wrapText')}
                   </button>
                   <button
                     type="button"
@@ -799,7 +817,7 @@ export default function SheetViewerTool() {
                       showFormulasInline ? 'border-accent/50 bg-accent-soft text-accent' : 'border-border-default bg-surface-subtle text-text-primary'
                     }`}
                   >
-                    Formulas
+                    {t('sheetViewer.formulas')}
                   </button>
                 </div>
 
@@ -813,14 +831,14 @@ export default function SheetViewerTool() {
                   }`}
                 >
                   <Info className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Info</span>
+                  <span>{t('sheetViewer.info')}</span>
                 </button>
               </div>
 
               {infoOpen && (
                 <section
                   data-testid="sheet-viewer-info-panel"
-                  aria-label="Spreadsheet details and actions"
+                  aria-label={t('sheetViewer.detailsAria')}
                   className="space-y-2.5 border-t border-border-default/70 pt-2"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -831,21 +849,21 @@ export default function SheetViewerTool() {
                         className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-primary"
                       >
                         <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Open Spreadsheet</span>
+                        <span>{t('sheetViewer.openSpreadsheet')}</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => void handleExportCsv()}
                         className="inline-flex min-h-9 items-center rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-primary"
                       >
-                        Export CSV
+                        {t('sheetViewer.exportCsv')}
                       </button>
                       <button
                         type="button"
                         onClick={() => void handleExportXlsx()}
                         className="inline-flex min-h-9 items-center rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-primary"
                       >
-                        Export XLSX
+                        {t('sheetViewer.exportXlsx')}
                       </button>
                     </div>
                     <ActionBar
@@ -863,20 +881,20 @@ export default function SheetViewerTool() {
                   {workbook && (
                     <dl className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border-default/60 pt-1.5 text-[11px] text-text-muted">
                       <div>
-                        <dt className="inline">Format: </dt>
+                        <dt className="inline">{t('sheetViewer.meta.format')} </dt>
                         <dd className="inline font-medium text-text-primary">{workbook.formatLabel}</dd>
                       </div>
                       <div>
-                        <dt className="inline">Sheets: </dt>
+                        <dt className="inline">{t('sheetViewer.meta.sheets')} </dt>
                         <dd className="inline font-mono tabular-nums text-text-primary">{workbook.totalSheets}</dd>
                       </div>
                       <div>
-                        <dt className="inline">Size: </dt>
+                        <dt className="inline">{t('sheetViewer.meta.size')} </dt>
                         <dd className="inline font-mono tabular-nums text-text-primary">{formatBytes(file.size)}</dd>
                       </div>
                       {activeSheet && activeSheet.mergedRegions.length > 0 && (
                         <div>
-                          <dt className="inline">Merged regions: </dt>
+                          <dt className="inline">{t('sheetViewer.meta.mergedRegions')} </dt>
                           <dd className="inline font-mono tabular-nums text-text-primary">
                             {activeSheet.mergedRegions.length}
                           </dd>
@@ -893,7 +911,7 @@ export default function SheetViewerTool() {
             <div className="inline-flex shrink-0 items-center gap-1 sm:justify-self-start">
               <button
                 type="button"
-                aria-label="Zoom out"
+                aria-label={t('sheetViewer.zoomOut')}
                 disabled={zoomPct <= 70}
                 onClick={() => setZoomPct((z) => Math.max(70, z - 10))}
                 className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border-default bg-surface-subtle text-text-primary disabled:opacity-40"
@@ -902,7 +920,7 @@ export default function SheetViewerTool() {
               </button>
               <button
                 type="button"
-                aria-label="Reset zoom"
+                aria-label={t('sheetViewer.resetZoom')}
                 onClick={() => setZoomPct(100)}
                 className="min-w-11 rounded-lg px-1 py-1 text-center font-mono text-[11px] font-medium tabular-nums text-text-primary"
               >
@@ -910,7 +928,7 @@ export default function SheetViewerTool() {
               </button>
               <button
                 type="button"
-                aria-label="Zoom in"
+                aria-label={t('sheetViewer.zoomIn')}
                 disabled={zoomPct >= 180}
                 onClick={() => setZoomPct((z) => Math.min(180, z + 10))}
                 className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border-default bg-surface-subtle text-text-primary disabled:opacity-40"
@@ -924,9 +942,18 @@ export default function SheetViewerTool() {
               className="shrink-0 font-mono text-[11px] tabular-nums text-text-muted sm:justify-self-center"
             >
               {colStats && colStats.numericCount > 0 && colStats.sum !== null && colStats.avg !== null
-                ? `Col ${colIndexToLetters(statsColIdx ?? 0)} · Sum ${fmtStatNum(colStats.sum)} · Avg ${fmtStatNum(colStats.avg)} · Min ${fmtStatNum(colStats.min ?? 0)} · Max ${fmtStatNum(colStats.max ?? 0)}`
+                ? t('sheetViewer.colStats', {
+                    col: colIndexToLetters(statsColIdx ?? 0),
+                    sum: fmtStatNum(colStats.sum),
+                    avg: fmtStatNum(colStats.avg),
+                    min: fmtStatNum(colStats.min ?? 0),
+                    max: fmtStatNum(colStats.max ?? 0),
+                  })
                 : activeSheet
-                  ? `${processed.rows.length.toLocaleString()} rows × ${activeSheet.colCount} cols`
+                  ? t('sheetViewer.dimensions', {
+                      rows: processed.rows.length.toLocaleString(),
+                      cols: activeSheet.colCount,
+                    })
                   : ''}
             </div>
 
@@ -934,7 +961,7 @@ export default function SheetViewerTool() {
               {activeSheet && (
                 <button
                   type="button"
-                  aria-label="Find"
+                  aria-label={t('sheetViewer.find')}
                   aria-expanded={searchOpen}
                   onClick={() => {
                     const next = !searchOpen;
@@ -949,13 +976,13 @@ export default function SheetViewerTool() {
                   }`}
                 >
                   <Search className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span className="hidden xl:inline">Find</span>
+                  <span className="hidden xl:inline">{t('sheetViewer.find')}</span>
                 </button>
               )}
               <button
                 type="button"
                 data-testid="sheet-viewer-config-toggle"
-                aria-label="Config"
+                aria-label={t('sheetViewer.config')}
                 aria-expanded={configOpen}
                 onClick={() => {
                   const next = !configOpen;
@@ -968,7 +995,7 @@ export default function SheetViewerTool() {
                 }`}
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">Config</span>
+                <span className="hidden sm:inline">{t('sheetViewer.config')}</span>
               </button>
             </div>
           </div>
@@ -982,7 +1009,6 @@ export default function SheetViewerTool() {
       tool={TOOL}
       layout="studio"
       fixedViewport={Boolean(file)}
-      hideFloatingFullscreenExit={Boolean(workbook)}
       inputPanel={body}
       outputPanel={null}
     />

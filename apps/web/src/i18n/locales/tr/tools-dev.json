@@ -1,0 +1,189 @@
+{
+  "calcNetwork": {
+    "inputTitle": "CIDR / Alt Ağ Girdisi",
+    "inputAria": "CIDR veya IP alt ağı",
+    "inputPlaceholder": "10.0.0.1/24 veya 2001:db8::1/64",
+    "version": "Sürüm",
+    "prefix": "Önek",
+    "totalIps": "Toplam IP",
+    "breakdownTitle": "Alt Ağ Dağılımı",
+    "network": "Ağ",
+    "broadcast": "Yayın",
+    "netmask": "Ağ Maskesi",
+    "wildcard": "Joker Maske",
+    "firstHost": "İlk Ana Bilgisayar",
+    "lastHost": "Son Ana Bilgisayar"
+  },
+  "netUrl": {
+    "title": "Web ve Ağ İnceleyici",
+    "toolLabel": "Araç",
+    "tabs": {
+      "url": "URL ve Punycode",
+      "html": "HTML Varlıkları",
+      "ua": "User-Agent",
+      "http": "HTTP Durumu"
+    },
+    "url": {
+      "inputLabel": "İncelenecek URL",
+      "protocol": "Protokol",
+      "host": "Ana Bilgisayar",
+      "idnHomograph": "IDN / Homograf",
+      "warning": "Uyarı",
+      "clean": "Temiz",
+      "origin": "Kaynak:",
+      "port": "Bağlantı noktası:",
+      "defaultPort": "(varsayılan)",
+      "path": "Yol:",
+      "hash": "Hash:",
+      "queryParamsTitle": "Sorgu Parametreleri ({{count}})",
+      "queryKeyAria": "Sorgu anahtarı {{index}}",
+      "queryValueAria": "Sorgu değeri {{index}}",
+      "removeParamAria": "{{index}}. parametreyi kaldır",
+      "addParam": "Parametre Ekle"
+    },
+    "html": {
+      "directionLabel": "Yön",
+      "escape": "Varlıkları Kaçır",
+      "unescape": "Varlıkları Çöz",
+      "inputLabel": "HTML / Metin Girdisi",
+      "escapedOutput": "Kaçırılmış HTML Varlıkları",
+      "decodedOutput": "Çözülmüş Metin"
+    },
+    "ua": {
+      "inputLabel": "User-Agent Dizesi",
+      "browser": "Tarayıcı",
+      "os": "İşletim Sistemi",
+      "device": "Cihaz"
+    },
+    "http": {
+      "searchLabel": "Durum Kodlarında Ara",
+      "searchPlaceholder": "404, zaman aşımı, yönlendirme...",
+      "colCode": "Kod",
+      "colReason": "Neden",
+      "colDescription": "Açıklama"
+    }
+  },
+  "barcodeStudio": {
+    "generate": {
+      "settingsTitle": "Barkod ve QR Ayarları",
+      "symbologyLabel": "Semboloji",
+      "contentAria": "Barkod veya QR içeriği",
+      "contentPlaceholder": "URL, metin veya sayısal barkod...",
+      "moduleScale": "Modül Ölçeği",
+      "format": "Biçim",
+      "pngSize": "PNG Boyutu",
+      "previewAlt": "Oluşturulan {{format}} barkodu"
+    },
+    "scan": {
+      "inputTitle": "Taranacak Görsel",
+      "dropzoneLabel": "QR kod veya barkod içeren bir görsel bırakın",
+      "outputTitle": "Çözülmüş Veri",
+      "detected": "Algılandı"
+    }
+  },
+  "devAdvanced": {
+    "hex": {
+      "inputTitle": "İkili Girdi",
+      "inputDescription": "Magic byte'ları algılamak, Shannon entropisini hesaplamak, dizeleri çıkarmak ve Hex içeriğini incelemek için herhangi bir dosyayı bırakın.",
+      "dropzoneLabel": "Herhangi bir ikili veya bilinmeyen dosyayı bırakın",
+      "textInputLabel": "Veya UTF-8 metin baytlarını inceleyin",
+      "minStringLength": "Min. yazdırılabilir dize uzunluğu ({{length}})",
+      "detectedFormat": "Algılanan Biçim",
+      "unknown": "Bilinmiyor",
+      "entropy": "Entropi",
+      "printable": "Yazdırılabilir",
+      "nulls": "Boş Baytlar",
+      "shannonEntropy": "Shannon Entropisi",
+      "hexDumpPage": "Hex Dökümü — Sayfa {{page}} / {{totalPages}} (ofset 0x{{offset}})",
+      "prevPageAria": "Önceki Hex sayfası",
+      "nextPageAria": "Sonraki Hex sayfası",
+      "empty": "(boş)",
+      "stringsTitle": "Yazdırılabilir Dizeler ({{count}})",
+      "stringsDescription": "Veride bulunan filtrelenmiş ASCII dizileri.",
+      "stringsFilterPlaceholder": "Çıkarılan dizeleri filtrele...",
+      "noStrings": "Eşleşen yazdırılabilir dize yok."
+    },
+    "jsonTypes": {
+      "inputTitle": "JSON Kaynağı ve Hedef",
+      "inputDescription": "İç içe yapıları, isteğe bağlı dizi alanlarını ve şemaları çıkarın.",
+      "targetLabel": "Hedef",
+      "rootTypeName": "Kök Tür Adı",
+      "jsonInputLabel": "JSON Girdisi",
+      "generatedLabel": "Oluşturulan {{target}}"
+    }
+  },
+  "designCssGen": {
+    "controlsTitle": "Stil Kontrolleri",
+    "controlsDescription": "Canlı CSS ve Tailwind görsel üreteci.",
+    "generatorLabel": "Üreteç",
+    "frostedGlassPreview": "Buzlu Cam Önizlemesi",
+    "livePreview": "Canlı Önizleme",
+    "mode": "Mod",
+    "tailwind": "Tailwind",
+    "cssCode": "CSS Kodu",
+    "tailwindSnippet": "Tailwind Sınıf Parçacığı",
+    "resetPreset": "Ön Ayarı Sıfırla",
+    "modes": {
+      "gradient": "Gradyan",
+      "shadow": "Kutu Gölgesi",
+      "radius": "Kenarlık Yarıçapı",
+      "glass": "Glassmorphism"
+    },
+    "gradientKinds": {
+      "linear": "Doğrusal",
+      "radial": "Radyal",
+      "conic": "Konik"
+    },
+    "gradient": {
+      "typeLabel": "Tür",
+      "angle": "Açı ({{angle}}°)",
+      "removeStopAria": "{{index}}. durağı kaldır",
+      "addStop": "Durak",
+      "colorHex": "Renk (Hex)",
+      "position": "Konum ({{position}}%)"
+    },
+    "shadow": {
+      "offsetX": "Kaydırma X ({{value}}px)",
+      "offsetY": "Kaydırma Y ({{value}}px)",
+      "blur": "Bulanıklık ({{value}}px)",
+      "spread": "Yayılma ({{value}}px)",
+      "opacity": "Opaklık ({{value}})",
+      "color": "Renk",
+      "inset": "İç gölge"
+    },
+    "radius": {
+      "linkCorners": "Dört köşeyi de bağla",
+      "topLeft": "Sol Üst ({{value}}px)",
+      "topRight": "Sağ Üst ({{value}}px)",
+      "bottomLeft": "Sol Alt ({{value}}px)",
+      "bottomRight": "Sağ Alt ({{value}}px)"
+    },
+    "glass": {
+      "tintOpacity": "Renk Tonu Opaklığı ({{value}})",
+      "backdropBlur": "Arka Plan Bulanıklığı ({{value}}px)",
+      "borderOpacity": "Kenarlık Opaklığı ({{value}})",
+      "radius": "Yarıçap ({{value}}px)",
+      "tintColor": "Renk Tonu"
+    }
+  },
+  "archiveStudio": {
+    "extract": {
+      "inputTitle": "Arşivi İncele ve Çıkar",
+      "dropzoneLabel": "Bir .zip, .tar, .tar.gz, .gz veya .7z arşivi bırakın",
+      "format": "Biçim",
+      "entries": "Ögeler",
+      "contentsTitle": "Arşiv İçeriği (Herhangi Bir Dosyada Çıkar'a Tıklayın)",
+      "directory": "Dizin",
+      "extractButton": "Çıkar"
+    },
+    "create": {
+      "buildButton": ".{{format}} Arşivi Oluştur",
+      "inputTitle": "Arşiv Oluştur (.zip / .7z / .tar.gz / .tar)",
+      "formatLabel": "Çıktı Arşiv Biçimi",
+      "dropzoneLabel": "Yerel olarak paketlemek için dosya ekleyin",
+      "removeFileAria": "Dosyayı kaldır",
+      "successTitle": "Arşiv Başarıyla Oluşturuldu",
+      "archiveStat": "Arşiv"
+    }
+  }
+}

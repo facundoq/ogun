@@ -1,0 +1,201 @@
+{
+  "cryptoHash": {
+    "mode": {
+      "text": "Teksto",
+      "file": "File"
+    },
+    "inputSource": "Pinagmulan ng Input",
+    "plaintextInput": "Input na Plaintext",
+    "plaintextPlaceholder": "Mag-type o mag-paste ng text upang i-hash nang live...",
+    "dropFile": "Mag-drop ng anumang file upang i-hash",
+    "verifyChecksum": "I-verify ang Checksum (Opsyonal)",
+    "expectedChecksumLabel": "Inaasahang checksum hex",
+    "expectedChecksumPlaceholder": "I-paste ang inaasahang BLAKE3, SHA-256, SHA-512, SHA-1, o MD5 hex...",
+    "checksumMatch": "Tumutugma ang checksum sa {{algorithm}}",
+    "checksumMismatch": "Walang nakwentang digest na tumutugma sa checksum na ito",
+    "statBytes": "Bytes",
+    "statAlgorithms": "Mga Algorithm",
+    "computedDigests": "Mga Nakwentang Digest",
+    "copyDigestLabel": "Kopyahin ang {{algorithm}} digest",
+    "copied": "Nakopya",
+    "copy": "Kopyahin"
+  },
+  "cryptoId": {
+    "regenerate": "Gumawa Ulit",
+    "count": "Bilang",
+    "length": "Haba",
+    "generated": "Nagawa",
+    "id": {
+      "optionsTitle": "Mga Opsyon ng ID Generator",
+      "format": "Format",
+      "customAlphabet": "Custom na Alpabeto",
+      "customAlphabetLabel": "Custom na alpabeto ng NanoID",
+      "customAlphabetPlaceholder": "Default na 64-char na alpabetong ligtas para sa URL",
+      "uppercase": "Malalaking titik na output",
+      "uppercaseDescription": "Ipakita ang mga letrang hex / Base32 sa malalaking titik",
+      "generatedIds": "Mga Nagawang ID"
+    },
+    "password": {
+      "modePassword": "Password",
+      "modePassphrase": "Passphrase",
+      "optionsTitle": "Mga Opsyon ng Secret Generator",
+      "type": "Uri",
+      "symbols": "Mga Simbolo (!@#$...)",
+      "characterClasses": "Mga Uri ng Karakter",
+      "uppercase": "Malalaking titik (A–Z)",
+      "lowercase": "Maliliit na titik (a–z)",
+      "digits": "Mga Numero (0–9)",
+      "excludeAmbiguous": "Alisin ang nakakalito",
+      "excludeAmbiguousDescription": "Tinatanggal ang I, l, 1, O, 0, o",
+      "wordCount": "Bilang ng Salita",
+      "capitalizeWords": "Gawing malaki ang unang titik ng salita",
+      "appendNumber": "Magdagdag ng 2-digit na numero",
+      "separator": "Tagapaghiwalay",
+      "separatorLabel": "Tagapaghiwalay ng salita",
+      "pinLength": "Haba ng PIN",
+      "entropy": "Entropy",
+      "entropyValue": "{{bits}} bit",
+      "strength": "Lakas",
+      "strengthWeak": "mahina",
+      "strengthFair": "katamtaman",
+      "strengthStrong": "malakas",
+      "strengthVeryStrong": "Napakalakas",
+      "generatedSecrets": "Mga Nagawang Secret"
+    }
+  },
+  "cryptoJwt": {
+    "durationDaysHours": "{{days}}a {{hours}}o",
+    "durationHoursMinutes": "{{hours}}o {{mins}}m",
+    "durationMinutes": "{{mins}}m",
+    "expiredAgo": "Nag-expire {{duration}} ang nakalipas",
+    "validFor": "Wasto sa loob ng {{duration}}",
+    "unknownAlgorithm": "hindi kilala",
+    "verificationFailed": "Nabigo ang pag-verify",
+    "jwtTitle": "JSON Web Token",
+    "encodedJwt": "Naka-encode na JWT",
+    "jwtPlaceholder": "Mag-paste ng JWT (header.payload.signature)...",
+    "verifyTitle": "I-verify ang Lagdang HMAC (Opsyonal)",
+    "secretLabel": "Shared secret ng HMAC",
+    "secretPlaceholder": "Shared secret para sa HS256 / HS384 / HS512...",
+    "statAlg": "Alg",
+    "statStatus": "Katayuan",
+    "headerJson": "Header (JSON)",
+    "payloadClaimsJson": "Mga Claim ng Payload (JSON)"
+  },
+  "cryptoEncode": {
+    "direction": {
+      "encode": "I-encode",
+      "decode": "I-decode"
+    },
+    "source": {
+      "text": "Teksto",
+      "file": "File / Data-URI"
+    },
+    "settingsTitle": "Mga Setting ng Pag-encode",
+    "directionLabel": "Direksiyon",
+    "formatLabel": "Format",
+    "sourceLabel": "Pinagmulan",
+    "dropFile": "Mag-drop ng anumang binary o larawang file upang i-encode",
+    "plaintext": "Plaintext",
+    "encodedLabel": "Naka-encode ({{format}})",
+    "decodedOutput": "Na-decode na Output"
+  },
+  "cryptoEncrypt": {
+    "action": {
+      "encrypt": "I-encrypt",
+      "decrypt": "I-decrypt"
+    },
+    "outputFormat": {
+      "ascii": "Tekstong ASCII",
+      "binary": "Binary"
+    },
+    "inputType": {
+      "text": "Teksto",
+      "file": "File"
+    },
+    "cipherHints": {
+      "age": "Karaniwang format ng age — tugma sa age CLI.",
+      "aes256gcm": "Authenticated na AES-256-GCM cipher na may PBKDF2-SHA256 key derivation.",
+      "xchacha20poly1305": "Makabagong authenticated cipher na may 192-bit nonce, mabilis sa software.",
+      "chacha20poly1305": "RFC 8439 authenticated cipher na ginagamit sa TLS 1.3 at WireGuard.",
+      "opensslAes256cbc": "Tugma sa openssl enc -d -aes-256-cbc -pbkdf2 (hindi authenticated na CBC; mas mainam ang Age/AEAD maliban kung kailangan ng compatibility sa OpenSSL)."
+    },
+    "encryptFile": "I-encrypt ang File",
+    "decryptFile": "I-decrypt ang File",
+    "optionsTitle": "Mga Opsyon ng Pag-encrypt",
+    "descLargeFile": "May natukoy na malaking file (>2 MB) — i-click ang button sa pagitan ng input at output kapag handa ka na.",
+    "descDecrypt": "Awtomatikong tinutukoy ang Age, AES-256-GCM, XChaCha20-Poly1305, ChaCha20-Poly1305, at OpenSSL AES-256-CBC (binary o ASCII/Base64).",
+    "descEncrypt": "Awtomatikong tumatakbo nang live kapag nailagay na ang passphrase.",
+    "infoAge": "Gumagamit ang <age>Age</age> ng scrypt + ChaCha20-Poly1305 at direktang gumagana kasama ang <cmd>age</cmd> CLI.",
+    "infoAead": "Gumagawa ang <aes>AES-256-GCM</aes>, <xchacha>XChaCha20-Poly1305</xchacha>, at <chacha>ChaCha20-Poly1305</chacha> ng 256-bit na susi sa pamamagitan ng PBKDF2-HMAC-SHA256 (100,000 iteration) na may random na 128-bit salt at authenticated na encryption tag.",
+    "infoOpenssl": "Tumutugma ang <openssl>OpenSSL AES-256-CBC</openssl> sa <cmd>openssl enc -aes-256-cbc -pbkdf2 -salt</cmd> (idagdag ang <flag>-a</flag> para sa Base64 ASCII). Hindi authenticated ang CBC; mas piliin ang Age o isang AEAD cipher maliban kung kailangan ng compatibility sa OpenSSL.",
+    "actionLabel": "Gawain",
+    "cipherLabel": "Cipher",
+    "outputFormatLabel": "Format ng Output",
+    "inputTypeLabel": "Uri ng Input",
+    "passphraseLabel": "Passphrase",
+    "passphrasePlaceholder": "Maglagay ng malakas na passphrase...",
+    "rememberPassphraseFile": "<bold>Tandaan ang iyong passphrase:</bold> lahat ay naka-encrypt nang lokal at hindi kailanman sine-save. Kung wala ang eksaktong passphrase na ito, hindi made-decrypt o mababawi ang iyong file sa hinaharap.",
+    "rememberPassphraseMessage": "<bold>Tandaan ang iyong passphrase:</bold> lahat ay naka-encrypt nang lokal at hindi kailanman sine-save. Kung wala ang eksaktong passphrase na ito, hindi made-decrypt o mababawi ang iyong mensahe sa hinaharap.",
+    "plaintext": "Plaintext",
+    "encryptedText": "Naka-encrypt na Teksto",
+    "binaryReadyTitle": "Handa na ang naka-encrypt na binary output",
+    "binaryReadyBody": "I-save ang <file>{{filename}}</file> sa ibaba, o palitan ang Format ng Output sa <bold>Tekstong ASCII</bold> para sa block na puwedeng kopyahin at i-paste.",
+    "outputPreview": "Preview ng Output"
+  },
+  "cryptoKeygen": {
+    "regenerate": "Gumawa Ulit",
+    "optionsTitle": "Mga Opsyon ng Pares ng Susi ng SSH",
+    "optionsDescription": "Awtomatikong gumagawa ng bagong Ed25519 keypair sa tuwing magbabago ang mga opsyon.",
+    "commentLabel": "Komento sa Susi",
+    "commentPlaceholder": "you@hostname",
+    "passphraseLabel": "Passphrase ng Pribadong Susi (Opsyonal)",
+    "passphrasePlaceholder": "Iwanang blangko para sa susing hindi naka-encrypt",
+    "statType": "Uri",
+    "statFingerprint": "Fingerprint",
+    "publicKeyLabel": "Pampublikong Susi (id_ed25519.pub)",
+    "privateKeyLabel": "Pribadong Susi (id_ed25519)"
+  },
+  "cryptoAdvanced": {
+    "totp": {
+      "optionsTitle": "Pansamantalang TOTP / otpauth:// Secret",
+      "optionsDescription": "Pansamantalang tester lamang — nananatili sa memory lang ang mga secret at hindi kailanman sine-save o ipinapadala.",
+      "secretLabel": "Base32 Secret o `otpauth://` URI",
+      "secretPlaceholder": "JBSWY3DPEHPK3PXP o otpauth://totp/...",
+      "algorithm": "Algorithm",
+      "digits": "Mga Digit",
+      "digitsOption_one": "{{count}} digit",
+      "digitsOption_other": "{{count}} digit",
+      "period": "Yugto (s)",
+      "issuer": "Nagbigay",
+      "account": "Account",
+      "liveCodeLabel": "Live na {{algorithm}} One-Time Code",
+      "rotatesIn": "Magpapalit sa loob ng {{seconds}}s · Counter {{counter}}",
+      "uriLabel": "otpauth:// URI",
+      "openAsQr": "Buksan ang URI bilang QR"
+    },
+    "cert": {
+      "optionsTitle": "PEM Chain o DER Certificate",
+      "optionsDescription": "Mag-drop ng mga .pem, .crt, .cer, o .der file o mag-paste ng mga PEM block.",
+      "dropFile": "Mag-drop ng file ng certificate (.pem, .crt, .cer, .der)",
+      "pastePem": "O mag-paste ng PEM certificate",
+      "pemPlaceholder": "-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----",
+      "statCertificates": "Mga Certificate",
+      "statEncoding": "Pag-encode",
+      "certHeading": "Cert #{{index}} · X.509 v{{version}}",
+      "expired": "Nag-expire na",
+      "withinValidity": "Nasa Bisa Pa",
+      "selfIssued": "Sariling Nagbigay",
+      "subject": "Subject",
+      "issuer": "Issuer",
+      "validFrom": "May Bisa Mula",
+      "validUntil": "May Bisa Hanggang",
+      "serial": "Serial",
+      "algorithms": "Mga Algorithm",
+      "san": "Subject Alternative Names (SAN)",
+      "sha256Fingerprint": "SHA-256 Fingerprint",
+      "sha1Fingerprint": "SHA-1 Fingerprint",
+      "inspectAnother": "Suriin ang Iba"
+    }
+  }
+}

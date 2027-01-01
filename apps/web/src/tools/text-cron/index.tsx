@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ErrorBanner,
   OptionGroup,
@@ -13,14 +14,15 @@ import { getToolById } from '../../registry/tools';
 const TOOL = getToolById('text-cron');
 
 const PRESETS = [
-  { label: 'Every 5m', expr: '*/5 * * * *' },
-  { label: 'Hourly', expr: '0 * * * *' },
-  { label: 'Daily 09:00', expr: '0 9 * * *' },
-  { label: 'Weekdays 08:30', expr: '30 8 * * 1-5' },
-  { label: 'Monthly 1st', expr: '0 0 1 * *' },
-];
+  { key: 'every5m', expr: '*/5 * * * *' },
+  { key: 'hourly', expr: '0 * * * *' },
+  { key: 'daily0900', expr: '0 9 * * *' },
+  { key: 'weekdays0830', expr: '30 8 * * 1-5' },
+  { key: 'monthly1st', expr: '0 0 1 * *' },
+] as const;
 
 export default function TextCronTool() {
+  const { t } = useTranslation('tools-text');
   const [expr, setExpr] = useState('*/15 * * * *');
   const [count, setCount] = useState(8);
   const [res, setRes] = useState<CronResult | null>(null);
@@ -44,13 +46,13 @@ export default function TextCronTool() {
   }, [expr, count]);
 
   const inputPanel = (
-    <OptionGroup title="Cron Expression">
+    <OptionGroup title={t('textCron.cronExpression')}>
       <input
         type="text"
-        aria-label="Cron expression"
+        aria-label={t('textCron.cronExpressionAriaLabel')}
         value={expr}
         onChange={(e) => setExpr(e.target.value)}
-        placeholder="min hour dom month dow"
+        placeholder={t('textCron.cronPlaceholder')}
         spellCheck={false}
         className="min-h-12 w-full rounded-xl border border-border-default bg-surface-subtle px-4 font-mono text-base font-semibold text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
       />
@@ -62,12 +64,12 @@ export default function TextCronTool() {
             onClick={() => setExpr(p.expr)}
             className="min-h-9 rounded-full border border-border-default bg-surface-subtle px-3 text-xs font-medium text-text-primary hover:border-accent"
           >
-            {p.label}
+            {t(`textCron.presets.${p.key}`)}
           </button>
         ))}
       </div>
       <SliderField
-        label="Upcoming Executions"
+        label={t('textCron.upcomingExecutions')}
         value={count}
         min={1}
         max={25}
@@ -82,8 +84,10 @@ export default function TextCronTool() {
       <ErrorBanner error={error} onDismiss={() => setError(null)} />
       {res && (
         <>
-          <ResultStatBar items={[{ label: 'Schedule', value: res.description, tone: 'success' }]} />
-          <OptionGroup title="Next Execution Timestamps (UTC)">
+          <ResultStatBar
+            items={[{ label: t('textCron.schedule'), value: res.description, tone: 'success' }]}
+          />
+          <OptionGroup title={t('textCron.nextExecutionTimestamps')}>
             <ol className="flex flex-col gap-1.5 font-mono text-xs tabular-nums">
               {res.nextRuns.map((ts, i) => (
                 <li

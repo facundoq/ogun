@@ -1,0 +1,189 @@
+{
+  "calcNetwork": {
+    "inputTitle": "CIDR / 子網路輸入",
+    "inputAria": "CIDR 或 IP 子網路",
+    "inputPlaceholder": "10.0.0.1/24 或 2001:db8::1/64",
+    "version": "版本",
+    "prefix": "前綴長度",
+    "totalIps": "IP 總數",
+    "breakdownTitle": "子網路明細",
+    "network": "網路位址",
+    "broadcast": "廣播位址",
+    "netmask": "網路遮罩",
+    "wildcard": "萬用字元遮罩",
+    "firstHost": "起始主機",
+    "lastHost": "結束主機"
+  },
+  "netUrl": {
+    "title": "Web 與網路檢視器",
+    "toolLabel": "工具",
+    "tabs": {
+      "url": "URL 與 Punycode",
+      "html": "HTML 實體",
+      "ua": "User-Agent",
+      "http": "HTTP 狀態碼"
+    },
+    "url": {
+      "inputLabel": "要檢視的 URL",
+      "protocol": "協定",
+      "host": "主機",
+      "idnHomograph": "IDN / 同形異義字",
+      "warning": "警告",
+      "clean": "正常",
+      "origin": "來源：",
+      "port": "連接埠：",
+      "defaultPort": "（預設）",
+      "path": "路徑：",
+      "hash": "雜湊：",
+      "queryParamsTitle": "查詢參數（{{count}}）",
+      "queryKeyAria": "查詢鍵 {{index}}",
+      "queryValueAria": "查詢值 {{index}}",
+      "removeParamAria": "移除參數 {{index}}",
+      "addParam": "新增參數"
+    },
+    "html": {
+      "directionLabel": "方向",
+      "escape": "跳脫實體",
+      "unescape": "還原實體",
+      "inputLabel": "HTML / 文字輸入",
+      "escapedOutput": "跳脫後的 HTML 實體",
+      "decodedOutput": "解碼後的文字"
+    },
+    "ua": {
+      "inputLabel": "User-Agent 字串",
+      "browser": "瀏覽器",
+      "os": "作業系統",
+      "device": "裝置"
+    },
+    "http": {
+      "searchLabel": "搜尋狀態碼",
+      "searchPlaceholder": "404、逾時、重新導向...",
+      "colCode": "代碼",
+      "colReason": "原因",
+      "colDescription": "說明"
+    }
+  },
+  "barcodeStudio": {
+    "generate": {
+      "settingsTitle": "條碼與 QR 碼設定",
+      "symbologyLabel": "條碼格式",
+      "contentAria": "條碼或 QR 碼內容",
+      "contentPlaceholder": "URL、文字或數字條碼...",
+      "moduleScale": "模組縮放",
+      "format": "格式",
+      "pngSize": "PNG 尺寸",
+      "previewAlt": "已產生的 {{format}} 條碼"
+    },
+    "scan": {
+      "inputTitle": "要掃描的圖片",
+      "dropzoneLabel": "拖放包含 QR 碼或條碼的圖片",
+      "outputTitle": "解碼內容",
+      "detected": "偵測格式"
+    }
+  },
+  "devAdvanced": {
+    "hex": {
+      "inputTitle": "二進位輸入",
+      "inputDescription": "拖放任意檔案以偵測魔術位元組、計算夏農熵值、擷取字串並檢視 Hex。",
+      "dropzoneLabel": "拖放任意二進位或未知檔案",
+      "textInputLabel": "或檢視 UTF-8 文字位元組",
+      "minStringLength": "最小可列印字串長度（{{length}}）",
+      "detectedFormat": "偵測格式",
+      "unknown": "未知",
+      "entropy": "熵值",
+      "printable": "可列印",
+      "nulls": "空位元組",
+      "shannonEntropy": "夏農熵值",
+      "hexDumpPage": "Hex 傾印 — 第 {{page}} / {{totalPages}} 頁（偏移 0x{{offset}}）",
+      "prevPageAria": "上一 Hex 頁",
+      "nextPageAria": "下一 Hex 頁",
+      "empty": "（空白）",
+      "stringsTitle": "可列印字串（{{count}}）",
+      "stringsDescription": "在資料中找到且符合篩選條件的 ASCII 序列。",
+      "stringsFilterPlaceholder": "篩選擷取的字串...",
+      "noStrings": "沒有符合的可列印字串。"
+    },
+    "jsonTypes": {
+      "inputTitle": "JSON 來源與目標",
+      "inputDescription": "推導巢狀 struct、選用陣列欄位與 schema。",
+      "targetLabel": "目標",
+      "rootTypeName": "根型別名稱",
+      "jsonInputLabel": "JSON 輸入",
+      "generatedLabel": "已產生的 {{target}}"
+    }
+  },
+  "designCssGen": {
+    "controlsTitle": "樣式控制項",
+    "controlsDescription": "即時 CSS 與 Tailwind 視覺化產生器。",
+    "generatorLabel": "產生器",
+    "frostedGlassPreview": "毛玻璃預覽",
+    "livePreview": "即時預覽",
+    "mode": "模式",
+    "tailwind": "Tailwind",
+    "cssCode": "CSS 程式碼",
+    "tailwindSnippet": "Tailwind 類別片段",
+    "resetPreset": "重設預設值",
+    "modes": {
+      "gradient": "漸層",
+      "shadow": "陰影",
+      "radius": "圓角",
+      "glass": "毛玻璃"
+    },
+    "gradientKinds": {
+      "linear": "線性",
+      "radial": "放射",
+      "conic": "錐形"
+    },
+    "gradient": {
+      "typeLabel": "類型",
+      "angle": "角度（{{angle}}°）",
+      "removeStopAria": "移除色標 {{index}}",
+      "addStop": "色標",
+      "colorHex": "Hex 色碼",
+      "position": "位置（{{position}}%）"
+    },
+    "shadow": {
+      "offsetX": "X 偏移（{{value}}px）",
+      "offsetY": "Y 偏移（{{value}}px）",
+      "blur": "模糊（{{value}}px）",
+      "spread": "擴散（{{value}}px）",
+      "opacity": "不透明度（{{value}}）",
+      "color": "色彩",
+      "inset": "內陰影"
+    },
+    "radius": {
+      "linkCorners": "連動四個圓角",
+      "topLeft": "左上（{{value}}px）",
+      "topRight": "右上（{{value}}px）",
+      "bottomLeft": "左下（{{value}}px）",
+      "bottomRight": "右下（{{value}}px）"
+    },
+    "glass": {
+      "tintOpacity": "色調不透明度（{{value}}）",
+      "backdropBlur": "背景模糊（{{value}}px）",
+      "borderOpacity": "邊框不透明度（{{value}}）",
+      "radius": "圓角（{{value}}px）",
+      "tintColor": "色調色彩"
+    }
+  },
+  "archiveStudio": {
+    "extract": {
+      "inputTitle": "檢視與解壓縮壓縮檔",
+      "dropzoneLabel": "拖放 .zip、.tar、.tar.gz、.gz 或 .7z 壓縮檔",
+      "format": "格式",
+      "entries": "項目數",
+      "contentsTitle": "壓縮檔內容（點擊任意檔案即可解壓縮）",
+      "directory": "目錄",
+      "extractButton": "解壓縮"
+    },
+    "create": {
+      "buildButton": "建立 .{{format}} 壓縮檔",
+      "inputTitle": "建立壓縮檔（.zip / .7z / .tar.gz / .tar）",
+      "formatLabel": "輸出壓縮檔格式",
+      "dropzoneLabel": "加入要在本機打包的檔案",
+      "removeFileAria": "移除檔案",
+      "successTitle": "壓縮檔建立成功",
+      "archiveStat": "壓縮檔"
+    }
+  }
+}

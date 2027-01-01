@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ErrorBanner,
   OptionGroup,
@@ -13,6 +14,7 @@ import { getToolById } from '../../registry/tools';
 const TOOL = getToolById('text-regex');
 
 export default function TextRegexTool() {
+  const { t } = useTranslation('tools-text');
   const [engineMode, setEngineMode] = useState<'rust' | 'js'>('rust');
   const [pattern, setPattern] = useState('(?P<user>[a-zA-Z0-9._%+-]+)@(?P<domain>[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,})');
   const [flags, setFlags] = useState('gi');
@@ -37,15 +39,11 @@ export default function TextRegexTool() {
           if (!cancelled) setRes(r);
         } else {
           if (pattern.length > 1000 || text.length > 200_000) {
-            throw new Error(
-              'Input exceeds JS RegExp safety limits (max 1,000 pattern chars, 200,000 text chars). Switch to the linear-time Rust regex engine for large inputs.',
-            );
+            throw new Error(t('textRegex.jsSafetyLimitError'));
           }
           const rawFlags = flags.trim();
           if (/[^dgimsuvy]/.test(rawFlags)) {
-            throw new Error(
-              `Invalid JS RegExp flag(s) in "${rawFlags}". Allowed flags: d, g, i, m, s, u, v, y.`,
-            );
+            throw new Error(t('textRegex.jsInvalidFlagsError', { flags: rawFlags }));
           }
           const uniqueFlags = Array.from(new Set(rawFlags.split('')));
           if (!uniqueFlags.includes('g')) uniqueFlags.push('g');
@@ -85,8 +83,8 @@ export default function TextRegexTool() {
               matches,
               replaced: replacement.length > 0 ? text.replace(re, replacement) : null,
               explanation: [
-                'Executed using native browser JavaScript RegExp engine',
-                ...(truncated ? [`Output truncated at ${MAX_JS_MATCHES} matches for safety.`] : []),
+                t('textRegex.jsEngineExplanation'),
+                ...(truncated ? [t('textRegex.jsTruncatedNotice', { max: MAX_JS_MATCHES })] : []),
               ],
             });
           }
@@ -99,15 +97,15 @@ export default function TextRegexTool() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [engineMode, pattern, flags, text, replacement]);
+  }, [engineMode, pattern, flags, text, replacement, t]);
 
   const inputPanel = (
-    <OptionGroup title="Pattern & Input">
+    <OptionGroup title={t('textRegex.patternAndInput')}>
       <SegmentedControl
-        label="Regex Engine"
+        label={t('textRegex.regexEngine')}
         options={[
-          { value: 'rust', label: 'Rust regex (+ AST)' },
-          { value: 'js', label: 'JS RegExp' },
+          { value: 'rust', label: t('textRegex.engineRust') },
+          { value: 'js', label: t('textRegex.engineJs') },
         ]}
         value={engineMode}
         onChange={setEngineMode}
@@ -115,33 +113,39 @@ export default function TextRegexTool() {
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
         <input
           type="text"
-          aria-label="Regular expression pattern"
+          aria-label={t('textRegex.patternAriaLabel')}
           value={pattern}
           onChange={(e) => setPattern(e.target.value)}
-          placeholder="Regular expression..."
+          placeholder={t('textRegex.patternPlaceholder')}
           spellCheck={false}
           className="sm:col-span-3 min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-xs text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
         />
         <input
           type="text"
-          aria-label="Regex flags"
+          aria-label={t('textRegex.flagsAriaLabel')}
           value={flags}
           onChange={(e) => setFlags(e.target.value)}
-          placeholder="Flags (gi)"
+          placeholder={t('textRegex.flagsPlaceholder')}
           spellCheck={false}
           className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-xs text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
         />
       </div>
       <input
         type="text"
-        aria-label="Replacement template"
+        aria-label={t('textRegex.replacementAriaLabel')}
         value={replacement}
         onChange={(e) => setReplacement(e.target.value)}
-        placeholder="Optional replacement template (e.g. $user [at] $domain)..."
+        placeholder={t('textRegex.replacementPlaceholder')}
         spellCheck={false}
         className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-xs text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
       />
-      <TextWorkbench singlePane inputLabel="Test String" inputValue={text} onInputChange={setText} rows={6} />
+      <TextWorkbench
+        singlePane
+        inputLabel={t('textRegex.testString')}
+        inputValue={text}
+        onInputChange={setText}
+        rows={6}
+      />
     </OptionGroup>
   );
 
@@ -152,16 +156,26 @@ export default function TextRegexTool() {
         <>
           <ResultStatBar
             items={[
-              { label: 'Matches', value: String(res.matchCount), tone: res.matchCount > 0 ? 'success' : 'default' },
-              { label: 'Engine', value: engineMode.toUpperCase() },
+              {
+                label: t('textRegex.matches'),
+                value: String(res.matchCount),
+                tone: res.matchCount > 0 ? 'success' : 'default',
+              },
+              { label: t('textRegex.engine'), value: engineMode.toUpperCase() },
             ]}
           />
           {res.replaced !== null && (
-            <TextWorkbench singlePane readOnlyInput inputLabel="Replacement Preview" inputValue={res.replaced} rows={4} />
+            <TextWorkbench
+              singlePane
+              readOnlyInput
+              inputLabel={t('textRegex.replacementPreview')}
+              inputValue={res.replaced}
+              rows={4}
+            />
           )}
-          <OptionGroup title="Matches & Capture Groups">
+          <OptionGroup title={t('textRegex.matchesAndCaptures')}>
             {res.matches.length === 0 ? (
-              <p className="text-xs text-text-muted">No matches found.</p>
+              <p className="text-xs text-text-muted">{t('textRegex.noMatches')}</p>
             ) : (
               <div className="flex flex-col gap-2 font-mono text-xs">
                 {res.matches.map((m, i) => (
@@ -189,7 +203,7 @@ export default function TextRegexTool() {
               </div>
             )}
           </OptionGroup>
-          <OptionGroup title="AST Breakdown">
+          <OptionGroup title={t('textRegex.astBreakdown')}>
             <ul className="flex flex-col gap-1 font-mono text-xs text-text-muted">
               {res.explanation.slice(0, 20).map((line, i) => (
                 <li key={i}>• {line}</li>

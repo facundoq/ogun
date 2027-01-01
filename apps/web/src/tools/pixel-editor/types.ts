@@ -1,3 +1,5 @@
+import type { ParseKeys } from 'i18next';
+
 export type PixelToolId =
   | 'move'
   | 'hand'
@@ -26,37 +28,40 @@ export type BlendMode = GlobalCompositeOperation;
 
 export interface BlendModeOption {
   value: BlendMode;
-  label: string;
+  labelKey: ParseKeys<'tools-image'>;
 }
 
 export const BLEND_MODES: readonly BlendModeOption[] = [
-  { value: 'source-over', label: 'Normal' },
-  { value: 'multiply', label: 'Multiply' },
-  { value: 'screen', label: 'Screen' },
-  { value: 'overlay', label: 'Overlay' },
-  { value: 'darken', label: 'Darken' },
-  { value: 'lighten', label: 'Lighten' },
-  { value: 'color-dodge', label: 'Color Dodge' },
-  { value: 'color-burn', label: 'Color Burn' },
-  { value: 'hard-light', label: 'Hard Light' },
-  { value: 'soft-light', label: 'Soft Light' },
-  { value: 'difference', label: 'Difference' },
-  { value: 'exclusion', label: 'Exclusion' },
-  { value: 'hue', label: 'Hue' },
-  { value: 'saturation', label: 'Saturation' },
-  { value: 'color', label: 'Color' },
-  { value: 'luminosity', label: 'Luminosity' },
+  { value: 'source-over', labelKey: 'pixelEditor.blendModes.normal' },
+  { value: 'multiply', labelKey: 'pixelEditor.blendModes.multiply' },
+  { value: 'screen', labelKey: 'pixelEditor.blendModes.screen' },
+  { value: 'overlay', labelKey: 'pixelEditor.blendModes.overlay' },
+  { value: 'darken', labelKey: 'pixelEditor.blendModes.darken' },
+  { value: 'lighten', labelKey: 'pixelEditor.blendModes.lighten' },
+  { value: 'color-dodge', labelKey: 'pixelEditor.blendModes.colorDodge' },
+  { value: 'color-burn', labelKey: 'pixelEditor.blendModes.colorBurn' },
+  { value: 'hard-light', labelKey: 'pixelEditor.blendModes.hardLight' },
+  { value: 'soft-light', labelKey: 'pixelEditor.blendModes.softLight' },
+  { value: 'difference', labelKey: 'pixelEditor.blendModes.difference' },
+  { value: 'exclusion', labelKey: 'pixelEditor.blendModes.exclusion' },
+  { value: 'hue', labelKey: 'pixelEditor.blendModes.hue' },
+  { value: 'saturation', labelKey: 'pixelEditor.blendModes.saturation' },
+  { value: 'color', labelKey: 'pixelEditor.blendModes.color' },
+  { value: 'luminosity', labelKey: 'pixelEditor.blendModes.luminosity' },
 ] as const;
 
 export type SymmetryMode = 'none' | 'horizontal' | 'vertical' | 'quad' | 'radial-6' | 'radial-8';
 
-export const SYMMETRY_OPTIONS: readonly { value: SymmetryMode; label: string }[] = [
-  { value: 'none', label: 'Off' },
-  { value: 'horizontal', label: 'Mirror H' },
-  { value: 'vertical', label: 'Mirror V' },
-  { value: 'quad', label: '4-Way' },
-  { value: 'radial-6', label: 'Radial 6' },
-  { value: 'radial-8', label: 'Radial 8' },
+export const SYMMETRY_OPTIONS: readonly {
+  value: SymmetryMode;
+  labelKey: ParseKeys<'tools-image'>;
+}[] = [
+  { value: 'none', labelKey: 'pixelEditor.symmetry.off' },
+  { value: 'horizontal', labelKey: 'pixelEditor.symmetry.mirrorH' },
+  { value: 'vertical', labelKey: 'pixelEditor.symmetry.mirrorV' },
+  { value: 'quad', labelKey: 'pixelEditor.symmetry.quad' },
+  { value: 'radial-6', labelKey: 'pixelEditor.symmetry.radial6' },
+  { value: 'radial-8', labelKey: 'pixelEditor.symmetry.radial8' },
 ];
 
 export type SelectionCombineMode = 'replace' | 'add' | 'subtract';
@@ -175,20 +180,20 @@ export interface PixelFilterParams {
 }
 
 export interface CanvasPreset {
-  label: string;
+  labelKey: ParseKeys<'tools-image'>;
   width: number;
   height: number;
 }
 
 export const CANVAS_PRESETS: readonly CanvasPreset[] = [
-  { label: 'Default (800 × 600)', width: 800, height: 600 },
-  { label: 'Square (1024 × 1024)', width: 1024, height: 1024 },
-  { label: 'HD 720p (1280 × 720)', width: 1280, height: 720 },
-  { label: 'Full HD (1920 × 1080)', width: 1920, height: 1080 },
-  { label: 'Portrait (720 × 1080)', width: 720, height: 1080 },
-  { label: 'Sprite (256 × 256)', width: 256, height: 256 },
-  { label: 'Pixel Art (64 × 64)', width: 64, height: 64 },
-  { label: 'Icon (32 × 32)', width: 32, height: 32 },
+  { labelKey: 'pixelEditor.canvasPresets.default', width: 800, height: 600 },
+  { labelKey: 'pixelEditor.canvasPresets.square', width: 1024, height: 1024 },
+  { labelKey: 'pixelEditor.canvasPresets.hd720p', width: 1280, height: 720 },
+  { labelKey: 'pixelEditor.canvasPresets.fullHd', width: 1920, height: 1080 },
+  { labelKey: 'pixelEditor.canvasPresets.portrait', width: 720, height: 1080 },
+  { labelKey: 'pixelEditor.canvasPresets.sprite', width: 256, height: 256 },
+  { labelKey: 'pixelEditor.canvasPresets.pixelArt', width: 64, height: 64 },
+  { labelKey: 'pixelEditor.canvasPresets.icon', width: 32, height: 32 },
 ];
 
 export const SWATCH_PALETTE: readonly string[] = [

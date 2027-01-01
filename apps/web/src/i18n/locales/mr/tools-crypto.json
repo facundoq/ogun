@@ -1,0 +1,201 @@
+{
+  "cryptoHash": {
+    "mode": {
+      "text": "मजकूर",
+      "file": "फाइल"
+    },
+    "inputSource": "इनपुट स्रोत",
+    "plaintextInput": "साधा मजकूर इनपुट",
+    "plaintextPlaceholder": "लाइव्ह हॅश काढण्यासाठी मजकूर टाइप किंवा पेस्ट करा...",
+    "dropFile": "हॅश काढण्यासाठी कोणतीही फाइल ड्रॉप करा",
+    "verifyChecksum": "चेकसम पडताळा (पर्यायी)",
+    "expectedChecksumLabel": "अपेक्षित चेकसम Hex",
+    "expectedChecksumPlaceholder": "अपेक्षित BLAKE3, SHA-256, SHA-512, SHA-1 किंवा MD5 Hex पेस्ट करा...",
+    "checksumMatch": "चेकसम {{algorithm}} शी जुळतो",
+    "checksumMismatch": "मोजलेला कोणताही डायजेस्ट या चेकसमशी जुळत नाही",
+    "statBytes": "बाइट्स",
+    "statAlgorithms": "अल्गोरिदम",
+    "computedDigests": "मोजलेले डायजेस्ट",
+    "copyDigestLabel": "{{algorithm}} डायजेस्ट कॉपी करा",
+    "copied": "कॉपी झाले",
+    "copy": "कॉपी करा"
+  },
+  "cryptoId": {
+    "regenerate": "पुन्हा तयार करा",
+    "count": "संख्या",
+    "length": "लांबी",
+    "generated": "तयार केलेले",
+    "id": {
+      "optionsTitle": "ID जनरेटर पर्याय",
+      "format": "फॉरमॅट",
+      "customAlphabet": "कस्टम अक्षरसंच",
+      "customAlphabetLabel": "कस्टम NanoID अक्षरसंच",
+      "customAlphabetPlaceholder": "डीफॉल्ट URL-सुरक्षित 64-अक्षरी अक्षरसंच",
+      "uppercase": "मोठ्या अक्षरांत आउटपुट",
+      "uppercaseDescription": "Hex / Base32 अक्षरे मोठ्या अक्षरांत दाखवा",
+      "generatedIds": "तयार केलेले ID"
+    },
+    "password": {
+      "modePassword": "पासवर्ड",
+      "modePassphrase": "पासफ्रेज",
+      "optionsTitle": "सीक्रेट जनरेटर पर्याय",
+      "type": "प्रकार",
+      "symbols": "चिन्हे (!@#$...)",
+      "characterClasses": "अक्षर वर्ग",
+      "uppercase": "मोठी अक्षरे (A–Z)",
+      "lowercase": "लहान अक्षरे (a–z)",
+      "digits": "अंक (0–9)",
+      "excludeAmbiguous": "गोंधळात टाकणारी अक्षरे वगळा",
+      "excludeAmbiguousDescription": "I, l, 1, O, 0, o काढून टाकते",
+      "wordCount": "शब्द संख्या",
+      "capitalizeWords": "शब्दांचे पहिले अक्षर मोठे करा",
+      "appendNumber": "शेवटी 2-अंकी संख्या जोडा",
+      "separator": "विभाजक",
+      "separatorLabel": "शब्द विभाजक",
+      "pinLength": "PIN लांबी",
+      "entropy": "एन्ट्रॉपी",
+      "entropyValue": "{{bits}} बिट्स",
+      "strength": "मजबुती",
+      "strengthWeak": "कमकुवत",
+      "strengthFair": "मध्यम",
+      "strengthStrong": "मजबूत",
+      "strengthVeryStrong": "अतिशय मजबूत",
+      "generatedSecrets": "तयार केलेले सीक्रेट"
+    }
+  },
+  "cryptoJwt": {
+    "durationDaysHours": "{{days}} दि. {{hours}} ता.",
+    "durationHoursMinutes": "{{hours}} ता. {{mins}} मि.",
+    "durationMinutes": "{{mins}} मि.",
+    "expiredAgo": "{{duration}} पूर्वी मुदत संपली",
+    "validFor": "{{duration}} साठी वैध",
+    "unknownAlgorithm": "अज्ञात",
+    "verificationFailed": "पडताळणी अयशस्वी",
+    "jwtTitle": "JSON Web Token",
+    "encodedJwt": "एन्कोड केलेला JWT",
+    "jwtPlaceholder": "JWT पेस्ट करा (header.payload.signature)...",
+    "verifyTitle": "HMAC स्वाक्षरी पडताळा (पर्यायी)",
+    "secretLabel": "HMAC सामायिक सीक्रेट",
+    "secretPlaceholder": "HS256 / HS384 / HS512 साठी सामायिक सीक्रेट...",
+    "statAlg": "Alg",
+    "statStatus": "स्थिती",
+    "headerJson": "हेडर (JSON)",
+    "payloadClaimsJson": "पेलोड क्लेम्स (JSON)"
+  },
+  "cryptoEncode": {
+    "direction": {
+      "encode": "एन्कोड",
+      "decode": "डीकोड"
+    },
+    "source": {
+      "text": "मजकूर",
+      "file": "फाइल / Data-URI"
+    },
+    "settingsTitle": "एन्कोडिंग सेटिंग्ज",
+    "directionLabel": "दिशा",
+    "formatLabel": "फॉरमॅट",
+    "sourceLabel": "स्रोत",
+    "dropFile": "एन्कोड करण्यासाठी कोणतीही बायनरी/इमेज फाइल ड्रॉप करा",
+    "plaintext": "साधा मजकूर",
+    "encodedLabel": "एन्कोड केलेले ({{format}})",
+    "decodedOutput": "डीकोड केलेले आउटपुट"
+  },
+  "cryptoEncrypt": {
+    "action": {
+      "encrypt": "एन्क्रिप्ट",
+      "decrypt": "डिक्रिप्ट"
+    },
+    "outputFormat": {
+      "ascii": "ASCII मजकूर",
+      "binary": "बायनरी"
+    },
+    "inputType": {
+      "text": "मजकूर",
+      "file": "फाइल"
+    },
+    "cipherHints": {
+      "age": "मानक Age फॉरमॅट — age CLI शी सुसंगत.",
+      "aes256gcm": "PBKDF2-SHA256 की डेरिव्हेशनसह प्रमाणित AES-256-GCM सायफर.",
+      "xchacha20poly1305": "192-बिट नॉन्ससह आधुनिक प्रमाणित सायफर, सॉफ्टवेअरमध्ये वेगवान.",
+      "chacha20poly1305": "TLS 1.3 आणि WireGuard मध्ये वापरला जाणारा RFC 8439 प्रमाणित सायफर.",
+      "opensslAes256cbc": "openssl enc -d -aes-256-cbc -pbkdf2 शी सुसंगत (अप्रमाणित CBC; OpenSSL सुसंगतता आवश्यक नसल्यास Age/AEAD ला प्राधान्य द्या)."
+    },
+    "encryptFile": "फाइल एन्क्रिप्ट करा",
+    "decryptFile": "फाइल डिक्रिप्ट करा",
+    "optionsTitle": "एन्क्रिप्शन पर्याय",
+    "descLargeFile": "मोठी फाइल आढळली (>2 MB) — तयार झाल्यावर इनपुट आणि आउटपुटमधील बटणावर क्लिक करा.",
+    "descDecrypt": "Age, AES-256-GCM, XChaCha20-Poly1305, ChaCha20-Poly1305 आणि OpenSSL AES-256-CBC (बायनरी किंवा ASCII/Base64) आपोआप ओळखतो.",
+    "descEncrypt": "पासफ्रेज प्रविष्ट करताच लाइव्ह आपोआप चालते.",
+    "infoAge": "<age>Age</age> हे scrypt + ChaCha20-Poly1305 वापरते आणि थेट <cmd>age</cmd> CLI सोबत काम करते.",
+    "infoAead": "<aes>AES-256-GCM</aes>, <xchacha>XChaCha20-Poly1305</xchacha> आणि <chacha>ChaCha20-Poly1305</chacha> यादृच्छिक 128-बिट सॉल्ट व प्रमाणित एन्क्रिप्शन टॅगसह PBKDF2-HMAC-SHA256 (100,000 आवर्तने) द्वारे 256-बिट की तयार करतात.",
+    "infoOpenssl": "<openssl>OpenSSL AES-256-CBC</openssl> हे <cmd>openssl enc -aes-256-cbc -pbkdf2 -salt</cmd> शी जुळते (Base64 ASCII साठी <flag>-a</flag> जोडा). CBC अप्रमाणित आहे; OpenSSL सुसंगतता आवश्यक नसल्यास Age किंवा AEAD सायफर वापरा.",
+    "actionLabel": "क्रिया",
+    "cipherLabel": "सायफर",
+    "outputFormatLabel": "आउटपुट फॉरमॅट",
+    "inputTypeLabel": "इनपुट प्रकार",
+    "passphraseLabel": "पासफ्रेज",
+    "passphrasePlaceholder": "मजबूत पासफ्रेज प्रविष्ट करा...",
+    "rememberPassphraseFile": "<bold>तुमचा पासफ्रेज लक्षात ठेवा:</bold> सर्व काही लोकली एन्क्रिप्ट केले जाते आणि कधीही जतन केले जात नाही. अगदी या अचूक पासफ्रेजशिवाय, तुमची फाइल नंतर डिक्रिप्ट किंवा पुनर्प्राप्त करता येणार नाही.",
+    "rememberPassphraseMessage": "<bold>तुमचा पासफ्रेज लक्षात ठेवा:</bold> सर्व काही लोकली एन्क्रिप्ट केले जाते आणि कधीही जतन केले जात नाही. अगदी या अचूक पासफ्रेजशिवाय, तुमचा संदेश नंतर डिक्रिप्ट किंवा पुनर्प्राप्त करता येणार नाही.",
+    "plaintext": "साधा मजकूर",
+    "encryptedText": "एन्क्रिप्ट केलेला मजकूर",
+    "binaryReadyTitle": "एन्क्रिप्ट केलेले बायनरी आउटपुट तयार आहे",
+    "binaryReadyBody": "खाली <file>{{filename}}</file> जतन करा किंवा कॉपी-पेस्ट करता येण्याजोग्या ब्लॉकसाठी आउटपुट फॉरमॅट <bold>ASCII मजकूर</bold> वर बदला.",
+    "outputPreview": "आउटपुट पूर्वावलोकन"
+  },
+  "cryptoKeygen": {
+    "regenerate": "पुन्हा तयार करा",
+    "optionsTitle": "SSH कीपेअर पर्याय",
+    "optionsDescription": "पर्याय बदलल्यावर प्रत्येक वेळी आपोआप नवीन Ed25519 कीपेअर तयार करतो.",
+    "commentLabel": "की टिप्पणी",
+    "commentPlaceholder": "you@hostname",
+    "passphraseLabel": "प्रायव्हेट की पासफ्रेज (पर्यायी)",
+    "passphrasePlaceholder": "एन्क्रिप्ट न केलेल्या कीसाठी रिकामे ठेवा",
+    "statType": "प्रकार",
+    "statFingerprint": "फिंगरप्रिंट",
+    "publicKeyLabel": "पब्लिक की (id_ed25519.pub)",
+    "privateKeyLabel": "प्रायव्हेट की (id_ed25519)"
+  },
+  "cryptoAdvanced": {
+    "totp": {
+      "optionsTitle": "तात्पुरते TOTP / otpauth:// सीक्रेट",
+      "optionsDescription": "काटेकोरपणे तात्पुरता टेस्टर — सीक्रेट फक्त मेमरीत राहतात आणि कधीही साठवले किंवा पाठवले जात नाहीत.",
+      "secretLabel": "Base32 सीक्रेट किंवा `otpauth://` URI",
+      "secretPlaceholder": "JBSWY3DPEHPK3PXP किंवा otpauth://totp/...",
+      "algorithm": "अल्गोरिदम",
+      "digits": "अंक",
+      "digitsOption_one": "{{count}} अंक",
+      "digitsOption_other": "{{count}} अंक",
+      "period": "कालावधी (से.)",
+      "issuer": "जारीकर्ता",
+      "account": "खाते",
+      "liveCodeLabel": "लाइव्ह {{algorithm}} वन-टाइम कोड",
+      "rotatesIn": "{{seconds}} से. मध्ये बदलेल · काउंटर {{counter}}",
+      "uriLabel": "otpauth:// URI",
+      "openAsQr": "URI हे QR म्हणून उघडा"
+    },
+    "cert": {
+      "optionsTitle": "PEM साखळी किंवा DER प्रमाणपत्र",
+      "optionsDescription": ".pem, .crt, .cer किंवा .der फायली ड्रॉप करा किंवा PEM ब्लॉक पेस्ट करा.",
+      "dropFile": "प्रमाणपत्र फाइल ड्रॉप करा (.pem, .crt, .cer, .der)",
+      "pastePem": "किंवा PEM प्रमाणपत्र पेस्ट करा",
+      "pemPlaceholder": "-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----",
+      "statCertificates": "प्रमाणपत्रे",
+      "statEncoding": "एन्कोडिंग",
+      "certHeading": "प्रमाणपत्र #{{index}} · X.509 v{{version}}",
+      "expired": "मुदत संपलेली",
+      "withinValidity": "वैधता कालावधीत",
+      "selfIssued": "स्वयं-जारी केलेले",
+      "subject": "विषय",
+      "issuer": "जारीकर्ता",
+      "validFrom": "यापासून वैध",
+      "validUntil": "यापर्यंत वैध",
+      "serial": "सीरियल",
+      "algorithms": "अल्गोरिदम",
+      "san": "विषय पर्यायी नावे (SAN)",
+      "sha256Fingerprint": "SHA-256 फिंगरप्रिंट",
+      "sha1Fingerprint": "SHA-1 फिंगरप्रिंट",
+      "inspectAnother": "दुसरे तपासा"
+    }
+  }
+}

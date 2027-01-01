@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { BLEND_MODES, type BlendMode, type Layer } from './types';
 
 interface LayersPanelProps {
@@ -91,6 +92,7 @@ export function LayersPanel({
   onImportImageAsLayer,
   onClose,
 }: LayersPanelProps) {
+  const { t } = useTranslation('tools-image');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftName, setDraftName] = useState('');
   const importRef = useRef<HTMLInputElement | null>(null);
@@ -103,22 +105,22 @@ export function LayersPanel({
 
   return (
     <aside
-      aria-label="Layers panel"
+      aria-label={t('pixelEditor.layers.panelAria')}
       className="flex h-full w-full flex-col bg-surface-card"
     >
       <div className="flex items-center justify-between gap-2 bg-surface-card px-3 py-2.5">
         <div className="flex items-center gap-2">
           <Layers className="h-4 w-4 text-accent" aria-hidden="true" />
           <h2 className="text-xs font-semibold uppercase tracking-wider text-text-primary">
-            Layers ({layers.length})
+            {t('pixelEditor.layers.heading', { count: layers.length })}
           </h2>
         </div>
         <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={onAddLayer}
-            title="New layer"
-            aria-label="Add new layer"
+            title={t('pixelEditor.layers.newLayerTitle')}
+            aria-label={t('pixelEditor.layers.newLayerAria')}
             className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-surface-subtle/70 text-text-primary hover:bg-surface-subtle hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <Plus className="h-4 w-4" />
@@ -126,8 +128,8 @@ export function LayersPanel({
           <button
             type="button"
             onClick={() => importRef.current?.click()}
-            title="Import image as new layer"
-            aria-label="Import image as new layer"
+            title={t('pixelEditor.layers.importImageTitle')}
+            aria-label={t('pixelEditor.layers.importImageAria')}
             className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-surface-subtle/70 text-text-primary hover:bg-surface-subtle hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <ImagePlus className="h-4 w-4" />
@@ -147,7 +149,7 @@ export function LayersPanel({
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close layers panel"
+              aria-label={t('pixelEditor.layers.closePanelAria')}
               className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-text-muted hover:bg-surface-subtle hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <X className="h-4 w-4" />
@@ -161,7 +163,7 @@ export function LayersPanel({
         <div className="flex flex-col gap-2.5 bg-surface-subtle/50 p-3">
           <div className="flex items-center gap-2">
             <label htmlFor="pixel-blend-mode" className="text-[11px] font-medium text-text-muted">
-              Blend
+              {t('pixelEditor.layers.blend')}
             </label>
             <select
               id="pixel-blend-mode"
@@ -171,14 +173,14 @@ export function LayersPanel({
             >
               {BLEND_MODES.map((m) => (
                 <option key={m.value} value={m.value}>
-                  {m.label}
+                  {t(m.labelKey)}
                 </option>
               ))}
             </select>
           </div>
           <div className="flex items-center gap-2">
             <label htmlFor="pixel-layer-opacity" className="text-[11px] font-medium text-text-muted">
-              Opacity
+              {t('pixelEditor.layers.opacity')}
             </label>
             <input
               id="pixel-layer-opacity"
@@ -200,45 +202,45 @@ export function LayersPanel({
               type="button"
               onClick={() => onFlipLayer(activeLayer.id, 'horizontal')}
               disabled={activeLayer.locked}
-              title="Flip active layer horizontally"
-              aria-label="Flip active layer horizontally"
+              title={t('pixelEditor.layers.flipHTitle')}
+              aria-label={t('pixelEditor.layers.flipHTitle')}
               className="inline-flex h-7 items-center gap-1 rounded-md bg-surface-card px-2 text-[11px] text-text-primary hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40"
             >
               <FlipHorizontal className="h-3 w-3" />
-              Flip H
+              {t('pixelEditor.layers.flipH')}
             </button>
             <button
               type="button"
               onClick={() => onFlipLayer(activeLayer.id, 'vertical')}
               disabled={activeLayer.locked}
-              title="Flip active layer vertically"
-              aria-label="Flip active layer vertically"
+              title={t('pixelEditor.layers.flipVTitle')}
+              aria-label={t('pixelEditor.layers.flipVTitle')}
               className="inline-flex h-7 items-center gap-1 rounded-md bg-surface-card px-2 text-[11px] text-text-primary hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40"
             >
               <FlipVertical className="h-3 w-3" />
-              Flip V
+              {t('pixelEditor.layers.flipV')}
             </button>
             <button
               type="button"
               onClick={() => onRotateLayer90(activeLayer.id)}
               disabled={activeLayer.locked}
-              title="Rotate active layer 90° clockwise"
-              aria-label="Rotate active layer 90 degrees"
+              title={t('pixelEditor.layers.rotate90Title')}
+              aria-label={t('pixelEditor.layers.rotate90Aria')}
               className="inline-flex h-7 items-center gap-1 rounded-md bg-surface-card px-2 text-[11px] text-text-primary hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40"
             >
               <RotateCw className="h-3 w-3" />
-              90°
+              {t('pixelEditor.layers.rotate90')}
             </button>
             <button
               type="button"
               onClick={() => onClearLayer(activeLayer.id)}
               disabled={activeLayer.locked}
-              title="Clear active layer pixels"
-              aria-label="Clear active layer"
+              title={t('pixelEditor.layers.clearTitle')}
+              aria-label={t('pixelEditor.layers.clearAria')}
               className="inline-flex h-7 items-center gap-1 rounded-md bg-surface-card px-2 text-[11px] text-text-muted hover:bg-surface-subtle hover:text-status-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40"
             >
               <Eraser className="h-3 w-3" />
-              Clear
+              {t('pixelEditor.layers.clear')}
             </button>
           </div>
         </div>
@@ -265,8 +267,16 @@ export function LayersPanel({
                 <button
                   type="button"
                   onClick={() => onToggleVisibility(layer.id)}
-                  aria-label={layer.visible ? `Hide ${layer.name}` : `Show ${layer.name}`}
-                  title={layer.visible ? 'Hide layer' : 'Show layer'}
+                  aria-label={
+                    layer.visible
+                      ? t('pixelEditor.layers.hideLayerAria', { name: layer.name })
+                      : t('pixelEditor.layers.showLayerAria', { name: layer.name })
+                  }
+                  title={
+                    layer.visible
+                      ? t('pixelEditor.layers.hideLayerTitle')
+                      : t('pixelEditor.layers.showLayerTitle')
+                  }
                   className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${
                     layer.visible ? 'text-text-primary' : 'text-text-muted/50'
                   } hover:bg-surface-subtle`}
@@ -309,15 +319,18 @@ export function LayersPanel({
                           setEditingId(layer.id);
                           setDraftName(layer.name);
                         }}
-                        title="Double-click to rename"
+                        title={t('pixelEditor.layers.renameTitle')}
                         className="truncate text-xs font-medium text-text-primary"
                       >
                         {layer.name}
                       </p>
                     )}
                     <p className="font-mono text-[10px] text-text-muted">
-                      {BLEND_MODES.find((b) => b.value === layer.blendMode)?.label ?? 'Normal'} ·{' '}
-                      {layer.opacity}%
+                      {t(
+                        BLEND_MODES.find((b) => b.value === layer.blendMode)?.labelKey ??
+                          'pixelEditor.blendModes.normal',
+                      )}{' '}
+                      · {layer.opacity}%
                     </p>
                   </div>
                 </button>
@@ -327,8 +340,8 @@ export function LayersPanel({
                     type="button"
                     onClick={() => onMoveLayer(layer.id, 'up')}
                     disabled={!canMoveUp}
-                    aria-label={`Move ${layer.name} up`}
-                    title="Move layer up"
+                    aria-label={t('pixelEditor.layers.moveUpAria', { name: layer.name })}
+                    title={t('pixelEditor.layers.moveUpTitle')}
                     className="inline-flex h-6 w-6 items-center justify-center rounded text-text-muted hover:bg-surface-subtle hover:text-text-primary disabled:opacity-30"
                   >
                     <ArrowUp className="h-3 w-3" />
@@ -337,8 +350,8 @@ export function LayersPanel({
                     type="button"
                     onClick={() => onMoveLayer(layer.id, 'down')}
                     disabled={!canMoveDown}
-                    aria-label={`Move ${layer.name} down`}
-                    title="Move layer down"
+                    aria-label={t('pixelEditor.layers.moveDownAria', { name: layer.name })}
+                    title={t('pixelEditor.layers.moveDownTitle')}
                     className="inline-flex h-6 w-6 items-center justify-center rounded text-text-muted hover:bg-surface-subtle hover:text-text-primary disabled:opacity-30"
                   >
                     <ArrowDown className="h-3 w-3" />
@@ -346,8 +359,16 @@ export function LayersPanel({
                   <button
                     type="button"
                     onClick={() => onToggleLock(layer.id)}
-                    aria-label={layer.locked ? `Unlock ${layer.name}` : `Lock ${layer.name}`}
-                    title={layer.locked ? 'Unlock layer' : 'Lock layer'}
+                    aria-label={
+                      layer.locked
+                        ? t('pixelEditor.layers.unlockAria', { name: layer.name })
+                        : t('pixelEditor.layers.lockAria', { name: layer.name })
+                    }
+                    title={
+                      layer.locked
+                        ? t('pixelEditor.layers.unlockTitle')
+                        : t('pixelEditor.layers.lockTitle')
+                    }
                     className={`inline-flex h-6 w-6 items-center justify-center rounded ${
                       layer.locked ? 'text-status-warning' : 'text-text-muted'
                     } hover:bg-surface-subtle`}
@@ -368,8 +389,8 @@ export function LayersPanel({
             <button
               type="button"
               onClick={() => onDuplicateLayer(activeLayer.id)}
-              title="Duplicate layer"
-              aria-label="Duplicate layer"
+              title={t('pixelEditor.layers.duplicateTitle')}
+              aria-label={t('pixelEditor.layers.duplicateAria')}
               className="inline-flex h-8 items-center gap-1 rounded-lg bg-surface-card px-2 text-xs text-text-primary hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <Copy className="h-3.5 w-3.5" />
@@ -378,29 +399,29 @@ export function LayersPanel({
               type="button"
               onClick={() => onMergeDown(activeLayer.id)}
               disabled={activeIdx <= 0}
-              title="Merge down"
-              aria-label="Merge layer down"
+              title={t('pixelEditor.layers.mergeDownTitle')}
+              aria-label={t('pixelEditor.layers.mergeDownAria')}
               className="inline-flex h-8 items-center gap-1 rounded-lg bg-surface-card px-2 text-xs text-text-primary hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40"
             >
               <Merge className="h-3.5 w-3.5" />
-              <span>Merge</span>
+              <span>{t('pixelEditor.layers.merge')}</span>
             </button>
             <button
               type="button"
               onClick={onFlattenAll}
               disabled={layers.length <= 1}
-              title="Flatten all visible layers into one"
+              title={t('pixelEditor.layers.flattenTitle')}
               className="inline-flex h-8 items-center gap-1 rounded-lg bg-surface-card px-2 text-xs text-text-primary hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40"
             >
-              Flatten
+              {t('pixelEditor.layers.flatten')}
             </button>
           </div>
           <button
             type="button"
             onClick={() => onDeleteLayer(activeLayer.id)}
             disabled={layers.length <= 1}
-            title="Delete layer"
-            aria-label="Delete active layer"
+            title={t('pixelEditor.layers.deleteTitle')}
+            aria-label={t('pixelEditor.layers.deleteAria')}
             className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-surface-card text-text-muted hover:bg-surface-subtle hover:text-status-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40"
           >
             <Trash2 className="h-3.5 w-3.5" />

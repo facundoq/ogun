@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActionBar,
   ErrorBanner,
@@ -60,6 +61,7 @@ function getDownloadFilename(to: TargetFormat): string {
 }
 
 export default function DocCitationsTool() {
+  const { t } = useTranslation('tools-docs');
   const [from, setFrom] = useState<SourceFormat>('bibtex');
   const [to, setTo] = useState<TargetFormat>('apa');
   const [input, setInput] = useState(SAMPLE_BIB);
@@ -120,12 +122,12 @@ export default function DocCitationsTool() {
   }, [from, to, input]);
 
   const inputPanel = (
-    <OptionGroup title="Citation Conversion">
-      <SegmentedControl label="From" options={SOURCE_OPTIONS} value={from} onChange={setFrom} />
-      <SegmentedControl label="To" options={TARGET_OPTIONS} value={to} onChange={setTo} />
+    <OptionGroup title={t('docCitations.title')}>
+      <SegmentedControl label={t('docCitations.from')} options={SOURCE_OPTIONS} value={from} onChange={setFrom} />
+      <SegmentedControl label={t('docCitations.to')} options={TARGET_OPTIONS} value={to} onChange={setTo} />
       <TextWorkbench
         singlePane
-        inputLabel="Source Citations"
+        inputLabel={t('docCitations.sourceCitations')}
         inputValue={input}
         onInputChange={setInput}
         rows={10}
@@ -141,7 +143,7 @@ export default function DocCitationsTool() {
           <TextWorkbench
             singlePane
             readOnlyInput
-            inputLabel="Converted Citations"
+            inputLabel={t('docCitations.convertedCitations')}
             inputValue={output}
             downloadFilename={getDownloadFilename(to)}
             rows={11}

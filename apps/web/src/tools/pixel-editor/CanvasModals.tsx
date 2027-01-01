@@ -1,5 +1,6 @@
 import { Download, FilePlus2, FolderOpen, Save, Share2, X } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   CANVAS_PRESETS,
   type AnchorPosition,
@@ -46,6 +47,7 @@ export function CanvasModals({
   onSaveProject,
   onLoadProjectFile,
 }: CanvasModalsProps) {
+  const { t } = useTranslation('tools-image');
   const [newW, setNewW] = useState(width);
   const [newH, setNewH] = useState(height);
   const [newBg, setNewBg] = useState<CanvasBackground>('white');
@@ -71,12 +73,12 @@ export function CanvasModals({
       aria-modal="true"
       aria-label={
         modal === 'new'
-          ? 'New canvas'
+          ? t('pixelEditor.modals.ariaNew')
           : modal === 'resize-image'
-            ? 'Resize image'
+            ? t('pixelEditor.modals.ariaResizeImage')
             : modal === 'resize-canvas'
-              ? 'Resize canvas'
-              : 'Export image'
+              ? t('pixelEditor.modals.ariaResizeCanvas')
+              : t('pixelEditor.modals.ariaExport')
       }
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
       onClick={onClose}
@@ -90,22 +92,22 @@ export function CanvasModals({
             {modal === 'new' && (
               <>
                 <FilePlus2 className="h-4 w-4 text-accent" />
-                New Canvas
+                {t('pixelEditor.modals.titleNew')}
               </>
             )}
-            {modal === 'resize-image' && 'Resize Image (Scale Pixels)'}
-            {modal === 'resize-canvas' && 'Resize Canvas (Crop / Extend)'}
+            {modal === 'resize-image' && t('pixelEditor.modals.titleResizeImage')}
+            {modal === 'resize-canvas' && t('pixelEditor.modals.titleResizeCanvas')}
             {modal === 'export' && (
               <>
                 <Download className="h-4 w-4 text-accent" />
-                Export & Project
+                {t('pixelEditor.modals.titleExport')}
               </>
             )}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close modal"
+            aria-label={t('pixelEditor.modals.closeAria')}
             className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-text-muted hover:bg-surface-subtle hover:text-text-primary"
           >
             <X className="h-4 w-4" />
@@ -118,7 +120,7 @@ export function CanvasModals({
               <div className="flex flex-wrap gap-1.5">
                 {CANVAS_PRESETS.map((p) => (
                   <button
-                    key={p.label}
+                    key={p.labelKey}
                     type="button"
                     onClick={() => {
                       setNewW(p.width);
@@ -126,13 +128,13 @@ export function CanvasModals({
                     }}
                     className="rounded-lg border border-border-default bg-surface-subtle px-2.5 py-1 text-[11px] font-medium text-text-primary hover:border-accent"
                   >
-                    {p.label}
+                    {t(p.labelKey)}
                   </button>
                 ))}
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <label className="flex flex-col gap-1 text-xs text-text-muted">
-                  Width (px)
+                  {t('pixelEditor.modals.widthPx')}
                   <input
                     type="number"
                     min={4}
@@ -143,7 +145,7 @@ export function CanvasModals({
                   />
                 </label>
                 <label className="flex flex-col gap-1 text-xs text-text-muted">
-                  Height (px)
+                  {t('pixelEditor.modals.heightPx')}
                   <input
                     type="number"
                     min={4}
@@ -155,7 +157,7 @@ export function CanvasModals({
                 </label>
               </div>
               <div className="flex flex-col gap-1.5">
-                <span className="text-xs text-text-muted">Background</span>
+                <span className="text-xs text-text-muted">{t('pixelEditor.modals.background')}</span>
                 <div className="grid grid-cols-4 gap-1.5">
                   {(['white', 'transparent', 'black', 'custom'] as const).map((bg) => (
                     <button
@@ -168,14 +170,14 @@ export function CanvasModals({
                           : 'border-border-default bg-surface-subtle text-text-primary'
                       }`}
                     >
-                      {bg}
+                      {t(`pixelEditor.backgrounds.${bg}`)}
                     </button>
                   ))}
                 </div>
                 {newBg === 'custom' && (
                   <input
                     type="color"
-                    aria-label="Custom background color"
+                    aria-label={t('pixelEditor.modals.customBgAria')}
                     value={customBg}
                     onChange={(e) => setCustomBg(e.target.value)}
                     className="mt-1 h-9 w-24 cursor-pointer rounded border border-border-default bg-transparent"
@@ -189,7 +191,7 @@ export function CanvasModals({
             <>
               <div className="grid grid-cols-2 gap-3">
                 <label className="flex flex-col gap-1 text-xs text-text-muted">
-                  Width (px)
+                  {t('pixelEditor.modals.widthPx')}
                   <input
                     type="number"
                     min={4}
@@ -206,7 +208,7 @@ export function CanvasModals({
                   />
                 </label>
                 <label className="flex flex-col gap-1 text-xs text-text-muted">
-                  Height (px)
+                  {t('pixelEditor.modals.heightPx')}
                   <input
                     type="number"
                     min={4}
@@ -233,10 +235,10 @@ export function CanvasModals({
                       onChange={(e) => setLockAspect(e.target.checked)}
                       className="accent-accent"
                     />
-                    Lock aspect ratio
+                    {t('pixelEditor.modals.lockAspectRatio')}
                   </label>
                   <div className="flex flex-col gap-1.5">
-                    <span className="text-xs text-text-muted">Resampling</span>
+                    <span className="text-xs text-text-muted">{t('pixelEditor.modals.resampling')}</span>
                     <div className="grid grid-cols-2 gap-2">
                       <button
                         type="button"
@@ -247,7 +249,7 @@ export function CanvasModals({
                             : 'border-border-default bg-surface-subtle text-text-primary'
                         }`}
                       >
-                        Smooth (Bilinear)
+                        {t('pixelEditor.modals.smoothBilinear')}
                       </button>
                       <button
                         type="button"
@@ -258,21 +260,21 @@ export function CanvasModals({
                             : 'border-border-default bg-surface-subtle text-text-primary'
                         }`}
                       >
-                        Nearest-Neighbor (Pixel Art)
+                        {t('pixelEditor.modals.nearestNeighbor')}
                       </button>
                     </div>
                   </div>
                 </>
               ) : (
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-xs text-text-muted">Anchor position</span>
+                  <span className="text-xs text-text-muted">{t('pixelEditor.modals.anchorPosition')}</span>
                   <div className="grid w-36 grid-cols-3 gap-1.5">
                     {ANCHORS.map((a) => (
                       <button
                         key={a}
                         type="button"
                         onClick={() => setAnchor(a)}
-                        aria-label={`Anchor ${a}`}
+                        aria-label={t('pixelEditor.modals.anchorAria', { anchor: a })}
                         className={`h-9 rounded-lg border text-[10px] font-mono ${
                           anchor === a
                             ? 'border-accent bg-accent text-accent-foreground'
@@ -291,7 +293,7 @@ export function CanvasModals({
           {modal === 'export' && (
             <>
               <div className="flex flex-col gap-1.5">
-                <span className="text-xs text-text-muted">Image Format</span>
+                <span className="text-xs text-text-muted">{t('pixelEditor.modals.imageFormat')}</span>
                 <div className="grid grid-cols-3 gap-2">
                   {(['png', 'jpeg', 'webp'] as const).map((fmt) => (
                     <button
@@ -312,7 +314,7 @@ export function CanvasModals({
 
               {exportFmt !== 'png' && (
                 <label className="flex items-center gap-3 text-xs text-text-primary">
-                  <span className="text-text-muted">Quality</span>
+                  <span className="text-text-muted">{t('pixelEditor.modals.quality')}</span>
                   <input
                     type="range"
                     min={10}
@@ -338,16 +340,16 @@ export function CanvasModals({
                       setExporting(false);
                     }
                   }}
-                  aria-label={`Save ${exportFmt.toUpperCase()}`}
-                  title={`Save ${exportFmt.toUpperCase()}`}
+                  aria-label={t('pixelEditor.modals.saveFormat', { format: exportFmt.toUpperCase() })}
+                  title={t('pixelEditor.modals.saveFormat', { format: exportFmt.toUpperCase() })}
                   className="inline-flex min-h-10 items-center justify-center rounded-xl bg-accent px-4 text-accent-foreground hover:opacity-90 disabled:opacity-50"
                 >
                   <Download className="h-4 w-4" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
-                  aria-label="Share"
-                  title="Share"
+                  aria-label={t('pixelEditor.modals.share')}
+                  title={t('pixelEditor.modals.share')}
                   disabled={exporting}
                   onClick={async () => {
                     setExporting(true);
@@ -366,7 +368,7 @@ export function CanvasModals({
 
               <div className="border-t border-border-default pt-3">
                 <p className="mb-2 text-xs font-medium text-text-muted">
-                  Multi-Layer Project File (.ogunpaint.json)
+                  {t('pixelEditor.modals.projectFileHeading')}
                 </p>
                 <div className="grid grid-cols-2 gap-2">
                   <button
@@ -378,11 +380,11 @@ export function CanvasModals({
                     className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-border-default bg-surface-subtle px-3 text-xs font-medium text-text-primary hover:border-border-strong"
                   >
                     <Save className="h-3.5 w-3.5" />
-                    Save Layers
+                    {t('pixelEditor.modals.saveLayers')}
                   </button>
                   <label className="inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-border-default bg-surface-subtle px-3 text-xs font-medium text-text-primary hover:border-border-strong">
                     <FolderOpen className="h-3.5 w-3.5" />
-                    Load Project
+                    {t('pixelEditor.modals.loadProject')}
                     <input
                       type="file"
                       accept=".json,.ogunpaint.json,application/json"
@@ -410,7 +412,7 @@ export function CanvasModals({
               onClick={onClose}
               className="min-h-9 rounded-xl border border-border-default bg-surface-subtle px-4 text-xs font-medium text-text-primary"
             >
-              Cancel
+              {t('pixelEditor.modals.cancel')}
             </button>
             <button
               type="button"
@@ -426,7 +428,7 @@ export function CanvasModals({
               }}
               className="min-h-9 rounded-xl bg-accent px-4 text-xs font-semibold text-accent-foreground hover:opacity-90"
             >
-              {modal === 'new' ? 'Create Canvas' : 'Apply'}
+              {modal === 'new' ? t('pixelEditor.modals.createCanvas') : t('pixelEditor.modals.apply')}
             </button>
           </div>
         )}

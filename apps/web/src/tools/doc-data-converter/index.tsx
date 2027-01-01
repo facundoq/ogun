@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActionBar,
   ErrorBanner,
@@ -29,6 +30,7 @@ const FORMATS = [
 type Format = (typeof FORMATS)[number]['value'];
 
 export default function DocDataConverterTool() {
+  const { t } = useTranslation('tools-docs');
   const [from, setFrom] = useState<Format>('csv');
   const [to, setTo] = useState<Format>('json');
   const [textInput, setTextInput] = useState(
@@ -93,7 +95,7 @@ export default function DocDataConverterTool() {
         setResult(out);
         if (to === 'xlsx') {
           setTextOutput(
-            `Generated Excel spreadsheet (${out.bytes.byteLength} bytes). Use Save to download.`,
+            t('docDataConverter.generatedXlsx', { bytes: out.bytes.byteLength }),
           );
         } else {
           setTextOutput(new TextDecoder().decode(out.bytes));
@@ -112,13 +114,13 @@ export default function DocDataConverterTool() {
       tool={TOOL}
       cliCommand={TOOL.cliTemplate({ from, to })}
       inputPanel={
-        <OptionGroup title="Structured Data Conversion">
-          <SegmentedControl label="From Format" options={FORMATS} value={from} onChange={setFrom} />
-          <SegmentedControl label="To Format" options={FORMATS} value={to} onChange={setTo} />
+        <OptionGroup title={t('docDataConverter.title')}>
+          <SegmentedControl label={t('docDataConverter.fromFormat')} options={FORMATS} value={from} onChange={setFrom} />
+          <SegmentedControl label={t('docDataConverter.toFormat')} options={FORMATS} value={to} onChange={setTo} />
           {from === 'xlsx' ? (
             <FileDropzone
               accept=".xlsx,.xls,.ods"
-              label="Drop an Excel spreadsheet (.xlsx)"
+              label={t('docDataConverter.dropExcel')}
               file={file}
               onFile={setFile}
               onClear={() => setFile(null)}
@@ -126,7 +128,7 @@ export default function DocDataConverterTool() {
           ) : (
             <TextWorkbench
               singlePane
-              inputLabel={`Input (${from.toUpperCase()})`}
+              inputLabel={t('docDataConverter.inputLabel', { format: from.toUpperCase() })}
               inputValue={textInput}
               onInputChange={setTextInput}
               rows={8}
@@ -141,7 +143,7 @@ export default function DocDataConverterTool() {
             <ResultStatBar
               beforeBytes={Number(result.stats.inputBytes ?? 0)}
               afterBytes={result.bytes.byteLength}
-              items={[{ label: 'Output', value: to.toUpperCase(), tone: 'success' }]}
+              items={[{ label: t('docDataConverter.outputStat'), value: to.toUpperCase(), tone: 'success' }]}
             />
           )}
           {(result || textOutput) && (
@@ -149,7 +151,7 @@ export default function DocDataConverterTool() {
               <TextWorkbench
                 singlePane
                 readOnlyInput
-                inputLabel={`Output (${to.toUpperCase()})`}
+                inputLabel={t('docDataConverter.outputLabel', { format: to.toUpperCase() })}
                 inputValue={textOutput}
                 downloadFilename={`converted.${to}`}
                 rows={11}

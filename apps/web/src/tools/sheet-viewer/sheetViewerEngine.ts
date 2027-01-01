@@ -1,5 +1,6 @@
 import type { LoadedFile } from '../../components/ui/FileDropzone';
 import { engines } from '../../engines';
+import { i18n } from '../../i18n';
 import type {
   WorkbookCellView,
   WorkbookMergedRegion,
@@ -84,7 +85,7 @@ function parseHtmlTables(bytes: Uint8Array): WorkbookView {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const tables = Array.from(doc.querySelectorAll('table'));
   if (tables.length === 0) {
-    throw new Error('No HTML <table> elements found in this file.');
+    throw new Error(i18n.t('sheetViewer.errors.noHtmlTables', { ns: 'tools-docs' }));
   }
 
   const sheets: WorkbookSheetView[] = [];
@@ -93,7 +94,7 @@ function parseHtmlTables(bytes: Uint8Array): WorkbookView {
 
   tables.forEach((table, tIdx) => {
     const caption = table.querySelector('caption')?.textContent?.trim();
-    const name = caption || `Table ${tIdx + 1}`;
+    const name = caption || i18n.t('sheetViewer.tableFallback', { ns: 'tools-docs', number: tIdx + 1 });
     const rows: WorkbookCellView[][] = [];
     const mergedRegions: WorkbookMergedRegion[] = [];
     const occupied = new Set<string>();
@@ -175,7 +176,7 @@ function parseHtmlTables(bytes: Uint8Array): WorkbookView {
 
   return {
     format: 'html',
-    formatLabel: 'HTML Table (.html)',
+    formatLabel: i18n.t('sheetViewer.formats.html', { ns: 'tools-docs' }),
     sheets,
     totalSheets: sheets.length,
     sheetNames,
@@ -273,7 +274,7 @@ export function parseDifText(raw: string): WorkbookView {
 
   return {
     format: 'dif',
-    formatLabel: 'Data Interchange Format (.dif)',
+    formatLabel: i18n.t('sheetViewer.formats.dif', { ns: 'tools-docs' }),
     sheets: [
       {
         name: 'Sheet1',
@@ -361,7 +362,7 @@ export function parseSylkText(raw: string): WorkbookView {
 
   return {
     format: 'slk',
-    formatLabel: 'SYLK Spreadsheet (.slk)',
+    formatLabel: i18n.t('sheetViewer.formats.slk', { ns: 'tools-docs' }),
     sheets: [
       {
         name: 'Sheet1',

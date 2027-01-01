@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActionBar,
   ErrorBanner,
@@ -18,6 +19,7 @@ const GENERATE_TOOL = getToolById('barcode-generate');
 const SCAN_TOOL = getToolById('barcode-scan');
 
 export function BarcodeGenerateTool() {
+  const { t } = useTranslation('tools-dev');
   const [format, setFormat] = useState<'qr' | 'code128' | 'ean13' | 'upca' | 'datamatrix'>('qr');
   const [content, setContent] = useState('https://ogun.local');
   const [scale, setScale] = useState(6);
@@ -74,9 +76,9 @@ export function BarcodeGenerateTool() {
       tool={GENERATE_TOOL}
       cliCommand={GENERATE_TOOL.cliTemplate({ format, content })}
       inputPanel={
-        <OptionGroup title="Barcode & QR Settings">
+        <OptionGroup title={t('barcodeStudio.generate.settingsTitle')}>
           <SegmentedControl
-            label="Symbology"
+            label={t('barcodeStudio.generate.symbologyLabel')}
             options={[
               { value: 'qr', label: 'QR' },
               { value: 'code128', label: 'Code 128' },
@@ -95,14 +97,14 @@ export function BarcodeGenerateTool() {
           />
           <input
             type="text"
-            aria-label="Barcode or QR content"
+            aria-label={t('barcodeStudio.generate.contentAria')}
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            placeholder="URL, text, or numeric barcode..."
+            placeholder={t('barcodeStudio.generate.contentPlaceholder')}
             className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
           />
           <SliderField
-            label="Module Scale"
+            label={t('barcodeStudio.generate.moduleScale')}
             value={scale}
             min={2}
             max={12}
@@ -119,8 +121,8 @@ export function BarcodeGenerateTool() {
             <>
               <ResultStatBar
                 items={[
-                  { label: 'Format', value: format.toUpperCase() },
-                  { label: 'PNG Size', value: `${generated.width}×${generated.height}` },
+                  { label: t('barcodeStudio.generate.format'), value: format.toUpperCase() },
+                  { label: t('barcodeStudio.generate.pngSize'), value: `${generated.width}×${generated.height}` },
                 ]}
               />
               <div className="flex flex-col items-center gap-4 rounded-2xl border border-border-default bg-surface-card p-6">
@@ -130,7 +132,7 @@ export function BarcodeGenerateTool() {
                       src={previewUrl}
                       width={generated.width}
                       height={generated.height}
-                      alt={`Generated ${format.toUpperCase()} barcode`}
+                      alt={t('barcodeStudio.generate.previewAlt', { format: format.toUpperCase() })}
                       className="block h-auto max-w-full"
                     />
                   )}
@@ -153,6 +155,7 @@ export function BarcodeGenerateTool() {
 }
 
 export function BarcodeScanTool() {
+  const { t } = useTranslation('tools-dev');
   const [scanFile, setScanFile] = useState<LoadedFile | null>(null);
   const [decoded, setDecoded] = useState<DecodedBarcode | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -179,10 +182,10 @@ export function BarcodeScanTool() {
       tool={SCAN_TOOL}
       cliCommand={SCAN_TOOL.cliTemplate()}
       inputPanel={
-        <OptionGroup title="Image to Scan">
+        <OptionGroup title={t('barcodeStudio.scan.inputTitle')}>
           <FileDropzone
             accept="image/*"
-            label="Drop an image containing a QR code or barcode"
+            label={t('barcodeStudio.scan.dropzoneLabel')}
             file={scanFile}
             onFile={(f) => void handleScanFile(f)}
             onClear={() => {
@@ -196,8 +199,8 @@ export function BarcodeScanTool() {
         <>
           <ErrorBanner error={error} onDismiss={() => setError(null)} />
           {decoded && (
-            <OptionGroup title="Decoded Payload">
-              <ResultStatBar items={[{ label: 'Detected', value: decoded.format, tone: 'success' }]} />
+            <OptionGroup title={t('barcodeStudio.scan.outputTitle')}>
+              <ResultStatBar items={[{ label: t('barcodeStudio.scan.detected'), value: decoded.format, tone: 'success' }]} />
               <p className="break-all rounded-xl border border-border-default bg-surface-subtle p-4 font-mono text-sm text-text-primary">
                 {decoded.text}
               </p>

@@ -1,5 +1,6 @@
 import { KeyRound, QrCode, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import {
   ActionBar,
@@ -30,14 +31,14 @@ const ALGOS = [
   { value: 'sha512', label: 'SHA-512' },
 ] as const;
 
-const DIGITS = [
-  { value: '6', label: '6 Digits' },
-  { value: '7', label: '7 Digits' },
-  { value: '8', label: '8 Digits' },
-] as const;
-
 export function CryptoTotpTool() {
+  const { t } = useTranslation('tools-crypto');
   const navigate = useNavigate();
+  const digitOptions = [
+    { value: '6', label: t('cryptoAdvanced.totp.digitsOption', { count: 6 }) },
+    { value: '7', label: t('cryptoAdvanced.totp.digitsOption', { count: 7 }) },
+    { value: '8', label: t('cryptoAdvanced.totp.digitsOption', { count: 8 }) },
+  ] as const;
   const [secretInput, setSecretInput] = useState('JBSWY3DPEHPK3PXP');
   const [algorithm, setAlgorithm] = useState<TotpAlgorithm>('sha1');
   const [digits, setDigits] = useState<'6' | '7' | '8'>('6');
@@ -125,11 +126,11 @@ export function CryptoTotpTool() {
       cliCommand={TOTP_TOOL.cliTemplate({ algorithm })}
       inputPanel={
         <OptionGroup
-          title="Ephemeral TOTP / otpauth:// Secret"
-          description="Strictly ephemeral tester — secrets stay in memory only and are never stored or sent."
+          title={t('cryptoAdvanced.totp.optionsTitle')}
+          description={t('cryptoAdvanced.totp.optionsDescription')}
         >
           <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">
-            Base32 Secret or `otpauth://` URI
+            {t('cryptoAdvanced.totp.secretLabel')}
             <input
               type="text"
               value={secretInput}
@@ -140,15 +141,15 @@ export function CryptoTotpTool() {
                   void applyOtpauthIfUri(v);
                 }
               }}
-              placeholder="JBSWY3DPEHPK3PXP or otpauth://totp/..."
+              placeholder={t('cryptoAdvanced.totp.secretPlaceholder')}
               className="min-h-10 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-sm text-text-primary focus:border-accent focus:outline-none"
             />
           </label>
-          <SegmentedControl label="Algorithm" options={ALGOS} value={algorithm} onChange={setAlgorithm} />
-          <SegmentedControl label="Digits" options={DIGITS} value={digits} onChange={setDigits} />
+          <SegmentedControl label={t('cryptoAdvanced.totp.algorithm')} options={ALGOS} value={algorithm} onChange={setAlgorithm} />
+          <SegmentedControl label={t('cryptoAdvanced.totp.digits')} options={digitOptions} value={digits} onChange={setDigits} />
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">
-              Period (s)
+              {t('cryptoAdvanced.totp.period')}
               <input
                 type="number"
                 min={15}
@@ -159,7 +160,7 @@ export function CryptoTotpTool() {
               />
             </label>
             <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">
-              Issuer
+              {t('cryptoAdvanced.totp.issuer')}
               <input
                 type="text"
                 value={issuer}
@@ -168,7 +169,7 @@ export function CryptoTotpTool() {
               />
             </label>
             <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">
-              Account
+              {t('cryptoAdvanced.totp.account')}
               <input
                 type="text"
                 value={account}
@@ -186,7 +187,7 @@ export function CryptoTotpTool() {
             <>
               <div className="rounded-2xl border border-border-default bg-surface-card p-6 text-center">
                 <p className="text-xs font-semibold uppercase tracking-wider text-text-muted">
-                  Live {algorithm.toUpperCase()} One-Time Code
+                  {t('cryptoAdvanced.totp.liveCodeLabel', { algorithm: algorithm.toUpperCase() })}
                 </p>
                 <p className="my-2 font-mono text-5xl font-bold tracking-[0.2em] tabular-nums text-accent">
                   {result.code}
@@ -200,19 +201,22 @@ export function CryptoTotpTool() {
                   />
                 </div>
                 <p className="mt-2 font-mono text-xs tabular-nums text-text-muted">
-                  Rotates in {result.remainingSeconds}s · Counter {result.counter}
+                  {t('cryptoAdvanced.totp.rotatesIn', {
+                    seconds: result.remainingSeconds,
+                    counter: result.counter,
+                  })}
                 </p>
               </div>
               <TextWorkbench
                 singlePane
                 readOnlyInput
-                inputLabel="otpauth:// URI"
+                inputLabel={t('cryptoAdvanced.totp.uriLabel')}
                 inputValue={result.uri}
                 rows={2}
               />
               <ActionBar
                 copyValue={result.code}
-                primaryLabel="Open URI as QR"
+                primaryLabel={t('cryptoAdvanced.totp.openAsQr')}
                 primaryIcon={<QrCode className="h-4 w-4" />}
                 onPrimary={() => {
                   setPendingHandoff({
@@ -232,6 +236,7 @@ export function CryptoTotpTool() {
 }
 
 export function CryptoCertTool() {
+  const { t } = useTranslation('tools-crypto');
   const [pemText, setPemText] = useState('');
   const [file, setFile] = useState<LoadedFile | null>(null);
   const [certs, setCerts] = useState<CertInfo[]>([]);
@@ -291,12 +296,12 @@ export function CryptoCertTool() {
       cliCommand={CERT_TOOL.cliTemplate()}
       inputPanel={
         <OptionGroup
-          title="PEM Chain or DER Certificate"
-          description="Drop .pem, .crt, .cer, or .der files or paste PEM blocks."
+          title={t('cryptoAdvanced.cert.optionsTitle')}
+          description={t('cryptoAdvanced.cert.optionsDescription')}
         >
           <FileDropzone
             accept=".pem,.crt,.cer,.der,application/x-x509-ca-cert"
-            label="Drop certificate file (.pem, .crt, .cer, .der)"
+            label={t('cryptoAdvanced.cert.dropFile')}
             file={file}
             onFile={(f) => {
               setFile(f);
@@ -310,13 +315,13 @@ export function CryptoCertTool() {
           />
           <TextWorkbench
             singlePane
-            inputLabel="Or paste PEM certificate(s)"
+            inputLabel={t('cryptoAdvanced.cert.pastePem')}
             inputValue={pemText}
             onInputChange={(v) => {
               setFile(null);
               setPemText(v);
             }}
-            placeholder="-----BEGIN CERTIFICATE-----&#10;...&#10;-----END CERTIFICATE-----"
+            placeholder={t('cryptoAdvanced.cert.pemPlaceholder')}
             rows={7}
           />
         </OptionGroup>
@@ -328,8 +333,8 @@ export function CryptoCertTool() {
             <>
               <ResultStatBar
                 items={[
-                  { label: 'Certificates', value: String(certs.length), tone: 'success' },
-                  { label: 'Encoding', value: certs[0].encoding },
+                  { label: t('cryptoAdvanced.cert.statCertificates'), value: String(certs.length), tone: 'success' },
+                  { label: t('cryptoAdvanced.cert.statEncoding'), value: certs[0].encoding },
                 ]}
               />
               {certs.map((c) => (
@@ -340,7 +345,7 @@ export function CryptoCertTool() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 font-semibold text-text-primary">
                       <ShieldCheck className="h-4 w-4 text-accent" />
-                      Cert #{c.index + 1} · X.509 v{c.version}
+                      {t('cryptoAdvanced.cert.certHeading', { index: c.index + 1, version: c.version })}
                     </span>
                     <div className="flex flex-wrap gap-1.5">
                       <span
@@ -350,7 +355,7 @@ export function CryptoCertTool() {
                             : 'bg-status-success/15 text-status-success'
                         }`}
                       >
-                        {c.isExpired ? 'Expired' : 'Within Validity'}
+                        {c.isExpired ? t('cryptoAdvanced.cert.expired') : t('cryptoAdvanced.cert.withinValidity')}
                       </span>
                       {c.isCa && (
                         <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent">
@@ -359,32 +364,32 @@ export function CryptoCertTool() {
                       )}
                       {c.isSelfSigned && (
                         <span className="rounded-full bg-surface-subtle px-2 py-0.5 text-[11px] font-medium text-text-muted">
-                          Self-Issued
+                          {t('cryptoAdvanced.cert.selfIssued')}
                         </span>
                       )}
                     </div>
                   </div>
                   <dl className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                    <div><dt className="text-text-muted">Subject</dt><dd className="break-all font-mono text-text-primary">{c.subject || '—'}</dd></div>
-                    <div><dt className="text-text-muted">Issuer</dt><dd className="break-all font-mono text-text-primary">{c.issuer || '—'}</dd></div>
-                    <div><dt className="text-text-muted">Valid From</dt><dd className="font-mono text-text-primary">{c.notBefore}</dd></div>
-                    <div><dt className="text-text-muted">Valid Until</dt><dd className="font-mono text-text-primary">{c.notAfter}</dd></div>
-                    <div><dt className="text-text-muted">Serial</dt><dd className="break-all font-mono text-text-primary">{c.serialHex}</dd></div>
-                    <div><dt className="text-text-muted">Algorithms</dt><dd className="font-mono text-text-primary">{c.signatureAlgorithm} / {c.publicKeyAlgorithm}</dd></div>
+                    <div><dt className="text-text-muted">{t('cryptoAdvanced.cert.subject')}</dt><dd className="break-all font-mono text-text-primary">{c.subject || '—'}</dd></div>
+                    <div><dt className="text-text-muted">{t('cryptoAdvanced.cert.issuer')}</dt><dd className="break-all font-mono text-text-primary">{c.issuer || '—'}</dd></div>
+                    <div><dt className="text-text-muted">{t('cryptoAdvanced.cert.validFrom')}</dt><dd className="font-mono text-text-primary">{c.notBefore}</dd></div>
+                    <div><dt className="text-text-muted">{t('cryptoAdvanced.cert.validUntil')}</dt><dd className="font-mono text-text-primary">{c.notAfter}</dd></div>
+                    <div><dt className="text-text-muted">{t('cryptoAdvanced.cert.serial')}</dt><dd className="break-all font-mono text-text-primary">{c.serialHex}</dd></div>
+                    <div><dt className="text-text-muted">{t('cryptoAdvanced.cert.algorithms')}</dt><dd className="font-mono text-text-primary">{c.signatureAlgorithm} / {c.publicKeyAlgorithm}</dd></div>
                     {(c.sanDns.length > 0 || c.sanIps.length > 0 || c.sanEmails.length > 0) && (
                       <div className="sm:col-span-2">
-                        <dt className="text-text-muted">Subject Alternative Names</dt>
+                        <dt className="text-text-muted">{t('cryptoAdvanced.cert.san')}</dt>
                         <dd className="break-all font-mono text-text-primary">
                           {[...c.sanDns, ...c.sanIps, ...c.sanEmails].join(', ')}
                         </dd>
                       </div>
                     )}
                     <div className="sm:col-span-2">
-                      <dt className="text-text-muted">SHA-256 Fingerprint</dt>
+                      <dt className="text-text-muted">{t('cryptoAdvanced.cert.sha256Fingerprint')}</dt>
                       <dd className="break-all font-mono text-text-primary">{c.sha256Fingerprint}</dd>
                     </div>
                     <div className="sm:col-span-2">
-                      <dt className="text-text-muted">SHA-1 Fingerprint</dt>
+                      <dt className="text-text-muted">{t('cryptoAdvanced.cert.sha1Fingerprint')}</dt>
                       <dd className="break-all font-mono text-text-primary">{c.sha1Fingerprint}</dd>
                     </div>
                   </dl>
@@ -392,7 +397,7 @@ export function CryptoCertTool() {
               ))}
               <ActionBar
                 copyValue={jsonReport}
-                primaryLabel="Inspect Another"
+                primaryLabel={t('cryptoAdvanced.cert.inspectAnother')}
                 primaryIcon={<KeyRound className="h-4 w-4" />}
                 onPrimary={() => {
                   setFile(null);

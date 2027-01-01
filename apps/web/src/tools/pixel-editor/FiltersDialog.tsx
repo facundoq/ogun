@@ -1,22 +1,27 @@
+import type { ParseKeys } from 'i18next';
 import { SlidersHorizontal, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { applyPixelFilter } from './pixelOps';
 import type { Layer, PixelFilterParams, SelectionMask } from './types';
 
-const FILTER_OPTIONS: readonly { value: PixelFilterParams['kind']; label: string }[] = [
-  { value: 'brightness-contrast', label: 'Brightness & Contrast' },
-  { value: 'hsl', label: 'Hue / Saturation / Lightness' },
-  { value: 'blur', label: 'Gaussian Blur' },
-  { value: 'sharpen', label: 'Sharpen' },
-  { value: 'pixelate', label: 'Pixelate / Mosaic' },
-  { value: 'posterize', label: 'Posterize' },
-  { value: 'threshold', label: 'Threshold (B&W)' },
-  { value: 'grayscale', label: 'Grayscale' },
-  { value: 'sepia', label: 'Sepia' },
-  { value: 'invert', label: 'Invert Colors' },
-  { value: 'emboss', label: 'Emboss' },
-  { value: 'edge-detect', label: 'Edge Detect' },
-  { value: 'noise', label: 'Add Noise' },
+const FILTER_OPTIONS: readonly {
+  value: PixelFilterParams['kind'];
+  labelKey: ParseKeys<'tools-image'>;
+}[] = [
+  { value: 'brightness-contrast', labelKey: 'pixelEditor.filters.options.brightnessContrast' },
+  { value: 'hsl', labelKey: 'pixelEditor.filters.options.hsl' },
+  { value: 'blur', labelKey: 'pixelEditor.filters.options.blur' },
+  { value: 'sharpen', labelKey: 'pixelEditor.filters.options.sharpen' },
+  { value: 'pixelate', labelKey: 'pixelEditor.filters.options.pixelate' },
+  { value: 'posterize', labelKey: 'pixelEditor.filters.options.posterize' },
+  { value: 'threshold', labelKey: 'pixelEditor.filters.options.threshold' },
+  { value: 'grayscale', labelKey: 'pixelEditor.filters.options.grayscale' },
+  { value: 'sepia', labelKey: 'pixelEditor.filters.options.sepia' },
+  { value: 'invert', labelKey: 'pixelEditor.filters.options.invert' },
+  { value: 'emboss', labelKey: 'pixelEditor.filters.options.emboss' },
+  { value: 'edge-detect', labelKey: 'pixelEditor.filters.options.edgeDetect' },
+  { value: 'noise', labelKey: 'pixelEditor.filters.options.noise' },
 ];
 
 const INITIAL_PARAMS: PixelFilterParams = {
@@ -41,6 +46,7 @@ interface FiltersDialogProps {
 }
 
 export function FiltersDialog({ layer, selection, onApply, onClose }: FiltersDialogProps) {
+  const { t } = useTranslation('tools-image');
   const [params, setParams] = useState<PixelFilterParams>(INITIAL_PARAMS);
   const previewRef = useRef<HTMLCanvasElement | null>(null);
   const srcPixelsRef = useRef<Uint8ClampedArray | null>(null);
@@ -91,7 +97,8 @@ export function FiltersDialog({ layer, selection, onApply, onClose }: FiltersDia
       params,
       selection?.data ?? null,
     );
-    const label = FILTER_OPTIONS.find((f) => f.value === params.kind)?.label ?? 'Filter';
+    const match = FILTER_OPTIONS.find((f) => f.value === params.kind);
+    const label = match ? t(match.labelKey) : t('pixelEditor.filters.fallbackLabel');
     onApply(filtered, label);
   };
 
@@ -99,7 +106,7 @@ export function FiltersDialog({ layer, selection, onApply, onClose }: FiltersDia
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Filters and adjustments"
+      aria-label={t('pixelEditor.filters.dialogAria')}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
       onClick={onClose}
     >
@@ -111,13 +118,13 @@ export function FiltersDialog({ layer, selection, onApply, onClose }: FiltersDia
           <div className="flex items-center gap-2">
             <SlidersHorizontal className="h-4 w-4 text-accent" />
             <h2 className="text-sm font-semibold text-text-primary">
-              Filters & Adjustments — {layer.name}
+              {t('pixelEditor.filters.heading', { layerName: layer.name })}
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close filters dialog"
+            aria-label={t('pixelEditor.filters.closeAria')}
             className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-text-muted hover:bg-surface-subtle hover:text-text-primary"
           >
             <X className="h-4 w-4" />
@@ -137,7 +144,7 @@ export function FiltersDialog({ layer, selection, onApply, onClose }: FiltersDia
                     : 'border-border-default bg-surface-subtle text-text-primary hover:border-border-strong'
                 }`}
               >
-                {opt.label}
+                {t(opt.labelKey)}
               </button>
             ))}
           </div>
@@ -151,7 +158,7 @@ export function FiltersDialog({ layer, selection, onApply, onClose }: FiltersDia
             {params.kind === 'brightness-contrast' && (
               <>
                 <label className="flex items-center gap-3 text-xs text-text-primary">
-                  <span className="w-24 text-text-muted">Brightness</span>
+                  <span className="w-24 text-text-muted">{t('pixelEditor.filters.brightness')}</span>
                   <input
                     type="range"
                     min={-100}
@@ -163,7 +170,7 @@ export function FiltersDialog({ layer, selection, onApply, onClose }: FiltersDia
                   <span className="w-10 text-right font-mono">{params.brightness}</span>
                 </label>
                 <label className="flex items-center gap-3 text-xs text-text-primary">
-                  <span className="w-24 text-text-muted">Contrast</span>
+                  <span className="w-24 text-text-muted">{t('pixelEditor.filters.contrast')}</span>
                   <input
                     type="range"
                     min={-100}
@@ -180,7 +187,7 @@ export function FiltersDialog({ layer, selection, onApply, onClose }: FiltersDia
             {params.kind === 'hsl' && (
               <>
                 <label className="flex items-center gap-3 text-xs text-text-primary">
-                  <span className="w-24 text-text-muted">Hue</span>
+                  <span className="w-24 text-text-muted">{t('pixelEditor.filters.hue')}</span>
                   <input
                     type="range"
                     min={-180}
@@ -192,7 +199,7 @@ export function FiltersDialog({ layer, selection, onApply, onClose }: FiltersDia
                   <span className="w-10 text-right font-mono">{params.hue}°</span>
                 </label>
                 <label className="flex items-center gap-3 text-xs text-text-primary">
-                  <span className="w-24 text-text-muted">Saturation</span>
+                  <span className="w-24 text-text-muted">{t('pixelEditor.filters.saturation')}</span>
                   <input
                     type="range"
                     min={-100}
@@ -204,7 +211,7 @@ export function FiltersDialog({ layer, selection, onApply, onClose }: FiltersDia
                   <span className="w-10 text-right font-mono">{params.saturation}</span>
                 </label>
                 <label className="flex items-center gap-3 text-xs text-text-primary">
-                  <span className="w-24 text-text-muted">Lightness</span>
+                  <span className="w-24 text-text-muted">{t('pixelEditor.filters.lightness')}</span>
                   <input
                     type="range"
                     min={-100}
@@ -220,7 +227,7 @@ export function FiltersDialog({ layer, selection, onApply, onClose }: FiltersDia
 
             {params.kind === 'blur' && (
               <label className="flex items-center gap-3 text-xs text-text-primary">
-                <span className="w-24 text-text-muted">Radius</span>
+                <span className="w-24 text-text-muted">{t('pixelEditor.filters.radius')}</span>
                 <input
                   type="range"
                   min={1}
@@ -235,7 +242,7 @@ export function FiltersDialog({ layer, selection, onApply, onClose }: FiltersDia
 
             {(params.kind === 'sharpen' || params.kind === 'noise') && (
               <label className="flex items-center gap-3 text-xs text-text-primary">
-                <span className="w-24 text-text-muted">Strength</span>
+                <span className="w-24 text-text-muted">{t('pixelEditor.filters.strength')}</span>
                 <input
                   type="range"
                   min={5}
@@ -250,7 +257,7 @@ export function FiltersDialog({ layer, selection, onApply, onClose }: FiltersDia
 
             {params.kind === 'pixelate' && (
               <label className="flex items-center gap-3 text-xs text-text-primary">
-                <span className="w-24 text-text-muted">Block Size</span>
+                <span className="w-24 text-text-muted">{t('pixelEditor.filters.blockSize')}</span>
                 <input
                   type="range"
                   min={2}
@@ -265,7 +272,7 @@ export function FiltersDialog({ layer, selection, onApply, onClose }: FiltersDia
 
             {params.kind === 'posterize' && (
               <label className="flex items-center gap-3 text-xs text-text-primary">
-                <span className="w-24 text-text-muted">Color Levels</span>
+                <span className="w-24 text-text-muted">{t('pixelEditor.filters.colorLevels')}</span>
                 <input
                   type="range"
                   min={2}
@@ -280,7 +287,7 @@ export function FiltersDialog({ layer, selection, onApply, onClose }: FiltersDia
 
             {params.kind === 'threshold' && (
               <label className="flex items-center gap-3 text-xs text-text-primary">
-                <span className="w-24 text-text-muted">Threshold</span>
+                <span className="w-24 text-text-muted">{t('pixelEditor.filters.threshold')}</span>
                 <input
                   type="range"
                   min={0}
@@ -295,7 +302,7 @@ export function FiltersDialog({ layer, selection, onApply, onClose }: FiltersDia
 
             {selection && (
               <p className="text-[11px] text-text-muted">
-                Active selection detected — filter applies only inside the selected pixels.
+                {t('pixelEditor.filters.selectionHint')}
               </p>
             )}
           </div>
@@ -307,14 +314,14 @@ export function FiltersDialog({ layer, selection, onApply, onClose }: FiltersDia
             onClick={onClose}
             className="min-h-9 rounded-xl border border-border-default bg-surface-subtle px-4 text-xs font-medium text-text-primary hover:border-border-strong"
           >
-            Cancel
+            {t('pixelEditor.filters.cancel')}
           </button>
           <button
             type="button"
             onClick={handleApply}
             className="min-h-9 rounded-xl bg-accent px-4 text-xs font-semibold text-accent-foreground hover:opacity-90"
           >
-            Apply Filter
+            {t('pixelEditor.filters.apply')}
           </button>
         </div>
       </div>

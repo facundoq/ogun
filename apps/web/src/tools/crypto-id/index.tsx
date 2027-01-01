@@ -1,5 +1,6 @@
 import { RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActionBar,
   AdvancedAccordion,
@@ -25,13 +26,8 @@ const ID_MODE_OPTIONS = [
   { value: 'nanoid', label: 'NanoID' },
 ] as const;
 
-const PASSWORD_MODE_OPTIONS = [
-  { value: 'password', label: 'Password' },
-  { value: 'passphrase', label: 'Passphrase' },
-  { value: 'pin', label: 'PIN' },
-] as const;
-
 export function CryptoIdTool() {
+  const { t } = useTranslation('tools-crypto');
   const [mode, setMode] = useState<IdFormat>('uuidv7');
   const [count, setCount] = useState(5);
   const [uppercase, setUppercase] = useState(false);
@@ -71,7 +67,7 @@ export function CryptoIdTool() {
   const actionButtons = (
     <ActionBar
       verticalOnDesktop
-      primaryLabel="Regenerate"
+      primaryLabel={t('cryptoId.regenerate')}
       primaryIcon={<RefreshCw className="h-4 w-4" />}
       onPrimary={() => void generate()}
       primaryBusy={busy}
@@ -84,11 +80,11 @@ export function CryptoIdTool() {
       tool={ID_TOOL}
       cliCommand={ID_TOOL.cliTemplate({ mode, count, length: nanoLen })}
       inputPanel={
-        <OptionGroup title="ID Generator Options">
-          <SegmentedControl label="Format" options={ID_MODE_OPTIONS} value={mode} onChange={setMode} />
+        <OptionGroup title={t('cryptoId.id.optionsTitle')}>
+          <SegmentedControl label={t('cryptoId.id.format')} options={ID_MODE_OPTIONS} value={mode} onChange={setMode} />
 
           <SliderField
-            label="Count"
+            label={t('cryptoId.count')}
             value={count}
             min={1}
             max={100}
@@ -99,7 +95,7 @@ export function CryptoIdTool() {
           {mode === 'nanoid' ? (
             <>
               <SliderField
-                label="Length"
+                label={t('cryptoId.length')}
                 value={nanoLen}
                 min={4}
                 max={64}
@@ -107,21 +103,21 @@ export function CryptoIdTool() {
                 unit="ch"
                 onChange={setNanoLen}
               />
-              <AdvancedAccordion title="Custom Alphabet">
+              <AdvancedAccordion title={t('cryptoId.id.customAlphabet')}>
                 <input
                   type="text"
-                  aria-label="Custom NanoID alphabet"
+                  aria-label={t('cryptoId.id.customAlphabetLabel')}
                   value={nanoAlphabet}
                   onChange={(e) => setNanoAlphabet(e.target.value)}
-                  placeholder="Default URL-safe 64-char alphabet"
+                  placeholder={t('cryptoId.id.customAlphabetPlaceholder')}
                   className="min-h-11 rounded-xl border border-border-default bg-surface-card px-3 font-mono text-xs text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
                 />
               </AdvancedAccordion>
             </>
           ) : (
             <ToggleField
-              label="Uppercase output"
-              description="Render hex / Base32 letters in uppercase"
+              label={t('cryptoId.id.uppercase')}
+              description={t('cryptoId.id.uppercaseDescription')}
               checked={uppercase}
               onChange={setUppercase}
             />
@@ -135,14 +131,14 @@ export function CryptoIdTool() {
           <ResultStatBar
             durationMs={durationMs}
             items={[
-              { label: 'Format', value: mode.toUpperCase() },
-              { label: 'Generated', value: String(count) },
+              { label: t('cryptoId.id.format'), value: mode.toUpperCase() },
+              { label: t('cryptoId.generated'), value: String(count) },
             ]}
           />
           <TextWorkbench
             singlePane
             readOnlyInput
-            inputLabel="Generated IDs"
+            inputLabel={t('cryptoId.id.generatedIds')}
             inputValue={output}
             downloadFilename={`${mode}.txt`}
             rows={10}
@@ -155,6 +151,13 @@ export function CryptoIdTool() {
 }
 
 export function CryptoPasswordTool() {
+  const { t } = useTranslation('tools-crypto');
+  const passwordModeOptions = [
+    { value: 'password', label: t('cryptoId.password.modePassword') },
+    { value: 'passphrase', label: t('cryptoId.password.modePassphrase') },
+    { value: 'pin', label: 'PIN' },
+  ] as const;
+
   const [mode, setMode] = useState<'password' | 'passphrase' | 'pin'>('password');
   const [count, setCount] = useState(5);
 
@@ -243,10 +246,25 @@ export function CryptoPasswordTool() {
         ? 'warning'
         : 'danger';
 
+  const formatStrength = (strength: string) => {
+    switch (strength) {
+      case 'verystrong':
+        return t('cryptoId.password.strengthVeryStrong');
+      case 'strong':
+        return t('cryptoId.password.strengthStrong');
+      case 'fair':
+        return t('cryptoId.password.strengthFair');
+      case 'weak':
+        return t('cryptoId.password.strengthWeak');
+      default:
+        return strength;
+    }
+  };
+
   const actionButtons = (
     <ActionBar
       verticalOnDesktop
-      primaryLabel="Regenerate"
+      primaryLabel={t('cryptoId.regenerate')}
       primaryIcon={<RefreshCw className="h-4 w-4" />}
       onPrimary={() => void generate()}
       primaryBusy={busy}
@@ -264,16 +282,16 @@ export function CryptoPasswordTool() {
         words,
       })}
       inputPanel={
-        <OptionGroup title="Secret Generator Options">
+        <OptionGroup title={t('cryptoId.password.optionsTitle')}>
           <SegmentedControl
-            label="Type"
-            options={PASSWORD_MODE_OPTIONS}
+            label={t('cryptoId.password.type')}
+            options={passwordModeOptions}
             value={mode}
             onChange={setMode}
           />
 
           <SliderField
-            label="Count"
+            label={t('cryptoId.count')}
             value={count}
             min={1}
             max={100}
@@ -284,7 +302,7 @@ export function CryptoPasswordTool() {
           {mode === 'password' && (
             <>
               <SliderField
-                label="Length"
+                label={t('cryptoId.length')}
                 value={length}
                 min={8}
                 max={128}
@@ -292,14 +310,14 @@ export function CryptoPasswordTool() {
                 unit="ch"
                 onChange={setLength}
               />
-              <ToggleField label="Symbols (!@#$...)" checked={pwSymbols} onChange={setPwSymbols} />
-              <AdvancedAccordion title="Character Classes">
-                <ToggleField label="Uppercase (A–Z)" checked={pwUpper} onChange={setPwUpper} />
-                <ToggleField label="Lowercase (a–z)" checked={pwLower} onChange={setPwLower} />
-                <ToggleField label="Digits (0–9)" checked={pwDigits} onChange={setPwDigits} />
+              <ToggleField label={t('cryptoId.password.symbols')} checked={pwSymbols} onChange={setPwSymbols} />
+              <AdvancedAccordion title={t('cryptoId.password.characterClasses')}>
+                <ToggleField label={t('cryptoId.password.uppercase')} checked={pwUpper} onChange={setPwUpper} />
+                <ToggleField label={t('cryptoId.password.lowercase')} checked={pwLower} onChange={setPwLower} />
+                <ToggleField label={t('cryptoId.password.digits')} checked={pwDigits} onChange={setPwDigits} />
                 <ToggleField
-                  label="Exclude ambiguous"
-                  description="Removes I, l, 1, O, 0, o"
+                  label={t('cryptoId.password.excludeAmbiguous')}
+                  description={t('cryptoId.password.excludeAmbiguousDescription')}
                   checked={excludeAmbiguous}
                   onChange={setExcludeAmbiguous}
                 />
@@ -310,7 +328,7 @@ export function CryptoPasswordTool() {
           {mode === 'passphrase' && (
             <>
               <SliderField
-                label="Word Count"
+                label={t('cryptoId.password.wordCount')}
                 value={words}
                 min={3}
                 max={12}
@@ -318,18 +336,18 @@ export function CryptoPasswordTool() {
                 unit="w"
                 onChange={setWords}
               />
-              <ToggleField label="Capitalize words" checked={capitalize} onChange={setCapitalize} />
+              <ToggleField label={t('cryptoId.password.capitalizeWords')} checked={capitalize} onChange={setCapitalize} />
               <ToggleField
-                label="Append 2-digit number"
+                label={t('cryptoId.password.appendNumber')}
                 checked={includeNumber}
                 onChange={setIncludeNumber}
               />
-              <AdvancedAccordion title="Separator">
+              <AdvancedAccordion title={t('cryptoId.password.separator')}>
                 <input
                   type="text"
                   value={separator}
                   onChange={(e) => setSeparator(e.target.value)}
-                  aria-label="Word separator"
+                  aria-label={t('cryptoId.password.separatorLabel')}
                   className="min-h-11 rounded-xl border border-border-default bg-surface-card px-3 font-mono text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
                 />
               </AdvancedAccordion>
@@ -338,7 +356,7 @@ export function CryptoPasswordTool() {
 
           {mode === 'pin' && (
             <SliderField
-              label="PIN Length"
+              label={t('cryptoId.password.pinLength')}
               value={pinLen}
               min={4}
               max={16}
@@ -356,14 +374,14 @@ export function CryptoPasswordTool() {
           <ResultStatBar
             durationMs={durationMs}
             items={[
-              { label: 'Type', value: mode.toUpperCase() },
-              { label: 'Generated', value: String(count) },
+              { label: t('cryptoId.password.type'), value: mode.toUpperCase() },
+              { label: t('cryptoId.generated'), value: String(count) },
               ...(entropyInfo
                 ? [
-                    { label: 'Entropy', value: `${entropyInfo.bits} bits` },
+                    { label: t('cryptoId.password.entropy'), value: t('cryptoId.password.entropyValue', { bits: entropyInfo.bits }) },
                     {
-                      label: 'Strength',
-                      value: entropyInfo.strength.replace('verystrong', 'Very Strong'),
+                      label: t('cryptoId.password.strength'),
+                      value: formatStrength(entropyInfo.strength),
                       tone: strengthTone as 'success' | 'warning' | 'danger',
                     },
                   ]
@@ -373,7 +391,7 @@ export function CryptoPasswordTool() {
           <TextWorkbench
             singlePane
             readOnlyInput
-            inputLabel="Generated Secrets"
+            inputLabel={t('cryptoId.password.generatedSecrets')}
             inputValue={output}
             downloadFilename={`${mode}.txt`}
             rows={10}

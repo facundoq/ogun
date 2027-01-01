@@ -1,0 +1,189 @@
+{
+  "calcNetwork": {
+    "inputTitle": "CIDR / Subnet Input",
+    "inputAria": "CIDR or IP subnet",
+    "inputPlaceholder": "10.0.0.1/24 or 2001:db8::1/64",
+    "version": "Version",
+    "prefix": "Prefix",
+    "totalIps": "Total IPs",
+    "breakdownTitle": "Subnet Breakdown",
+    "network": "Network",
+    "broadcast": "Broadcast",
+    "netmask": "Netmask",
+    "wildcard": "Wildcard",
+    "firstHost": "First Host",
+    "lastHost": "Last Host"
+  },
+  "netUrl": {
+    "title": "Web & Network Inspector",
+    "toolLabel": "Tool",
+    "tabs": {
+      "url": "URL & Punycode",
+      "html": "HTML Entities",
+      "ua": "User-Agent",
+      "http": "HTTP Status"
+    },
+    "url": {
+      "inputLabel": "URL to Inspect",
+      "protocol": "Protocol",
+      "host": "Host",
+      "idnHomograph": "IDN / Homograph",
+      "warning": "Warning",
+      "clean": "Clean",
+      "origin": "Origin:",
+      "port": "Port:",
+      "defaultPort": "(default)",
+      "path": "Path:",
+      "hash": "Hash:",
+      "queryParamsTitle": "Query Parameters ({{count}})",
+      "queryKeyAria": "Query key {{index}}",
+      "queryValueAria": "Query value {{index}}",
+      "removeParamAria": "Remove param {{index}}",
+      "addParam": "Add Parameter"
+    },
+    "html": {
+      "directionLabel": "Direction",
+      "escape": "Escape Entities",
+      "unescape": "Unescape Entities",
+      "inputLabel": "HTML / Text Input",
+      "escapedOutput": "Escaped HTML Entities",
+      "decodedOutput": "Decoded Text"
+    },
+    "ua": {
+      "inputLabel": "User-Agent String",
+      "browser": "Browser",
+      "os": "OS",
+      "device": "Device"
+    },
+    "http": {
+      "searchLabel": "Search Status Codes",
+      "searchPlaceholder": "404, timeout, redirect...",
+      "colCode": "Code",
+      "colReason": "Reason",
+      "colDescription": "Description"
+    }
+  },
+  "barcodeStudio": {
+    "generate": {
+      "settingsTitle": "Barcode & QR Settings",
+      "symbologyLabel": "Symbology",
+      "contentAria": "Barcode or QR content",
+      "contentPlaceholder": "URL, text, or numeric barcode...",
+      "moduleScale": "Module Scale",
+      "format": "Format",
+      "pngSize": "PNG Size",
+      "previewAlt": "Generated {{format}} barcode"
+    },
+    "scan": {
+      "inputTitle": "Image to Scan",
+      "dropzoneLabel": "Drop an image containing a QR code or barcode",
+      "outputTitle": "Decoded Payload",
+      "detected": "Detected"
+    }
+  },
+  "devAdvanced": {
+    "hex": {
+      "inputTitle": "Binary Input",
+      "inputDescription": "Drop any file to detect magic bytes, compute Shannon entropy, extract strings, and inspect hex.",
+      "dropzoneLabel": "Drop any binary or unknown file",
+      "textInputLabel": "Or inspect UTF-8 text bytes",
+      "minStringLength": "Min printable string length ({{length}})",
+      "detectedFormat": "Detected Format",
+      "unknown": "Unknown",
+      "entropy": "Entropy",
+      "printable": "Printable",
+      "nulls": "Nulls",
+      "shannonEntropy": "Shannon Entropy",
+      "hexDumpPage": "Hex Dump — Page {{page}} / {{totalPages}} (offset 0x{{offset}})",
+      "prevPageAria": "Previous hex page",
+      "nextPageAria": "Next hex page",
+      "empty": "(empty)",
+      "stringsTitle": "Printable Strings ({{count}})",
+      "stringsDescription": "Filtered ASCII sequences found in the payload.",
+      "stringsFilterPlaceholder": "Filter extracted strings...",
+      "noStrings": "No matching printable strings."
+    },
+    "jsonTypes": {
+      "inputTitle": "JSON Source & Target",
+      "inputDescription": "Infer nested structs, optional array fields, and schemas.",
+      "targetLabel": "Target",
+      "rootTypeName": "Root Type Name",
+      "jsonInputLabel": "JSON Input",
+      "generatedLabel": "Generated {{target}}"
+    }
+  },
+  "designCssGen": {
+    "controlsTitle": "Style Controls",
+    "controlsDescription": "Live CSS & Tailwind visual generator.",
+    "generatorLabel": "Generator",
+    "frostedGlassPreview": "Frosted Glass Preview",
+    "livePreview": "Live Preview",
+    "mode": "Mode",
+    "tailwind": "Tailwind",
+    "cssCode": "CSS Code",
+    "tailwindSnippet": "Tailwind Class Snippet",
+    "resetPreset": "Reset Preset",
+    "modes": {
+      "gradient": "Gradient",
+      "shadow": "Box Shadow",
+      "radius": "Border Radius",
+      "glass": "Glassmorphism"
+    },
+    "gradientKinds": {
+      "linear": "Linear",
+      "radial": "Radial",
+      "conic": "Conic"
+    },
+    "gradient": {
+      "typeLabel": "Type",
+      "angle": "Angle ({{angle}}°)",
+      "removeStopAria": "Remove stop {{index}}",
+      "addStop": "Stop",
+      "colorHex": "Color Hex",
+      "position": "Position ({{position}}%)"
+    },
+    "shadow": {
+      "offsetX": "Offset X ({{value}}px)",
+      "offsetY": "Offset Y ({{value}}px)",
+      "blur": "Blur ({{value}}px)",
+      "spread": "Spread ({{value}}px)",
+      "opacity": "Opacity ({{value}})",
+      "color": "Color",
+      "inset": "Inset shadow"
+    },
+    "radius": {
+      "linkCorners": "Link all four corners",
+      "topLeft": "Top Left ({{value}}px)",
+      "topRight": "Top Right ({{value}}px)",
+      "bottomLeft": "Bottom Left ({{value}}px)",
+      "bottomRight": "Bottom Right ({{value}}px)"
+    },
+    "glass": {
+      "tintOpacity": "Tint Opacity ({{value}})",
+      "backdropBlur": "Backdrop Blur ({{value}}px)",
+      "borderOpacity": "Border Opacity ({{value}})",
+      "radius": "Radius ({{value}}px)",
+      "tintColor": "Tint Color"
+    }
+  },
+  "archiveStudio": {
+    "extract": {
+      "inputTitle": "Inspect & Extract Archive",
+      "dropzoneLabel": "Drop a .zip, .tar, .tar.gz, .gz, or .7z archive",
+      "format": "Format",
+      "entries": "Entries",
+      "contentsTitle": "Archive Contents (Click Extract on Any File)",
+      "directory": "Directory",
+      "extractButton": "Extract"
+    },
+    "create": {
+      "buildButton": "Build .{{format}} Archive",
+      "inputTitle": "Create Archive (.zip / .7z / .tar.gz / .tar)",
+      "formatLabel": "Output Archive Format",
+      "dropzoneLabel": "Add files to pack locally",
+      "removeFileAria": "Remove file",
+      "successTitle": "Archive Built Successfully",
+      "archiveStat": "Archive"
+    }
+  }
+}

@@ -1,5 +1,6 @@
 import { ArrowLeftRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ErrorBanner,
   OptionGroup,
@@ -27,6 +28,7 @@ const UNIT_CATEGORIES: Record<string, string[]> = {
 };
 
 export function CalcScientificTool() {
+  const { t } = useTranslation('tools-calc');
   const [expr, setExpr] = useState('sqrt(144) + 2^8 - pi * 2');
   const [evalRes, setEvalRes] = useState<number | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -53,21 +55,21 @@ export function CalcScientificTool() {
       tool={SCIENTIFIC_TOOL}
       cliCommand={SCIENTIFIC_TOOL.cliTemplate({ expr })}
       inputPanel={
-        <OptionGroup title="Math Expression">
+        <OptionGroup title={t('calcMathUnits.scientific.title')}>
           <div className="flex flex-col gap-2">
             <label htmlFor="calc-math-expr" className="text-sm font-medium">
-              Expression
+              {t('calcMathUnits.scientific.expressionLabel')}
             </label>
             <input
               id="calc-math-expr"
               type="text"
               value={expr}
               onChange={(e) => setExpr(e.target.value)}
-              placeholder="e.g. (12 + 4) * sqrt(81) / 3"
+              placeholder={t('calcMathUnits.scientific.expressionPlaceholder')}
               className="min-h-12 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
             />
             <p className="text-xs text-text-muted">
-              Supports +, -, *, /, ^, %, sin, cos, tan, sqrt, ln, log10, log2, pow, min, max, pi, e, tau.
+              {t('calcMathUnits.scientific.supportedHint')}
             </p>
           </div>
         </OptionGroup>
@@ -76,7 +78,7 @@ export function CalcScientificTool() {
         <>
           <ErrorBanner error={error} onDismiss={() => setError(null)} />
           {evalRes !== null && (
-            <OptionGroup title="Result">
+            <OptionGroup title={t('calcMathUnits.scientific.resultTitle')}>
               <p className="font-mono text-3xl font-bold tabular-nums text-accent break-all">
                 {Number(evalRes.toPrecision(12))}
               </p>
@@ -89,6 +91,7 @@ export function CalcScientificTool() {
 }
 
 export function CalcProgrammerTool() {
+  const { t } = useTranslation('tools-calc');
   const [progA, setProgA] = useState('0xFF');
   const [progOp, setProgOp] = useState<'none' | 'and' | 'or' | 'xor' | 'shl' | 'shr' | 'not'>('none');
   const [progB, setProgB] = useState('0x0F');
@@ -134,26 +137,26 @@ export function CalcProgrammerTool() {
       tool={PROGRAMMER_TOOL}
       cliCommand={PROGRAMMER_TOOL.cliTemplate({ expr: cliExpr })}
       inputPanel={
-        <OptionGroup title="Integer & Bitwise Input">
+        <OptionGroup title={t('calcMathUnits.programmer.title')}>
           <div className="flex flex-col gap-3">
             <input
               type="text"
-              aria-label="Value A"
+              aria-label={t('calcMathUnits.programmer.valueALabel')}
               value={progA}
               onChange={(e) => setProgA(e.target.value)}
-              placeholder="Value A (decimal, 0xFF, 0b1010, 0o755)"
+              placeholder={t('calcMathUnits.programmer.valueAPlaceholder')}
               className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
             />
             <SegmentedControl
-              label="Bitwise Operation"
+              label={t('calcMathUnits.programmer.bitwiseLabel')}
               options={[
-                { value: 'none', label: 'Convert' },
-                { value: 'and', label: 'AND' },
-                { value: 'or', label: 'OR' },
-                { value: 'xor', label: 'XOR' },
+                { value: 'none', label: t('calcMathUnits.programmer.opConvert') },
+                { value: 'and', label: t('calcMathUnits.programmer.opAnd') },
+                { value: 'or', label: t('calcMathUnits.programmer.opOr') },
+                { value: 'xor', label: t('calcMathUnits.programmer.opXor') },
                 { value: 'shl', label: '<<' },
                 { value: 'shr', label: '>>' },
-                { value: 'not', label: 'NOT' },
+                { value: 'not', label: t('calcMathUnits.programmer.opNot') },
               ]}
               value={progOp}
               onChange={setProgOp}
@@ -161,10 +164,10 @@ export function CalcProgrammerTool() {
             {progOp !== 'none' && progOp !== 'not' && (
               <input
                 type="text"
-                aria-label="Value B"
+                aria-label={t('calcMathUnits.programmer.valueBLabel')}
                 value={progB}
                 onChange={(e) => setProgB(e.target.value)}
-                placeholder="Value B"
+                placeholder={t('calcMathUnits.programmer.valueBPlaceholder')}
                 className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
               />
             )}
@@ -175,14 +178,14 @@ export function CalcProgrammerTool() {
         <>
           <ErrorBanner error={error} onDismiss={() => setError(null)} />
           {progRes && (
-            <OptionGroup title="Base Representations">
+            <OptionGroup title={t('calcMathUnits.programmer.basesTitle')}>
               <dl className="flex flex-col gap-2.5 font-mono text-sm tabular-nums">
                 {[
-                  ['DEC (signed)', progRes.decimal],
-                  ['DEC (u64)', progRes.unsigned],
-                  ['HEX', progRes.hex],
-                  ['BIN', progRes.binary],
-                  ['OCT', progRes.octal],
+                  [t('calcMathUnits.programmer.decSigned'), progRes.decimal],
+                  [t('calcMathUnits.programmer.decUnsigned'), progRes.unsigned],
+                  [t('calcMathUnits.programmer.hex'), progRes.hex],
+                  [t('calcMathUnits.programmer.bin'), progRes.binary],
+                  [t('calcMathUnits.programmer.oct'), progRes.octal],
                 ].map(([label, val]) => (
                   <div
                     key={label}
@@ -202,6 +205,7 @@ export function CalcProgrammerTool() {
 }
 
 export function CalcUnitsTool() {
+  const { t } = useTranslation('tools-calc');
   const [unitCat, setUnitCat] = useState<string>('length');
   const [unitVal, setUnitVal] = useState('1');
   const [unitFrom, setUnitFrom] = useState('km');
@@ -236,7 +240,7 @@ export function CalcUnitsTool() {
       tool={UNITS_TOOL}
       cliCommand={UNITS_TOOL.cliTemplate({ unitCat, unitVal, unitFrom, unitTo })}
       inputPanel={
-        <OptionGroup title="Unit Conversion">
+        <OptionGroup title={t('calcMathUnits.units.title')}>
           <div className="flex flex-col gap-3">
             <select
               value={unitCat}
@@ -247,18 +251,20 @@ export function CalcUnitsTool() {
                 setUnitFrom(list[0]);
                 setUnitTo(list[1] ?? list[0]);
               }}
-              aria-label="Unit category"
+              aria-label={t('calcMathUnits.units.categoryAria')}
               className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3 text-sm text-text-primary"
             >
               {Object.keys(UNIT_CATEGORIES).map((c) => (
                 <option key={c} value={c}>
-                  {c.toUpperCase()}
+                  {t(`calcMathUnits.unitCategories.${c as keyof typeof UNIT_CATEGORIES}`, {
+                    defaultValue: c.toUpperCase(),
+                  })}
                 </option>
               ))}
             </select>
             <input
               type="number"
-              aria-label="Value to convert"
+              aria-label={t('calcMathUnits.units.valueAria')}
               value={unitVal}
               onChange={(e) => setUnitVal(e.target.value)}
               className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm tabular-nums text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
@@ -267,7 +273,7 @@ export function CalcUnitsTool() {
               <select
                 value={unitFrom}
                 onChange={(e) => setUnitFrom(e.target.value)}
-                aria-label="From unit"
+                aria-label={t('calcMathUnits.units.fromAria')}
                 className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-sm text-text-primary"
               >
                 {UNIT_CATEGORIES[unitCat].map((u) => (
@@ -279,17 +285,17 @@ export function CalcUnitsTool() {
               <button
                 type="button"
                 onClick={handleInvert}
-                aria-label="Invert units and value"
-                title="Put output value in input and swap units"
+                aria-label={t('calcMathUnits.units.invertAria')}
+                title={t('calcMathUnits.units.invertTitle')}
                 className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border-default bg-surface-card px-3 text-xs font-semibold text-text-primary hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <ArrowLeftRight className="h-4 w-4 text-accent" aria-hidden="true" />
-                <span>Invert</span>
+                <span>{t('calcMathUnits.units.invert')}</span>
               </button>
               <select
                 value={unitTo}
                 onChange={(e) => setUnitTo(e.target.value)}
-                aria-label="To unit"
+                aria-label={t('calcMathUnits.units.toAria')}
                 className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-sm text-text-primary"
               >
                 {UNIT_CATEGORIES[unitCat].map((u) => (
@@ -309,11 +315,17 @@ export function CalcUnitsTool() {
             <>
               <ResultStatBar
                 items={[
-                  { label: 'Category', value: unitRes.category.toUpperCase() },
-                  { label: 'Pair', value: `${unitRes.from} → ${unitRes.to}` },
+                  {
+                    label: t('calcMathUnits.units.categoryStat'),
+                    value: t(
+                      `calcMathUnits.unitCategories.${unitRes.category as keyof typeof UNIT_CATEGORIES}`,
+                      { defaultValue: unitRes.category.toUpperCase() },
+                    ),
+                  },
+                  { label: t('calcMathUnits.units.pairStat'), value: `${unitRes.from} → ${unitRes.to}` },
                 ]}
               />
-              <OptionGroup title="Converted Value">
+              <OptionGroup title={t('calcMathUnits.units.convertedTitle')}>
                 <p className="font-mono text-3xl font-bold tabular-nums text-accent break-all">
                   {Number(unitRes.output.toPrecision(10))} {unitRes.to}
                 </p>

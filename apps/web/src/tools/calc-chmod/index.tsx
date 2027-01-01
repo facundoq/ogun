@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActionBar,
   ErrorBanner,
@@ -14,6 +15,7 @@ import { getToolById } from '../../registry/tools';
 const TOOL = getToolById('calc-chmod');
 
 export default function CalcChmodTool() {
+  const { t } = useTranslation('tools-calc');
   const [octalInput, setOctalInput] = useState('755');
   const [res, setRes] = useState<ChmodResult | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -56,13 +58,13 @@ export default function CalcChmodTool() {
   };
 
   const inputPanel = (
-    <OptionGroup title="Unix Permissions Matrix">
+    <OptionGroup title={t('calcChmod.matrixTitle')}>
       <div className="flex flex-col gap-1.5">
         <label
           htmlFor="calc-chmod-octal"
           className="text-xs font-semibold uppercase tracking-wider text-text-muted"
         >
-          Octal Mode (e.g. 755, 644, 4755)
+          {t('calcChmod.octalLabel')}
         </label>
         <input
           id="calc-chmod-octal"
@@ -82,20 +84,20 @@ export default function CalcChmodTool() {
               className="rounded-xl border border-border-default bg-surface-subtle p-3"
             >
               <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-accent">
-                {who}
+                {t(`calcChmod.scopes.${who}`)}
               </h3>
               <ToggleField
-                label="Read (4)"
+                label={t('calcChmod.read')}
                 checked={res[who].read}
                 onChange={() => toggleBit(who, 'read')}
               />
               <ToggleField
-                label="Write (2)"
+                label={t('calcChmod.write')}
                 checked={res[who].write}
                 onChange={() => toggleBit(who, 'write')}
               />
               <ToggleField
-                label="Execute (1)"
+                label={t('calcChmod.execute')}
                 checked={res[who].execute}
                 onChange={() => toggleBit(who, 'execute')}
               />
@@ -113,11 +115,11 @@ export default function CalcChmodTool() {
         <>
           <ResultStatBar
             items={[
-              { label: 'Octal', value: res.octal, tone: 'success' },
-              { label: 'Symbolic', value: res.symbolic },
+              { label: t('calcChmod.octalStat'), value: res.octal, tone: 'success' },
+              { label: t('calcChmod.symbolicStat'), value: res.symbolic },
             ]}
           />
-          <OptionGroup title="Terminal Command">
+          <OptionGroup title={t('calcChmod.commandTitle')}>
             <code className="block rounded-xl border border-border-default bg-surface-subtle p-4 font-mono text-base font-semibold text-text-primary">
               {res.command}
             </code>

@@ -1,0 +1,189 @@
+{
+  "calcNetwork": {
+    "inputTitle": "CIDR / ಸಬ್‌ನೆಟ್ ಇನ್‌ಪುಟ್",
+    "inputAria": "CIDR ಅಥವಾ IP ಸಬ್‌ನೆಟ್",
+    "inputPlaceholder": "10.0.0.1/24 ಅಥವಾ 2001:db8::1/64",
+    "version": "ಆವೃತ್ತಿ",
+    "prefix": "ಪ್ರಿಫಿಕ್ಸ್",
+    "totalIps": "ಒಟ್ಟು IPಗಳು",
+    "breakdownTitle": "ಸಬ್‌ನೆಟ್ ವಿವರಗಳು",
+    "network": "ನೆಟ್‌ವರ್ಕ್",
+    "broadcast": "ಬ್ರಾಡ್‌ಕಾಸ್ಟ್",
+    "netmask": "ನೆಟ್‌ಮಾಸ್ಕ್",
+    "wildcard": "ವೈಲ್ಡ್‌ಕಾರ್ಡ್",
+    "firstHost": "ಮೊದಲ ಹೋಸ್ಟ್",
+    "lastHost": "ಕೊನೆಯ ಹೋಸ್ಟ್"
+  },
+  "netUrl": {
+    "title": "ವೆಬ್ & ನೆಟ್‌ವರ್ಕ್ ಇನ್‌ಸ್ಪೆಕ್ಟರ್",
+    "toolLabel": "ಟೂಲ್",
+    "tabs": {
+      "url": "URL & Punycode",
+      "html": "HTML ಎಂಟಿಟಿಗಳು",
+      "ua": "User-Agent",
+      "http": "HTTP ಸ್ಥಿತಿ"
+    },
+    "url": {
+      "inputLabel": "ಪರಿಶೀಲಿಸಬೇಕಾದ URL",
+      "protocol": "ಪ್ರೋಟೋಕಾಲ್",
+      "host": "ಹೋಸ್ಟ್",
+      "idnHomograph": "IDN / ಹೋಮೋಗ್ರಾಫ್",
+      "warning": "ಎಚ್ಚರಿಕೆ",
+      "clean": "ಸ್ವಚ್ಛ",
+      "origin": "ಮೂಲ:",
+      "port": "ಪೋರ್ಟ್:",
+      "defaultPort": "(ಡೀಫಾಲ್ಟ್)",
+      "path": "ಪಥ:",
+      "hash": "ಹ್ಯಾಶ್:",
+      "queryParamsTitle": "ಕ್ವೆರಿ ಪ್ಯಾರಾಮೀಟರ್‌ಗಳು ({{count}})",
+      "queryKeyAria": "ಕ್ವೆರಿ ಕೀ {{index}}",
+      "queryValueAria": "ಕ್ವೆರಿ ಮೌಲ್ಯ {{index}}",
+      "removeParamAria": "ಪ್ಯಾರಾಮೀಟರ್ {{index}} ಅನ್ನು ತೆಗೆದುಹಾಕಿ",
+      "addParam": "ಪ್ಯಾರಾಮೀಟರ್ ಸೇರಿಸಿ"
+    },
+    "html": {
+      "directionLabel": "ದಿಕ್ಕು",
+      "escape": "ಎಂಟಿಟಿಗಳನ್ನು ಎಸ್ಕೇಪ್ ಮಾಡಿ",
+      "unescape": "ಎಂಟಿಟಿಗಳನ್ನು ಅನ್‌ಎಸ್ಕೇಪ್ ಮಾಡಿ",
+      "inputLabel": "HTML / ಪಠ್ಯ ಇನ್‌ಪುಟ್",
+      "escapedOutput": "ಎಸ್ಕೇಪ್ ಮಾಡಿದ HTML ಎಂಟಿಟಿಗಳು",
+      "decodedOutput": "ಡಿಕೋಡ್ ಮಾಡಿದ ಪಠ್ಯ"
+    },
+    "ua": {
+      "inputLabel": "User-Agent ಸ್ಟ್ರಿಂಗ್",
+      "browser": "ಬ್ರೌಸರ್",
+      "os": "OS",
+      "device": "ಸಾಧನ"
+    },
+    "http": {
+      "searchLabel": "ಸ್ಥಿತಿ ಕೋಡ್‌ಗಳನ್ನು ಹುಡುಕಿ",
+      "searchPlaceholder": "404, ಟೈಮ್‌ಔಟ್, ರೀಡೈರೆಕ್ಟ್...",
+      "colCode": "ಕೋಡ್",
+      "colReason": "ಕಾರಣ",
+      "colDescription": "ವಿವರಣೆ"
+    }
+  },
+  "barcodeStudio": {
+    "generate": {
+      "settingsTitle": "ಬಾರ್‌ಕೋಡ್ & QR ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
+      "symbologyLabel": "ಸಿಂಬಾಲಜಿ",
+      "contentAria": "ಬಾರ್‌ಕೋಡ್ ಅಥವಾ QR ವಿಷಯ",
+      "contentPlaceholder": "URL, ಪಠ್ಯ ಅಥವಾ ಸಂಖ್ಯಾ ಬಾರ್‌ಕೋಡ್...",
+      "moduleScale": "ಮಾಡ್ಯೂಲ್ ಸ್ಕೇಲ್",
+      "format": "ಫಾರ್ಮ್ಯಾಟ್",
+      "pngSize": "PNG ಗಾತ್ರ",
+      "previewAlt": "ರಚಿಸಲಾದ {{format}} ಬಾರ್‌ಕೋಡ್"
+    },
+    "scan": {
+      "inputTitle": "ಸ್ಕ್ಯಾನ್ ಮಾಡಬೇಕಾದ ಚಿತ್ರ",
+      "dropzoneLabel": "QR ಕೋಡ್ ಅಥವಾ ಬಾರ್‌ಕೋಡ್ ಹೊಂದಿರುವ ಚಿತ್ರವನ್ನು ಡ್ರಾಪ್ ಮಾಡಿ",
+      "outputTitle": "ಡಿಕೋಡ್ ಮಾಡಿದ ಪೇಲೋಡ್",
+      "detected": "ಪತ್ತೆಯಾಗಿದೆ"
+    }
+  },
+  "devAdvanced": {
+    "hex": {
+      "inputTitle": "ಬೈನರಿ ಇನ್‌ಪುಟ್",
+      "inputDescription": "ಮ್ಯಾಜಿಕ್ ಬೈಟ್‌ಗಳನ್ನು ಪತ್ತೆ ಮಾಡಲು, ಶ್ಯಾನನ್ ಎಂಟ್ರೋಪಿ ಲೆಕ್ಕಾಚಾರ ಮಾಡಲು, ಸ್ಟ್ರಿಂಗ್‌ಗಳನ್ನು ಹೊರತೆಗೆಯಲು ಮತ್ತು Hex ಪರಿಶೀಲಿಸಲು ಯಾವುದೇ ಫೈಲ್ ಡ್ರಾಪ್ ಮಾಡಿ.",
+      "dropzoneLabel": "ಯಾವುದೇ ಬೈನರಿ ಅಥವಾ ಅಜ್ಞಾತ ಫೈಲ್ ಡ್ರಾಪ್ ಮಾಡಿ",
+      "textInputLabel": "ಅಥವಾ UTF-8 ಪಠ್ಯ ಬೈಟ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಿ",
+      "minStringLength": "ಕನಿಷ್ಠ ಪ್ರಿಂಟ್ ಮಾಡಬಹುದಾದ ಸ್ಟ್ರಿಂಗ್ ಉದ್ದ ({{length}})",
+      "detectedFormat": "ಪತ್ತೆಯಾದ ಫಾರ್ಮ್ಯಾಟ್",
+      "unknown": "ತಿಳಿದಿಲ್ಲ",
+      "entropy": "ಎಂಟ್ರೋಪಿ",
+      "printable": "ಪ್ರಿಂಟ್ ಮಾಡಬಹುದಾದವು",
+      "nulls": "ನಲ್‌ಗಳು",
+      "shannonEntropy": "ಶ್ಯಾನನ್ ಎಂಟ್ರೋಪಿ",
+      "hexDumpPage": "Hex ಡಂಪ್ — ಪುಟ {{page}} / {{totalPages}} (ಆಫ್‌ಸೆಟ್ 0x{{offset}})",
+      "prevPageAria": "ಹಿಂದಿನ Hex ಪುಟ",
+      "nextPageAria": "ಮುಂದಿನ Hex ಪುಟ",
+      "empty": "(ಖಾಲಿ)",
+      "stringsTitle": "ಪ್ರಿಂಟ್ ಮಾಡಬಹುದಾದ ಸ್ಟ್ರಿಂಗ್‌ಗಳು ({{count}})",
+      "stringsDescription": "ಪೇಲೋಡ್‌ನಲ್ಲಿ ಕಂಡುಬಂದ ಫಿಲ್ಟರ್ ಮಾಡಿದ ASCII ಅನುಕ್ರಮಗಳು.",
+      "stringsFilterPlaceholder": "ಹೊರತೆಗೆದ ಸ್ಟ್ರಿಂಗ್‌ಗಳನ್ನು ಫಿಲ್ಟರ್ ಮಾಡಿ...",
+      "noStrings": "ಹೊಂದಾಣಿಕೆಯಾಗುವ ಪ್ರಿಂಟ್ ಮಾಡಬಹುದಾದ ಸ್ಟ್ರಿಂಗ್‌ಗಳಿಲ್ಲ."
+    },
+    "jsonTypes": {
+      "inputTitle": "JSON ಮೂಲ & ಗುರಿ",
+      "inputDescription": "ನೆಸ್ಟೆಡ್ ಸ್ಟ್ರಕ್ಟ್‌ಗಳು, ಐಚ್ಛಿಕ ಅರೇ ಫೀಲ್ಡ್‌ಗಳು ಮತ್ತು ಸ್ಕೀಮಾಗಳನ್ನು ಊಹಿಸಿ.",
+      "targetLabel": "ಗುರಿ",
+      "rootTypeName": "ರೂಟ್ ಟೈಪ್ ಹೆಸರು",
+      "jsonInputLabel": "JSON ಇನ್‌ಪುಟ್",
+      "generatedLabel": "ರಚಿಸಲಾದ {{target}}"
+    }
+  },
+  "designCssGen": {
+    "controlsTitle": "ಶೈಲಿ ನಿಯಂತ್ರಣಗಳು",
+    "controlsDescription": "ಲೈವ್ CSS & Tailwind ವಿಷುವಲ್ ಜನರೇಟರ್.",
+    "generatorLabel": "ಜನರೇಟರ್",
+    "frostedGlassPreview": "ಫ್ರಾಸ್ಟೆಡ್ ಗ್ಲಾಸ್ ಮುನ್ನೋಟ",
+    "livePreview": "ಲೈವ್ ಮುನ್ನೋಟ",
+    "mode": "ಮೋಡ್",
+    "tailwind": "Tailwind",
+    "cssCode": "CSS ಕೋಡ್",
+    "tailwindSnippet": "Tailwind ಕ್ಲಾಸ್ ಸ್ನಿಪೆಟ್",
+    "resetPreset": "ಪ್ರೀಸೆಟ್ ಮರುಹೊಂದಿಸಿ",
+    "modes": {
+      "gradient": "ಗ್ರೇಡಿಯಂಟ್",
+      "shadow": "ಬಾಕ್ಸ್ ಶ್ಯಾಡೋ",
+      "radius": "ಬಾರ್ಡರ್ ರೇಡಿಯಸ್",
+      "glass": "ಗ್ಲಾಸ್‌ಮಾರ್ಫಿಸಮ್"
+    },
+    "gradientKinds": {
+      "linear": "ಲೀನಿಯರ್",
+      "radial": "ರೇಡಿಯಲ್",
+      "conic": "ಕೋನಿಕ್"
+    },
+    "gradient": {
+      "typeLabel": "ವಿಧ",
+      "angle": "ಕೋನ ({{angle}}°)",
+      "removeStopAria": "ಸ್ಟಾಪ್ {{index}} ಅನ್ನು ತೆಗೆದುಹಾಕಿ",
+      "addStop": "ಸ್ಟಾಪ್",
+      "colorHex": "ಬಣ್ಣ Hex",
+      "position": "ಸ್ಥಾನ ({{position}}%)"
+    },
+    "shadow": {
+      "offsetX": "ಆಫ್‌ಸೆಟ್ X ({{value}}px)",
+      "offsetY": "ಆಫ್‌ಸೆಟ್ Y ({{value}}px)",
+      "blur": "ಬ್ಲರ್ ({{value}}px)",
+      "spread": "ಹರಡುವಿಕೆ ({{value}}px)",
+      "opacity": "ಅಪಾರದರ್ಶಕತೆ ({{value}})",
+      "color": "ಬಣ್ಣ",
+      "inset": "ಒಳಗಿನ ಶ್ಯಾಡೋ (Inset)"
+    },
+    "radius": {
+      "linkCorners": "ಎಲ್ಲಾ ನಾಲ್ಕು ಮೂಲೆಗಳನ್ನು ಲಿಂಕ್ ಮಾಡಿ",
+      "topLeft": "ಮೇಲೆ ಎಡ ({{value}}px)",
+      "topRight": "ಮೇಲೆ ಬಲ ({{value}}px)",
+      "bottomLeft": "ಕೆಳಗೆ ಎಡ ({{value}}px)",
+      "bottomRight": "ಕೆಳಗೆ ಬಲ ({{value}}px)"
+    },
+    "glass": {
+      "tintOpacity": "ಟಿಂಟ್ ಅಪಾರದರ್ಶಕತೆ ({{value}})",
+      "backdropBlur": "ಬ್ಯಾಕ್‌ಡ್ರಾಪ್ ಬ್ಲರ್ ({{value}}px)",
+      "borderOpacity": "ಬಾರ್ಡರ್ ಅಪಾರದರ್ಶಕತೆ ({{value}})",
+      "radius": "ರೇಡಿಯಸ್ ({{value}}px)",
+      "tintColor": "ಟಿಂಟ್ ಬಣ್ಣ"
+    }
+  },
+  "archiveStudio": {
+    "extract": {
+      "inputTitle": "ಆರ್ಕೈವ್ ಪರಿಶೀಲಿಸಿ & ಹೊರತೆಗೆಯಿರಿ",
+      "dropzoneLabel": ".zip, .tar, .tar.gz, .gz ಅಥವಾ .7z ಆರ್ಕೈವ್ ಡ್ರಾಪ್ ಮಾಡಿ",
+      "format": "ಫಾರ್ಮ್ಯಾಟ್",
+      "entries": "ನಮೂದುಗಳು",
+      "contentsTitle": "ಆರ್ಕೈವ್ ವಿಷಯಗಳು (ಯಾವುದೇ ಫೈಲ್‌ನಲ್ಲಿ ಹೊರತೆಗೆಯಿರಿ ಕ್ಲಿಕ್ ಮಾಡಿ)",
+      "directory": "ಡೈರೆಕ್ಟರಿ",
+      "extractButton": "ಹೊರತೆಗೆಯಿರಿ"
+    },
+    "create": {
+      "buildButton": ".{{format}} ಆರ್ಕೈವ್ ನಿರ್ಮಿಸಿ",
+      "inputTitle": "ಆರ್ಕೈವ್ ರಚಿಸಿ (.zip / .7z / .tar.gz / .tar)",
+      "formatLabel": "ಔಟ್‌ಪುಟ್ ಆರ್ಕೈವ್ ಫಾರ್ಮ್ಯಾಟ್",
+      "dropzoneLabel": "ಲೋಕಲ್ ಆಗಿ ಪ್ಯಾಕ್ ಮಾಡಲು ಫೈಲ್‌ಗಳನ್ನು ಸೇರಿಸಿ",
+      "removeFileAria": "ಫೈಲ್ ತೆಗೆದುಹಾಕಿ",
+      "successTitle": "ಆರ್ಕೈವ್ ಯಶಸ್ವಿಯಾಗಿ ನಿರ್ಮಿಸಲಾಗಿದೆ",
+      "archiveStat": "ಆರ್ಕೈವ್"
+    }
+  }
+}

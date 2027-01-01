@@ -16,6 +16,7 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActionBar,
   ErrorBanner,
@@ -57,6 +58,7 @@ const FONT_CLASS: Record<FontPreset, string> = {
 };
 
 export default function DocViewerTool() {
+  const { t } = useTranslation('tools-docs');
   const { fullscreen, toggleFullscreen } = useTheme();
   const isToolActive = useIsToolActive();
   const [file, setFile] = useState<LoadedFile | null>(null);
@@ -227,7 +229,7 @@ export default function DocViewerTool() {
   const handleCopyPlainText = async () => {
     if (!parsed) return;
     await copyText(parsed.rawText);
-    setCopiedMsg('Copied plain text');
+    setCopiedMsg(t('docViewer.copiedPlainText'));
     setTimeout(() => setCopiedMsg(null), 1800);
   };
 
@@ -252,19 +254,19 @@ export default function DocViewerTool() {
   const body = !file ? (
     <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-6 sm:px-6">
       <OptionGroup
-        title="Open a Document"
-        description="Read DOCX, ODT, FODT, RTF, Markdown, EPUB, HTML, MHTML, and plain text or code files."
+        title={t('docViewer.openTitle')}
+        description={t('docViewer.openDescription')}
       >
         <FileDropzone
           accept={ACCEPT_DOCS}
-          label="Drop a document or browse"
+          label={t('docViewer.dropLabel')}
           file={null}
           onFile={(f) => loadNewFile(f)}
           onClear={() => loadNewFile(null)}
         />
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
           <p className="text-xs text-text-muted">
-            Supports: DOCX, DOCM, DOTX, ODT, OTT, FODT, RTF, MD, MDX, EPUB, HTML, MHTML, TXT, LOG, RST, LaTeX, SRT, VTT, JSON, YAML, XML &amp; source code
+            {t('docViewer.supportsNote')}
           </p>
           <button
             type="button"
@@ -272,18 +274,18 @@ export default function DocViewerTool() {
             className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-primary hover:border-accent"
           >
             <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{showPasteBox ? 'Hide Paste' : 'Paste Text / MD / HTML'}</span>
+            <span>{showPasteBox ? t('docViewer.hidePaste') : t('docViewer.pasteButton')}</span>
           </button>
         </div>
 
         {showPasteBox && (
           <div className="space-y-2 border-t border-border-default pt-3">
             <textarea
-              aria-label="Paste Markdown, HTML, or plain text"
+              aria-label={t('docViewer.pasteAria')}
               value={pasteText}
               onChange={(e) => setPasteText(e.target.value)}
               rows={6}
-              placeholder="# Paste Markdown, HTML, or plain text here..."
+              placeholder={t('docViewer.pastePlaceholder')}
               className="w-full rounded-xl border border-border-default bg-surface-subtle p-3 font-mono text-xs text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
             />
             <button
@@ -292,7 +294,7 @@ export default function DocViewerTool() {
               onClick={handleOpenPasted}
               className="inline-flex min-h-9 items-center rounded-xl bg-accent px-4 text-xs font-semibold text-accent-foreground hover:opacity-90 disabled:opacity-45"
             >
-              Open in Viewer
+              {t('docViewer.openInViewer')}
             </button>
           </div>
         )}
@@ -324,7 +326,7 @@ export default function DocViewerTool() {
         ref={fileInputRef}
         type="file"
         accept={ACCEPT_DOCS}
-        aria-label="Open another document file"
+        aria-label={t('docViewer.openAnotherAria')}
         className="hidden"
         onChange={(e) => {
           if (e.target.files && e.target.files.length > 0) {
@@ -368,7 +370,7 @@ export default function DocViewerTool() {
               {parsed && parsed.outline.length > 0 && !viewSource && (
                 <button
                   type="button"
-                  aria-label="Outline"
+                  aria-label={t('docViewer.outline')}
                   aria-expanded={outlineOpen}
                   onClick={() => setOutlineOpen((v) => !v)}
                   className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
@@ -378,7 +380,7 @@ export default function DocViewerTool() {
                   }`}
                 >
                   <List className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span className="hidden sm:inline">Outline</span>
+                  <span className="hidden sm:inline">{t('docViewer.outline')}</span>
                 </button>
               )}
               <span className="truncate text-xs font-medium text-text-primary sm:text-sm">
@@ -393,7 +395,7 @@ export default function DocViewerTool() {
 
             <button
               type="button"
-              aria-label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+              aria-label={fullscreen ? t('docViewer.exitFullscreen') : t('docViewer.fullscreen')}
               aria-pressed={fullscreen}
               onClick={toggleFullscreen}
               className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
@@ -407,13 +409,13 @@ export default function DocViewerTool() {
               ) : (
                 <Maximize className="h-3.5 w-3.5" aria-hidden="true" />
               )}
-              <span className="hidden sm:inline">{fullscreen ? 'Exit' : 'Fullscreen'}</span>
+              <span className="hidden sm:inline">{fullscreen ? t('docViewer.exit') : t('docViewer.fullscreen')}</span>
             </button>
           </div>
 
           {outlineOpen && parsed && parsed.outline.length > 0 && (
             <nav
-              aria-label="Document outline"
+              aria-label={t('docViewer.outlineAria')}
               className="max-h-48 overflow-y-auto rounded-xl border border-border-default bg-surface-canvas p-2"
             >
               <ul className="space-y-0.5">
@@ -445,7 +447,7 @@ export default function DocViewerTool() {
 
         {loading && (
           <div className="m-auto flex min-h-48 items-center justify-center rounded-2xl border border-border-default bg-surface-card p-6">
-            <OgunLoader size="md" label="Opening document locally..." />
+            <OgunLoader size="md" label={t('docViewer.loading')} />
           </div>
         )}
 
@@ -520,7 +522,7 @@ export default function DocViewerTool() {
                 <input
                   ref={searchInputRef}
                   type="search"
-                  aria-label="Search inside document"
+                  aria-label={t('docViewer.searchAria')}
                   value={searchQuery}
                   onChange={(e) => {
                     setSearchQuery(e.target.value);
@@ -535,7 +537,7 @@ export default function DocViewerTool() {
                       setSearchOpen(false);
                     }
                   }}
-                  placeholder="Find text in document..."
+                  placeholder={t('docViewer.searchPlaceholder')}
                   className="h-8 w-full rounded-lg border border-border-default bg-surface-subtle pl-8 pr-3 text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
                 />
               </div>
@@ -543,12 +545,12 @@ export default function DocViewerTool() {
                 {!searchQuery.trim()
                   ? ''
                   : matchCount === 0
-                    ? 'No matches'
+                    ? t('docViewer.noMatches')
                     : `${activeMatch + 1} / ${matchCount}`}
               </span>
               <button
                 type="button"
-                aria-label="Previous match"
+                aria-label={t('docViewer.previousMatch')}
                 disabled={matchCount === 0}
                 onClick={() => jumpMatch(-1)}
                 className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-default bg-surface-subtle text-text-primary disabled:opacity-40"
@@ -557,7 +559,7 @@ export default function DocViewerTool() {
               </button>
               <button
                 type="button"
-                aria-label="Next match"
+                aria-label={t('docViewer.nextMatch')}
                 disabled={matchCount === 0}
                 onClick={() => jumpMatch(1)}
                 className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-default bg-surface-subtle text-text-primary disabled:opacity-40"
@@ -566,7 +568,7 @@ export default function DocViewerTool() {
               </button>
               <button
                 type="button"
-                aria-label="Close search"
+                aria-label={t('docViewer.closeSearch')}
                 onClick={() => {
                   setSearchQuery('');
                   setSearchOpen(false);
@@ -582,14 +584,18 @@ export default function DocViewerTool() {
           {configOpen && (
             <section
               data-testid="doc-viewer-config-panel"
-              aria-label="Document viewer configuration"
+              aria-label={t('docViewer.configAria')}
               className="space-y-2 border-b border-border-default/70 pb-2 pt-1"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   {/* Width Preset */}
-                  <div role="group" aria-label="Page width" className="inline-flex rounded-lg border border-border-default bg-surface-subtle p-0.5">
-                    {(['narrow', 'comfortable', 'wide'] as const).map((w) => (
+                  <div role="group" aria-label={t('docViewer.pageWidthAria')} className="inline-flex rounded-lg border border-border-default bg-surface-subtle p-0.5">
+                    {([
+                      ['narrow', t('docViewer.widthNarrow')],
+                      ['comfortable', t('docViewer.widthComfortable')],
+                      ['wide', t('docViewer.widthWide')],
+                    ] as const).map(([w, label]) => (
                       <button
                         key={w}
                         type="button"
@@ -599,14 +605,18 @@ export default function DocViewerTool() {
                           widthPreset === w ? 'bg-surface-card text-accent shadow-xs' : 'text-text-muted hover:text-text-primary'
                         }`}
                       >
-                        {w}
+                        {label}
                       </button>
                     ))}
                   </div>
 
                   {/* Font Preset */}
-                  <div role="group" aria-label="Typography" className="inline-flex rounded-lg border border-border-default bg-surface-subtle p-0.5">
-                    {(['sans', 'serif', 'mono'] as const).map((f) => (
+                  <div role="group" aria-label={t('docViewer.typographyAria')} className="inline-flex rounded-lg border border-border-default bg-surface-subtle p-0.5">
+                    {([
+                      ['sans', t('docViewer.fontSans')],
+                      ['serif', t('docViewer.fontSerif')],
+                      ['mono', t('docViewer.fontMono')],
+                    ] as const).map(([f, label]) => (
                       <button
                         key={f}
                         type="button"
@@ -616,7 +626,7 @@ export default function DocViewerTool() {
                           fontPreset === f ? 'bg-surface-card text-accent shadow-xs' : 'text-text-muted hover:text-text-primary'
                         }`}
                       >
-                        {f}
+                        {label}
                       </button>
                     ))}
                   </div>
@@ -633,7 +643,7 @@ export default function DocViewerTool() {
                       }`}
                     >
                       <FileCode2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{viewSource ? 'Rendered' : 'Source'}</span>
+                      <span>{viewSource ? t('docViewer.rendered') : t('docViewer.source')}</span>
                     </button>
                   )}
 
@@ -649,7 +659,7 @@ export default function DocViewerTool() {
                             : 'border-border-default bg-surface-subtle text-text-primary'
                         }`}
                       >
-                        Wrap
+                        {t('docViewer.wrap')}
                       </button>
                       <button
                         type="button"
@@ -661,7 +671,7 @@ export default function DocViewerTool() {
                             : 'border-border-default bg-surface-subtle text-text-primary'
                         }`}
                       >
-                        Line #
+                        {t('docViewer.lineNumbers')}
                       </button>
                     </>
                   )}
@@ -679,14 +689,14 @@ export default function DocViewerTool() {
                   }`}
                 >
                   <Info className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Info</span>
+                  <span>{t('docViewer.info')}</span>
                 </button>
               </div>
 
               {infoOpen && (
                 <section
                   data-testid="doc-viewer-info-panel"
-                  aria-label="Document details and actions"
+                  aria-label={t('docViewer.detailsAria')}
                   className="space-y-2.5 border-t border-border-default/70 pt-2"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -697,7 +707,7 @@ export default function DocViewerTool() {
                         className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-primary hover:border-border-strong"
                       >
                         <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Open Document</span>
+                        <span>{t('docViewer.openDocument')}</span>
                       </button>
                       {parsed && (
                         <>
@@ -707,14 +717,14 @@ export default function DocViewerTool() {
                             className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-primary hover:border-border-strong"
                           >
                             <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>{copiedMsg ?? 'Copy Text'}</span>
+                            <span>{copiedMsg ?? t('docViewer.copyText')}</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => void handleExportTxt()}
                             className="inline-flex min-h-9 items-center rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-primary hover:border-border-strong"
                           >
-                            Export .txt
+                            {t('docViewer.exportTxt')}
                           </button>
                           {parsed.html && (
                             <button
@@ -722,7 +732,7 @@ export default function DocViewerTool() {
                               onClick={() => void handleExportHtml()}
                               className="inline-flex min-h-9 items-center rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-primary hover:border-border-strong"
                             >
-                              Export .html
+                              {t('docViewer.exportHtml')}
                             </button>
                           )}
                         </>
@@ -746,35 +756,35 @@ export default function DocViewerTool() {
                     <dl className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border-default/60 pt-1.5 text-[11px] text-text-muted">
                       {parsed.metadata.title && (
                         <div>
-                          <dt className="inline">Title: </dt>
+                          <dt className="inline">{t('docViewer.meta.title')} </dt>
                           <dd className="inline font-medium text-text-primary">{parsed.metadata.title}</dd>
                         </div>
                       )}
                       {parsed.metadata.author && (
                         <div>
-                          <dt className="inline">Author: </dt>
+                          <dt className="inline">{t('docViewer.meta.author')} </dt>
                           <dd className="inline font-medium text-text-primary">{parsed.metadata.author}</dd>
                         </div>
                       )}
                       <div>
-                        <dt className="inline">Format: </dt>
+                        <dt className="inline">{t('docViewer.meta.format')} </dt>
                         <dd className="inline font-medium text-text-primary">{parsed.formatLabel}</dd>
                       </div>
                       <div>
-                        <dt className="inline">Size: </dt>
+                        <dt className="inline">{t('docViewer.meta.size')} </dt>
                         <dd className="inline font-mono tabular-nums text-text-primary">{formatBytes(file.size)}</dd>
                       </div>
                       <div>
-                        <dt className="inline">Words: </dt>
+                        <dt className="inline">{t('docViewer.meta.words')} </dt>
                         <dd className="inline font-mono tabular-nums text-text-primary">{parsed.metadata.wordCount}</dd>
                       </div>
                       <div>
-                        <dt className="inline">Lines: </dt>
+                        <dt className="inline">{t('docViewer.meta.lines')} </dt>
                         <dd className="inline font-mono tabular-nums text-text-primary">{parsed.metadata.lineCount}</dd>
                       </div>
                       {parsed.metadata.sections && (
                         <div>
-                          <dt className="inline">Chapters: </dt>
+                          <dt className="inline">{t('docViewer.meta.chapters')} </dt>
                           <dd className="inline font-mono tabular-nums text-text-primary">{parsed.metadata.sections}</dd>
                         </div>
                       )}
@@ -790,7 +800,7 @@ export default function DocViewerTool() {
             <div className="inline-flex shrink-0 items-center gap-1 sm:justify-self-start">
               <button
                 type="button"
-                aria-label="Zoom out"
+                aria-label={t('docViewer.zoomOut')}
                 disabled={zoomPct <= 50}
                 onClick={() => setZoomPct((z) => Math.max(50, z - 10))}
                 className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border-default bg-surface-subtle text-text-primary disabled:opacity-40"
@@ -799,7 +809,7 @@ export default function DocViewerTool() {
               </button>
               <button
                 type="button"
-                aria-label="Reset zoom"
+                aria-label={t('docViewer.resetZoom')}
                 onClick={() => setZoomPct(100)}
                 className="min-w-11 rounded-lg px-1 py-1 text-center font-mono text-[11px] font-medium tabular-nums text-text-primary hover:bg-surface-subtle"
               >
@@ -807,7 +817,7 @@ export default function DocViewerTool() {
               </button>
               <button
                 type="button"
-                aria-label="Zoom in"
+                aria-label={t('docViewer.zoomIn')}
                 disabled={zoomPct >= 250}
                 onClick={() => setZoomPct((z) => Math.min(250, z + 10))}
                 className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border-default bg-surface-subtle text-text-primary disabled:opacity-40"
@@ -819,8 +829,11 @@ export default function DocViewerTool() {
             <div className="shrink-0 font-mono text-[11px] tabular-nums text-text-muted sm:justify-self-center">
               {parsed
                 ? parsed.mode === 'text' || viewSource
-                  ? `${parsed.metadata.lineCount} lines`
-                  : `${parsed.metadata.wordCount} words · ${parsed.metadata.readingMinutes} min read`
+                  ? t('docViewer.linesCount', { count: parsed.metadata.lineCount })
+                  : t('docViewer.wordsAndRead', {
+                      words: parsed.metadata.wordCount,
+                      minutes: parsed.metadata.readingMinutes,
+                    })
                 : ''}
             </div>
 
@@ -828,7 +841,7 @@ export default function DocViewerTool() {
               {parsed && (
                 <button
                   type="button"
-                  aria-label="Find"
+                  aria-label={t('docViewer.find')}
                   aria-expanded={searchOpen}
                   onClick={() => {
                     const next = !searchOpen;
@@ -845,13 +858,13 @@ export default function DocViewerTool() {
                   }`}
                 >
                   <Search className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span className="hidden xl:inline">Find</span>
+                  <span className="hidden xl:inline">{t('docViewer.find')}</span>
                 </button>
               )}
               <button
                 type="button"
                 data-testid="doc-viewer-config-toggle"
-                aria-label="Config"
+                aria-label={t('docViewer.config')}
                 aria-expanded={configOpen}
                 onClick={() => {
                   const next = !configOpen;
@@ -866,7 +879,7 @@ export default function DocViewerTool() {
                 }`}
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">Config</span>
+                <span className="hidden sm:inline">{t('docViewer.config')}</span>
               </button>
             </div>
           </div>
@@ -880,7 +893,6 @@ export default function DocViewerTool() {
       tool={TOOL}
       layout="studio"
       fixedViewport={Boolean(file)}
-      hideFloatingFullscreenExit={Boolean(parsed)}
       inputPanel={body}
       outputPanel={null}
     />

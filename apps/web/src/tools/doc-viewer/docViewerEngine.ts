@@ -4,6 +4,7 @@ import { marked } from 'marked';
 import { convertRtfToHtml } from 'rtf-to-html-converter';
 import type { LoadedFile } from '../../components/ui/FileDropzone';
 import { engines } from '../../engines';
+import { i18n } from '../../i18n';
 import {
   isSafeDataImageUrl,
   sanitizeCssText,
@@ -255,7 +256,12 @@ function getZipEntryCaseInsensitive(zip: JSZip, targetPath: string): JSZip.JSZip
 async function readZipTextSafe(entry: JSZip.JSZipObject): Promise<string> {
   const bytes = await entry.async('uint8array');
   if (bytes.byteLength > MAX_XML_ENTRY_BYTES) {
-    throw new Error(`Document XML entry exceeds ${Math.round(MAX_XML_ENTRY_BYTES / (1024 * 1024))} MB limit.`);
+    throw new Error(
+      i18n.t('docViewer.errors.xmlSizeLimit', {
+        ns: 'tools-docs',
+        mb: Math.round(MAX_XML_ENTRY_BYTES / (1024 * 1024)),
+      }),
+    );
   }
   return decodeUtf8(bytes);
 }
@@ -306,10 +312,10 @@ async function parseDocxCoreMetadata(zip: JSZip): Promise<Partial<DocMetadata>> 
 async function parseDocx(file: LoadedFile, ext: string): Promise<ParsedDocument> {
   const formatLabel =
     ext === 'docm'
-      ? 'Word Macro Document (.docm)'
+      ? i18n.t('docViewer.formats.docm', { ns: 'tools-docs' })
       : ext === 'dotx'
-        ? 'Word Template (.dotx)'
-        : 'Word Document (.docx)';
+        ? i18n.t('docViewer.formats.dotx', { ns: 'tools-docs' })
+        : i18n.t('docViewer.formats.docx', { ns: 'tools-docs' });
 
   let meta: Partial<DocMetadata> = {};
   try {
@@ -523,7 +529,7 @@ function renderOdtInline(
       const href = img.getAttribute('xlink:href') ?? '';
       const src = imageMap.get(href) ?? imageMap.get(href.replace(/^\/+/, ''));
       if (src && isSafeDataImageUrl(src)) {
-        return `<img src="${src}" alt="${escapeHtml(el.getAttribute('draw:name') ?? 'Document image')}" />`;
+        return `<img src="${src}" alt="${escapeHtml(el.getAttribute('draw:name') ?? i18n.t('docViewer.documentImageAlt', { ns: 'tools-docs' }))}" />`;
       }
     }
     return Array.from(el.childNodes)
@@ -618,10 +624,10 @@ function renderOdtBlocks(
 async function parseOdt(file: LoadedFile, ext: string): Promise<ParsedDocument> {
   const formatLabel =
     ext === 'fodt'
-      ? 'Flat OpenDocument Text (.fodt)'
+      ? i18n.t('docViewer.formats.fodt', { ns: 'tools-docs' })
       : ext === 'ott'
-        ? 'OpenDocument Text Template (.ott)'
-        : 'OpenDocument Text (.odt)';
+        ? i18n.t('docViewer.formats.ott', { ns: 'tools-docs' })
+        : i18n.t('docViewer.formats.odt', { ns: 'tools-docs' });
 
   const parser = new DOMParser();
   const xmlDocs: Document[] = [];
@@ -637,7 +643,7 @@ async function parseOdt(file: LoadedFile, ext: string): Promise<ParsedDocument> 
     const zip = await JSZip.loadAsync(file.bytes);
     const contentEntry = getZipEntryCaseInsensitive(zip, 'content.xml');
     if (!contentEntry) {
-      throw new Error('Invalid ODT file: missing content.xml.');
+      throw new Error(i18n.t('docViewer.errors.odtMissingContent', { ns: 'tools-docs' }));
     }
     const contentDoc = parser.parseFromString(await readZipTextSafe(contentEntry), 'application/xml');
     xmlDocs.push(contentDoc);
@@ -684,7 +690,7 @@ async function parseOdt(file: LoadedFile, ext: string): Promise<ParsedDocument> 
   }
 
   if (!textRoot) {
-    throw new Error('ODT document contains no readable text body.');
+    throw new Error(i18n.t('docViewer.errors.odtNoBody', { ns: 'tools-docs' }));
   }
 
   const { styles, orderedListStyles } = collectOdtStyles(xmlDocs);
@@ -715,7 +721,7 @@ function parseRtf(file: LoadedFile): ParsedDocument {
   const rawText = extractPlainTextFromHtml(html);
   return {
     format: 'rtf',
-    formatLabel: 'Rich Text Format (.rtf)',
+    formatLabel: i18n.t('docViewer.formats.rtf', { ns: 'tools-docs' }),
     mode: 'html',
     html,
     rawText,
@@ -751,7 +757,10 @@ function parseMarkdown(file: LoadedFile, ext: string): ParsedDocument {
   const rawText = extractPlainTextFromHtml(html);
   return {
     format: 'markdown',
-    formatLabel: ext === 'mdx' ? 'MDX Document (.mdx)' : `Markdown (.${ext || 'md'})`,
+    formatLabel:
+      ext === 'mdx'
+        ? i18n.t('docViewer.formats.mdx', { ns: 'tools-docs' })
+        : i18n.t('docViewer.formats.markdown', { ns: 'tools-docs', ext: ext || 'md' }),
     mode: 'html',
     html,
     rawText,
@@ -772,7 +781,7 @@ async function parseEpub(file: LoadedFile): Promise<ParsedDocument> {
 
   const containerEntry = getZipEntryCaseInsensitive(zip, 'META-INF/container.xml');
   if (!containerEntry) {
-    throw new Error('Invalid EPUB archive: missing META-INF/container.xml.');
+    throw new Error(i18n.t('docViewer.errors.epubMissingContainer', { ns: 'tools-docs' }));
   }
   const containerDoc = parser.parseFromString(await readZipTextSafe(containerEntry), 'application/xml');
   const rootfile = Array.from(containerDoc.getElementsByTagName('*')).find(
@@ -780,12 +789,14 @@ async function parseEpub(file: LoadedFile): Promise<ParsedDocument> {
   );
   const opfPath = rootfile?.getAttribute('full-path')?.trim();
   if (!opfPath) {
-    throw new Error('Invalid EPUB archive: missing OPF rootfile path.');
+    throw new Error(i18n.t('docViewer.errors.epubMissingOpfPath', { ns: 'tools-docs' }));
   }
 
   const opfEntry = getZipEntryCaseInsensitive(zip, opfPath);
   if (!opfEntry) {
-    throw new Error(`Invalid EPUB archive: missing package document (${opfPath}).`);
+    throw new Error(
+      i18n.t('docViewer.errors.epubMissingOpf', { ns: 'tools-docs', path: opfPath }),
+    );
   }
   const opfDoc = parser.parseFromString(await readZipTextSafe(opfEntry), 'application/xml');
   const opfDir = dirOf(opfPath);
@@ -815,7 +826,7 @@ async function parseEpub(file: LoadedFile): Promise<ParsedDocument> {
     }
   }
   if (spineIds.length === 0) {
-    throw new Error('EPUB archive has an empty reading spine.');
+    throw new Error(i18n.t('docViewer.errors.epubEmptySpine', { ns: 'tools-docs' }));
   }
 
   const mediaCache = new Map<string, string>();
@@ -868,7 +879,7 @@ async function parseEpub(file: LoadedFile): Promise<ParsedDocument> {
     const headingText =
       chDoc.body.querySelector('h1, h2, h3')?.textContent?.trim() ||
       chDoc.querySelector('title')?.textContent?.trim() ||
-      `Chapter ${idx + 1}`;
+      i18n.t('docViewer.chapterFallback', { ns: 'tools-docs', number: idx + 1 });
     outline.push({
       id: sectionId,
       level: 1,
@@ -886,7 +897,7 @@ async function parseEpub(file: LoadedFile): Promise<ParsedDocument> {
 
   return {
     format: 'epub',
-    formatLabel: 'EPUB e-Book (.epub)',
+    formatLabel: i18n.t('docViewer.formats.epub', { ns: 'tools-docs' }),
     mode: 'html',
     html: combinedHtml,
     rawText,
@@ -996,7 +1007,9 @@ function parseHtmlDocument(file: LoadedFile, ext: string): ParsedDocument {
 
   return {
     format: isMhtml ? 'mhtml' : 'html',
-    formatLabel: isMhtml ? 'Web Archive (.mhtml)' : `HTML Document (.${ext || 'html'})`,
+    formatLabel: isMhtml
+      ? i18n.t('docViewer.formats.mhtml', { ns: 'tools-docs' })
+      : i18n.t('docViewer.formats.html', { ns: 'tools-docs', ext: ext || 'html' }),
     mode: 'html',
     html,
     rawText,
@@ -1012,7 +1025,11 @@ function parseHtmlDocument(file: LoadedFile, ext: string): ParsedDocument {
 function parsePlainOrCode(file: LoadedFile, ext: string): ParsedDocument {
   const rawText = decodeUtf8(file.bytes);
   const isCode = CODE_EXTENSIONS.has(ext);
-  const label = ext ? `${isCode ? 'Code / Text' : 'Plain Text'} (.${ext})` : 'Plain Text';
+  const label = ext
+    ? isCode
+      ? i18n.t('docViewer.formats.codeExt', { ns: 'tools-docs', ext })
+      : i18n.t('docViewer.formats.plainExt', { ns: 'tools-docs', ext })
+    : i18n.t('docViewer.formats.plain', { ns: 'tools-docs' });
   return {
     format: 'text',
     formatLabel: label,

@@ -1,5 +1,6 @@
 import { ScanText } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActionBar,
   BatchInputList,
@@ -24,15 +25,8 @@ import { getToolById } from '../../registry/tools';
 
 const TOOL = getToolById('ai-ocr');
 
-const LANGUAGES = [
-  { value: 'eng', label: 'English' },
-  { value: 'spa', label: 'Spanish' },
-  { value: 'fra', label: 'French' },
-  { value: 'deu', label: 'German' },
-  { value: 'por', label: 'Portuguese' },
-] as const;
-
 export default function AiOcrTool() {
+  const { t } = useTranslation('tools-image');
   const [files, setFiles] = useState<LoadedFile[]>([]);
   const [lang, setLang] = useState<'eng' | 'spa' | 'fra' | 'deu' | 'por'>('eng');
   const [text, setText] = useState('');
@@ -57,7 +51,7 @@ export default function AiOcrTool() {
     if (files.length === 0) return;
     setBusy(true);
     setError(null);
-    setProgress({ current: 5, total: 100, stage: `Loading Tesseract (${lang}) model...` });
+    setProgress({ current: 5, total: 100, stage: t('aiOcr.progress.loadingModel', { lang }) });
     try {
       const { createWorker } = await import('tesseract.js');
 
@@ -72,7 +66,7 @@ export default function AiOcrTool() {
             setProgress({
               current: Math.min(99, overall),
               total: 100,
-              stage: `${prefix}${m.status || 'Recognizing text'}`,
+              stage: `${prefix}${m.status || t('aiOcr.progress.recognizing')}`,
             });
           }
         },
@@ -113,7 +107,11 @@ export default function AiOcrTool() {
   const actions = (
     <ActionBar
       verticalOnDesktop
-      primaryLabel={files.length > 1 ? `Extract Text (${files.length} Images)` : 'Extract Text (OCR)'}
+      primaryLabel={
+        files.length > 1
+          ? t('aiOcr.actions.extractBatch', { count: files.length })
+          : t('aiOcr.actions.extractSingle')
+      }
       primaryIcon={<ScanText className="h-4 w-4" />}
       onPrimary={() => void handleRun()}
       primaryDisabled={files.length === 0}
@@ -124,19 +122,30 @@ export default function AiOcrTool() {
 
   const inputPanel = (
     <OptionGroup
-      title="Source Images"
-      description="Extract text from one or multiple images."
+      title={t('aiOcr.input.title')}
+      description={t('aiOcr.input.description')}
       info={
         HAS_BUNDLED_OFFLINE_ASSETS
-          ? 'Powered by Tesseract.js WASM. All language packs (English, Spanish, French, German, Portuguese) are bundled locally inside this app for 100% offline use.'
-          : 'Powered by Tesseract.js WASM. Selected language packs (~1–3 MB each) are self-hosted and cached locally after first use for offline access.'
+          ? t('aiOcr.input.infoBundled')
+          : t('aiOcr.input.infoDownload')
       }
     >
-      <SegmentedControl label="Language Pack" options={LANGUAGES} value={lang} onChange={setLang} />
+      <SegmentedControl
+        label={t('aiOcr.input.languagePack')}
+        options={[
+          { value: 'eng', label: t('aiOcr.languages.eng') },
+          { value: 'spa', label: t('aiOcr.languages.spa') },
+          { value: 'fra', label: t('aiOcr.languages.fra') },
+          { value: 'deu', label: t('aiOcr.languages.deu') },
+          { value: 'por', label: t('aiOcr.languages.por') },
+        ]}
+        value={lang}
+        onChange={setLang}
+      />
       <FileDropzone
         accept="image/*,.heic,.heif,.jxl"
         multiple
-        label="Drop one or more screenshots, receipts, or scanned pages"
+        label={t('aiOcr.input.dropzone')}
         file={files.length === 1 ? files[0] : null}
         onFile={(f) => {
           setFiles([f]);
@@ -177,10 +186,12 @@ export default function AiOcrTool() {
       {confidence !== null && (
         <ResultStatBar
           items={[
-            { label: 'Language', value: lang.toUpperCase() },
-            ...(processedCount > 1 ? [{ label: 'Images', value: String(processedCount) }] : []),
+            { label: t('aiOcr.stats.language'), value: lang.toUpperCase() },
+            ...(processedCount > 1
+              ? [{ label: t('aiOcr.stats.images'), value: String(processedCount) }]
+              : []),
             {
-              label: 'Confidence',
+              label: t('aiOcr.stats.confidence'),
               value: `${confidence}%`,
               tone: confidence >= 75 ? 'success' : 'warning',
             },
@@ -191,7 +202,11 @@ export default function AiOcrTool() {
         <TextWorkbench
           singlePane
           readOnlyInput
-          inputLabel={processedCount > 1 ? `Recognized Text (${processedCount} images)` : 'Recognized Text'}
+          inputLabel={
+            processedCount > 1
+              ? t('aiOcr.output.recognizedTextBatch', { count: processedCount })
+              : t('aiOcr.output.recognizedText')
+          }
           inputValue={text}
           downloadFilename={processedCount > 1 ? 'ocr-batch-output.txt' : 'ocr-output.txt'}
           rows={12}

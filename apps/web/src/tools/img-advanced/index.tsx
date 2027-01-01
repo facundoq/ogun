@@ -1,6 +1,7 @@
 import { Eye, Lock, Unlock } from 'lucide-react';
 import pixelmatch from 'pixelmatch';
 import { useEffect, useRef, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import {
   ActionBar,
   BatchInputList,
@@ -22,7 +23,12 @@ const COMPARE_TOOL = getToolById('img-compare');
 const COLLAGE_TOOL = getToolById('img-collage');
 const STEGO_TOOL = getToolById('img-stego');
 
-async function loadHtmlImage(bytes: Uint8Array, mime: string, name?: string): Promise<HTMLImageElement> {
+async function loadHtmlImage(
+  bytes: Uint8Array,
+  mime: string,
+  name?: string,
+  formatDecodeError?: (imageName: string) => string,
+): Promise<HTMLImageElement> {
   const norm = await normalizeImageInput(bytes, name, mime);
   const copy = new Uint8Array(norm.bytes.byteLength);
   copy.set(norm.bytes);
@@ -31,7 +37,14 @@ async function loadHtmlImage(bytes: Uint8Array, mime: string, name?: string): Pr
     return await new Promise<HTMLImageElement>((resolve, reject) => {
       const img = new Image();
       img.onload = () => resolve(img);
-      img.onerror = () => reject(new Error(`Failed to decode image ${name ?? ''}`));
+      img.onerror = () =>
+        reject(
+          new Error(
+            formatDecodeError
+              ? formatDecodeError(name ?? '')
+              : `Failed to decode image ${name ?? ''}`,
+          ),
+        );
       img.src = url;
     });
   } finally {
@@ -40,6 +53,7 @@ async function loadHtmlImage(bytes: Uint8Array, mime: string, name?: string): Pr
 }
 
 export function ImgCompareTool() {
+  const { t } = useTranslation('tools-image');
   const [fileA, setFileA] = useState<LoadedFile | null>(null);
   const [fileB, setFileB] = useState<LoadedFile | null>(null);
   const [mode, setMode] = useState<'slider' | 'blink' | 'diff'>('slider');
@@ -109,8 +123,12 @@ export function ImgCompareTool() {
       try {
         setError(null);
         const [imgA, imgB] = await Promise.all([
-          loadHtmlImage(fileA.bytes, fileA.type, fileA.name),
-          loadHtmlImage(fileB.bytes, fileB.type, fileB.name),
+          loadHtmlImage(fileA.bytes, fileA.type, fileA.name, (n) =>
+            t('imgAdvanced.common.decodeFailed', { name: n }),
+          ),
+          loadHtmlImage(fileB.bytes, fileB.type, fileB.name, (n) =>
+            t('imgAdvanced.common.decodeFailed', { name: n }),
+          ),
         ]);
         const w = Math.max(imgA.naturalWidth || imgA.width, imgB.naturalWidth || imgB.width);
         const h = Math.max(imgA.naturalHeight || imgA.height, imgB.naturalHeight || imgB.height);
@@ -122,7 +140,7 @@ export function ImgCompareTool() {
         const ctxA = cA.getContext('2d');
         const ctxB = cB.getContext('2d');
         const ctxOut = cOut.getContext('2d');
-        if (!ctxA || !ctxB || !ctxOut) throw new Error('Canvas 2D context unavailable');
+        if (!ctxA || !ctxB || !ctxOut) throw new Error(t('imgAdvanced.common.canvasUnavailable'));
         ctxA.drawImage(imgA, 0, 0, w, h);
         ctxB.drawImage(imgB, 0, 0, w, h);
         const dataA = ctxA.getImageData(0, 0, w, h);
@@ -154,22 +172,22 @@ export function ImgCompareTool() {
       tool={COMPARE_TOOL}
       inputPanel={
         <OptionGroup
-          title="Images to Compare"
-          description="Load two images to inspect with a split slider, blink overlay, or pixelmatch diff heatmap."
+          title={t('imgAdvanced.compare.title')}
+          description={t('imgAdvanced.compare.description')}
         >
           <SegmentedControl
-            label="Compare Mode"
+            label={t('imgAdvanced.compare.modeLabel')}
             options={[
-              { value: 'slider', label: 'Split Slider' },
-              { value: 'blink', label: 'Opacity Overlay' },
-              { value: 'diff', label: 'Pixel Diff' },
+              { value: 'slider', label: t('imgAdvanced.compare.modeSlider') },
+              { value: 'blink', label: t('imgAdvanced.compare.modeBlink') },
+              { value: 'diff', label: t('imgAdvanced.compare.modeDiff') },
             ]}
             value={mode}
             onChange={setMode}
           />
           <FileDropzone
             accept="image/*,.heic,.heif,.jxl"
-            label="Image A (Before / Reference)"
+            label={t('imgAdvanced.compare.imageALabel')}
             file={fileA}
             enablePaste={!fileA}
             onFile={(f) => {
@@ -183,7 +201,7 @@ export function ImgCompareTool() {
           />
           <FileDropzone
             accept="image/*,.heic,.heif,.jxl"
-            label="Image B (After / Candidate)"
+            label={t('imgAdvanced.compare.imageBLabel')}
             file={fileB}
             enablePaste={Boolean(fileA) && !fileB}
             onFile={(f) => {
@@ -197,19 +215,19 @@ export function ImgCompareTool() {
           />
           {mode === 'slider' && (
             <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">
-              Split Position ({splitPct}%)
+              {t('imgAdvanced.compare.splitPosition', { pct: splitPct })}
               <input type="range" min={0} max={100} value={splitPct} onChange={(e) => setSplitPct(Number(e.target.value))} />
             </label>
           )}
           {mode === 'blink' && (
             <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">
-              Image B Opacity ({Math.round(opacity * 100)}%)
+              {t('imgAdvanced.compare.imageBOpacity', { pct: Math.round(opacity * 100) })}
               <input type="range" min={0} max={1} step={0.02} value={opacity} onChange={(e) => setOpacity(Number(e.target.value))} />
             </label>
           )}
           {mode === 'diff' && (
             <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">
-              Pixel Sensitivity Threshold ({threshold.toFixed(2)})
+              {t('imgAdvanced.compare.threshold', { value: threshold.toFixed(2) })}
               <input type="range" min={0} max={1} step={0.02} value={threshold} onChange={(e) => setThreshold(Number(e.target.value))} />
             </label>
           )}
@@ -221,24 +239,38 @@ export function ImgCompareTool() {
           {mode === 'diff' && diffStats && (
             <ResultStatBar
               items={[
-                { label: 'Changed Pixels', value: diffStats.changed.toLocaleString() },
                 {
-                  label: 'Difference',
+                  label: t('imgAdvanced.compare.statChangedPixels'),
+                  value: diffStats.changed.toLocaleString(),
+                },
+                {
+                  label: t('imgAdvanced.compare.statDifference'),
                   value: `${diffStats.pct.toFixed(2)}%`,
                   tone: diffStats.pct === 0 ? 'success' : 'warning',
                 },
-                { label: 'Similarity', value: `${(100 - diffStats.pct).toFixed(2)}%` },
+                {
+                  label: t('imgAdvanced.compare.statSimilarity'),
+                  value: `${(100 - diffStats.pct).toFixed(2)}%`,
+                },
               ]}
             />
           )}
           {urlA && urlB && mode === 'slider' && (
             <div className="relative mx-auto max-h-[32rem] w-full overflow-hidden rounded-2xl border border-border-default bg-surface-subtle">
-              <img src={urlB} alt="Image B" className="block max-h-[32rem] w-full object-contain" />
+              <img
+                src={urlB}
+                alt={t('imgAdvanced.compare.altB')}
+                className="block max-h-[32rem] w-full object-contain"
+              />
               <div
                 className="pointer-events-none absolute inset-0 overflow-hidden"
                 style={{ clipPath: `inset(0 ${100 - splitPct}% 0 0)` }}
               >
-                <img src={urlA} alt="Image A" className="block max-h-[32rem] w-full object-contain" />
+                <img
+                  src={urlA}
+                  alt={t('imgAdvanced.compare.altA')}
+                  className="block max-h-[32rem] w-full object-contain"
+                />
               </div>
               <div
                 className="pointer-events-none absolute inset-y-0 w-0.5 bg-accent"
@@ -248,10 +280,14 @@ export function ImgCompareTool() {
           )}
           {urlA && urlB && mode === 'blink' && (
             <div className="relative mx-auto max-h-[32rem] w-full overflow-hidden rounded-2xl border border-border-default bg-surface-subtle">
-              <img src={urlA} alt="Image A" className="block max-h-[32rem] w-full object-contain" />
+              <img
+                src={urlA}
+                alt={t('imgAdvanced.compare.altA')}
+                className="block max-h-[32rem] w-full object-contain"
+              />
               <img
                 src={urlB}
-                alt="Image B overlay"
+                alt={t('imgAdvanced.compare.altBOverlay')}
                 style={{ opacity }}
                 className="pointer-events-none absolute inset-0 h-full w-full object-contain"
               />
@@ -259,7 +295,11 @@ export function ImgCompareTool() {
           )}
           {mode === 'diff' && diffUrl && (
             <div className="overflow-hidden rounded-2xl border border-border-default bg-surface-subtle p-2">
-              <img src={diffUrl} alt="Pixel diff heatmap" className="mx-auto max-h-[32rem] object-contain" />
+              <img
+                src={diffUrl}
+                alt={t('imgAdvanced.compare.altDiff')}
+                className="mx-auto max-h-[32rem] object-contain"
+              />
             </div>
           )}
           {mode === 'diff' && diffResult && (
@@ -280,6 +320,7 @@ export function ImgCompareTool() {
 type CollageLayout = 'vertical' | 'horizontal' | 'grid2' | 'grid3' | 'auto';
 
 export function ImgCollageTool() {
+  const { t } = useTranslation('tools-image');
   const [files, setFiles] = useState<LoadedFile[]>([]);
   const [layout, setLayout] = useState<CollageLayout>('grid2');
   const [gap, setGap] = useState(12);
@@ -319,11 +360,15 @@ export function ImgCollageTool() {
     setError(null);
     try {
       const imgs = await Promise.all(
-        files.map((f) => loadHtmlImage(f.bytes, f.type, f.name)),
+        files.map((f) =>
+          loadHtmlImage(f.bytes, f.type, f.name, (n) =>
+            t('imgAdvanced.common.decodeFailed', { name: n }),
+          ),
+        ),
       );
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d');
-      if (!ctx) throw new Error('Canvas 2D context unavailable');
+      if (!ctx) throw new Error(t('imgAdvanced.common.canvasUnavailable'));
 
       if (layout === 'vertical') {
         const targetW = Math.min(2048, Math.max(...imgs.map((i) => i.naturalWidth || i.width)));
@@ -381,7 +426,7 @@ export function ImgCollageTool() {
       const blob = await new Promise<Blob | null>((resolve) =>
         canvas.toBlob(resolve, mime, format === 'png' ? undefined : 0.9),
       );
-      if (!blob) throw new Error('Failed to export collage image.');
+      if (!blob) throw new Error(t('imgAdvanced.collage.exportFailed'));
       const bytes = new Uint8Array(await blob.arrayBuffer());
       setResult({
         bytes,
@@ -405,13 +450,13 @@ export function ImgCollageTool() {
       tool={COLLAGE_TOOL}
       inputPanel={
         <OptionGroup
-          title="Collage / Stitch Images"
-          description="Combine screenshots vertically, horizontally, or in responsive square grids locally."
+          title={t('imgAdvanced.collage.title')}
+          description={t('imgAdvanced.collage.description')}
         >
           <FileDropzone
             accept="image/*,.heic,.heif,.jxl"
             multiple
-            label="Add 2 or more images"
+            label={t('imgAdvanced.collage.dropzone')}
             file={files.length === 1 ? files[0] : null}
             onFile={(f) => setFiles((prev) => [...prev, f])}
             onFiles={(incoming) => setFiles((prev) => [...prev, ...incoming])}
@@ -431,32 +476,32 @@ export function ImgCollageTool() {
             }}
           />
           <SegmentedControl
-            label="Layout"
+            label={t('imgAdvanced.collage.layoutLabel')}
             options={[
-              { value: 'grid2', label: '2×N Grid' },
-              { value: 'grid3', label: '3×N Grid' },
-              { value: 'auto', label: 'Auto' },
-              { value: 'vertical', label: 'Vertical Stitch' },
-              { value: 'horizontal', label: 'Horizontal' },
+              { value: 'grid2', label: t('imgAdvanced.collage.layoutGrid2') },
+              { value: 'grid3', label: t('imgAdvanced.collage.layoutGrid3') },
+              { value: 'auto', label: t('imgAdvanced.collage.layoutAuto') },
+              { value: 'vertical', label: t('imgAdvanced.collage.layoutVertical') },
+              { value: 'horizontal', label: t('imgAdvanced.collage.layoutHorizontal') },
             ]}
             value={layout}
             onChange={setLayout}
           />
           <div className="grid grid-cols-2 gap-2.5 text-xs">
             <label className="flex flex-col gap-1 text-text-muted">
-              Gap ({gap}px)
+              {t('imgAdvanced.collage.gap', { value: gap })}
               <input type="range" min={0} max={48} value={gap} onChange={(e) => setGap(Number(e.target.value))} />
             </label>
             <label className="flex flex-col gap-1 text-text-muted">
-              Padding ({padding}px)
+              {t('imgAdvanced.collage.padding', { value: padding })}
               <input type="range" min={0} max={64} value={padding} onChange={(e) => setPadding(Number(e.target.value))} />
             </label>
             <label className="flex flex-col gap-1 text-text-muted">
-              Background
+              {t('imgAdvanced.collage.background')}
               <input type="color" value={bgColor} onChange={(e) => setBgColor(e.target.value)} className="h-9 w-full rounded border border-border-default bg-surface-subtle" />
             </label>
             <SegmentedControl
-              label="Format"
+              label={t('imgAdvanced.collage.formatLabel')}
               options={[
                 { value: 'png', label: 'PNG' },
                 { value: 'jpeg', label: 'JPG' },
@@ -475,18 +520,25 @@ export function ImgCollageTool() {
             <ResultStatBar
               afterBytes={result.bytes.byteLength}
               items={[
-                { label: 'Dimensions', value: `${result.stats.width}×${result.stats.height}` },
-                { label: 'Images', value: String(result.stats.count) },
+                {
+                  label: t('imgAdvanced.collage.statDimensions'),
+                  value: `${result.stats.width}×${result.stats.height}`,
+                },
+                { label: t('imgAdvanced.collage.statImages'), value: String(result.stats.count) },
               ]}
             />
           )}
           {previewUrl && (
             <div className="overflow-hidden rounded-2xl border border-border-default bg-surface-subtle p-2">
-              <img src={previewUrl} alt="Generated collage" className="mx-auto max-h-[32rem] object-contain" />
+              <img
+                src={previewUrl}
+                alt={t('imgAdvanced.collage.alt')}
+                className="mx-auto max-h-[32rem] object-contain"
+              />
             </div>
           )}
           <ActionBar
-            primaryLabel="Build Collage"
+            primaryLabel={t('imgAdvanced.collage.buildAction')}
             primaryIcon={<Eye className="h-4 w-4" />}
             onPrimary={() => void handleBuild()}
             primaryDisabled={files.length === 0}
@@ -508,6 +560,7 @@ export function ImgCollageTool() {
 }
 
 export function ImgStegoTool() {
+  const { t } = useTranslation('tools-image');
   const [mode, setMode] = useState<'hide' | 'reveal'>('hide');
   const [file, setFile] = useState<LoadedFile | null>(null);
   const [capacity, setCapacity] = useState<number | null>(null);
@@ -547,7 +600,7 @@ export function ImgStegoTool() {
     try {
       if (mode === 'hide') {
         const plain = new TextEncoder().encode(message);
-        if (plain.byteLength === 0) throw new Error('Enter a secret message to hide.');
+        if (plain.byteLength === 0) throw new Error(t('imgAdvanced.stego.emptyMessageError'));
         const isEnc = passphrase.length > 0;
         const payload = isEnc
           ? (await engines.crypto.encryptBytes(plain, passphrase, 'aes256gcm')).bytes
@@ -558,7 +611,7 @@ export function ImgStegoTool() {
         const extracted = await engines.img.extractStego(file.bytes);
         if (extracted.encrypted) {
           if (!passphrase) {
-            throw new Error('This PNG contains an encrypted hidden message — enter the passphrase to decrypt.');
+            throw new Error(t('imgAdvanced.stego.passphraseRequiredError'));
           }
           const dec = await engines.crypto.decryptBytes(extracted.payload, passphrase);
           setRevealed(new TextDecoder('utf-8', { fatal: false }).decode(dec.bytes));
@@ -579,14 +632,14 @@ export function ImgStegoTool() {
       cliCommand={STEGO_TOOL.cliTemplate()}
       inputPanel={
         <OptionGroup
-          title="RGB-LSB PNG Steganography"
-          description="Always save and share as lossless PNG — JPEG/WebP recompression destroys hidden LSB bits."
+          title={t('imgAdvanced.stego.title')}
+          description={t('imgAdvanced.stego.description')}
         >
           <SegmentedControl
-            label="Mode"
+            label={t('imgAdvanced.stego.modeLabel')}
             options={[
-              { value: 'hide', label: 'Hide Secret' },
-              { value: 'reveal', label: 'Reveal Secret' },
+              { value: 'hide', label: t('imgAdvanced.stego.modeHide') },
+              { value: 'reveal', label: t('imgAdvanced.stego.modeReveal') },
             ]}
             value={mode}
             onChange={(m) => {
@@ -598,7 +651,11 @@ export function ImgStegoTool() {
           />
           <FileDropzone
             accept="image/png,image/*"
-            label={mode === 'hide' ? 'Drop carrier image' : 'Drop stego PNG image'}
+            label={
+              mode === 'hide'
+                ? t('imgAdvanced.stego.dropzoneCarrier')
+                : t('imgAdvanced.stego.dropzoneStego')
+            }
             file={file}
             onFile={(f) => {
               setFile(f);
@@ -616,25 +673,36 @@ export function ImgStegoTool() {
           />
           {capacity !== null && mode === 'hide' && (
             <p className="text-xs text-text-muted">
-              Max RGB-LSB capacity: <strong className="font-mono text-text-primary">{capacity.toLocaleString()} bytes</strong>
+              <Trans
+                ns="tools-image"
+                i18nKey="imgAdvanced.stego.capacity"
+                values={{ capacity: capacity.toLocaleString() }}
+                components={{
+                  strong: <strong className="font-mono text-text-primary" />,
+                }}
+              />
             </p>
           )}
           {mode === 'hide' && (
             <TextWorkbench
               singlePane
-              inputLabel="Secret Message"
+              inputLabel={t('imgAdvanced.stego.secretMessageLabel')}
               inputValue={message}
               onInputChange={setMessage}
               rows={5}
             />
           )}
           <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">
-            Optional AES-256-GCM Passphrase
+            {t('imgAdvanced.stego.passphraseLabel')}
             <input
               type="password"
               value={passphrase}
               onChange={(e) => setPassphrase(e.target.value)}
-              placeholder={mode === 'hide' ? 'Leave empty for plaintext LSB' : 'Required only if encrypted'}
+              placeholder={
+                mode === 'hide'
+                  ? t('imgAdvanced.stego.passphrasePlaceholderHide')
+                  : t('imgAdvanced.stego.passphrasePlaceholderReveal')
+              }
               className="min-h-10 rounded-xl border border-border-default bg-surface-subtle px-3 text-sm text-text-primary"
             />
           </label>
@@ -647,8 +715,17 @@ export function ImgStegoTool() {
             <ResultStatBar
               afterBytes={result.bytes.byteLength}
               items={[
-                { label: 'Payload', value: `${result.stats.payloadBytes} B`, tone: 'success' },
-                { label: 'Encrypted', value: result.stats.encrypted ? 'AES-256-GCM' : 'No' },
+                {
+                  label: t('imgAdvanced.stego.statPayload'),
+                  value: `${result.stats.payloadBytes} B`,
+                  tone: 'success',
+                },
+                {
+                  label: t('imgAdvanced.stego.statEncrypted'),
+                  value: result.stats.encrypted
+                    ? 'AES-256-GCM'
+                    : t('imgAdvanced.stego.statEncryptedNo'),
+                },
               ]}
             />
           )}
@@ -656,13 +733,17 @@ export function ImgStegoTool() {
             <TextWorkbench
               singlePane
               readOnlyInput
-              inputLabel="Revealed Secret Message"
+              inputLabel={t('imgAdvanced.stego.revealedMessageLabel')}
               inputValue={revealed}
               rows={7}
             />
           )}
           <ActionBar
-            primaryLabel={mode === 'hide' ? 'Embed into PNG' : 'Extract Hidden Message'}
+            primaryLabel={
+              mode === 'hide'
+                ? t('imgAdvanced.stego.embedAction')
+                : t('imgAdvanced.stego.extractAction')
+            }
             primaryIcon={mode === 'hide' ? <Lock className="h-4 w-4" /> : <Unlock className="h-4 w-4" />}
             onPrimary={() => void handleRun()}
             primaryDisabled={!file}

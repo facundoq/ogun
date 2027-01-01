@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActionBar,
   ErrorBanner,
@@ -15,6 +16,7 @@ import { getToolById } from '../../registry/tools';
 const TOOL = getToolById('text-diff');
 
 export default function TextDiffTool() {
+  const { t } = useTranslation('tools-text');
   const [left, setLeft] = useState('alpha\nbeta\ngamma\ndelta\n');
   const [right, setRight] = useState('alpha\nBETA\ngamma\nepsilon\n');
   const [algo, setAlgo] = useState<'myers' | 'patience'>('myers');
@@ -43,19 +45,31 @@ export default function TextDiffTool() {
   }, [left, right, algo]);
 
   const inputPanel = (
-    <OptionGroup title="Compare Inputs">
+    <OptionGroup title={t('textDiff.compareInputs')}>
       <SegmentedControl
-        label="Diff Algorithm"
+        label={t('textDiff.diffAlgorithm')}
         options={[
-          { value: 'myers', label: 'Myers' },
-          { value: 'patience', label: 'Patience' },
+          { value: 'myers', label: t('textDiff.myers') },
+          { value: 'patience', label: t('textDiff.patience') },
         ]}
         value={algo}
         onChange={setAlgo}
       />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <TextWorkbench singlePane inputLabel="Original (Before)" inputValue={left} onInputChange={setLeft} rows={8} />
-        <TextWorkbench singlePane inputLabel="Modified (After)" inputValue={right} onInputChange={setRight} rows={8} />
+        <TextWorkbench
+          singlePane
+          inputLabel={t('textDiff.originalBefore')}
+          inputValue={left}
+          onInputChange={setLeft}
+          rows={8}
+        />
+        <TextWorkbench
+          singlePane
+          inputLabel={t('textDiff.modifiedAfter')}
+          inputValue={right}
+          onInputChange={setRight}
+          rows={8}
+        />
       </div>
     </OptionGroup>
   );
@@ -67,15 +81,15 @@ export default function TextDiffTool() {
         <>
           <ResultStatBar
             items={[
-              { label: 'Added', value: `+${diff.insertions}`, tone: 'success' },
-              { label: 'Removed', value: `-${diff.deletions}`, tone: 'danger' },
-              { label: 'Unchanged', value: String(diff.equal) },
+              { label: t('textDiff.added'), value: `+${diff.insertions}`, tone: 'success' },
+              { label: t('textDiff.removed'), value: `-${diff.deletions}`, tone: 'danger' },
+              { label: t('textDiff.unchanged'), value: String(diff.equal) },
             ]}
           />
           <section className="rounded-2xl border border-border-default bg-surface-card overflow-hidden">
             <div className="border-b border-border-default px-4 py-2.5 flex items-center justify-between">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-text-muted">
-                Line-by-Line Diff
+                {t('textDiff.lineByLineDiff')}
               </h2>
               <ActionBar copyValue={diff.unified} />
             </div>

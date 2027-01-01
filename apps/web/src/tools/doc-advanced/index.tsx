@@ -1,5 +1,6 @@
 import { FileDown, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActionBar,
   ErrorBanner,
@@ -35,6 +36,7 @@ console.log('100% local');
 `;
 
 export function DocMarkdownTool() {
+  const { t } = useTranslation('tools-docs');
   const [markdown, setMarkdown] = useState(INITIAL_MD);
   const [previewHtml, setPreviewHtml] = useState('');
   const [busyExport, setBusyExport] = useState(false);
@@ -99,18 +101,18 @@ export function DocMarkdownTool() {
       tool={MD_TOOL}
       inputPanel={
         <OptionGroup
-          title="Markdown Source"
-          description="Edit offline with quick formatting buttons and live outline."
+          title={t('docAdvanced.markdown.title')}
+          description={t('docAdvanced.markdown.description')}
         >
           <div className="flex flex-wrap gap-1.5">
             {[
-              ['H2', '## Section Heading\n'],
-              ['Bold', '**bold text**'],
-              ['Italic', '_italic text_'],
-              ['Code', '```text\ncode\n```\n'],
-              ['Link', '[label](https://ogun.download)'],
-              ['Table', '| Col A | Col B |\n| --- | --- |\n| 1 | 2 |\n'],
-              ['Task', '- [ ] Todo item\n'],
+              [t('docAdvanced.markdown.snippetH2'), '## Section Heading\n'],
+              [t('docAdvanced.markdown.snippetBold'), '**bold text**'],
+              [t('docAdvanced.markdown.snippetItalic'), '_italic text_'],
+              [t('docAdvanced.markdown.snippetCode'), '```text\ncode\n```\n'],
+              [t('docAdvanced.markdown.snippetLink'), '[label](https://ogun.download)'],
+              [t('docAdvanced.markdown.snippetTable'), '| Col A | Col B |\n| --- | --- |\n| 1 | 2 |\n'],
+              [t('docAdvanced.markdown.snippetTask'), '- [ ] Todo item\n'],
             ].map(([label, snip]) => (
               <button
                 key={label}
@@ -124,7 +126,10 @@ export function DocMarkdownTool() {
           </div>
           <TextWorkbench
             singlePane
-            inputLabel={`Markdown (${wordCount} words · ${headings.length} headings)`}
+            inputLabel={t('docAdvanced.markdown.inputLabel', {
+              words: wordCount,
+              headings: headings.length,
+            })}
             inputValue={markdown}
             onInputChange={setMarkdown}
             downloadFilename="notes.md"
@@ -133,7 +138,7 @@ export function DocMarkdownTool() {
           {headings.length > 0 && (
             <details className="rounded-xl border border-border-default bg-surface-subtle px-3 py-2 text-xs">
               <summary className="cursor-pointer font-semibold text-text-muted">
-                Outline ({headings.length})
+                {t('docAdvanced.markdown.outline', { count: headings.length })}
               </summary>
               <ul className="mt-2 flex flex-col gap-1">
                 {headings.map((h, i) => (
@@ -163,12 +168,12 @@ export function DocMarkdownTool() {
                 className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border-default bg-surface-card px-3 text-xs font-semibold text-text-primary hover:border-accent disabled:opacity-45"
               >
                 <FileDown className="h-3.5 w-3.5" />
-                Export {fmt.toUpperCase()}
+                {t('docAdvanced.markdown.exportFormat', { format: fmt.toUpperCase() })}
               </button>
             ))}
           </div>
           <div
-            aria-label="Sanitized Markdown preview"
+            aria-label={t('docAdvanced.markdown.previewAria')}
             className="prose prose-sm max-h-[34rem] max-w-none overflow-auto rounded-2xl border border-border-default bg-surface-card p-5 text-text-primary dark:prose-invert"
             dangerouslySetInnerHTML={{ __html: previewHtml }}
           />
@@ -180,13 +185,6 @@ export function DocMarkdownTool() {
 }
 
 type ExplorerTab = 'table' | 'tree' | 'jsonpath' | 'flatten';
-
-const EXPLORER_TABS = [
-  { value: 'table', label: 'Table' },
-  { value: 'tree', label: 'JSON Tree' },
-  { value: 'jsonpath', label: 'JSONPath' },
-  { value: 'flatten', label: 'Flatten CSV' },
-] as const;
 
 const SAMPLE_DATA = `[
   { "id": 1, "name": "Ada", "role": "Engineer", "meta": { "team": "Core", "level": 5 } },
@@ -225,6 +223,7 @@ function JsonTreeNode({ label, value, depth = 0 }: { label: string; value: unkno
 }
 
 export function DocExplorerTool() {
+  const { t } = useTranslation('tools-docs');
   const [rawJson, setRawJson] = useState(SAMPLE_DATA);
   const [file, setFile] = useState<LoadedFile | null>(null);
   const [tab, setTab] = useState<ExplorerTab>('table');
@@ -347,24 +346,35 @@ export function DocExplorerTool() {
     };
   }, [tab, rawJson, parsedValue.ok]);
 
+  const explorerTabs = useMemo(
+    () =>
+      [
+        { value: 'table', label: t('docAdvanced.explorer.tabTable') },
+        { value: 'tree', label: t('docAdvanced.explorer.tabTree') },
+        { value: 'jsonpath', label: t('docAdvanced.explorer.tabJsonpath') },
+        { value: 'flatten', label: t('docAdvanced.explorer.tabFlatten') },
+      ] as const,
+    [t],
+  );
+
   return (
     <ToolShell
       tool={EXPLORER_TOOL}
       inputPanel={
         <OptionGroup
-          title="Structured Data Input"
-          description="Drop JSON, CSV, TSV, XLSX, YAML, or TOML — explored locally."
+          title={t('docAdvanced.explorer.title')}
+          description={t('docAdvanced.explorer.description')}
         >
           <FileDropzone
             accept=".json,.csv,.tsv,.xlsx,.yaml,.yml,.toml"
-            label="Drop JSON, CSV, TSV, XLSX, YAML, or TOML file"
+            label={t('docAdvanced.explorer.dropFile')}
             file={file}
             onFile={(f) => void loadStructuredFile(f)}
             onClear={() => setFile(null)}
           />
           <TextWorkbench
             singlePane
-            inputLabel="Active JSON Representation"
+            inputLabel={t('docAdvanced.explorer.activeJson')}
             inputValue={rawJson}
             onInputChange={(v) => {
               setFile(null);
@@ -376,9 +386,14 @@ export function DocExplorerTool() {
       }
       outputPanel={
         <div className="flex flex-col gap-3">
-          <SegmentedControl label="View" options={EXPLORER_TABS} value={tab} onChange={setTab} />
+          <SegmentedControl label={t('docAdvanced.explorer.viewLabel')} options={explorerTabs} value={tab} onChange={setTab} />
           <ErrorBanner
-            error={error ?? (!parsedValue.ok ? new Error(`Invalid JSON: ${parsedValue.err}`) : null)}
+            error={
+              error ??
+              (!parsedValue.ok
+                ? new Error(t('docAdvanced.explorer.invalidJson', { message: parsedValue.err }))
+                : null)
+            }
             onDismiss={() => setError(null)}
           />
           {parsedValue.ok && tab === 'table' && (
@@ -389,14 +404,14 @@ export function DocExplorerTool() {
                   type="text"
                   value={filter}
                   onChange={(e) => setFilter(e.target.value)}
-                  placeholder="Filter rows..."
+                  placeholder={t('docAdvanced.explorer.filterPlaceholder')}
                   className="min-h-9 flex-1 rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs text-text-primary"
                 />
               </div>
               <ResultStatBar
                 items={[
-                  { label: 'Rows', value: String(tableRows.rows.length) },
-                  { label: 'Columns', value: String(tableRows.columns.length) },
+                  { label: t('docAdvanced.explorer.rows'), value: String(tableRows.rows.length) },
+                  { label: t('docAdvanced.explorer.columns'), value: String(tableRows.columns.length) },
                 ]}
               />
               <div className="max-h-96 overflow-auto rounded-xl border border-border-default bg-surface-card">
@@ -445,22 +460,22 @@ export function DocExplorerTool() {
           {parsedValue.ok && tab === 'jsonpath' && (
             <>
               <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">
-                JSONPath Expression
+                {t('docAdvanced.explorer.jsonpathLabel')}
                 <input
                   type="text"
                   value={jpQuery}
                   onChange={(e) => setJpQuery(e.target.value)}
-                  placeholder="$.users[*].name"
+                  placeholder={t('docAdvanced.explorer.jsonpathPlaceholder')}
                   className="min-h-10 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-sm text-text-primary"
                 />
               </label>
               {jpCount !== null && (
-                <ResultStatBar items={[{ label: 'Matches', value: String(jpCount), tone: jpCount > 0 ? 'success' : 'default' }]} />
+                <ResultStatBar items={[{ label: t('docAdvanced.explorer.matches'), value: String(jpCount), tone: jpCount > 0 ? 'success' : 'default' }]} />
               )}
               <TextWorkbench
                 singlePane
                 readOnlyInput
-                inputLabel="JSONPath Results"
+                inputLabel={t('docAdvanced.explorer.jsonpathResults')}
                 inputValue={jpResult}
                 downloadFilename="jsonpath-matches.json"
                 rows={10}
@@ -473,7 +488,7 @@ export function DocExplorerTool() {
               <TextWorkbench
                 singlePane
                 readOnlyInput
-                inputLabel="Flattened Dot-Notation CSV"
+                inputLabel={t('docAdvanced.explorer.flattenedCsv')}
                 inputValue={flatCsv}
                 downloadFilename="flattened.csv"
                 rows={11}

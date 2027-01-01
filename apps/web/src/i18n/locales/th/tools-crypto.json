@@ -1,0 +1,200 @@
+{
+  "cryptoHash": {
+    "mode": {
+      "text": "ข้อความ",
+      "file": "ไฟล์"
+    },
+    "inputSource": "แหล่งข้อมูลเข้า",
+    "plaintextInput": "ข้อความต้นฉบับ",
+    "plaintextPlaceholder": "พิมพ์หรือแปะข้อความเพื่อคำนวณแฮชแบบสด...",
+    "dropFile": "วางไฟล์ใดก็ได้เพื่อคำนวณแฮช",
+    "verifyChecksum": "ตรวจสอบ Checksum (ไม่บังคับ)",
+    "expectedChecksumLabel": "ค่า Hex checksum ที่คาดไว้",
+    "expectedChecksumPlaceholder": "แปะค่า Hex ของ BLAKE3, SHA-256, SHA-512, SHA-1 หรือ MD5 ที่คาดไว้...",
+    "checksumMatch": "Checksum ตรงกับ {{algorithm}}",
+    "checksumMismatch": "ไม่มีค่าแฮชที่คำนวณได้ซึ่งตรงกับ checksum นี้",
+    "statBytes": "ไบต์",
+    "statAlgorithms": "อัลกอริทึม",
+    "computedDigests": "ค่าแฮชที่คำนวณได้",
+    "copyDigestLabel": "คัดลอกค่าแฮช {{algorithm}}",
+    "copied": "คัดลอกแล้ว",
+    "copy": "คัดลอก"
+  },
+  "cryptoId": {
+    "regenerate": "สร้างใหม่",
+    "count": "จำนวน",
+    "length": "ความยาว",
+    "generated": "สร้างแล้ว",
+    "id": {
+      "optionsTitle": "ตัวเลือกการสร้าง ID",
+      "format": "รูปแบบ",
+      "customAlphabet": "ชุดตัวอักษรกำหนดเอง",
+      "customAlphabetLabel": "ชุดตัวอักษร NanoID กำหนดเอง",
+      "customAlphabetPlaceholder": "ชุดตัวอักษรเริ่มต้น 64 ตัวที่ปลอดภัยสำหรับ URL",
+      "uppercase": "แสดงผลเป็นตัวพิมพ์ใหญ่",
+      "uppercaseDescription": "แสดงตัวอักษร Hex / Base32 เป็นตัวพิมพ์ใหญ่",
+      "generatedIds": "ID ที่สร้างขึ้น"
+    },
+    "password": {
+      "modePassword": "รหัสผ่าน",
+      "modePassphrase": "วลีรหัสผ่าน",
+      "optionsTitle": "ตัวเลือกการสร้างข้อมูลลับ",
+      "type": "ประเภท",
+      "symbols": "สัญลักษณ์ (!@#$...)",
+      "characterClasses": "ประเภทตัวอักษร",
+      "uppercase": "ตัวพิมพ์ใหญ่ (A–Z)",
+      "lowercase": "ตัวพิมพ์เล็ก (a–z)",
+      "digits": "ตัวเลข (0–9)",
+      "excludeAmbiguous": "ยกเว้นตัวอักษรที่สับสนง่าย",
+      "excludeAmbiguousDescription": "นำ I, l, 1, O, 0, o ออก",
+      "wordCount": "จำนวนคำ",
+      "capitalizeWords": "ขึ้นต้นคำด้วยตัวพิมพ์ใหญ่",
+      "appendNumber": "ต่อท้ายด้วยตัวเลข 2 หลัก",
+      "separator": "ตัวคั่น",
+      "separatorLabel": "ตัวคั่นคำ",
+      "pinLength": "ความยาว PIN",
+      "entropy": "เอนโทรปี",
+      "entropyValue": "{{bits}} บิต",
+      "strength": "ความแข็งแกร่ง",
+      "strengthWeak": "อ่อน",
+      "strengthFair": "ปานกลาง",
+      "strengthStrong": "แข็งแกร่ง",
+      "strengthVeryStrong": "แข็งแกร่งมาก",
+      "generatedSecrets": "ข้อมูลลับที่สร้างขึ้น"
+    }
+  },
+  "cryptoJwt": {
+    "durationDaysHours": "{{days}} วัน {{hours}} ชม.",
+    "durationHoursMinutes": "{{hours}} ชม. {{mins}} น.",
+    "durationMinutes": "{{mins}} น.",
+    "expiredAgo": "หมดอายุเมื่อ {{duration}} ที่แล้ว",
+    "validFor": "ใช้ได้อีก {{duration}}",
+    "unknownAlgorithm": "ไม่ทราบ",
+    "verificationFailed": "การตรวจสอบล้มเหลว",
+    "jwtTitle": "JSON Web Token",
+    "encodedJwt": "JWT ที่เข้ารหัส",
+    "jwtPlaceholder": "แปะ JWT (header.payload.signature)...",
+    "verifyTitle": "ตรวจสอบลายเซ็น HMAC (ไม่บังคับ)",
+    "secretLabel": "คีย์ลับที่ใช้ร่วมกัน HMAC",
+    "secretPlaceholder": "คีย์ลับที่ใช้ร่วมกันสำหรับ HS256 / HS384 / HS512...",
+    "statAlg": "Alg",
+    "statStatus": "สถานะ",
+    "headerJson": "ส่วนหัว (JSON)",
+    "payloadClaimsJson": "ข้อมูล Claims ในเพย์โหลด (JSON)"
+  },
+  "cryptoEncode": {
+    "direction": {
+      "encode": "เข้ารหัส",
+      "decode": "ถอดรหัส"
+    },
+    "source": {
+      "text": "ข้อความ",
+      "file": "ไฟล์ / Data-URI"
+    },
+    "settingsTitle": "การตั้งค่าการเข้ารหัส",
+    "directionLabel": "ทิศทาง",
+    "formatLabel": "รูปแบบ",
+    "sourceLabel": "แหล่งที่มา",
+    "dropFile": "วางไฟล์ไบนารี/รูปภาพใดก็ได้เพื่อเข้ารหัส",
+    "plaintext": "ข้อความธรรมดา",
+    "encodedLabel": "เข้ารหัสแล้ว ({{format}})",
+    "decodedOutput": "ผลลัพธ์ที่ถอดรหัสแล้ว"
+  },
+  "cryptoEncrypt": {
+    "action": {
+      "encrypt": "เข้ารหัส",
+      "decrypt": "ถอดรหัส"
+    },
+    "outputFormat": {
+      "ascii": "ข้อความ ASCII",
+      "binary": "ไบนารี"
+    },
+    "inputType": {
+      "text": "ข้อความ",
+      "file": "ไฟล์"
+    },
+    "cipherHints": {
+      "age": "รูปแบบ Age มาตรฐาน — ใช้งานร่วมกับ Age CLI ได้",
+      "aes256gcm": "การเข้ารหัส AES-256-GCM แบบมีลายเซ็นรับรองพร้อมการสร้างคีย์ด้วย PBKDF2-SHA256",
+      "xchacha20poly1305": "การเข้ารหัสสมัยใหม่แบบมีลายเซ็นรับรองพร้อม nonce 192 บิต ทำงานรวดเร็วในซอฟต์แวร์",
+      "chacha20poly1305": "การเข้ารหัส RFC 8439 แบบมีลายเซ็นรับรองที่ใช้ใน TLS 1.3 และ WireGuard",
+      "opensslAes256cbc": "ใช้งานร่วมกับ openssl enc -d -aes-256-cbc -pbkdf2 (CBC ที่ไม่มีการรับรองความถูกต้อง; แนะนำให้ใช้ Age/AEAD เว้นแต่จำเป็นต้องรองรับ OpenSSL)"
+    },
+    "encryptFile": "เข้ารหัสไฟล์",
+    "decryptFile": "ถอดรหัสไฟล์",
+    "optionsTitle": "ตัวเลือกการเข้ารหัส",
+    "descLargeFile": "ตรวจพบไฟล์ขนาดใหญ่ (>2 MB) — คลิกปุ่มระหว่างข้อมูลเข้าและผลลัพธ์เมื่อพร้อม",
+    "descDecrypt": "ตรวจจับ Age, AES-256-GCM, XChaCha20-Poly1305, ChaCha20-Poly1305 และ OpenSSL AES-256-CBC โดยอัตโนมัติ (ไบนารีหรือ ASCII/Base64)",
+    "descEncrypt": "ทำงานแบบสดโดยอัตโนมัติทันทีที่ป้อนวลีรหัสผ่าน",
+    "infoAge": "<age>Age</age> ใช้ scrypt + ChaCha20-Poly1305 และทำงานร่วมกับ <cmd>age</cmd> CLI ได้โดยตรง",
+    "infoAead": "<aes>AES-256-GCM</aes>, <xchacha>XChaCha20-Poly1305</xchacha> และ <chacha>ChaCha20-Poly1305</chacha> สร้างคีย์ 256 บิตผ่าน PBKDF2-HMAC-SHA256 (100,000 รอบ) พร้อม salt แบบสุ่ม 128 บิตและแท็กรับรองการเข้ารหัส",
+    "infoOpenssl": "<openssl>OpenSSL AES-256-CBC</openssl> ตรงกับ <cmd>openssl enc -aes-256-cbc -pbkdf2 -salt</cmd> (เพิ่ม <flag>-a</flag> สำหรับ Base64 ASCII) CBC ไม่มีการรับรองความถูกต้อง แนะนำให้ใช้ Age หรือการเข้ารหัสแบบ AEAD เว้นแต่จำเป็นต้องทำงานร่วมกับ OpenSSL",
+    "actionLabel": "การทำงาน",
+    "cipherLabel": "อัลกอริทึมเข้ารหัส",
+    "outputFormatLabel": "รูปแบบผลลัพธ์",
+    "inputTypeLabel": "ประเภทข้อมูลเข้า",
+    "passphraseLabel": "วลีรหัสผ่าน",
+    "passphrasePlaceholder": "ป้อนวลีรหัสผ่านที่แข็งแกร่ง...",
+    "rememberPassphraseFile": "<bold>โปรดจดจำวลีรหัสผ่านของคุณ:</bold> ทุกอย่างถูกเข้ารหัสในเครื่องและไม่เคยถูกบันทึกไว้ หากไม่มีวลีรหัสผ่านที่ตรงกันทุกตัวอักษรนี้ จะไม่สามารถถอดรหัสหรือกู้คืนไฟล์ของคุณในภายหลังได้",
+    "rememberPassphraseMessage": "<bold>โปรดจดจำวลีรหัสผ่านของคุณ:</bold> ทุกอย่างถูกเข้ารหัสในเครื่องและไม่เคยถูกบันทึกไว้ หากไม่มีวลีรหัสผ่านที่ตรงกันทุกตัวอักษรนี้ จะไม่สามารถถอดรหัสหรือกู้คืนข้อความของคุณในภายหลังได้",
+    "plaintext": "ข้อความธรรมดา",
+    "encryptedText": "ข้อความที่เข้ารหัส",
+    "binaryReadyTitle": "ผลลัพธ์ไบนารีที่เข้ารหัสพร้อมแล้ว",
+    "binaryReadyBody": "บันทึก <file>{{filename}}</file> ด้านล่าง หรือเปลี่ยนรูปแบบผลลัพธ์เป็น <bold>ข้อความ ASCII</bold> เพื่อให้คัดลอกและแปะได้",
+    "outputPreview": "ตัวอย่างผลลัพธ์"
+  },
+  "cryptoKeygen": {
+    "regenerate": "สร้างใหม่",
+    "optionsTitle": "ตัวเลือกคู่คีย์ SSH",
+    "optionsDescription": "สร้างคู่คีย์ Ed25519 ใหม่โดยอัตโนมัติทุกครั้งที่เปลี่ยนตัวเลือก",
+    "commentLabel": "ความคิดเห็นของคีย์",
+    "commentPlaceholder": "you@hostname",
+    "passphraseLabel": "วลีรหัสผ่านของคีย์ส่วนตัว (ไม่บังคับ)",
+    "passphrasePlaceholder": "เว้นว่างไว้สำหรับคีย์ที่ไม่ได้เข้ารหัส",
+    "statType": "ประเภท",
+    "statFingerprint": "ลายนิ้วมือ",
+    "publicKeyLabel": "คีย์สาธารณะ (id_ed25519.pub)",
+    "privateKeyLabel": "คีย์ส่วนตัว (id_ed25519)"
+  },
+  "cryptoAdvanced": {
+    "totp": {
+      "optionsTitle": "ข้อมูลลับ TOTP / otpauth:// ชั่วคราว",
+      "optionsDescription": "ตัวทดสอบแบบชั่วคราวโดยเคร่งครัด — ข้อมูลลับจะอยู่ในหน่วยความจำเท่านั้น และไม่เคยถูกจัดเก็บหรือส่งออก",
+      "secretLabel": "รหัสลับ Base32 หรือ URI `otpauth://`",
+      "secretPlaceholder": "JBSWY3DPEHPK3PXP หรือ otpauth://totp/...",
+      "algorithm": "อัลกอริทึม",
+      "digits": "จำนวนหลัก",
+      "digitsOption_other": "{{count}} หลัก",
+      "period": "ช่วงเวลา (วินาที)",
+      "issuer": "ผู้ออก",
+      "account": "บัญชี",
+      "liveCodeLabel": "รหัสใช้ครั้งเดียว {{algorithm}} แบบสด",
+      "rotatesIn": "เปลี่ยนรหัสใน {{seconds}} วิ · ตัวนับ {{counter}}",
+      "uriLabel": "URI otpauth://",
+      "openAsQr": "เปิด URI เป็น QR"
+    },
+    "cert": {
+      "optionsTitle": "สายใบรับรอง PEM หรือใบรับรอง DER",
+      "optionsDescription": "วางไฟล์ .pem, .crt, .cer หรือ .der หรือแปะบล็อก PEM",
+      "dropFile": "วางไฟล์ใบรับรอง (.pem, .crt, .cer, .der)",
+      "pastePem": "หรือแปะใบรับรอง PEM",
+      "pemPlaceholder": "-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----",
+      "statCertificates": "ใบรับรอง",
+      "statEncoding": "การเข้ารหัส",
+      "certHeading": "ใบรับรอง #{{index}} · X.509 v{{version}}",
+      "expired": "หมดอายุแล้ว",
+      "withinValidity": "อยู่ในระยะเวลาใช้งาน",
+      "selfIssued": "ออกให้ตัวเอง",
+      "subject": "หัวข้อ (Subject)",
+      "issuer": "ผู้ออก (Issuer)",
+      "validFrom": "ใช้ได้ตั้งแต่",
+      "validUntil": "ใช้ได้ถึง",
+      "serial": "หมายเลขซีเรียล",
+      "algorithms": "อัลกอริทึม",
+      "san": "ชื่อทางเลือก (SAN)",
+      "sha256Fingerprint": "ลายนิ้วมือ SHA-256",
+      "sha1Fingerprint": "ลายนิ้วมือ SHA-1",
+      "inspectAnother": "ตรวจสอบรายการอื่น"
+    }
+  }
+}

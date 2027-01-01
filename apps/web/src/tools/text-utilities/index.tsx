@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActionBar,
   ErrorBanner,
@@ -21,6 +22,7 @@ const LOREM_TOOL = getToolById('text-lorem');
 const MD_TABLE_TOOL = getToolById('text-md-table');
 
 export function TextLinesTool() {
+  const { t } = useTranslation('tools-text');
   const [input, setInput] = useState('banana\napple\nbanana\ncherry\n  date  \n');
   const [dedupe, setDedupe] = useState(true);
   const [trim, setTrim] = useState(true);
@@ -57,25 +59,37 @@ export function TextLinesTool() {
       tool={LINES_TOOL}
       cliCommand={LINES_TOOL.cliTemplate({ dedupe, sort })}
       inputPanel={
-        <OptionGroup title="Line Options">
-          <ToggleField label="Deduplicate lines" checked={dedupe} onChange={setDedupe} />
-          <ToggleField label="Trim whitespace" checked={trim} onChange={setTrim} />
-          <ToggleField label="Remove empty lines" checked={removeEmpty} onChange={setRemoveEmpty} />
+        <OptionGroup title={t('textUtilities.lineOptions')}>
+          <ToggleField
+            label={t('textUtilities.deduplicateLines')}
+            checked={dedupe}
+            onChange={setDedupe}
+          />
+          <ToggleField
+            label={t('textUtilities.trimWhitespace')}
+            checked={trim}
+            onChange={setTrim}
+          />
+          <ToggleField
+            label={t('textUtilities.removeEmptyLines')}
+            checked={removeEmpty}
+            onChange={setRemoveEmpty}
+          />
           <SegmentedControl
-            label="Sort Order"
+            label={t('textUtilities.sortOrder')}
             options={[
-              { value: 'none', label: 'Keep' },
-              { value: 'asc', label: 'A→Z' },
-              { value: 'desc', label: 'Z→A' },
-              { value: 'numeric', label: 'Num' },
-              { value: 'reverse', label: 'Rev' },
+              { value: 'none', label: t('textUtilities.sortKeep') },
+              { value: 'asc', label: t('textUtilities.sortAsc') },
+              { value: 'desc', label: t('textUtilities.sortDesc') },
+              { value: 'numeric', label: t('textUtilities.sortNum') },
+              { value: 'reverse', label: t('textUtilities.sortRev') },
             ]}
             value={sort}
             onChange={setSort}
           />
           <TextWorkbench
             singlePane
-            inputLabel="Input Lines"
+            inputLabel={t('textUtilities.inputLines')}
             inputValue={input}
             onInputChange={setInput}
             rows={7}
@@ -90,7 +104,7 @@ export function TextLinesTool() {
               <TextWorkbench
                 singlePane
                 readOnlyInput
-                inputLabel="Processed Lines"
+                inputLabel={t('textUtilities.processedLines')}
                 inputValue={output}
                 downloadFilename="lines.txt"
                 rows={10}
@@ -105,6 +119,7 @@ export function TextLinesTool() {
 }
 
 export function TextReplaceTool() {
+  const { t } = useTranslation('tools-text');
   const [input, setInput] = useState('banana\napple\nbanana\ncherry\n');
   const [find, setFind] = useState('banana');
   const [replace, setReplace] = useState('mango');
@@ -140,32 +155,36 @@ export function TextReplaceTool() {
       tool={REPLACE_TOOL}
       cliCommand={REPLACE_TOOL.cliTemplate()}
       inputPanel={
-        <OptionGroup title="Find & Replace">
+        <OptionGroup title={t('textUtilities.findAndReplace')}>
           <input
             type="text"
-            aria-label="Find text or pattern"
+            aria-label={t('textUtilities.findAriaLabel')}
             value={find}
             onChange={(e) => setFind(e.target.value)}
-            placeholder="Find..."
+            placeholder={t('textUtilities.findPlaceholder')}
             className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-xs text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
           />
           <input
             type="text"
-            aria-label="Replacement text"
+            aria-label={t('textUtilities.replaceAriaLabel')}
             value={replace}
             onChange={(e) => setReplace(e.target.value)}
-            placeholder="Replace with..."
+            placeholder={t('textUtilities.replacePlaceholder')}
             className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-xs text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
           />
-          <ToggleField label="Regular Expression" checked={isRegex} onChange={setIsRegex} />
           <ToggleField
-            label="Case Insensitive"
+            label={t('textUtilities.regularExpression')}
+            checked={isRegex}
+            onChange={setIsRegex}
+          />
+          <ToggleField
+            label={t('textUtilities.caseInsensitive')}
             checked={caseInsensitive}
             onChange={setCaseInsensitive}
           />
           <TextWorkbench
             singlePane
-            inputLabel="Source Text"
+            inputLabel={t('textUtilities.sourceText')}
             inputValue={input}
             onInputChange={setInput}
             rows={7}
@@ -180,7 +199,7 @@ export function TextReplaceTool() {
               <TextWorkbench
                 singlePane
                 readOnlyInput
-                inputLabel="Replaced Output"
+                inputLabel={t('textUtilities.replacedOutput')}
                 inputValue={output}
                 downloadFilename="replaced.txt"
                 rows={10}
@@ -195,6 +214,7 @@ export function TextReplaceTool() {
 }
 
 export function TextSlugTool() {
+  const { t } = useTranslation('tools-text');
   const [input, setInput] = useState('Café & Crème Brûlée — Report 2026!.pdf');
   const [slug, setSlug] = useState('');
   const [safeFilename, setSafeFilename] = useState('');
@@ -221,17 +241,17 @@ export function TextSlugTool() {
     return () => clearTimeout(timer);
   }, [input]);
 
-  const combinedOutput = `URL Slug:\n${slug}\n\nSafe Filename:\n${safeFilename}`;
+  const combinedOutput = t('textUtilities.slugCombinedOutput', { slug, filename: safeFilename });
 
   return (
     <ToolShell
       tool={SLUG_TOOL}
       cliCommand={SLUG_TOOL.cliTemplate()}
       inputPanel={
-        <OptionGroup title="Title or Path Input">
+        <OptionGroup title={t('textUtilities.titleOrPathInput')}>
           <TextWorkbench
             singlePane
-            inputLabel="Input"
+            inputLabel={t('textUtilities.input')}
             inputValue={input}
             onInputChange={setInput}
             rows={5}
@@ -241,13 +261,13 @@ export function TextSlugTool() {
       outputPanel={
         <>
           <ErrorBanner error={error} onDismiss={() => setError(null)} />
-          <OptionGroup title="URL Slug">
+          <OptionGroup title={t('textUtilities.urlSlug')}>
             <p className="break-all rounded-xl border border-border-default bg-surface-subtle p-3.5 font-mono text-sm text-accent">
               {slug || '—'}
             </p>
             <ActionBar copyValue={slug || null} />
           </OptionGroup>
-          <OptionGroup title="Safe Filename">
+          <OptionGroup title={t('textUtilities.safeFilename')}>
             <p className="break-all rounded-xl border border-border-default bg-surface-subtle p-3.5 font-mono text-sm text-text-primary">
               {safeFilename || '—'}
             </p>
@@ -256,7 +276,7 @@ export function TextSlugTool() {
           <TextWorkbench
             singlePane
             readOnlyInput
-            inputLabel="Combined Output"
+            inputLabel={t('textUtilities.combinedOutput')}
             inputValue={combinedOutput}
             downloadFilename="slug.txt"
             rows={5}
@@ -268,6 +288,7 @@ export function TextSlugTool() {
 }
 
 export function TextAccentsTool() {
+  const { t } = useTranslation('tools-text');
   const [input, setInput] = useState('Café & Crème Brûlée — Niño, Über, Łódź, Façade!');
   const [output, setOutput] = useState('');
   const [error, setError] = useState<unknown>(null);
@@ -293,10 +314,10 @@ export function TextAccentsTool() {
       tool={ACCENTS_TOOL}
       cliCommand={ACCENTS_TOOL.cliTemplate()}
       inputPanel={
-        <OptionGroup title="Unicode Input">
+        <OptionGroup title={t('textUtilities.unicodeInput')}>
           <TextWorkbench
             singlePane
-            inputLabel="Input with Accents / Diacritics"
+            inputLabel={t('textUtilities.inputWithAccents')}
             inputValue={input}
             onInputChange={setInput}
             rows={8}
@@ -311,7 +332,7 @@ export function TextAccentsTool() {
               <TextWorkbench
                 singlePane
                 readOnlyInput
-                inputLabel="ASCII Output"
+                inputLabel={t('textUtilities.asciiOutput')}
                 inputValue={output}
                 downloadFilename="ascii.txt"
                 rows={10}
@@ -326,6 +347,7 @@ export function TextAccentsTool() {
 }
 
 export function TextLoremTool() {
+  const { t } = useTranslation('tools-text');
   const [loremMode, setLoremMode] = useState<'paragraphs' | 'sentences' | 'words' | 'fakejson'>(
     'paragraphs',
   );
@@ -354,20 +376,20 @@ export function TextLoremTool() {
       tool={LOREM_TOOL}
       cliCommand={LOREM_TOOL.cliTemplate({ count: loremCount })}
       inputPanel={
-        <OptionGroup title="Placeholder Generator">
+        <OptionGroup title={t('textUtilities.placeholderGenerator')}>
           <SegmentedControl
-            label="Generator"
+            label={t('textUtilities.generator')}
             options={[
-              { value: 'paragraphs', label: 'Paragraphs' },
-              { value: 'sentences', label: 'Sentences' },
-              { value: 'words', label: 'Words' },
-              { value: 'fakejson', label: 'Mock JSON' },
+              { value: 'paragraphs', label: t('textUtilities.paragraphs') },
+              { value: 'sentences', label: t('textUtilities.sentences') },
+              { value: 'words', label: t('textUtilities.words') },
+              { value: 'fakejson', label: t('textUtilities.mockJson') },
             ]}
             value={loremMode}
             onChange={setLoremMode}
           />
           <SliderField
-            label="Count"
+            label={t('textUtilities.count')}
             value={loremCount}
             min={1}
             max={50}
@@ -382,7 +404,11 @@ export function TextLoremTool() {
           <TextWorkbench
             singlePane
             readOnlyInput
-            inputLabel={loremMode === 'fakejson' ? 'Mock JSON Dataset' : 'Generated Text'}
+            inputLabel={
+              loremMode === 'fakejson'
+                ? t('textUtilities.mockJsonDataset')
+                : t('textUtilities.generatedText')
+            }
             inputValue={output}
             downloadFilename={loremMode === 'fakejson' ? 'mock-data.json' : 'lorem.txt'}
             rows={12}
@@ -395,6 +421,7 @@ export function TextLoremTool() {
 }
 
 export function TextMdTableTool() {
+  const { t } = useTranslation('tools-text');
   const [input, setInput] = useState(
     'Name,Role,Location\nAda,Engineer,London\nAlan,Mathematician,Manchester',
   );
@@ -430,12 +457,12 @@ export function TextMdTableTool() {
       cliCommand={MD_TABLE_TOOL.cliTemplate()}
       inputPanel={
         <OptionGroup
-          title="CSV or Markdown Table Input"
-          description="Paste CSV rows to convert, or an existing pipe-delimited Markdown table to realign."
+          title={t('textUtilities.csvOrMarkdownTitle')}
+          description={t('textUtilities.csvOrMarkdownDescription')}
         >
           <TextWorkbench
             singlePane
-            inputLabel="CSV / Markdown Input"
+            inputLabel={t('textUtilities.csvMarkdownInput')}
             inputValue={input}
             onInputChange={setInput}
             rows={8}
@@ -450,7 +477,7 @@ export function TextMdTableTool() {
               <TextWorkbench
                 singlePane
                 readOnlyInput
-                inputLabel="Aligned Markdown Table"
+                inputLabel={t('textUtilities.alignedMarkdownTable')}
                 inputValue={output}
                 downloadFilename="table.md"
                 rows={10}

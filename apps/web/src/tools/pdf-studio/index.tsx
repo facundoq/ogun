@@ -1,5 +1,6 @@
 import { Download, FileText, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActionBar,
   BatchInputList,
@@ -32,15 +33,25 @@ type PdfOp =
   | 'fromImages'
   | 'unlock';
 
-const PRIMARY_LABELS: Record<PdfOp, string> = {
-  merge: 'Merge PDFs',
-  split: 'Extract Pages',
-  rotate: 'Rotate PDF',
-  compress: 'Compress PDF',
-  stamp: 'Apply Watermark & Numbers',
-  extract: 'Extract Embedded Images',
-  fromImages: 'Create PDF from Images',
-  unlock: 'Unlock PDF',
+const PRIMARY_LABEL_KEYS: Record<
+  PdfOp,
+  | 'pdfStudio.actions.merge'
+  | 'pdfStudio.actions.split'
+  | 'pdfStudio.actions.rotate'
+  | 'pdfStudio.actions.compress'
+  | 'pdfStudio.actions.stamp'
+  | 'pdfStudio.actions.extract'
+  | 'pdfStudio.actions.fromImages'
+  | 'pdfStudio.actions.unlock'
+> = {
+  merge: 'pdfStudio.actions.merge',
+  split: 'pdfStudio.actions.split',
+  rotate: 'pdfStudio.actions.rotate',
+  compress: 'pdfStudio.actions.compress',
+  stamp: 'pdfStudio.actions.stamp',
+  extract: 'pdfStudio.actions.extract',
+  fromImages: 'pdfStudio.actions.fromImages',
+  unlock: 'pdfStudio.actions.unlock',
 };
 
 export function isCannotCompressPdf(beforeBytes: number, afterBytes: number): boolean {
@@ -137,6 +148,7 @@ export interface ExtractedPdfImage {
 }
 
 function UploadedImageThumb({ file, alt }: { file: LoadedFile; alt?: string }) {
+  const { t } = useTranslation('tools-pdf');
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     if (typeof URL.createObjectURL !== 'function') {
@@ -159,19 +171,20 @@ function UploadedImageThumb({ file, alt }: { file: LoadedFile; alt?: string }) {
   return (
     <img
       src={url}
-      alt={alt ?? `Uploaded image preview: ${file.name}`}
+      alt={alt ?? t('pdfStudio.uploadedImageAlt', { name: file.name })}
       className="h-10 w-10 shrink-0 rounded-lg border border-border-default bg-surface-card object-contain"
     />
   );
 }
 
 export function ExtractedImagesList({ items }: { items: ExtractedPdfImage[] }) {
+  const { t } = useTranslation('tools-pdf');
   if (items.length === 0) return null;
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2 text-xs">
         <span className="font-semibold text-text-muted">
-          Individual Images ({items.length})
+          {t('pdfStudio.individualImages', { count: items.length })}
         </span>
       </div>
       <ul className="max-h-72 overflow-auto flex flex-col gap-1.5 font-mono text-xs tabular-nums">
@@ -188,7 +201,7 @@ export function ExtractedImagesList({ items }: { items: ExtractedPdfImage[] }) {
                   type: item.mimeType,
                   bytes: item.bytes,
                 }}
-                alt={`Extracted image preview: ${item.filename}`}
+                alt={t('pdfStudio.extractedImageAlt', { name: item.filename })}
               />
               <div className="min-w-0">
                 <p className="truncate font-medium text-text-primary">{item.filename}</p>
@@ -201,11 +214,11 @@ export function ExtractedImagesList({ items }: { items: ExtractedPdfImage[] }) {
               <button
                 type="button"
                 onClick={() => void saveFile(item.bytes, item.filename, item.mimeType)}
-                aria-label={`Download ${item.filename}`}
+                aria-label={t('pdfStudio.downloadImageAria', { name: item.filename })}
                 className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-border-default bg-surface-card px-2.5 text-xs font-medium text-text-primary hover:border-accent"
               >
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                Download
+                {t('pdfStudio.download')}
               </button>
               <OpenWithToolMenu
                 binary={item}
@@ -222,6 +235,7 @@ export function ExtractedImagesList({ items }: { items: ExtractedPdfImage[] }) {
 }
 
 function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
+  const { t } = useTranslation('tools-pdf');
   const tool = getToolById(toolId);
   const isMultiFile = op === 'merge' || op === 'fromImages';
   const supportsBatchZip = op === 'rotate' || op === 'compress' || op === 'stamp';
@@ -306,7 +320,11 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
           setProgress({
             current: i + 1,
             total: files.length,
-            stage: `Processing ${i + 1}/${files.length}: ${f.name}`,
+            stage: t('pdfStudio.processingFile', {
+              current: i + 1,
+              total: files.length,
+              name: f.name,
+            }),
           });
           let itemOut: BinaryResult;
           if (op === 'rotate') {
@@ -325,7 +343,11 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
             bytes: itemOut.bytes,
           });
         }
-        setProgress({ current: files.length, total: files.length, stage: 'Packing ZIP archive...' });
+        setProgress({
+          current: files.length,
+          total: files.length,
+          stage: t('pdfStudio.packingZip'),
+        });
         const zip = await engines.archive.create(
           outputs.map((o) => ({ name: o.filename, bytes: o.bytes })),
           'zip',
@@ -343,7 +365,7 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
           break;
         case 'split': {
           if (activeRanges.length === 0) {
-            throw new Error('Enter at least one page range (e.g. 1-3 or 1-3,5).');
+            throw new Error(t('pdfStudio.enterPageRange'));
           }
           if (activeRanges.length === 1) {
             out = await engines.pdf.split(files[0].bytes, activeRanges[0]);
@@ -433,11 +455,14 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
         result?.suggestedExt ?? (op === 'extract' ? 'zip' : 'pdf'),
       );
 
+  const primaryActionLabel = t(PRIMARY_LABEL_KEYS[op]);
   const actions = (
     <ActionBar
       verticalOnDesktop
       primaryLabel={
-        isBatchMode ? `${PRIMARY_LABELS[op]} (${files.length} PDFs → ZIP)` : PRIMARY_LABELS[op]
+        isBatchMode
+          ? t('pdfStudio.actions.batchLabel', { label: primaryActionLabel, count: files.length })
+          : primaryActionLabel
       }
       primaryIcon={<FileText className="h-4 w-4" />}
       onPrimary={() => void handleRun()}
@@ -448,18 +473,20 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
 
   const inputPanel = (
     <>
-      <OptionGroup title={op === 'fromImages' ? 'Source Images' : 'Source PDF'}>
+      <OptionGroup
+        title={op === 'fromImages' ? t('pdfStudio.sourceImagesTitle') : t('pdfStudio.sourcePdfTitle')}
+      >
         <FileDropzone
           accept={op === 'fromImages' ? 'image/*,.avif,.heic,.heif,.jxl' : 'application/pdf,.pdf'}
           multiple={allowMultiple}
           label={
             op === 'merge'
-              ? 'Add PDF files to merge (drop one or multiple)'
+              ? t('pdfStudio.dropzoneMerge')
               : op === 'fromImages'
-                ? 'Add images (PNG, JPG, WebP, AVIF, HEIC, JXL) to bundle into PDF'
+                ? t('pdfStudio.dropzoneFromImages')
                 : supportsBatchZip
-                  ? 'Drop one or multiple PDF documents (batch ZIP for 2+)'
-                  : 'Drop a PDF document or browse'
+                  ? t('pdfStudio.dropzoneBatch')
+                  : t('pdfStudio.dropzoneSingle')
           }
           file={isMultiFile || isBatchMode ? null : (files[0] ?? null)}
           onFile={(f) => void addFiles([f])}
@@ -488,11 +515,11 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
         {!isMultiFile && !isBatchMode && info && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-default bg-surface-subtle px-3.5 py-2 font-mono text-xs tabular-nums">
             <span className="font-semibold text-accent">
-              {info.pageCount} {info.pageCount === 1 ? 'page' : 'pages'}
+              {t('pdfStudio.pageCount', { count: info.pageCount })}
             </span>
             <span className="text-text-muted">
-              PDF {info.version}
-              {info.encrypted ? ' · Encrypted' : ''}
+              {t('pdfStudio.pdfVersion', { version: info.version })}
+              {info.encrypted ? t('pdfStudio.encryptedSuffix') : ''}
             </span>
           </div>
         )}
@@ -513,7 +540,7 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
                 <button
                   type="button"
                   onClick={() => setFiles((prev) => prev.filter((_, i) => i !== idx))}
-                  aria-label="Remove file"
+                  aria-label={t('pdfStudio.removeFile')}
                   className="ml-2 text-text-muted hover:text-status-danger"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -526,12 +553,12 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
 
       {['split', 'rotate', 'stamp', 'fromImages', 'unlock'].includes(op) && (
         <OptionGroup
-          title={op === 'split' ? 'Page Ranges' : 'Options'}
+          title={op === 'split' ? t('pdfStudio.pageRangesTitle') : t('pdfStudio.optionsTitle')}
           description={
             op === 'split'
               ? info
-                ? `Valid pages: 1–${info.pageCount}. Multiple ranges are combined in order into a single PDF.`
-                : 'Add one or more page ranges (e.g. 1-3, 5). Multiple ranges are combined in order into a single PDF.'
+                ? t('pdfStudio.pageRangesDescWithCount', { count: info.pageCount })
+                : t('pdfStudio.pageRangesDesc')
               : undefined
           }
         >
@@ -540,23 +567,27 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
               {ranges.map((spec, idx) => (
                 <div key={idx} className="flex items-center gap-2">
                   <span className="w-16 shrink-0 font-mono text-xs text-text-muted">
-                    Range {idx + 1}
+                    {t('pdfStudio.rangeLabel', { index: idx + 1 })}
                   </span>
                   <input
                     type="text"
-                    aria-label={`Page range ${idx + 1}`}
+                    aria-label={t('pdfStudio.rangeInputAria', { index: idx + 1 })}
                     value={spec}
                     onChange={(e) =>
                       setRanges((prev) => prev.map((v, i) => (i === idx ? e.target.value : v)))
                     }
-                    placeholder={info ? `e.g. 1-${info.pageCount}` : 'e.g. 1-3,5'}
+                    placeholder={
+                      info
+                        ? t('pdfStudio.rangePlaceholderWithCount', { count: info.pageCount })
+                        : t('pdfStudio.rangePlaceholder')
+                    }
                     className="min-h-11 min-w-0 flex-1 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
                   />
                   {ranges.length > 1 && (
                     <button
                       type="button"
                       onClick={() => setRanges((prev) => prev.filter((_, i) => i !== idx))}
-                      aria-label={`Remove range ${idx + 1}`}
+                      aria-label={t('pdfStudio.removeRangeAria', { index: idx + 1 })}
                       className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-border-default bg-surface-card text-text-muted hover:border-border-strong hover:text-status-danger"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -573,14 +604,14 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
                 className="inline-flex min-h-10 items-center justify-center gap-1.5 self-start rounded-xl border border-border-default bg-surface-subtle px-3.5 text-xs font-semibold text-text-primary hover:border-accent"
               >
                 <Plus className="h-3.5 w-3.5 text-accent" />
-                Add Range
+                {t('pdfStudio.addRange')}
               </button>
             </div>
           )}
 
           {op === 'rotate' && (
             <SegmentedControl
-              label="Rotation Angle"
+              label={t('pdfStudio.rotationAngle')}
               options={[
                 { value: '90', label: '90°' },
                 { value: '180', label: '180°' },
@@ -594,14 +625,14 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
             <>
               <input
                 type="text"
-                aria-label="Watermark text"
+                aria-label={t('pdfStudio.watermarkAria')}
                 value={watermark}
                 onChange={(e) => setWatermark(e.target.value)}
-                placeholder="Watermark text (optional)"
+                placeholder={t('pdfStudio.watermarkPlaceholder')}
                 className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
               />
               <ToggleField
-                label="Stamp footer page numbers (Page X / N)"
+                label={t('pdfStudio.stampPageNumbers')}
                 checked={pageNumbers}
                 onChange={setPageNumbers}
               />
@@ -609,7 +640,7 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
           )}
           {op === 'fromImages' && (
             <ToggleField
-              label="Fit page to image size (off = A4 portrait)"
+              label={t('pdfStudio.fitPage')}
               checked={fitPage}
               onChange={setFitPage}
             />
@@ -617,10 +648,10 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
           {op === 'unlock' && (
             <input
               type="password"
-              aria-label="PDF password"
+              aria-label={t('pdfStudio.pdfPasswordAria')}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="PDF password..."
+              placeholder={t('pdfStudio.pdfPasswordPlaceholder')}
               className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
             />
           )}
@@ -634,14 +665,18 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
       <ErrorBanner error={error} onDismiss={() => setError(null)} />
       <ProgressOverlay visible={progress !== null} progress={progress} />
       {result && isBatchMode && batchItems.length > 0 ? (
-        <OptionGroup title={`Batch PDF Output Ready (${batchItems.length} PDFs)`}>
+        <OptionGroup title={t('pdfStudio.batchReadyTitle', { count: batchItems.length })}>
           <ResultStatBar
             beforeBytes={beforeBytes}
             afterBytes={batchItems.reduce((s, i) => s + i.bytes.byteLength, 0)}
             durationMs={durationMs}
             items={[
-              { label: 'Files', value: `${batchItems.length} PDFs`, tone: 'success' },
-              { label: 'Archive', value: outName },
+              {
+                label: t('pdfStudio.stats.files'),
+                value: t('pdfStudio.stats.filesValue', { count: batchItems.length }),
+                tone: 'success',
+              },
+              { label: t('pdfStudio.stats.archive'), value: outName },
             ]}
           />
           <BatchOutputList items={batchItems} />
@@ -650,45 +685,56 @@ function PdfOperationTool({ op, toolId }: { op: PdfOp; toolId: string }) {
           />
         </OptionGroup>
       ) : result && noImagesExtracted ? (
-        <OptionGroup title="No Images Found">
+        <OptionGroup title={t('pdfStudio.noImagesTitle')}>
           <ResultStatBar
             durationMs={durationMs}
             items={[
-              { label: 'Images', value: '0', tone: 'warning' },
-              { label: 'Status', value: 'No ZIP generated' },
+              { label: t('pdfStudio.stats.images'), value: '0', tone: 'warning' },
+              { label: t('pdfStudio.stats.status'), value: t('pdfStudio.stats.noZipGenerated') },
+            ]}
+          />
+          <p className="text-sm text-text-muted">{t('pdfStudio.noImagesDesc')}</p>
+        </OptionGroup>
+      ) : result && cannotCompress ? (
+        <OptionGroup title={t('pdfStudio.cannotCompressTitle')}>
+          <ResultStatBar
+            beforeBytes={beforeBytes}
+            afterBytes={result.bytes.byteLength}
+            durationMs={durationMs}
+            items={[
+              {
+                label: t('pdfStudio.stats.status'),
+                value: t('pdfStudio.stats.cannotCompress'),
+                tone: 'warning',
+              },
             ]}
           />
           <p className="text-sm text-text-muted">
-            No embedded images were found in this PDF, so no ZIP archive was generated.
-          </p>
-        </OptionGroup>
-      ) : result && cannotCompress ? (
-        <OptionGroup title="Cannot compress">
-          <ResultStatBar
-            beforeBytes={beforeBytes}
-            afterBytes={result.bytes.byteLength}
-            durationMs={durationMs}
-            items={[{ label: 'Status', value: 'Cannot compress', tone: 'warning' }]}
-          />
-          <p className="text-sm text-text-muted">
             {result.bytes.byteLength >= beforeBytes
-              ? 'Cannot compress: the resulting PDF is not smaller than the original file. Your original PDF is already as compact as possible.'
-              : `Cannot compress: size reduction is under 1% (${(((beforeBytes - result.bytes.byteLength) / beforeBytes) * 100).toFixed(2)}%). Your original PDF is already well compressed.`}
+              ? t('pdfStudio.cannotCompressLarger')
+              : t('pdfStudio.cannotCompressTiny', {
+                  pct: (((beforeBytes - result.bytes.byteLength) / beforeBytes) * 100).toFixed(2),
+                })}
           </p>
         </OptionGroup>
       ) : result ? (
-        <OptionGroup title="PDF Output Ready">
+        <OptionGroup title={t('pdfStudio.outputReadyTitle')}>
           <ResultStatBar
             beforeBytes={beforeBytes}
             afterBytes={result.bytes.byteLength}
             durationMs={durationMs}
             items={[
-              { label: 'File', value: outName, tone: 'success' },
+              { label: t('pdfStudio.stats.file'), value: outName, tone: 'success' },
               ...(result.stats.pageCount
-                ? [{ label: 'Pages', value: String(result.stats.pageCount) }]
+                ? [{ label: t('pdfStudio.stats.pages'), value: String(result.stats.pageCount) }]
                 : []),
               ...(result.stats.extractedImages !== undefined
-                ? [{ label: 'Images', value: String(result.stats.extractedImages) }]
+                ? [
+                    {
+                      label: t('pdfStudio.stats.images'),
+                      value: String(result.stats.extractedImages),
+                    },
+                  ]
                 : []),
             ]}
           />

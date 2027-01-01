@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActionBar,
   ErrorBanner,
@@ -23,12 +24,13 @@ const FORMAT_OPTIONS = [
   { value: 'url', label: 'URL' },
 ] as const;
 
-const DIR_OPTIONS = [
-  { value: 'encode', label: 'Encode' },
-  { value: 'decode', label: 'Decode' },
-] as const;
-
 export default function CryptoEncodeTool() {
+  const { t } = useTranslation('tools-crypto');
+  const dirOptions = [
+    { value: 'encode', label: t('cryptoEncode.direction.encode') },
+    { value: 'decode', label: t('cryptoEncode.direction.decode') },
+  ] as const;
+
   const [format, setFormat] = useState<EncodingFormat>('base64');
   const [direction, setDirection] = useState<'encode' | 'decode'>('encode');
   const [sourceMode, setSourceMode] = useState<'text' | 'file'>('text');
@@ -94,15 +96,15 @@ export default function CryptoEncodeTool() {
   }, [format, direction, sourceMode, input, file]);
 
   const inputPanel = (
-    <OptionGroup title="Encoding Settings">
-      <SegmentedControl label="Direction" options={DIR_OPTIONS} value={direction} onChange={setDirection} />
-      <SegmentedControl label="Format" options={FORMAT_OPTIONS} value={format} onChange={setFormat} />
+    <OptionGroup title={t('cryptoEncode.settingsTitle')}>
+      <SegmentedControl label={t('cryptoEncode.directionLabel')} options={dirOptions} value={direction} onChange={setDirection} />
+      <SegmentedControl label={t('cryptoEncode.formatLabel')} options={FORMAT_OPTIONS} value={format} onChange={setFormat} />
       {direction === 'encode' && (
         <SegmentedControl
-          label="Source"
+          label={t('cryptoEncode.sourceLabel')}
           options={[
-            { value: 'text', label: 'Text' },
-            { value: 'file', label: 'File / Data-URI' },
+            { value: 'text', label: t('cryptoEncode.source.text') },
+            { value: 'file', label: t('cryptoEncode.source.file') },
           ]}
           value={sourceMode}
           onChange={setSourceMode}
@@ -110,7 +112,7 @@ export default function CryptoEncodeTool() {
       )}
       {direction === 'encode' && sourceMode === 'file' ? (
         <FileDropzone
-          label="Drop any binary/image file to encode"
+          label={t('cryptoEncode.dropFile')}
           file={file}
           onFile={setFile}
           onClear={() => setFile(null)}
@@ -118,7 +120,7 @@ export default function CryptoEncodeTool() {
       ) : (
         <TextWorkbench
           singlePane
-          inputLabel={direction === 'encode' ? 'Plaintext' : `Encoded (${format})`}
+          inputLabel={direction === 'encode' ? t('cryptoEncode.plaintext') : t('cryptoEncode.encodedLabel', { format })}
           inputValue={input}
           onInputChange={setInput}
           rows={7}
@@ -135,7 +137,7 @@ export default function CryptoEncodeTool() {
           <TextWorkbench
             singlePane
             readOnlyInput
-            inputLabel={direction === 'encode' ? `Encoded (${format})` : 'Decoded Output'}
+            inputLabel={direction === 'encode' ? t('cryptoEncode.encodedLabel', { format }) : t('cryptoEncode.decodedOutput')}
             inputValue={output}
             downloadFilename={`${direction}-${format}.txt`}
             rows={9}

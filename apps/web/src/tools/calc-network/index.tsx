@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ErrorBanner,
   OptionGroup,
@@ -12,6 +13,7 @@ import { getToolById } from '../../registry/tools';
 const SUBNET_TOOL = getToolById('calc-subnet');
 
 export function CalcSubnetTool() {
+  const { t } = useTranslation('tools-dev');
   const [cidr, setCidr] = useState('192.168.1.42/24');
   const [subnet, setSubnet] = useState<SubnetInfo | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -38,13 +40,13 @@ export function CalcSubnetTool() {
       tool={SUBNET_TOOL}
       cliCommand={SUBNET_TOOL.cliTemplate({ cidr })}
       inputPanel={
-        <OptionGroup title="CIDR / Subnet Input">
+        <OptionGroup title={t('calcNetwork.inputTitle')}>
           <input
             type="text"
-            aria-label="CIDR or IP subnet"
+            aria-label={t('calcNetwork.inputAria')}
             value={cidr}
             onChange={(e) => setCidr(e.target.value)}
-            placeholder="10.0.0.1/24 or 2001:db8::1/64"
+            placeholder={t('calcNetwork.inputPlaceholder')}
             className="min-h-12 rounded-xl border border-border-default bg-surface-subtle px-4 font-mono text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
           />
         </OptionGroup>
@@ -56,20 +58,20 @@ export function CalcSubnetTool() {
             <>
               <ResultStatBar
                 items={[
-                  { label: 'Version', value: subnet.version },
-                  { label: 'Prefix', value: `/${subnet.prefixLen}` },
-                  { label: 'Total IPs', value: subnet.totalAddresses },
+                  { label: t('calcNetwork.version'), value: subnet.version },
+                  { label: t('calcNetwork.prefix'), value: `/${subnet.prefixLen}` },
+                  { label: t('calcNetwork.totalIps'), value: subnet.totalAddresses },
                 ]}
               />
-              <OptionGroup title="Subnet Breakdown">
+              <OptionGroup title={t('calcNetwork.breakdownTitle')}>
                 <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 font-mono text-xs tabular-nums">
                   {[
-                    ['Network', subnet.network],
-                    ['Broadcast', subnet.broadcast],
-                    ['Netmask', subnet.netmask],
-                    ['Wildcard', subnet.hostmask],
-                    ['First Host', subnet.firstHost],
-                    ['Last Host', subnet.lastHost],
+                    [t('calcNetwork.network'), subnet.network],
+                    [t('calcNetwork.broadcast'), subnet.broadcast],
+                    [t('calcNetwork.netmask'), subnet.netmask],
+                    [t('calcNetwork.wildcard'), subnet.hostmask],
+                    [t('calcNetwork.firstHost'), subnet.firstHost],
+                    [t('calcNetwork.lastHost'), subnet.lastHost],
                   ].map(([k, v]) => (
                     <div
                       key={k}

@@ -1,6 +1,7 @@
 import { Chart, registerables } from 'chart.js';
 import { Download } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActionBar,
   OptionGroup,
@@ -19,18 +20,23 @@ Chart.register(...registerables);
 
 const TOOL = getToolById('calc-loan');
 
-const FREQ_OPTS = [
-  { value: '12', label: 'Monthly' },
-  { value: '26', label: 'Biweekly' },
-  { value: '52', label: 'Weekly' },
-] as const;
-
 function fmtCurrency(n: number): string {
   return n.toLocaleString(undefined, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 }
 
 export default function CalcLoanTool() {
+  const { t } = useTranslation('tools-calc');
   const [principal, setPrincipal] = useState(300000);
+
+  const freqOpts = useMemo(
+    () =>
+      [
+        { value: '12', label: t('calcLoan.freqMonthly') },
+        { value: '26', label: t('calcLoan.freqBiweekly') },
+        { value: '52', label: t('calcLoan.freqWeekly') },
+      ] as const,
+    [t],
+  );
   const [annualRate, setAnnualRate] = useState(6.25);
   const [years, setYears] = useState(30);
   const [extraMonthly, setExtraMonthly] = useState(250);
@@ -71,7 +77,9 @@ export default function CalcLoanTool() {
     const sampled = result.schedule.filter(
       (_, i) => i % stride === 0 || i === result.schedule.length - 1,
     );
-    const labels = sampled.map((r) => `Yr ${(r.period / result.paymentsPerYear).toFixed(1)}`);
+    const labels = sampled.map((r) =>
+      t('calcLoan.chartYearLabel', { year: (r.period / result.paymentsPerYear).toFixed(1) }),
+    );
 
     chartRef.current = new Chart(ctx, {
       type: 'line',
@@ -79,7 +87,7 @@ export default function CalcLoanTool() {
         labels,
         datasets: [
           {
-            label: 'Remaining Balance',
+            label: t('calcLoan.remainingBalance'),
             data: sampled.map((r) => Math.round(r.remainingBalance)),
             borderColor: '#ea580c',
             backgroundColor: 'rgba(234,88,12,0.12)',
@@ -87,7 +95,7 @@ export default function CalcLoanTool() {
             tension: 0.25,
           },
           {
-            label: 'Cumulative Interest',
+            label: t('calcLoan.cumulativeInterest'),
             data: sampled.map((r) => Math.round(r.cumulativeInterest)),
             borderColor: '#6366f1',
             backgroundColor: 'rgba(99,102,241,0.08)',
@@ -110,7 +118,7 @@ export default function CalcLoanTool() {
         chartRef.current = null;
       }
     };
-  }, [result]);
+  }, [result, t]);
 
   const monthsSaved = Math.round((result.periodsSaved / result.paymentsPerYear) * 12);
 
@@ -119,13 +127,13 @@ export default function CalcLoanTool() {
       tool={TOOL}
       inputPanel={
         <OptionGroup
-          title="Loan / Mortgage Terms"
-          description="Compute payments, extra-payment payoff savings, and full amortization schedule locally."
+          title={t('calcLoan.title')}
+          description={t('calcLoan.description')}
         >
-          <SegmentedControl label="Payment Frequency" options={FREQ_OPTS} value={freq} onChange={setFreq} />
+          <SegmentedControl label={t('calcLoan.frequencyLabel')} options={freqOpts} value={freq} onChange={setFreq} />
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">
-              Loan Amount ($)
+              {t('calcLoan.loanAmount')}
               <input
                 type="number"
                 min={0}
@@ -136,7 +144,7 @@ export default function CalcLoanTool() {
               />
             </label>
             <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">
-              Annual Interest Rate (APR %)
+              {t('calcLoan.annualRate')}
               <input
                 type="number"
                 min={0}
@@ -148,7 +156,7 @@ export default function CalcLoanTool() {
               />
             </label>
             <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">
-              Loan Term (Years)
+              {t('calcLoan.loanTerm')}
               <input
                 type="number"
                 min={1}
@@ -159,7 +167,7 @@ export default function CalcLoanTool() {
               />
             </label>
             <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">
-              Extra Monthly Payment ($)
+              {t('calcLoan.extraMonthly')}
               <input
                 type="number"
                 min={0}
@@ -176,31 +184,31 @@ export default function CalcLoanTool() {
         <div className="flex flex-col gap-3">
           <ResultStatBar
             items={[
-              { label: 'Base Payment', value: fmtCurrency(result.periodicPayment), tone: 'success' },
-              { label: 'Total Interest', value: fmtCurrency(result.totalInterest) },
+              { label: t('calcLoan.basePayment'), value: fmtCurrency(result.periodicPayment), tone: 'success' },
+              { label: t('calcLoan.totalInterest'), value: fmtCurrency(result.totalInterest) },
               {
-                label: 'Interest Saved',
+                label: t('calcLoan.interestSaved'),
                 value: fmtCurrency(result.interestSaved),
                 tone: result.interestSaved > 0 ? 'success' : 'default',
               },
               {
-                label: 'Time Saved',
+                label: t('calcLoan.timeSaved'),
                 value: monthsSaved > 0 ? `${Math.floor(monthsSaved / 12)}y ${monthsSaved % 12}m` : '0m',
               },
             ]}
           />
           <div className="h-64 rounded-2xl border border-border-default bg-surface-card p-3">
-            <canvas ref={canvasRef} aria-label="Loan balance and cumulative interest chart" />
+            <canvas ref={canvasRef} aria-label={t('calcLoan.chartAria')} />
           </div>
           <div className="max-h-72 overflow-auto rounded-xl border border-border-default bg-surface-card">
             <table className="w-full border-collapse text-right font-mono text-xs tabular-nums">
               <thead className="sticky top-0 bg-surface-subtle text-text-muted">
                 <tr>
                   <th className="border-b border-border-default px-2.5 py-2 text-left">#</th>
-                  <th className="border-b border-border-default px-2.5 py-2">Payment</th>
-                  <th className="border-b border-border-default px-2.5 py-2">Principal</th>
-                  <th className="border-b border-border-default px-2.5 py-2">Interest</th>
-                  <th className="border-b border-border-default px-2.5 py-2">Balance</th>
+                  <th className="border-b border-border-default px-2.5 py-2">{t('calcLoan.colPayment')}</th>
+                  <th className="border-b border-border-default px-2.5 py-2">{t('calcLoan.colPrincipal')}</th>
+                  <th className="border-b border-border-default px-2.5 py-2">{t('calcLoan.colInterest')}</th>
+                  <th className="border-b border-border-default px-2.5 py-2">{t('calcLoan.colBalance')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -217,7 +225,7 @@ export default function CalcLoanTool() {
             </table>
           </div>
           <ActionBar
-            primaryLabel="Export Amortization CSV"
+            primaryLabel={t('calcLoan.exportCsv')}
             primaryIcon={<Download className="h-4 w-4" />}
             onPrimary={() => {
               const csv = amortizationScheduleToCsv(result);

@@ -1,5 +1,6 @@
 import { Upload } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActionBar,
   ErrorBanner,
@@ -78,14 +79,15 @@ function StatCell({ label, value }: { label: string; value: string }) {
   );
 }
 
-function formatModes(stats: UnivariateStats): string {
-  if (stats.modes.length === 0) return 'None (all unique)';
+function formatModes(stats: UnivariateStats, noneUniqueLabel: string): string {
+  if (stats.modes.length === 0) return noneUniqueLabel;
   const shown = stats.modes.slice(0, 3).map((m) => formatStatNumber(m));
   const suffix = stats.modes.length > 3 ? ` (+${stats.modes.length - 3})` : '';
   return `${shown.join(', ')}${suffix} (×${stats.modeFrequency})`;
 }
 
 export function CalcStatsTool() {
+  const { t } = useTranslation('tools-calc');
   const [rawInput, setRawInput] = useState(SAMPLE_1D);
   const [dimPref, setDimPref] = useState<DimensionPreference>('auto');
   const [xCol, setXCol] = useState(0);
@@ -195,8 +197,8 @@ export function CalcStatsTool() {
       inputPanel={
         <>
           <OptionGroup
-            title="Dataset Input (1D or 2D)"
-            description="Paste numbers (comma, space, or newline separated), 2-column X,Y pairs, CSV/TSV with headers, or a JSON array."
+            title={t('calcStats.datasetTitle')}
+            description={t('calcStats.datasetDescription')}
           >
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -209,7 +211,7 @@ export function CalcStatsTool() {
                 }}
                 className="inline-flex min-h-9 items-center rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-primary hover:border-accent"
               >
-                1D Sample
+                {t('calcStats.sample1d')}
               </button>
               <button
                 type="button"
@@ -221,7 +223,7 @@ export function CalcStatsTool() {
                 }}
                 className="inline-flex min-h-9 items-center rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-primary hover:border-accent"
               >
-                2D Scatter Sample
+                {t('calcStats.sample2d')}
               </button>
               <button
                 type="button"
@@ -229,14 +231,14 @@ export function CalcStatsTool() {
                 className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-primary hover:border-accent"
               >
                 <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                Load CSV / JSON
+                {t('calcStats.loadFile')}
               </button>
               <input
                 ref={fileInputRef}
                 type="file"
                 accept=".csv,.tsv,.txt,.json,text/csv,text/plain,application/json"
                 className="hidden"
-                aria-label="Upload numeric CSV, TSV, TXT, or JSON file"
+                aria-label={t('calcStats.uploadAria')}
                 onChange={(e) => {
                   void handleLoadFile(e.target.files?.[0]);
                   e.target.value = '';
@@ -245,42 +247,41 @@ export function CalcStatsTool() {
             </div>
 
             <textarea
-              aria-label="Statistical dataset input"
+              aria-label={t('calcStats.inputAria')}
               value={rawInput}
               onChange={(e) => setRawInput(e.target.value)}
               rows={10}
               spellCheck={false}
-              placeholder={'e.g. 12, 15, 18, 22, 25\nor:\nX,Y\n1, 2.1\n2, 3.9\n3, 6.2'}
+              placeholder={t('calcStats.inputPlaceholder')}
               className="w-full rounded-xl border border-border-default bg-surface-subtle p-3 font-mono text-xs leading-relaxed text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
             />
 
             {dataset && (
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-text-muted">
                 <span>
-                  Detected:{' '}
+                  {t('calcStats.detectedLabel')}{' '}
                   <strong className="font-semibold text-text-primary">
                     {dataset.dimension === '1d'
-                      ? `1D (${dataset.values1d.length} values)`
-                      : `2D (${dataset.points2d.length} X/Y pairs)`}
+                      ? t('calcStats.detected1d', { count: dataset.values1d.length })
+                      : t('calcStats.detected2d', { count: dataset.points2d.length })}
                   </strong>
                 </span>
                 {dataset.skippedRows > 0 && (
                   <span className="font-mono text-[11px] text-status-warning">
-                    Skipped {dataset.skippedRows} non-numeric{' '}
-                    {dataset.skippedRows === 1 ? 'entry' : 'entries'}
+                    {t('calcStats.skippedEntries', { count: dataset.skippedRows })}
                   </span>
                 )}
               </div>
             )}
           </OptionGroup>
 
-          <OptionGroup title="Analysis & Plot Controls">
+          <OptionGroup title={t('calcStats.controls.title')}>
             <SegmentedControl
-              label="Data Dimensionality"
+              label={t('calcStats.controls.dimensionality')}
               options={[
-                { value: 'auto', label: 'Auto' },
-                { value: '1d', label: '1D Series' },
-                { value: '2d', label: '2D Pairs' },
+                { value: 'auto', label: t('calcStats.controls.dimAuto') },
+                { value: '1d', label: t('calcStats.controls.dim1d') },
+                { value: '2d', label: t('calcStats.controls.dim2d') },
               ]}
               value={dimPref}
               onChange={setDimPref}
@@ -293,7 +294,9 @@ export function CalcStatsTool() {
                     htmlFor="stats-x-col"
                     className="text-xs font-semibold text-text-muted"
                   >
-                    {dataset.dimension === '1d' ? 'Column' : 'X Column'}
+                    {dataset.dimension === '1d'
+                      ? t('calcStats.controls.column')
+                      : t('calcStats.controls.xColumn')}
                   </label>
                   <select
                     id="stats-x-col"
@@ -314,7 +317,7 @@ export function CalcStatsTool() {
                       htmlFor="stats-y-col"
                       className="text-xs font-semibold text-text-muted"
                     >
-                      Y Column
+                      {t('calcStats.controls.yColumn')}
                     </label>
                     <select
                       id="stats-y-col"
@@ -336,11 +339,11 @@ export function CalcStatsTool() {
             {dataset?.dimension === '1d' && (
               <>
                 <SegmentedControl
-                  label="1D Plot Type"
+                  label={t('calcStats.controls.plot1dType')}
                   options={[
-                    { value: 'histogram', label: 'Histogram' },
-                    { value: 'boxplot', label: 'Box Plot' },
-                    { value: 'ecdf', label: 'ECDF' },
+                    { value: 'histogram', label: t('calcStats.controls.histogram') },
+                    { value: 'boxplot', label: t('calcStats.controls.boxplot') },
+                    { value: 'ecdf', label: t('calcStats.controls.ecdf') },
                   ]}
                   value={plot1d}
                   onChange={setPlot1d}
@@ -348,19 +351,19 @@ export function CalcStatsTool() {
                 {plot1d === 'histogram' && (
                   <>
                     <SegmentedControl
-                      label="Binning Rule"
+                      label={t('calcStats.controls.binningRule')}
                       options={[
-                        { value: 'fd', label: 'Freedman-Diaconis' },
-                        { value: 'sturges', label: 'Sturges' },
-                        { value: 'scott', label: 'Scott' },
-                        { value: 'custom', label: 'Custom' },
+                        { value: 'fd', label: t('calcStats.controls.ruleFd') },
+                        { value: 'sturges', label: t('calcStats.controls.ruleSturges') },
+                        { value: 'scott', label: t('calcStats.controls.ruleScott') },
+                        { value: 'custom', label: t('calcStats.controls.ruleCustom') },
                       ]}
                       value={histRule}
                       onChange={setHistRule}
                     />
                     {histRule === 'custom' && (
                       <SliderField
-                        label="Bin Count"
+                        label={t('calcStats.controls.binCount')}
                         value={customBins}
                         min={2}
                         max={40}
@@ -370,7 +373,7 @@ export function CalcStatsTool() {
                       />
                     )}
                     <ToggleField
-                      label="Overlay Gaussian KDE curve"
+                      label={t('calcStats.controls.overlayKde')}
                       checked={showKde}
                       onChange={setShowKde}
                     />
@@ -382,18 +385,18 @@ export function CalcStatsTool() {
             {dataset?.dimension === '2d' && (
               <>
                 <SegmentedControl
-                  label="2D Plot Type"
+                  label={t('calcStats.controls.plot2dType')}
                   options={[
-                    { value: 'scatter', label: 'Scatter + Fit' },
-                    { value: 'line', label: 'Line' },
-                    { value: 'residuals', label: 'Residuals' },
+                    { value: 'scatter', label: t('calcStats.controls.scatterFit') },
+                    { value: 'line', label: t('calcStats.controls.line') },
+                    { value: 'residuals', label: t('calcStats.controls.residuals') },
                   ]}
                   value={plot2d}
                   onChange={setPlot2d}
                 />
                 {plot2d === 'scatter' && (
                   <ToggleField
-                    label="Show linear regression line"
+                    label={t('calcStats.controls.showRegression')}
                     checked={showRegression}
                     onChange={setShowRegression}
                   />
@@ -411,21 +414,21 @@ export function CalcStatsTool() {
             <>
               <ResultStatBar
                 items={[
-                  { label: 'Count (n)', value: String(stats1d.count) },
-                  { label: 'Mean', value: formatStatNumber(stats1d.mean), tone: 'success' },
-                  { label: 'Median', value: formatStatNumber(stats1d.median) },
-                  { label: 'Std Dev (s)', value: formatStatNumber(stats1d.sampleStd) },
-                  { label: 'IQR', value: formatStatNumber(stats1d.iqr) },
+                  { label: t('calcStats.stats.countN'), value: String(stats1d.count) },
+                  { label: t('calcStats.stats.mean'), value: formatStatNumber(stats1d.mean), tone: 'success' },
+                  { label: t('calcStats.stats.median'), value: formatStatNumber(stats1d.median) },
+                  { label: t('calcStats.stats.stdDevS'), value: formatStatNumber(stats1d.sampleStd) },
+                  { label: t('calcStats.stats.iqr'), value: formatStatNumber(stats1d.iqr) },
                 ]}
               />
 
               <OptionGroup
                 title={
                   plot1d === 'histogram'
-                    ? `Histogram — ${dataset.xLabel}`
+                    ? t('calcStats.plots.histogramTitle', { label: dataset.xLabel })
                     : plot1d === 'boxplot'
-                      ? `Box & Whisker Plot — ${dataset.xLabel}`
-                      : `Empirical CDF — ${dataset.xLabel}`
+                      ? t('calcStats.plots.boxplotTitle', { label: dataset.xLabel })
+                      : t('calcStats.plots.ecdfTitle', { label: dataset.xLabel })
                 }
               >
                 <Plot1DView
@@ -439,44 +442,44 @@ export function CalcStatsTool() {
                 />
               </OptionGroup>
 
-              <OptionGroup title="Central Tendency & Spread">
+              <OptionGroup title={t('calcStats.stats.centralTitle')}>
                 <dl className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                  <StatCell label="Arithmetic Mean" value={formatStatNumber(stats1d.mean)} />
-                  <StatCell label="Median (Q2)" value={formatStatNumber(stats1d.median)} />
-                  <StatCell label="Mode" value={formatModes(stats1d)} />
-                  <StatCell label="Std Dev (Sample s)" value={formatStatNumber(stats1d.sampleStd)} />
-                  <StatCell label="Std Dev (Pop σ)" value={formatStatNumber(stats1d.populationStd)} />
-                  <StatCell label="Std Error (SEM)" value={formatStatNumber(stats1d.sem)} />
-                  <StatCell label="Variance (Sample s²)" value={formatStatNumber(stats1d.sampleVariance)} />
-                  <StatCell label="Variance (Pop σ²)" value={formatStatNumber(stats1d.populationVariance)} />
-                  <StatCell label="MAD" value={formatStatNumber(stats1d.mad)} />
-                  <StatCell label="Geometric Mean" value={formatStatNumber(stats1d.geometricMean)} />
-                  <StatCell label="Harmonic Mean" value={formatStatNumber(stats1d.harmonicMean)} />
-                  <StatCell label="Root Mean Square" value={formatStatNumber(stats1d.rms)} />
+                  <StatCell label={t('calcStats.stats.arithmeticMean')} value={formatStatNumber(stats1d.mean)} />
+                  <StatCell label={t('calcStats.stats.medianQ2')} value={formatStatNumber(stats1d.median)} />
+                  <StatCell label={t('calcStats.stats.mode')} value={formatModes(stats1d, t('calcStats.noneUnique'))} />
+                  <StatCell label={t('calcStats.stats.stdDevSample')} value={formatStatNumber(stats1d.sampleStd)} />
+                  <StatCell label={t('calcStats.stats.stdDevPop')} value={formatStatNumber(stats1d.populationStd)} />
+                  <StatCell label={t('calcStats.stats.sem')} value={formatStatNumber(stats1d.sem)} />
+                  <StatCell label={t('calcStats.stats.varianceSample')} value={formatStatNumber(stats1d.sampleVariance)} />
+                  <StatCell label={t('calcStats.stats.variancePop')} value={formatStatNumber(stats1d.populationVariance)} />
+                  <StatCell label={t('calcStats.stats.mad')} value={formatStatNumber(stats1d.mad)} />
+                  <StatCell label={t('calcStats.stats.geometricMean')} value={formatStatNumber(stats1d.geometricMean)} />
+                  <StatCell label={t('calcStats.stats.harmonicMean')} value={formatStatNumber(stats1d.harmonicMean)} />
+                  <StatCell label={t('calcStats.stats.rms')} value={formatStatNumber(stats1d.rms)} />
                 </dl>
               </OptionGroup>
 
-              <OptionGroup title="Quartiles, Percentiles & Shape">
+              <OptionGroup title={t('calcStats.stats.quartilesTitle')}>
                 <dl className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                  <StatCell label="Min" value={formatStatNumber(stats1d.min)} />
-                  <StatCell label="Q1 (25%)" value={formatStatNumber(stats1d.q1)} />
-                  <StatCell label="Median (50%)" value={formatStatNumber(stats1d.median)} />
-                  <StatCell label="Q3 (75%)" value={formatStatNumber(stats1d.q3)} />
-                  <StatCell label="Max" value={formatStatNumber(stats1d.max)} />
-                  <StatCell label="IQR (Q3 − Q1)" value={formatStatNumber(stats1d.iqr)} />
-                  <StatCell label="Range" value={formatStatNumber(stats1d.range)} />
-                  <StatCell label="P5 / P10" value={`${formatStatNumber(stats1d.p5)} / ${formatStatNumber(stats1d.p10)}`} />
-                  <StatCell label="P90 / P95" value={`${formatStatNumber(stats1d.p90)} / ${formatStatNumber(stats1d.p95)}`} />
-                  <StatCell label="Sum" value={formatStatNumber(stats1d.sum)} />
-                  <StatCell label="Skewness" value={formatStatNumber(stats1d.skewness)} />
-                  <StatCell label="Excess Kurtosis" value={formatStatNumber(stats1d.kurtosis)} />
+                  <StatCell label={t('calcStats.stats.min')} value={formatStatNumber(stats1d.min)} />
+                  <StatCell label={t('calcStats.stats.q1')} value={formatStatNumber(stats1d.q1)} />
+                  <StatCell label={t('calcStats.stats.median50')} value={formatStatNumber(stats1d.median)} />
+                  <StatCell label={t('calcStats.stats.q3')} value={formatStatNumber(stats1d.q3)} />
+                  <StatCell label={t('calcStats.stats.max')} value={formatStatNumber(stats1d.max)} />
+                  <StatCell label={t('calcStats.stats.iqrFormula')} value={formatStatNumber(stats1d.iqr)} />
+                  <StatCell label={t('calcStats.stats.range')} value={formatStatNumber(stats1d.range)} />
+                  <StatCell label={t('calcStats.stats.p5p10')} value={`${formatStatNumber(stats1d.p5)} / ${formatStatNumber(stats1d.p10)}`} />
+                  <StatCell label={t('calcStats.stats.p90p95')} value={`${formatStatNumber(stats1d.p90)} / ${formatStatNumber(stats1d.p95)}`} />
+                  <StatCell label={t('calcStats.stats.sum')} value={formatStatNumber(stats1d.sum)} />
+                  <StatCell label={t('calcStats.stats.skewness')} value={formatStatNumber(stats1d.skewness)} />
+                  <StatCell label={t('calcStats.stats.excessKurtosis')} value={formatStatNumber(stats1d.kurtosis)} />
                   <StatCell
-                    label="Coeff. of Variation"
+                    label={t('calcStats.stats.cv')}
                     value={stats1d.cv !== null ? `${formatStatNumber(stats1d.cv * 100, 2)}%` : '—'}
                   />
-                  <StatCell label="Unique Values" value={String(stats1d.uniqueCount)} />
+                  <StatCell label={t('calcStats.stats.uniqueValues')} value={String(stats1d.uniqueCount)} />
                   <StatCell
-                    label="Tukey Outliers"
+                    label={t('calcStats.stats.tukeyOutliers')}
                     value={
                       stats1d.outliers.length === 0
                         ? '0'
@@ -506,18 +509,18 @@ export function CalcStatsTool() {
             <>
               <ResultStatBar
                 items={[
-                  { label: 'Pairs (n)', value: String(stats2d.count) },
+                  { label: t('calcStats.stats.pairsN'), value: String(stats2d.count) },
                   {
-                    label: 'Pearson r',
+                    label: t('calcStats.stats.pearsonR'),
                     value: formatStatNumber(stats2d.pearsonR),
                     tone: 'success',
                   },
                   {
-                    label: 'R²',
+                    label: t('calcStats.stats.rSquared'),
                     value: formatStatNumber(stats2d.regression?.rSquared),
                   },
                   {
-                    label: 'Spearman ρ',
+                    label: t('calcStats.stats.spearmanRho'),
                     value: formatStatNumber(stats2d.spearmanRho),
                   },
                 ]}
@@ -526,10 +529,10 @@ export function CalcStatsTool() {
               <OptionGroup
                 title={
                   plot2d === 'scatter'
-                    ? `Scatter Plot — ${dataset.xLabel} vs ${dataset.yLabel}`
+                    ? t('calcStats.plots.scatterTitle', { xLabel: dataset.xLabel, yLabel: dataset.yLabel })
                     : plot2d === 'line'
-                      ? `Line Plot — ${dataset.yLabel} over ${dataset.xLabel}`
-                      : `Residuals Plot — ${dataset.xLabel}`
+                      ? t('calcStats.plots.lineTitle', { xLabel: dataset.xLabel, yLabel: dataset.yLabel })
+                      : t('calcStats.plots.residualsTitle', { xLabel: dataset.xLabel })
                 }
               >
                 <Plot2DView
@@ -542,17 +545,17 @@ export function CalcStatsTool() {
                 />
               </OptionGroup>
 
-              <OptionGroup title="Correlation & Linear Regression">
+              <OptionGroup title={t('calcStats.stats.correlationTitle')}>
                 <dl className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                  <StatCell label="Pearson r" value={formatStatNumber(stats2d.pearsonR)} />
-                  <StatCell label="Spearman ρ" value={formatStatNumber(stats2d.spearmanRho)} />
-                  <StatCell label="Covariance (s_xy)" value={formatStatNumber(stats2d.covariance)} />
-                  <StatCell label="R² (Fit)" value={formatStatNumber(stats2d.regression?.rSquared)} />
-                  <StatCell label="Slope (m)" value={formatStatNumber(stats2d.regression?.slope)} />
-                  <StatCell label="Intercept (b)" value={formatStatNumber(stats2d.regression?.intercept)} />
-                  <StatCell label="Residual RMSE" value={formatStatNumber(stats2d.regression?.rmse)} />
+                  <StatCell label={t('calcStats.stats.pearsonR')} value={formatStatNumber(stats2d.pearsonR)} />
+                  <StatCell label={t('calcStats.stats.spearmanRho')} value={formatStatNumber(stats2d.spearmanRho)} />
+                  <StatCell label={t('calcStats.stats.covariance')} value={formatStatNumber(stats2d.covariance)} />
+                  <StatCell label={t('calcStats.stats.rSquaredFit')} value={formatStatNumber(stats2d.regression?.rSquared)} />
+                  <StatCell label={t('calcStats.stats.slope')} value={formatStatNumber(stats2d.regression?.slope)} />
+                  <StatCell label={t('calcStats.stats.intercept')} value={formatStatNumber(stats2d.regression?.intercept)} />
+                  <StatCell label={t('calcStats.stats.residualRmse')} value={formatStatNumber(stats2d.regression?.rmse)} />
                   <div className="col-span-2 rounded-xl border border-border-default bg-surface-subtle p-2.5">
-                    <dt className="text-[11px] font-medium text-text-muted">OLS Equation</dt>
+                    <dt className="text-[11px] font-medium text-text-muted">{t('calcStats.stats.olsEquation')}</dt>
                     <dd className="mt-0.5 break-all font-mono text-sm font-semibold text-accent">
                       {stats2d.regression?.equation ?? '—'}
                     </dd>
@@ -560,12 +563,12 @@ export function CalcStatsTool() {
                 </dl>
               </OptionGroup>
 
-              <OptionGroup title={`Per-Variable Summary (${dataset.xLabel} vs ${dataset.yLabel})`}>
+              <OptionGroup title={t('calcStats.stats.perVariableTitle', { xLabel: dataset.xLabel, yLabel: dataset.yLabel })}>
                 <div className="overflow-x-auto rounded-xl border border-border-default">
                   <table className="w-full text-left font-mono text-xs tabular-nums">
                     <thead className="bg-surface-subtle text-text-muted">
                       <tr>
-                        <th className="px-3 py-2 font-sans font-semibold">Metric</th>
+                        <th className="px-3 py-2 font-sans font-semibold">{t('calcStats.stats.metricHeader')}</th>
                         <th className="px-3 py-2 font-sans font-semibold">{dataset.xLabel}</th>
                         <th className="px-3 py-2 font-sans font-semibold">{dataset.yLabel}</th>
                       </tr>
@@ -573,18 +576,18 @@ export function CalcStatsTool() {
                     <tbody className="divide-y divide-border-default">
                       {(
                         [
-                          ['Mean', formatStatNumber(stats2d.x.mean), formatStatNumber(stats2d.y.mean)],
-                          ['Median (Q2)', formatStatNumber(stats2d.x.median), formatStatNumber(stats2d.y.median)],
-                          ['Std Dev (Sample s)', formatStatNumber(stats2d.x.sampleStd), formatStatNumber(stats2d.y.sampleStd)],
-                          ['Std Dev (Pop σ)', formatStatNumber(stats2d.x.populationStd), formatStatNumber(stats2d.y.populationStd)],
-                          ['Variance (Sample s²)', formatStatNumber(stats2d.x.sampleVariance), formatStatNumber(stats2d.y.sampleVariance)],
-                          ['Min', formatStatNumber(stats2d.x.min), formatStatNumber(stats2d.y.min)],
-                          ['Q1 (25%)', formatStatNumber(stats2d.x.q1), formatStatNumber(stats2d.y.q1)],
-                          ['Q3 (75%)', formatStatNumber(stats2d.x.q3), formatStatNumber(stats2d.y.q3)],
-                          ['IQR', formatStatNumber(stats2d.x.iqr), formatStatNumber(stats2d.y.iqr)],
-                          ['Max', formatStatNumber(stats2d.x.max), formatStatNumber(stats2d.y.max)],
-                          ['MAD', formatStatNumber(stats2d.x.mad), formatStatNumber(stats2d.y.mad)],
-                          ['Skewness', formatStatNumber(stats2d.x.skewness), formatStatNumber(stats2d.y.skewness)],
+                          [t('calcStats.stats.mean'), formatStatNumber(stats2d.x.mean), formatStatNumber(stats2d.y.mean)],
+                          [t('calcStats.stats.medianQ2'), formatStatNumber(stats2d.x.median), formatStatNumber(stats2d.y.median)],
+                          [t('calcStats.stats.stdDevSample'), formatStatNumber(stats2d.x.sampleStd), formatStatNumber(stats2d.y.sampleStd)],
+                          [t('calcStats.stats.stdDevPop'), formatStatNumber(stats2d.x.populationStd), formatStatNumber(stats2d.y.populationStd)],
+                          [t('calcStats.stats.varianceSample'), formatStatNumber(stats2d.x.sampleVariance), formatStatNumber(stats2d.y.sampleVariance)],
+                          [t('calcStats.stats.min'), formatStatNumber(stats2d.x.min), formatStatNumber(stats2d.y.min)],
+                          [t('calcStats.stats.q1'), formatStatNumber(stats2d.x.q1), formatStatNumber(stats2d.y.q1)],
+                          [t('calcStats.stats.q3'), formatStatNumber(stats2d.x.q3), formatStatNumber(stats2d.y.q3)],
+                          [t('calcStats.stats.iqr'), formatStatNumber(stats2d.x.iqr), formatStatNumber(stats2d.y.iqr)],
+                          [t('calcStats.stats.max'), formatStatNumber(stats2d.x.max), formatStatNumber(stats2d.y.max)],
+                          [t('calcStats.stats.mad'), formatStatNumber(stats2d.x.mad), formatStatNumber(stats2d.y.mad)],
+                          [t('calcStats.stats.skewness'), formatStatNumber(stats2d.x.skewness), formatStatNumber(stats2d.y.skewness)],
                         ] as const
                       ).map(([metric, xv, yv]) => (
                         <tr key={metric} className="bg-surface-card">

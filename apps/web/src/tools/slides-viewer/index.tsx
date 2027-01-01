@@ -27,6 +27,7 @@ import {
   type TouchEvent as ReactTouchEvent,
   type WheelEvent as ReactWheelEvent,
 } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActionBar,
   ErrorBanner,
@@ -61,6 +62,7 @@ const WHEEL_FLIP_THRESHOLD = 40;
 const WHEEL_COOLDOWN_MS = 280;
 
 export default function SlidesViewerTool() {
+  const { t } = useTranslation('tools-docs');
   const { fullscreen, toggleFullscreen } = useTheme();
   const isToolActive = useIsToolActive();
   const [file, setFile] = useState<LoadedFile | null>(null);
@@ -383,23 +385,27 @@ export default function SlidesViewerTool() {
   };
 
   const zoomLabel =
-    fitMode === 'page' ? 'Fit' : fitMode === 'width' ? 'Fit W' : `${Math.round(activeScale * 100)}%`;
+    fitMode === 'page'
+      ? t('slidesViewer.fitLabel')
+      : fitMode === 'width'
+        ? t('slidesViewer.fitWidthLabel')
+        : `${Math.round(activeScale * 100)}%`;
 
   const body = !file ? (
     <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
       <OptionGroup
-        title="Open a Presentation Deck"
-        description="View PPTX, PPSX, POTX, ODP, FODP, Markdown (---) slide decks, and HTML (<section>) decks — with thumbnails, speaker notes, search, and fullscreen."
+        title={t('slidesViewer.openTitle')}
+        description={t('slidesViewer.openDescription')}
       >
         <FileDropzone
           accept={ACCEPT_SLIDES}
-          label="Drop a presentation file or browse"
+          label={t('slidesViewer.dropLabel')}
           file={null}
           onFile={(f) => loadNewFile(f)}
           onClear={() => loadNewFile(null)}
         />
         <p className="pt-1 text-xs text-text-muted">
-          Pan, swipe, scroll, or use Arrow keys / Space to flip slides.
+          {t('slidesViewer.hint')}
         </p>
       </OptionGroup>
     </div>
@@ -440,7 +446,7 @@ export default function SlidesViewerTool() {
         ref={fileInputRef}
         type="file"
         accept={ACCEPT_SLIDES}
-        aria-label="Open another presentation file"
+        aria-label={t('slidesViewer.openAnotherAria')}
         className="hidden"
         onChange={(e) => {
           if (e.target.files && e.target.files.length > 0) {
@@ -460,7 +466,7 @@ export default function SlidesViewerTool() {
             {deck && deck.slides.length > 0 && (
               <button
                 type="button"
-                aria-label="Slides"
+                aria-label={t('slidesViewer.slides')}
                 aria-expanded={drawerOpen}
                 onClick={() => setDrawerOpen((v) => !v)}
                 className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-medium ${
@@ -470,13 +476,13 @@ export default function SlidesViewerTool() {
                 }`}
               >
                 <PanelsLeftBottom className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">Slides</span>
+                <span className="hidden sm:inline">{t('slidesViewer.slides')}</span>
               </button>
             )}
             {anyNotes && (
               <button
                 type="button"
-                aria-label="Speaker Notes"
+                aria-label={t('slidesViewer.speakerNotes')}
                 aria-expanded={notesOpen}
                 onClick={() => setNotesOpen((v) => !v)}
                 className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-medium ${
@@ -486,7 +492,7 @@ export default function SlidesViewerTool() {
                 }`}
               >
                 <StickyNote className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">Notes</span>
+                <span className="hidden sm:inline">{t('slidesViewer.notes')}</span>
               </button>
             )}
             <span className="truncate text-xs font-medium text-text-primary sm:text-sm">
@@ -496,7 +502,7 @@ export default function SlidesViewerTool() {
 
           <button
             type="button"
-            aria-label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+            aria-label={fullscreen ? t('slidesViewer.exitFullscreen') : t('slidesViewer.fullscreen')}
             aria-pressed={fullscreen}
             onClick={toggleFullscreen}
             className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-medium ${
@@ -510,7 +516,7 @@ export default function SlidesViewerTool() {
             ) : (
               <Maximize className="h-3.5 w-3.5" aria-hidden="true" />
             )}
-            <span className="hidden sm:inline">{fullscreen ? 'Exit' : 'Fullscreen'}</span>
+            <span className="hidden sm:inline">{fullscreen ? t('slidesViewer.exit') : t('slidesViewer.fullscreen')}</span>
           </button>
         </div>
       </div>
@@ -519,7 +525,7 @@ export default function SlidesViewerTool() {
       <div className="flex flex-1 min-h-0 overflow-hidden">
         {drawerOpen && deck && (
           <nav
-            aria-label="Slide thumbnails"
+            aria-label={t('slidesViewer.thumbnailsAria')}
             className="w-44 shrink-0 overflow-y-auto border-r border-border-default bg-surface-canvas p-2 space-y-2"
           >
             {deck.slides.map((s) => {
@@ -579,7 +585,7 @@ export default function SlidesViewerTool() {
 
             {loading && (
               <div className="flex h-full min-h-48 items-center justify-center p-6">
-                <OgunLoader size="md" label="Opening presentation locally..." />
+                <OgunLoader size="md" label={t('slidesViewer.loading')} />
               </div>
             )}
 
@@ -642,14 +648,14 @@ export default function SlidesViewerTool() {
           {notesOpen && activeSlide && (
             <aside
               data-testid="slides-viewer-notes"
-              aria-label="Speaker notes"
+              aria-label={t('slidesViewer.notesAria')}
               className="max-h-36 shrink-0 overflow-y-auto border-t border-border-default bg-surface-canvas px-4 py-2.5 text-xs text-text-primary"
             >
               <p className="mb-1 font-semibold text-text-muted">
-                Speaker Notes · Slide {activeSlide.index}
+                {t('slidesViewer.notesHeader', { index: activeSlide.index })}
               </p>
               <p className="whitespace-pre-wrap leading-relaxed">
-                {activeSlide.note || 'No speaker notes for this slide.'}
+                {activeSlide.note || t('slidesViewer.noNotes')}
               </p>
             </aside>
           )}
@@ -672,7 +678,7 @@ export default function SlidesViewerTool() {
                 <input
                   ref={searchInputRef}
                   type="search"
-                  aria-label="Search slides and notes"
+                  aria-label={t('slidesViewer.searchAria')}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   onKeyDown={(e) => {
@@ -684,7 +690,7 @@ export default function SlidesViewerTool() {
                       setSearchOpen(false);
                     }
                   }}
-                  placeholder="Find text in slides or notes..."
+                  placeholder={t('slidesViewer.searchPlaceholder')}
                   className="h-8 w-full rounded-lg border border-border-default bg-surface-subtle pl-8 pr-3 text-xs text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
                 />
               </div>
@@ -692,12 +698,15 @@ export default function SlidesViewerTool() {
                 {!searchQuery.trim()
                   ? ''
                   : searchHits.length === 0
-                    ? 'No matches'
-                    : `${activeHitIdx + 1} / ${searchHits.length} slides`}
+                    ? t('slidesViewer.noMatches')
+                    : t('slidesViewer.matchSlides', {
+                        current: activeHitIdx + 1,
+                        count: searchHits.length,
+                      })}
               </span>
               <button
                 type="button"
-                aria-label="Previous match"
+                aria-label={t('slidesViewer.previousMatch')}
                 disabled={searchHits.length === 0}
                 onClick={() => jumpHit(-1)}
                 className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border-default bg-surface-subtle disabled:opacity-40"
@@ -706,7 +715,7 @@ export default function SlidesViewerTool() {
               </button>
               <button
                 type="button"
-                aria-label="Next match"
+                aria-label={t('slidesViewer.nextMatch')}
                 disabled={searchHits.length === 0}
                 onClick={() => jumpHit(1)}
                 className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border-default bg-surface-subtle disabled:opacity-40"
@@ -715,7 +724,7 @@ export default function SlidesViewerTool() {
               </button>
               <button
                 type="button"
-                aria-label="Close search"
+                aria-label={t('slidesViewer.closeSearch')}
                 onClick={() => {
                   setSearchQuery('');
                   setSearchOpen(false);
@@ -730,12 +739,12 @@ export default function SlidesViewerTool() {
           {configOpen && (
             <section
               data-testid="slides-viewer-config-panel"
-              aria-label="Presentation viewer configuration"
+              aria-label={t('slidesViewer.configAria')}
               className="space-y-2 border-b border-border-default/70 pb-2 pt-1"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <div role="group" aria-label="Slide layout" className="inline-flex rounded-lg border border-border-default bg-surface-subtle p-0.5">
+                  <div role="group" aria-label={t('slidesViewer.layoutAria')} className="inline-flex rounded-lg border border-border-default bg-surface-subtle p-0.5">
                     <button
                       type="button"
                       aria-pressed={viewMode === 'single'}
@@ -745,7 +754,7 @@ export default function SlidesViewerTool() {
                       }`}
                     >
                       <Presentation className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Single Slide</span>
+                      <span>{t('slidesViewer.singleSlide')}</span>
                     </button>
                     <button
                       type="button"
@@ -756,7 +765,7 @@ export default function SlidesViewerTool() {
                       }`}
                     >
                       <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Overview</span>
+                      <span>{t('slidesViewer.overview')}</span>
                     </button>
                   </div>
 
@@ -769,7 +778,7 @@ export default function SlidesViewerTool() {
                     }`}
                   >
                     <StickyNote className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Speaker Notes</span>
+                    <span>{t('slidesViewer.speakerNotes')}</span>
                   </button>
                 </div>
 
@@ -783,14 +792,14 @@ export default function SlidesViewerTool() {
                   }`}
                 >
                   <Info className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Info</span>
+                  <span>{t('slidesViewer.info')}</span>
                 </button>
               </div>
 
               {infoOpen && (
                 <section
                   data-testid="slides-viewer-info-panel"
-                  aria-label="Presentation details and actions"
+                  aria-label={t('slidesViewer.detailsAria')}
                   className="space-y-2.5 border-t border-border-default/70 pt-2"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -801,7 +810,7 @@ export default function SlidesViewerTool() {
                         className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-primary"
                       >
                         <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Open Presentation</span>
+                        <span>{t('slidesViewer.openPresentation')}</span>
                       </button>
                       {deck && (
                         <button
@@ -809,7 +818,7 @@ export default function SlidesViewerTool() {
                           onClick={() => void handleExportText()}
                           className="inline-flex min-h-9 items-center rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs font-medium text-text-primary"
                         >
-                          Export Text / Notes
+                          {t('slidesViewer.exportTextNotes')}
                         </button>
                       )}
                     </div>
@@ -829,32 +838,32 @@ export default function SlidesViewerTool() {
                     <dl className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border-default/60 pt-1.5 text-[11px] text-text-muted">
                       {deck.metadata.title && (
                         <div>
-                          <dt className="inline">Title: </dt>
+                          <dt className="inline">{t('slidesViewer.meta.title')} </dt>
                           <dd className="inline font-medium text-text-primary">{deck.metadata.title}</dd>
                         </div>
                       )}
                       {deck.metadata.author && (
                         <div>
-                          <dt className="inline">Author: </dt>
+                          <dt className="inline">{t('slidesViewer.meta.author')} </dt>
                           <dd className="inline font-medium text-text-primary">{deck.metadata.author}</dd>
                         </div>
                       )}
                       <div>
-                        <dt className="inline">Format: </dt>
+                        <dt className="inline">{t('slidesViewer.meta.format')} </dt>
                         <dd className="inline font-medium text-text-primary">{deck.formatLabel}</dd>
                       </div>
                       <div>
-                        <dt className="inline">Slides: </dt>
+                        <dt className="inline">{t('slidesViewer.meta.slides')} </dt>
                         <dd className="inline font-mono tabular-nums text-text-primary">{deck.metadata.slideCount}</dd>
                       </div>
                       <div>
-                        <dt className="inline">Dimensions: </dt>
+                        <dt className="inline">{t('slidesViewer.meta.dimensions')} </dt>
                         <dd className="inline font-mono tabular-nums text-text-primary">
                           {Math.round(deck.widthPt)} × {Math.round(deck.heightPt)}
                         </dd>
                       </div>
                       <div>
-                        <dt className="inline">Size: </dt>
+                        <dt className="inline">{t('slidesViewer.meta.size')} </dt>
                         <dd className="inline font-mono tabular-nums text-text-primary">{formatBytes(file.size)}</dd>
                       </div>
                     </dl>
@@ -868,7 +877,7 @@ export default function SlidesViewerTool() {
             <div className="inline-flex shrink-0 items-center gap-1 sm:justify-self-start">
               <button
                 type="button"
-                aria-label="Zoom out"
+                aria-label={t('slidesViewer.zoomOut')}
                 disabled={activeScale <= 0.15}
                 onClick={() => {
                   setFitMode('custom');
@@ -883,7 +892,7 @@ export default function SlidesViewerTool() {
               </span>
               <button
                 type="button"
-                aria-label="Zoom in"
+                aria-label={t('slidesViewer.zoomIn')}
                 disabled={activeScale >= 2.5}
                 onClick={() => {
                   setFitMode('custom');
@@ -895,7 +904,7 @@ export default function SlidesViewerTool() {
               </button>
               <button
                 type="button"
-                aria-label="Fit Slide"
+                aria-label={t('slidesViewer.fitSlideAria')}
                 aria-pressed={fitMode === 'page'}
                 onClick={() => setFitMode('page')}
                 className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2 text-xs font-medium ${
@@ -903,11 +912,11 @@ export default function SlidesViewerTool() {
                 }`}
               >
                 <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="hidden xl:inline">Fit</span>
+                <span className="hidden xl:inline">{t('slidesViewer.fitLabel')}</span>
               </button>
               <button
                 type="button"
-                aria-label="Fit Width"
+                aria-label={t('slidesViewer.fitWidthAria')}
                 aria-pressed={fitMode === 'width'}
                 onClick={() => setFitMode('width')}
                 className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2 text-xs font-medium ${
@@ -915,7 +924,7 @@ export default function SlidesViewerTool() {
                 }`}
               >
                 <MoveHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="hidden xl:inline">Fit W</span>
+                <span className="hidden xl:inline">{t('slidesViewer.fitWidthLabel')}</span>
               </button>
             </div>
 
@@ -929,7 +938,7 @@ export default function SlidesViewerTool() {
                   type="number"
                   min={1}
                   max={totalSlides}
-                  aria-label="Current slide"
+                  aria-label={t('slidesViewer.currentSlideAria')}
                   value={slideInput}
                   onChange={(e) => {
                     const v = e.target.value;
@@ -954,7 +963,7 @@ export default function SlidesViewerTool() {
               {deck && (
                 <button
                   type="button"
-                  aria-label="Find"
+                  aria-label={t('slidesViewer.find')}
                   aria-expanded={searchOpen}
                   onClick={() => {
                     const next = !searchOpen;
@@ -969,13 +978,13 @@ export default function SlidesViewerTool() {
                   }`}
                 >
                   <Search className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span className="hidden xl:inline">Find</span>
+                  <span className="hidden xl:inline">{t('slidesViewer.find')}</span>
                 </button>
               )}
               <button
                 type="button"
                 data-testid="slides-viewer-config-toggle"
-                aria-label="Config"
+                aria-label={t('slidesViewer.config')}
                 aria-expanded={configOpen}
                 onClick={() => {
                   const next = !configOpen;
@@ -988,7 +997,7 @@ export default function SlidesViewerTool() {
                 }`}
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">Config</span>
+                <span className="hidden sm:inline">{t('slidesViewer.config')}</span>
               </button>
             </div>
           </div>
@@ -1002,7 +1011,6 @@ export default function SlidesViewerTool() {
       tool={TOOL}
       layout="studio"
       fixedViewport={Boolean(file)}
-      hideFloatingFullscreenExit={Boolean(deck)}
       inputPanel={body}
       outputPanel={null}
     />

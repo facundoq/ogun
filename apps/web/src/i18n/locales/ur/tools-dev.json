@@ -1,0 +1,189 @@
+{
+  "calcNetwork": {
+    "inputTitle": "CIDR / سب نیٹ ان پٹ",
+    "inputAria": "CIDR یا IP سب نیٹ",
+    "inputPlaceholder": "10.0.0.1/24 یا 2001:db8::1/64",
+    "version": "ورژن",
+    "prefix": "پریفکس",
+    "totalIps": "کل IPs",
+    "breakdownTitle": "سب نیٹ کی تفصیل",
+    "network": "نیٹ ورک",
+    "broadcast": "براڈکاسٹ",
+    "netmask": "نیٹ ماسک",
+    "wildcard": "وائلڈ کارڈ",
+    "firstHost": "پہلا ہوسٹ",
+    "lastHost": "آخری ہوسٹ"
+  },
+  "netUrl": {
+    "title": "ویب اور نیٹ ورک انسپکٹر",
+    "toolLabel": "ٹول",
+    "tabs": {
+      "url": "URL اور Punycode",
+      "html": "HTML Entities",
+      "ua": "User-Agent",
+      "http": "HTTP اسٹیٹس"
+    },
+    "url": {
+      "inputLabel": "جانچنے کے لیے URL",
+      "protocol": "پروٹوکول",
+      "host": "ہوسٹ",
+      "idnHomograph": "IDN / ہوموگراف",
+      "warning": "انتباہ",
+      "clean": "صاف",
+      "origin": "ماخذ:",
+      "port": "پورٹ:",
+      "defaultPort": "(ڈیفالٹ)",
+      "path": "پاتھ:",
+      "hash": "ہیش:",
+      "queryParamsTitle": "کوئری پیرامیٹرز ({{count}})",
+      "queryKeyAria": "کوئری کی {{index}}",
+      "queryValueAria": "کوئری ویلیو {{index}}",
+      "removeParamAria": "پیرامیٹر {{index}} ہٹائیں",
+      "addParam": "پیرامیٹر شامل کریں"
+    },
+    "html": {
+      "directionLabel": "سمت",
+      "escape": "Entities اسکیپ کریں",
+      "unescape": "Entities ان اسکیپ کریں",
+      "inputLabel": "HTML / متن ان پٹ",
+      "escapedOutput": "اسکیپ شدہ HTML Entities",
+      "decodedOutput": "ڈیکوڈ شدہ متن"
+    },
+    "ua": {
+      "inputLabel": "User-Agent اسٹرنگ",
+      "browser": "براؤزر",
+      "os": "آپریٹنگ سسٹم",
+      "device": "ڈیوائس"
+    },
+    "http": {
+      "searchLabel": "اسٹیٹس کوڈز تلاش کریں",
+      "searchPlaceholder": "404, timeout, redirect...",
+      "colCode": "کوڈ",
+      "colReason": "وجہ",
+      "colDescription": "تفصیل"
+    }
+  },
+  "barcodeStudio": {
+    "generate": {
+      "settingsTitle": "بارکوڈ اور QR ترتیبات",
+      "symbologyLabel": "سمبولاجی",
+      "contentAria": "بارکوڈ یا QR مواد",
+      "contentPlaceholder": "URL، متن، یا عددی بارکوڈ...",
+      "moduleScale": "ماڈیول اسکیل",
+      "format": "فارمیٹ",
+      "pngSize": "PNG سائز",
+      "previewAlt": "تیار شدہ {{format}} بارکوڈ"
+    },
+    "scan": {
+      "inputTitle": "اسکین کرنے کے لیے تصویر",
+      "dropzoneLabel": "QR کوڈ یا بارکوڈ والی تصویر یہاں ڈراپ کریں",
+      "outputTitle": "ڈیکوڈ شدہ پے لوڈ",
+      "detected": "شناخت شدہ"
+    }
+  },
+  "devAdvanced": {
+    "hex": {
+      "inputTitle": "بائنری ان پٹ",
+      "inputDescription": "magic bytes شناخت کرنے، شینن اینٹروپی شمار کرنے، اسٹرنگز نکالنے اور hex کی جانچ کے لیے کوئی بھی فائل ڈراپ کریں۔",
+      "dropzoneLabel": "کوئی بھی بائنری یا نامعلوم فائل ڈراپ کریں",
+      "textInputLabel": "یا UTF-8 ٹیکسٹ بائٹس کی جانچ کریں",
+      "minStringLength": "قابلِ پرنٹ اسٹرنگ کی کم از کم لمبائی ({{length}})",
+      "detectedFormat": "شناخت شدہ فارمیٹ",
+      "unknown": "نامعلوم",
+      "entropy": "اینٹروپی",
+      "printable": "قابلِ پرنٹ",
+      "nulls": "صفر بائٹس",
+      "shannonEntropy": "شینن اینٹروپی",
+      "hexDumpPage": "Hex ڈمپ — صفحہ {{page}} / {{totalPages}} (آفسیٹ 0x{{offset}})",
+      "prevPageAria": "پچھلا hex صفحہ",
+      "nextPageAria": "اگلا hex صفحہ",
+      "empty": "(خالی)",
+      "stringsTitle": "قابلِ پرنٹ اسٹرنگز ({{count}})",
+      "stringsDescription": "پے لوڈ میں پائے جانے والے فلٹر شدہ ASCII تسلسل۔",
+      "stringsFilterPlaceholder": "نکالی گئی اسٹرنگز فلٹر کریں...",
+      "noStrings": "کوئی ملتی جلتی قابلِ پرنٹ اسٹرنگ نہیں ملی۔"
+    },
+    "jsonTypes": {
+      "inputTitle": "JSON ماخذ اور ہدف",
+      "inputDescription": "نیسٹڈ اسٹرکٹس، اختیاری ایرے فیلڈز اور اسکیمیں اخذ کریں۔",
+      "targetLabel": "ہدف",
+      "rootTypeName": "روٹ ٹائپ کا نام",
+      "jsonInputLabel": "JSON ان پٹ",
+      "generatedLabel": "تیار شدہ {{target}}"
+    }
+  },
+  "designCssGen": {
+    "controlsTitle": "اسٹائل کنٹرولز",
+    "controlsDescription": "لائیو CSS اور Tailwind بصری جنریٹر۔",
+    "generatorLabel": "جنریٹر",
+    "frostedGlassPreview": "فراسٹڈ گلاس پیش نظارہ",
+    "livePreview": "لائیو پیش نظارہ",
+    "mode": "موڈ",
+    "tailwind": "Tailwind",
+    "cssCode": "CSS کوڈ",
+    "tailwindSnippet": "Tailwind کلاس اسنیپٹ",
+    "resetPreset": "پریسیٹ ری سیٹ کریں",
+    "modes": {
+      "gradient": "گریڈینٹ",
+      "shadow": "باکس شیڈو",
+      "radius": "بارڈر ریڈیس",
+      "glass": "گلاس مورفزم"
+    },
+    "gradientKinds": {
+      "linear": "لکیری",
+      "radial": "شعاعی",
+      "conic": "مخروطی"
+    },
+    "gradient": {
+      "typeLabel": "قسم",
+      "angle": "زاویہ ({{angle}}°)",
+      "removeStopAria": "اسٹاپ {{index}} ہٹائیں",
+      "addStop": "اسٹاپ",
+      "colorHex": "ہیکس رنگ",
+      "position": "پوزیشن ({{position}}%)"
+    },
+    "shadow": {
+      "offsetX": "آفسیٹ X ({{value}}px)",
+      "offsetY": "آفسیٹ Y ({{value}}px)",
+      "blur": "دھندلا پن ({{value}}px)",
+      "spread": "پھیلاؤ ({{value}}px)",
+      "opacity": "شفافیت ({{value}})",
+      "color": "رنگ",
+      "inset": "اندرونی سایہ"
+    },
+    "radius": {
+      "linkCorners": "چاروں کونوں کو مربوط کریں",
+      "topLeft": "اوپر بائیں ({{value}}px)",
+      "topRight": "اوپر دائیں ({{value}}px)",
+      "bottomLeft": "نیچے بائیں ({{value}}px)",
+      "bottomRight": "نیچے دائیں ({{value}}px)"
+    },
+    "glass": {
+      "tintOpacity": "رنگت کی شفافیت ({{value}})",
+      "backdropBlur": "پس منظر کا دھندلا پن ({{value}}px)",
+      "borderOpacity": "بارڈر کی شفافیت ({{value}})",
+      "radius": "ریڈیس ({{value}}px)",
+      "tintColor": "رنگت کا رنگ"
+    }
+  },
+  "archiveStudio": {
+    "extract": {
+      "inputTitle": "آرکائیو کی جانچ اور نکالیں",
+      "dropzoneLabel": ".zip، .tar، .tar.gz، .gz، یا .7z آرکائیو ڈراپ کریں",
+      "format": "فارمیٹ",
+      "entries": "اندراجات",
+      "contentsTitle": "آرکائیو مواد (کسی بھی فائل پر نکالیں کلک کریں)",
+      "directory": "ڈائریکٹری",
+      "extractButton": "نکالیں"
+    },
+    "create": {
+      "buildButton": ".{{format}} آرکائیو بنائیں",
+      "inputTitle": "آرکائیو بنائیں (.zip / .7z / .tar.gz / .tar)",
+      "formatLabel": "آؤٹ پٹ آرکائیو فارمیٹ",
+      "dropzoneLabel": "مقامی طور پر پیک کرنے کے لیے فائلیں شامل کریں",
+      "removeFileAria": "فائل ہٹائیں",
+      "successTitle": "آرکائیو کامیابی سے بن گیا",
+      "archiveStat": "آرکائیو"
+    }
+  }
+}

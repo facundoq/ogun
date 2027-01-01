@@ -1,5 +1,6 @@
 import { Wand2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActionBar,
   AdvancedAccordion,
@@ -21,15 +22,8 @@ import { getToolById } from '../../registry/tools';
 
 type StudioMode = 'transform' | 'optimize' | 'frames' | 'spritesheet' | 'generator';
 
-const PRIMARY_LABELS: Record<StudioMode, string> = {
-  transform: 'Apply GIF Edits',
-  optimize: 'Optimize Palette',
-  frames: 'Process Frames',
-  spritesheet: 'Build Sprite Sheet',
-  generator: 'Generate GIF',
-};
-
 function GifStudioWorkspace({ mode, toolId }: { mode: StudioMode; toolId: string }) {
+  const { t } = useTranslation('tools-media');
   const tool = getToolById(toolId);
 
   const [file, setFile] = useState<LoadedFile | null>(null);
@@ -122,7 +116,7 @@ function GifStudioWorkspace({ mode, toolId }: { mode: StudioMode; toolId: string
           { onProgress: setProgress },
         );
       } else {
-        if (!file) throw new Error('Load a GIF file first.');
+        if (!file) throw new Error(t('gifStudio.loadGifFirst'));
         if (mode === 'transform') {
           out = await engines.gif.processStudio(
             file.bytes,
@@ -174,10 +168,12 @@ function GifStudioWorkspace({ mode, toolId }: { mode: StudioMode; toolId: string
 
   const outName = `ogun-gif-${mode}.${result?.suggestedExt ?? 'gif'}`;
 
+  const primaryLabel = t(`gifStudio.primary.${mode}`);
+
   const actions = (
     <ActionBar
       verticalOnDesktop
-      primaryLabel={PRIMARY_LABELS[mode]}
+      primaryLabel={primaryLabel}
       primaryIcon={<Wand2 className="h-4 w-4" />}
       onPrimary={() => void handleRun()}
       primaryDisabled={mode !== 'generator' && !file}
@@ -188,10 +184,10 @@ function GifStudioWorkspace({ mode, toolId }: { mode: StudioMode; toolId: string
   const inputPanel = (
     <>
       {mode !== 'generator' && (
-        <OptionGroup title="Source GIF">
+        <OptionGroup title={t('gifStudio.sourceGif')}>
           <FileDropzone
             accept="image/gif,.gif"
-            label="Drop an animated GIF or browse"
+            label={t('gifStudio.dropLabel')}
             file={file}
             onFile={(f) => {
               setFile(f);
@@ -205,23 +201,23 @@ function GifStudioWorkspace({ mode, toolId }: { mode: StudioMode; toolId: string
         </OptionGroup>
       )}
 
-      <OptionGroup title="Controls">
+      <OptionGroup title={t('gifStudio.controls')}>
         {mode === 'transform' && (
           <>
             <SegmentedControl
-              label="Shape Mask / Frame"
+              label={t('gifStudio.shapeMaskLabel')}
               options={[
-                { value: 'none', label: 'None' },
-                { value: 'circle', label: 'Circle' },
-                { value: 'rounded', label: 'Round' },
-                { value: 'star', label: 'Star' },
-                { value: 'polaroid', label: 'Polaroid' },
+                { value: 'none', label: t('gifStudio.shapeMask.none') },
+                { value: 'circle', label: t('gifStudio.shapeMask.circle') },
+                { value: 'rounded', label: t('gifStudio.shapeMask.rounded') },
+                { value: 'star', label: t('gifStudio.shapeMask.star') },
+                { value: 'polaroid', label: t('gifStudio.shapeMask.polaroid') },
               ]}
               value={shapeMask}
               onChange={setShapeMask}
             />
             <SliderField
-              label="Rotate"
+              label={t('gifStudio.rotate')}
               value={rotateDeg}
               min={0}
               max={270}
@@ -232,21 +228,21 @@ function GifStudioWorkspace({ mode, toolId }: { mode: StudioMode; toolId: string
             />
             <input
               type="text"
-              aria-label="Burn-in caption or watermark text"
+              aria-label={t('gifStudio.captionAria')}
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
-              placeholder="Burn-in caption / watermark text..."
+              placeholder={t('gifStudio.captionPlaceholder')}
               className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-xs text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
             />
-            <AdvancedAccordion title="Filters, Overlays & Chroma Key">
-              <ToggleField label="Flip horizontal" checked={flipH} onChange={setFlipH} />
-              <ToggleField label="Grayscale" checked={grayscale} onChange={setGrayscale} />
-              <ToggleField label="Invert colors" checked={invert} onChange={setInvert} />
-              <ToggleField label="Scrolling marquee caption" checked={marquee} onChange={setMarquee} />
-              <ToggleField label="Overlay live timer" checked={showTimer} onChange={setShowTimer} />
-              <ToggleField label="Overlay frame counter" checked={showCounter} onChange={setShowCounter} />
+            <AdvancedAccordion title={t('gifStudio.filtersAccordion')}>
+              <ToggleField label={t('gifStudio.flipHorizontal')} checked={flipH} onChange={setFlipH} />
+              <ToggleField label={t('gifStudio.grayscale')} checked={grayscale} onChange={setGrayscale} />
+              <ToggleField label={t('gifStudio.invertColors')} checked={invert} onChange={setInvert} />
+              <ToggleField label={t('gifStudio.marquee')} checked={marquee} onChange={setMarquee} />
+              <ToggleField label={t('gifStudio.showTimer')} checked={showTimer} onChange={setShowTimer} />
+              <ToggleField label={t('gifStudio.showFrameCounter')} checked={showCounter} onChange={setShowCounter} />
               <SliderField
-                label="RGB Glitch Shift"
+                label={t('gifStudio.rgbGlitchShift')}
                 value={glitchShift}
                 min={0}
                 max={12}
@@ -256,10 +252,10 @@ function GifStudioWorkspace({ mode, toolId }: { mode: StudioMode; toolId: string
               />
               <input
                 type="text"
-                aria-label="Chroma key hex color"
+                aria-label={t('gifStudio.chromaKeyAria')}
                 value={chromaHex}
                 onChange={(e) => setChromaHex(e.target.value)}
-                placeholder="Chroma key hex (e.g. #00FF00)"
+                placeholder={t('gifStudio.chromaKeyPlaceholder')}
                 className="min-h-11 rounded-xl border border-border-default bg-surface-card px-3 font-mono text-xs text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
               />
             </AdvancedAccordion>
@@ -269,20 +265,20 @@ function GifStudioWorkspace({ mode, toolId }: { mode: StudioMode; toolId: string
         {mode === 'optimize' && (
           <>
             <SegmentedControl
-              label="Palette Preset"
+              label={t('gifStudio.palettePresetLabel')}
               options={[
-                { value: 'auto', label: 'Auto' },
-                { value: 'gameboy', label: 'GameBoy' },
-                { value: 'pico8', label: 'PICO-8' },
-                { value: 'cga', label: 'CGA' },
-                { value: 'websafe', label: 'WebSafe' },
+                { value: 'auto', label: t('gifStudio.preset.auto') },
+                { value: 'gameboy', label: t('gifStudio.preset.gameboy') },
+                { value: 'pico8', label: t('gifStudio.preset.pico8') },
+                { value: 'cga', label: t('gifStudio.preset.cga') },
+                { value: 'websafe', label: t('gifStudio.preset.websafe') },
               ]}
               value={preset}
               onChange={setPreset}
             />
             {preset === 'auto' && (
               <SliderField
-                label="Max Palette Colors"
+                label={t('gifStudio.maxPaletteColors')}
                 value={maxColors}
                 min={2}
                 max={64}
@@ -290,25 +286,25 @@ function GifStudioWorkspace({ mode, toolId }: { mode: StudioMode; toolId: string
                 onChange={setMaxColors}
               />
             )}
-            <ToggleField label="Floyd-Steinberg dithering" checked={dither} onChange={setDither} />
+            <ToggleField label={t('gifStudio.dithering')} checked={dither} onChange={setDither} />
           </>
         )}
 
         {mode === 'frames' && (
           <>
             <SegmentedControl
-              label="Frame Operation"
+              label={t('gifStudio.frameOperationLabel')}
               options={[
-                { value: 'boomerang', label: 'Boomerang' },
-                { value: 'decimate', label: 'Decimate' },
-                { value: 'zip', label: 'Export PNG ZIP' },
+                { value: 'boomerang', label: t('gifStudio.frameOp.boomerang') },
+                { value: 'decimate', label: t('gifStudio.frameOp.decimate') },
+                { value: 'zip', label: t('gifStudio.frameOp.zip') },
               ]}
               value={frameAction}
               onChange={setFrameAction}
             />
             {frameAction === 'decimate' && (
               <SliderField
-                label="Keep Every Nth Frame"
+                label={t('gifStudio.keepEveryNthFrame')}
                 value={step}
                 min={2}
                 max={10}
@@ -321,7 +317,7 @@ function GifStudioWorkspace({ mode, toolId }: { mode: StudioMode; toolId: string
 
         {mode === 'spritesheet' && (
           <SliderField
-            label="Sprite Sheet Columns"
+            label={t('gifStudio.spriteSheetColumns')}
             value={sheetCols}
             min={1}
             max={12}
@@ -333,20 +329,20 @@ function GifStudioWorkspace({ mode, toolId }: { mode: StudioMode; toolId: string
         {mode === 'generator' && (
           <>
             <SegmentedControl
-              label="Utility GIF Type"
+              label={t('gifStudio.utilityTypeLabel')}
               options={[
-                { value: 'gradient', label: 'Gradient' },
-                { value: 'solid', label: 'Solid' },
-                { value: 'noise', label: 'Noise' },
-                { value: 'placeholder', label: 'Placeholder' },
-                { value: 'spacer', label: '1×1 Spacer' },
+                { value: 'gradient', label: t('gifStudio.genKind.gradient') },
+                { value: 'solid', label: t('gifStudio.genKind.solid') },
+                { value: 'noise', label: t('gifStudio.genKind.noise') },
+                { value: 'placeholder', label: t('gifStudio.genKind.placeholder') },
+                { value: 'spacer', label: t('gifStudio.genKind.spacer') },
               ]}
               value={genKind}
               onChange={setGenKind}
             />
             {genKind !== 'spacer' && (
               <SliderField
-                label="Size"
+                label={t('gifStudio.size')}
                 value={genWidth}
                 min={16}
                 max={512}
@@ -359,10 +355,10 @@ function GifStudioWorkspace({ mode, toolId }: { mode: StudioMode; toolId: string
             {genKind === 'placeholder' && (
               <input
                 type="text"
-                aria-label="Placeholder text"
+                aria-label={t('gifStudio.placeholderAria')}
                 value={genLabel}
                 onChange={(e) => setGenLabel(e.target.value)}
-                placeholder="Placeholder text"
+                placeholder={t('gifStudio.placeholderInput')}
                 className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3 font-mono text-xs text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
               />
             )}
@@ -380,14 +376,14 @@ function GifStudioWorkspace({ mode, toolId }: { mode: StudioMode; toolId: string
       {result && (
         <>
           {result.mimeType === 'application/zip' ? (
-            <OptionGroup title="Extracted Frames Archive Ready">
+            <OptionGroup title={t('gifStudio.archiveReady')}>
               <ResultStatBar
                 beforeBytes={file?.size}
                 afterBytes={result.bytes.byteLength}
                 durationMs={durationMs}
                 items={[
-                  { label: 'File', value: outName, tone: 'success' },
-                  { label: 'Format', value: 'ZIP' },
+                  { label: t('gifStudio.statFile'), value: outName, tone: 'success' },
+                  { label: t('gifStudio.statFormat'), value: 'ZIP' },
                 ]}
               />
               <ActionBar
@@ -410,9 +406,9 @@ function GifStudioWorkspace({ mode, toolId }: { mode: StudioMode; toolId: string
                 afterBytes={result.bytes.byteLength}
                 durationMs={durationMs}
                 items={[
-                  { label: 'Format', value: result.suggestedExt.toUpperCase() },
+                  { label: t('gifStudio.statFormat'), value: result.suggestedExt.toUpperCase() },
                   ...(result.stats.frameCount
-                    ? [{ label: 'Frames', value: String(result.stats.frameCount) }]
+                    ? [{ label: t('gifStudio.statFrames'), value: String(result.stats.frameCount) }]
                     : []),
                 ]}
               />

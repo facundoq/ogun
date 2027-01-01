@@ -1,5 +1,6 @@
 import { Archive, Download, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActionBar,
   ErrorBanner,
@@ -21,6 +22,7 @@ const EXTRACT_TOOL = getToolById('archive-extract');
 const CREATE_TOOL = getToolById('archive-create');
 
 export function ArchiveExtractTool() {
+  const { t } = useTranslation('tools-dev');
   const [archiveFile, setArchiveFile] = useState<LoadedFile | null>(null);
   const [report, setReport] = useState<ArchiveReport | null>(null);
   const [lastExtracted, setLastExtracted] = useState<{
@@ -88,10 +90,10 @@ export function ArchiveExtractTool() {
       tool={EXTRACT_TOOL}
       cliCommand={EXTRACT_TOOL.cliTemplate()}
       inputPanel={
-        <OptionGroup title="Inspect & Extract Archive">
+        <OptionGroup title={t('archiveStudio.extract.inputTitle')}>
           <FileDropzone
             accept=".zip,.tar,.gz,.tgz,.7z"
-            label="Drop a .zip, .tar, .tar.gz, .gz, or .7z archive"
+            label={t('archiveStudio.extract.dropzoneLabel')}
             file={archiveFile}
             onFile={(f) => void handleInspect(f)}
             onClear={() => {
@@ -110,11 +112,11 @@ export function ArchiveExtractTool() {
                 beforeBytes={report.totalUncompressedBytes}
                 afterBytes={report.archiveBytes}
                 items={[
-                  { label: 'Format', value: report.format.toUpperCase() },
-                  { label: 'Entries', value: String(report.entryCount) },
+                  { label: t('archiveStudio.extract.format'), value: report.format.toUpperCase() },
+                  { label: t('archiveStudio.extract.entries'), value: String(report.entryCount) },
                 ]}
               />
-              <OptionGroup title="Archive Contents (Click Extract on Any File)">
+              <OptionGroup title={t('archiveStudio.extract.contentsTitle')}>
                 <div className="max-h-96 overflow-auto flex flex-col gap-1.5 font-mono text-xs tabular-nums">
                   {report.entries.map((entry) => (
                     <div
@@ -124,7 +126,7 @@ export function ArchiveExtractTool() {
                       <div className="min-w-0">
                         <p className="truncate font-medium text-text-primary">{entry.path}</p>
                         <p className="text-[11px] text-text-muted">
-                          {entry.isDir ? 'Directory' : formatBytes(entry.size)}
+                          {entry.isDir ? t('archiveStudio.extract.directory') : formatBytes(entry.size)}
                         </p>
                       </div>
                       {!entry.isDir && (
@@ -135,7 +137,7 @@ export function ArchiveExtractTool() {
                             className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-border-default bg-surface-card px-2.5 text-xs font-medium text-text-primary hover:border-accent"
                           >
                             <Download className="h-3.5 w-3.5" />
-                            Extract
+                            {t('archiveStudio.extract.extractButton')}
                           </button>
                           <OpenWithToolMenu
                             sourceToolId="archive-extract"
@@ -157,6 +159,7 @@ export function ArchiveExtractTool() {
 }
 
 export function ArchiveCreateTool() {
+  const { t } = useTranslation('tools-dev');
   const [packFiles, setPackFiles] = useState<LoadedFile[]>([]);
   const [packFormat, setPackFormat] = useState<'zip' | '7z' | 'tar' | 'tar.gz'>('zip');
   const [packed, setPacked] = useState<BinaryResult | null>(null);
@@ -190,7 +193,7 @@ export function ArchiveCreateTool() {
   const actions = (
     <ActionBar
       verticalOnDesktop
-      primaryLabel={`Build .${packFormat} Archive`}
+      primaryLabel={t('archiveStudio.create.buildButton', { format: packFormat })}
       primaryIcon={<Archive className="h-4 w-4" />}
       onPrimary={() => void handleCreate()}
       primaryDisabled={packFiles.length === 0}
@@ -204,9 +207,9 @@ export function ArchiveCreateTool() {
       cliCommand={CREATE_TOOL.cliTemplate({ packFormat })}
       actionBar={actions}
       inputPanel={
-        <OptionGroup title="Create Archive (.zip / .7z / .tar.gz / .tar)">
+        <OptionGroup title={t('archiveStudio.create.inputTitle')}>
           <SegmentedControl
-            label="Output Archive Format"
+            label={t('archiveStudio.create.formatLabel')}
             options={[
               { value: 'zip', label: '.zip' },
               { value: '7z', label: '.7z' },
@@ -218,7 +221,7 @@ export function ArchiveCreateTool() {
           />
           <FileDropzone
             multiple
-            label="Add files to pack locally"
+            label={t('archiveStudio.create.dropzoneLabel')}
             onFile={(f) => setPackFiles((prev) => [...prev, f])}
             onFiles={(fs) => setPackFiles((prev) => [...prev, ...fs])}
           />
@@ -235,7 +238,7 @@ export function ArchiveCreateTool() {
                   <button
                     type="button"
                     onClick={() => setPackFiles((p) => p.filter((_, i) => i !== idx))}
-                    aria-label="Remove file"
+                    aria-label={t('archiveStudio.create.removeFileAria')}
                     className="text-text-muted hover:text-status-danger"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -250,11 +253,11 @@ export function ArchiveCreateTool() {
         <>
           <ErrorBanner error={error} onDismiss={() => setError(null)} />
           {packed ? (
-            <OptionGroup title="Archive Built Successfully">
+            <OptionGroup title={t('archiveStudio.create.successTitle')}>
               <ResultStatBar
                 beforeBytes={Number(packed.stats.inputBytes ?? 0)}
                 afterBytes={packed.bytes.byteLength}
-                items={[{ label: 'Archive', value: outName, tone: 'success' }]}
+                items={[{ label: t('archiveStudio.create.archiveStat'), value: outName, tone: 'success' }]}
               />
               <ActionBar binary={{ bytes: packed.bytes, filename: outName, mimeType: packed.mimeType }} />
             </OptionGroup>

@@ -4,7 +4,21 @@ import { join, resolve } from 'node:path';
 
 const LOCALES_DIR = resolve(process.cwd(), 'apps/web/src/i18n/locales');
 const SOURCE_LOCALE = 'en';
-const NAMESPACES = ['common.json', 'registry.json', 'ui.json', 'pages.json', 'workflows.json'];
+const NAMESPACES = [
+  'common.json',
+  'registry.json',
+  'ui.json',
+  'pages.json',
+  'workflows.json',
+  'tools-crypto.json',
+  'tools-text.json',
+  'tools-calc.json',
+  'tools-dev.json',
+  'tools-docs.json',
+  'tools-image.json',
+  'tools-media.json',
+  'tools-pdf.json',
+];
 const PLURAL_SUFFIXES = ['_zero', '_one', '_two', '_few', '_many', '_other'];
 
 function flattenKeys(obj, prefix = '', out = new Map()) {

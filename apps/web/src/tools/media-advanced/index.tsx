@@ -1,5 +1,6 @@
 import { Camera, Film, Music } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActionBar,
   BatchInputList,
@@ -27,6 +28,7 @@ const FRAMES_TOOL = getToolById('video-frames');
 const VIDEO_EDIT_TOOL = getToolById('video-edit');
 
 export function AudioEditTool() {
+  const { t } = useTranslation('tools-media');
   const [files, setFiles] = useState<LoadedFile[]>([]);
   const [format, setFormat] = useState<AudioOutputFormat>('mp3');
   const [startSec, setStartSec] = useState(0);
@@ -123,13 +125,13 @@ export function AudioEditTool() {
       tool={AUDIO_TOOL}
       inputPanel={
         <OptionGroup
-          title="Audio Clips & Effects"
-          description="Trim, merge 2+ clips, adjust tempo, fade in/out, and normalize EBU R128 loudness offline using bundled FFmpeg WASM."
+          title={t('mediaAdvanced.audio.title')}
+          description={t('mediaAdvanced.audio.description')}
         >
           <FileDropzone
             accept="audio/*,video/*"
             multiple
-            label="Add one or multiple audio/video clips"
+            label={t('mediaAdvanced.audio.dropLabel')}
             file={files.length === 1 ? files[0] : null}
             onFile={(f) => setFiles((prev) => [...prev, f])}
             onFiles={(incoming) => setFiles((prev) => [...prev, ...incoming])}
@@ -147,7 +149,7 @@ export function AudioEditTool() {
             }}
           />
           <SegmentedControl
-            label="Output Format"
+            label={t('mediaAdvanced.audio.outputFormat')}
             options={[
               { value: 'mp3', label: 'MP3' },
               { value: 'wav', label: 'WAV' },
@@ -159,18 +161,18 @@ export function AudioEditTool() {
             onChange={setFormat}
           />
           <div className="grid grid-cols-2 gap-2.5 text-xs">
-            <label className="flex flex-col gap-1 text-text-muted">Start (s)<input type="number" min={0} step={0.5} value={startSec} onChange={(e) => setStartSec(Math.max(0, Number(e.target.value) || 0))} className="min-h-9 rounded-lg border border-border-default bg-surface-subtle px-2.5 font-mono text-text-primary" /></label>
-            <label className="flex flex-col gap-1 text-text-muted">Duration (s, 0=full)<input type="number" min={0} step={0.5} value={durationSec} onChange={(e) => setDurationSec(Math.max(0, Number(e.target.value) || 0))} className="min-h-9 rounded-lg border border-border-default bg-surface-subtle px-2.5 font-mono text-text-primary" /></label>
-            <label className="flex flex-col gap-1 text-text-muted">Speed ({speed.toFixed(2)}×)<input type="range" min={0.5} max={2} step={0.05} value={speed} onChange={(e) => setSpeed(Number(e.target.value))} /></label>
-            <label className="flex flex-col gap-1 text-text-muted">Fade In / Out (s)
+            <label className="flex flex-col gap-1 text-text-muted">{t('mediaAdvanced.audio.startSec')}<input type="number" min={0} step={0.5} value={startSec} onChange={(e) => setStartSec(Math.max(0, Number(e.target.value) || 0))} className="min-h-9 rounded-lg border border-border-default bg-surface-subtle px-2.5 font-mono text-text-primary" /></label>
+            <label className="flex flex-col gap-1 text-text-muted">{t('mediaAdvanced.audio.durationSec')}<input type="number" min={0} step={0.5} value={durationSec} onChange={(e) => setDurationSec(Math.max(0, Number(e.target.value) || 0))} className="min-h-9 rounded-lg border border-border-default bg-surface-subtle px-2.5 font-mono text-text-primary" /></label>
+            <label className="flex flex-col gap-1 text-text-muted">{t('mediaAdvanced.audio.speed', { speed: speed.toFixed(2) })}<input type="range" min={0.5} max={2} step={0.05} value={speed} onChange={(e) => setSpeed(Number(e.target.value))} /></label>
+            <label className="flex flex-col gap-1 text-text-muted">{t('mediaAdvanced.audio.fadeInOut')}
               <div className="flex gap-1.5">
-                <input type="number" min={0} step={0.5} aria-label="Fade in seconds" value={fadeIn} onChange={(e) => setFadeIn(Math.max(0, Number(e.target.value) || 0))} className="min-h-9 w-1/2 rounded-lg border border-border-default bg-surface-subtle px-2 font-mono text-text-primary" />
-                <input type="number" min={0} step={0.5} aria-label="Fade out seconds" value={fadeOut} onChange={(e) => setFadeOut(Math.max(0, Number(e.target.value) || 0))} className="min-h-9 w-1/2 rounded-lg border border-border-default bg-surface-subtle px-2 font-mono text-text-primary" />
+                <input type="number" min={0} step={0.5} aria-label={t('mediaAdvanced.audio.fadeInAria')} value={fadeIn} onChange={(e) => setFadeIn(Math.max(0, Number(e.target.value) || 0))} className="min-h-9 w-1/2 rounded-lg border border-border-default bg-surface-subtle px-2 font-mono text-text-primary" />
+                <input type="number" min={0} step={0.5} aria-label={t('mediaAdvanced.audio.fadeOutAria')} value={fadeOut} onChange={(e) => setFadeOut(Math.max(0, Number(e.target.value) || 0))} className="min-h-9 w-1/2 rounded-lg border border-border-default bg-surface-subtle px-2 font-mono text-text-primary" />
               </div>
             </label>
             <label className="col-span-2 flex items-center gap-2 text-text-primary">
               <input type="checkbox" checked={normalize} onChange={(e) => setNormalize(e.target.checked)} />
-              Normalize loudness (`loudnorm` -16 LUFS)
+              {t('mediaAdvanced.audio.normalizeLoudness')}
             </label>
           </div>
         </OptionGroup>
@@ -184,18 +186,22 @@ export function AudioEditTool() {
               ref={waveRef}
               width={640}
               height={96}
-              aria-label="Audio waveform preview"
+              aria-label={t('mediaAdvanced.audio.waveformAria')}
               className="h-24 w-full rounded-xl border border-border-default bg-surface-subtle"
             />
           )}
           {result && (
             <ResultStatBar
               afterBytes={result.bytes.byteLength}
-              items={[{ label: 'Format', value: format.toUpperCase(), tone: 'success' }]}
+              items={[{ label: t('mediaAdvanced.audio.format'), value: format.toUpperCase(), tone: 'success' }]}
             />
           )}
           <ActionBar
-            primaryLabel={files.length > 1 ? `Merge & Export (${files.length} Clips)` : 'Process Audio'}
+            primaryLabel={
+              files.length > 1
+                ? t('mediaAdvanced.audio.mergeExport', { count: files.length })
+                : t('mediaAdvanced.audio.processAudio')
+            }
             primaryIcon={<Music className="h-4 w-4" />}
             onPrimary={() => void handleRun()}
             primaryDisabled={files.length === 0}
@@ -213,6 +219,7 @@ export function AudioEditTool() {
 }
 
 export function VideoFramesTool() {
+  const { t } = useTranslation('tools-media');
   const [file, setFile] = useState<LoadedFile | null>(null);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [fps, setFps] = useState(0.5);
@@ -265,7 +272,7 @@ export function VideoFramesTool() {
   const grabCurrentFrame = async () => {
     const v = videoRef.current;
     if (!v || !v.videoWidth) {
-      setError(new Error('Wait for the video frame to load before grabbing.'));
+      setError(new Error(t('mediaAdvanced.frames.waitForFrame')));
       return;
     }
     const canvas = document.createElement('canvas');
@@ -363,12 +370,12 @@ export function VideoFramesTool() {
       tool={FRAMES_TOOL}
       inputPanel={
         <OptionGroup
-          title="Video Frame Extractor & Contact Sheet"
-          description="Grab single frames instantaneously via browser canvas, or extract burst ZIP + contact sheet via FFmpeg. (For Video→GIF, use Video Format Converter.)"
+          title={t('mediaAdvanced.frames.title')}
+          description={t('mediaAdvanced.frames.description')}
         >
           <FileDropzone
             accept="video/*"
-            label="Drop a video clip"
+            label={t('mediaAdvanced.frames.dropLabel')}
             file={file}
             onFile={(f) => {
               setFile(f);
@@ -382,7 +389,7 @@ export function VideoFramesTool() {
             }}
           />
           <SegmentedControl
-            label="Frame Format"
+            label={t('mediaAdvanced.frames.frameFormat')}
             options={[
               { value: 'png', label: 'PNG' },
               { value: 'jpg', label: 'JPG' },
@@ -391,9 +398,9 @@ export function VideoFramesTool() {
             onChange={setFrameFmt}
           />
           <div className="grid grid-cols-3 gap-2 text-xs">
-            <label className="flex flex-col gap-1 text-text-muted">Burst FPS<input type="number" min={0.1} max={10} step={0.1} value={fps} onChange={(e) => setFps(Math.max(0.1, Number(e.target.value) || 0.5))} className="min-h-9 rounded-lg border border-border-default bg-surface-subtle px-2 font-mono text-text-primary" /></label>
-            <label className="flex flex-col gap-1 text-text-muted">Max Frames<input type="number" min={1} max={60} value={maxFrames} onChange={(e) => setMaxFrames(Math.max(1, Math.min(60, Number(e.target.value) || 12)))} className="min-h-9 rounded-lg border border-border-default bg-surface-subtle px-2 font-mono text-text-primary" /></label>
-            <label className="flex flex-col gap-1 text-text-muted">Grid Cols<input type="number" min={1} max={8} value={sheetCols} onChange={(e) => setSheetCols(Math.max(1, Math.min(8, Number(e.target.value) || 4)))} className="min-h-9 rounded-lg border border-border-default bg-surface-subtle px-2 font-mono text-text-primary" /></label>
+            <label className="flex flex-col gap-1 text-text-muted">{t('mediaAdvanced.frames.burstFps')}<input type="number" min={0.1} max={10} step={0.1} value={fps} onChange={(e) => setFps(Math.max(0.1, Number(e.target.value) || 0.5))} className="min-h-9 rounded-lg border border-border-default bg-surface-subtle px-2 font-mono text-text-primary" /></label>
+            <label className="flex flex-col gap-1 text-text-muted">{t('mediaAdvanced.frames.maxFrames')}<input type="number" min={1} max={60} value={maxFrames} onChange={(e) => setMaxFrames(Math.max(1, Math.min(60, Number(e.target.value) || 12)))} className="min-h-9 rounded-lg border border-border-default bg-surface-subtle px-2 font-mono text-text-primary" /></label>
+            <label className="flex flex-col gap-1 text-text-muted">{t('mediaAdvanced.frames.gridCols')}<input type="number" min={1} max={8} value={sheetCols} onChange={(e) => setSheetCols(Math.max(1, Math.min(8, Number(e.target.value) || 4)))} className="min-h-9 rounded-lg border border-border-default bg-surface-subtle px-2 font-mono text-text-primary" /></label>
           </div>
           {videoUrl && (
             <button
@@ -401,7 +408,7 @@ export function VideoFramesTool() {
               onClick={() => void grabCurrentFrame()}
               className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border-default bg-surface-card px-3 text-xs font-semibold hover:border-accent"
             >
-              <Camera className="h-3.5 w-3.5" /> Grab Current Frame ({frameFmt.toUpperCase()})
+              <Camera className="h-3.5 w-3.5" /> {t('mediaAdvanced.frames.grabFrame', { format: frameFmt.toUpperCase() })}
             </button>
           )}
         </OptionGroup>
@@ -415,20 +422,20 @@ export function VideoFramesTool() {
           )}
           {sheetUrl && (
             <div className="flex flex-col gap-2 rounded-xl border border-border-default bg-surface-card p-2">
-              <img src={sheetUrl} alt="Video contact sheet" className="max-h-72 w-full object-contain" />
+              <img src={sheetUrl} alt={t('mediaAdvanced.frames.contactSheetAlt')} className="max-h-72 w-full object-contain" />
               {sheetResult && (
                 <button
                   type="button"
                   onClick={() => void saveFile(sheetResult.bytes, 'contact-sheet.png', 'image/png')}
                   className="self-end rounded-lg border border-border-default px-3 py-1 text-xs font-medium hover:border-accent"
                 >
-                  Download Contact Sheet PNG
+                  {t('mediaAdvanced.frames.downloadContactSheet')}
                 </button>
               )}
             </div>
           )}
           <ActionBar
-            primaryLabel="Extract Burst ZIP + Contact Sheet"
+            primaryLabel={t('mediaAdvanced.frames.extractBurst')}
             primaryIcon={<Film className="h-4 w-4" />}
             onPrimary={() => void handleExtractBurst()}
             primaryDisabled={!file}
@@ -446,6 +453,7 @@ export function VideoFramesTool() {
 }
 
 export function VideoEditTool() {
+  const { t } = useTranslation('tools-media');
   const [files, setFiles] = useState<LoadedFile[]>([]);
   const [outputFormat, setOutputFormat] = useState<Exclude<VideoOutputFormat, 'gif'>>('mp4');
   const [speed, setSpeed] = useState(1);
@@ -488,13 +496,13 @@ export function VideoEditTool() {
       tool={VIDEO_EDIT_TOOL}
       inputPanel={
         <OptionGroup
-          title="Video Merge, Speed, Reverse & Rotate"
-          description="Combine multiple clips, adjust speed (0.25×–4×), reverse short clips, or rotate/flip offline."
+          title={t('mediaAdvanced.video.title')}
+          description={t('mediaAdvanced.video.description')}
         >
           <FileDropzone
             accept="video/*"
             multiple
-            label="Add one or multiple video clips"
+            label={t('mediaAdvanced.video.dropLabel')}
             file={files.length === 1 ? files[0] : null}
             onFile={(f) => setFiles((prev) => [...prev, f])}
             onFiles={(incoming) => setFiles((prev) => [...prev, ...incoming])}
@@ -512,7 +520,7 @@ export function VideoEditTool() {
             }}
           />
           <SegmentedControl
-            label="Output Container"
+            label={t('mediaAdvanced.video.outputContainer')}
             options={[
               { value: 'mp4', label: 'MP4' },
               { value: 'webm', label: 'WebM' },
@@ -523,25 +531,25 @@ export function VideoEditTool() {
             onChange={setOutputFormat}
           />
           <SegmentedControl
-            label="Rotate / Flip"
+            label={t('mediaAdvanced.video.rotateFlip')}
             options={[
-              { value: 'none', label: 'None' },
-              { value: '90cw', label: '90° CW' },
-              { value: '90ccw', label: '90° CCW' },
+              { value: 'none', label: t('mediaAdvanced.video.rotateNone') },
+              { value: '90cw', label: t('mediaAdvanced.video.rotate90cw') },
+              { value: '90ccw', label: t('mediaAdvanced.video.rotate90ccw') },
               { value: '180', label: '180°' },
-              { value: 'hflip', label: 'Flip H' },
-              { value: 'vflip', label: 'Flip V' },
+              { value: 'hflip', label: t('mediaAdvanced.video.flipH') },
+              { value: 'vflip', label: t('mediaAdvanced.video.flipV') },
             ]}
             value={rotate}
             onChange={setRotate}
           />
           <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">
-            Playback Speed ({speed.toFixed(2)}×)
+            {t('mediaAdvanced.video.playbackSpeed', { speed: speed.toFixed(2) })}
             <input type="range" min={0.25} max={4} step={0.25} value={speed} onChange={(e) => setSpeed(Number(e.target.value))} />
           </label>
           <div className="flex flex-wrap gap-4 text-xs text-text-primary">
-            <label className="flex items-center gap-2"><input type="checkbox" checked={reverse} onChange={(e) => setReverse(e.target.checked)} /> Reverse video & audio (best for short clips)</label>
-            <label className="flex items-center gap-2"><input type="checkbox" checked={removeAudio} onChange={(e) => setRemoveAudio(e.target.checked)} /> Mute / remove audio</label>
+            <label className="flex items-center gap-2"><input type="checkbox" checked={reverse} onChange={(e) => setReverse(e.target.checked)} /> {t('mediaAdvanced.video.reverse')}</label>
+            <label className="flex items-center gap-2"><input type="checkbox" checked={removeAudio} onChange={(e) => setRemoveAudio(e.target.checked)} /> {t('mediaAdvanced.video.muteAudio')}</label>
           </div>
         </OptionGroup>
       }
@@ -553,13 +561,17 @@ export function VideoEditTool() {
             <ResultStatBar
               afterBytes={result.bytes.byteLength}
               items={[
-                { label: 'Clips', value: String(result.stats.clipCount ?? files.length) },
-                { label: 'Format', value: outputFormat.toUpperCase(), tone: 'success' },
+                { label: t('mediaAdvanced.video.clips'), value: String(result.stats.clipCount ?? files.length) },
+                { label: t('mediaAdvanced.video.format'), value: outputFormat.toUpperCase(), tone: 'success' },
               ]}
             />
           )}
           <ActionBar
-            primaryLabel={files.length > 1 ? `Merge & Export (${files.length} Clips)` : 'Apply Video Edit'}
+            primaryLabel={
+              files.length > 1
+                ? t('mediaAdvanced.video.mergeExport', { count: files.length })
+                : t('mediaAdvanced.video.applyEdit')
+            }
             primaryIcon={<Film className="h-4 w-4" />}
             onPrimary={() => void handleRun()}
             primaryDisabled={files.length === 0}

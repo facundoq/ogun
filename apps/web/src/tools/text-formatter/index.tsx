@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ErrorBanner,
   extractErrorLocation,
@@ -28,17 +29,17 @@ type Lang =
   | 'html'
   | 'css';
 
-const LANG_OPTIONS = [
-  { value: 'json', label: 'JSON' },
-  { value: 'yaml', label: 'YAML' },
-  { value: 'xml', label: 'XML' },
-  { value: 'sql', label: 'SQL' },
-  { value: 'javascript', label: 'JS' },
-  { value: 'typescript', label: 'TS' },
-  { value: 'html', label: 'HTML' },
-  { value: 'css', label: 'CSS' },
-  { value: 'csv', label: 'CSV' },
-] as const;
+const LANG_KEYS: readonly Lang[] = [
+  'json',
+  'yaml',
+  'xml',
+  'sql',
+  'javascript',
+  'typescript',
+  'html',
+  'css',
+  'csv',
+];
 
 const SAMPLES: Record<Lang, string> = {
   json: '{"ogun":{"offline":true,"engines":["rust-wasm","cli"],"tools":67}}',
@@ -61,6 +62,7 @@ const SAMPLE_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><!-- editor comment --><g><rect x="4" y="4" width="56" height="56" rx="8" fill="#ea580c"/></g></svg>';
 
 export function TextFormatterTool() {
+  const { t } = useTranslation('tools-text');
   const [lang, setLang] = useState<Lang>('json');
   const [input, setInput] = useState(SAMPLES.json ?? '');
   const [output, setOutput] = useState('');
@@ -143,6 +145,10 @@ export function TextFormatterTool() {
     () => (error ? (extractErrorLocation(error) ?? { line: 1 }) : null),
     [error],
   );
+  const langOptions = useMemo(
+    () => LANG_KEYS.map((value) => ({ value, label: t(`textFormatter.languages.${value}`) })),
+    [t],
+  );
   const showOutput = !error && output.length > 0;
 
   return (
@@ -151,10 +157,10 @@ export function TextFormatterTool() {
       layout="stacked"
       cliCommand={FORMATTER_TOOL.cliTemplate({ lang, minify })}
       inputPanel={
-        <OptionGroup title="Formatter Settings">
+        <OptionGroup title={t('textFormatter.formatterSettings')}>
           <SegmentedControl
-            label="Language"
-            options={LANG_OPTIONS}
+            label={t('textFormatter.language')}
+            options={langOptions}
             value={lang}
             onChange={(next) => {
               setLang(next);
@@ -167,7 +173,7 @@ export function TextFormatterTool() {
             }}
           />
           <SliderField
-            label="Indent Spaces"
+            label={t('textFormatter.indentSpaces')}
             value={indent}
             min={2}
             max={8}
@@ -176,7 +182,7 @@ export function TextFormatterTool() {
             onChange={setIndent}
           />
           {MINIFIABLE_LANGS.includes(lang) && (
-            <ToggleField label="Minify output" checked={minify} onChange={setMinify} />
+            <ToggleField label={t('textFormatter.minifyOutput')} checked={minify} onChange={setMinify} />
           )}
         </OptionGroup>
       }
@@ -187,8 +193,8 @@ export function TextFormatterTool() {
             <ResultStatBar beforeBytes={stats.before} afterBytes={stats.after} durationMs={stats.ms} />
           )}
           <TextWorkbench
-            inputLabel={`Source (${lang.toUpperCase()})`}
-            outputLabel={minify ? 'Minified Output' : 'Formatted Output'}
+            inputLabel={t('textFormatter.sourceLabel', { lang: lang.toUpperCase() })}
+            outputLabel={minify ? t('textFormatter.minifiedOutput') : t('textFormatter.formattedOutput')}
             inputValue={input}
             onInputChange={setInput}
             outputValue={showOutput ? output : undefined}
@@ -204,6 +210,7 @@ export function TextFormatterTool() {
 }
 
 export function DesignSvgoTool() {
+  const { t } = useTranslation('tools-text');
   const [input, setInput] = useState(SAMPLE_SVG);
   const [multipass, setMultipass] = useState(true);
   const [output, setOutput] = useState('');
@@ -260,12 +267,12 @@ export function DesignSvgoTool() {
       cliCommand={SVGO_TOOL.cliTemplate()}
       inputPanel={
         <OptionGroup
-          title="Optimizer Options"
-          info="Powered by SVGO running locally in a browser worker."
+          title={t('textFormatter.optimizerOptions')}
+          info={t('textFormatter.optimizerInfo')}
         >
           <ToggleField
-            label="Multipass optimization"
-            description="Run multiple optimization passes for the smallest file size."
+            label={t('textFormatter.multipassOptimization')}
+            description={t('textFormatter.multipassDescription')}
             checked={multipass}
             onChange={setMultipass}
           />
@@ -282,8 +289,8 @@ export function DesignSvgoTool() {
             />
           )}
           <TextWorkbench
-            inputLabel="Source SVG"
-            outputLabel="Optimized SVG"
+            inputLabel={t('textFormatter.sourceSvg')}
+            outputLabel={t('textFormatter.optimizedSvg')}
             inputValue={input}
             onInputChange={setInput}
             outputValue={showOutput ? output : undefined}

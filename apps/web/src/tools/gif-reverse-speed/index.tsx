@@ -1,5 +1,6 @@
 import { Play } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActionBar,
   AdvancedAccordion,
@@ -21,13 +22,18 @@ import { getToolById } from '../../registry/tools';
 const REVERSE_TOOL = getToolById('gif-reverse');
 const SPEED_TOOL = getToolById('gif-speed');
 
-const SPEED_MODE_OPTIONS = [
-  { value: 'factor', label: 'Multiplier' },
-  { value: 'fps', label: 'Target FPS' },
-] as const;
-
 function GifTimingWorkspace({ operation }: { operation: 'reverse' | 'speed' }) {
+  const { t } = useTranslation('tools-media');
   const tool = operation === 'reverse' ? REVERSE_TOOL : SPEED_TOOL;
+
+  const speedModeOptions = useMemo(
+    () =>
+      [
+        { value: 'factor', label: t('gifReverseSpeed.modeMultiplier') },
+        { value: 'fps', label: t('gifReverseSpeed.modeTargetFps') },
+      ] as const,
+    [t],
+  );
 
   const [file, setFile] = useState<LoadedFile | null>(null);
   const [speedMode, setSpeedMode] = useState<'factor' | 'fps'>('factor');
@@ -176,7 +182,7 @@ function GifTimingWorkspace({ operation }: { operation: 'reverse' | 'speed' }) {
     operation === 'reverse' ? (
       <ActionBar
         verticalOnDesktop
-        primaryLabel="Reverse GIF"
+        primaryLabel={t('gifReverseSpeed.reverseGif')}
         primaryIcon={<Play className="h-4 w-4" />}
         onPrimary={() => void handleRun()}
         primaryDisabled={!file}
@@ -186,10 +192,10 @@ function GifTimingWorkspace({ operation }: { operation: 'reverse' | 'speed' }) {
 
   const inputPanel = (
     <>
-      <OptionGroup title="Source GIF">
+      <OptionGroup title={t('gifReverseSpeed.sourceGif')}>
         <FileDropzone
           accept="image/gif,.gif"
-          label="Drop an animated GIF or browse"
+          label={t('gifReverseSpeed.dropLabel')}
           file={file}
           onFile={(f) => {
             setFile(f);
@@ -206,18 +212,24 @@ function GifTimingWorkspace({ operation }: { operation: 'reverse' | 'speed' }) {
         />
       </OptionGroup>
 
-      <OptionGroup title={operation === 'reverse' ? 'Reverse Controls' : 'Speed & FPS Controls'}>
+      <OptionGroup
+        title={
+          operation === 'reverse'
+            ? t('gifReverseSpeed.reverseControls')
+            : t('gifReverseSpeed.speedFpsControls')
+        }
+      >
         {operation === 'speed' && (
           <>
             <SegmentedControl
-              label="Timing Mode"
-              options={SPEED_MODE_OPTIONS}
+              label={t('gifReverseSpeed.timingMode')}
+              options={speedModeOptions}
               value={speedMode}
               onChange={setSpeedMode}
             />
             {speedMode === 'factor' ? (
               <SliderField
-                label="Speed Factor"
+                label={t('gifReverseSpeed.speedFactor')}
                 value={factor}
                 min={0.25}
                 max={8}
@@ -228,7 +240,7 @@ function GifTimingWorkspace({ operation }: { operation: 'reverse' | 'speed' }) {
               />
             ) : (
               <SliderField
-                label="Target FPS"
+                label={t('gifReverseSpeed.targetFps')}
                 value={targetFps}
                 min={1}
                 max={50}
@@ -238,9 +250,9 @@ function GifTimingWorkspace({ operation }: { operation: 'reverse' | 'speed' }) {
                 onChange={setTargetFps}
               />
             )}
-            <AdvancedAccordion title="Timing Floor">
+            <AdvancedAccordion title={t('gifReverseSpeed.timingFloor')}>
               <SliderField
-                label="Min Frame Delay"
+                label={t('gifReverseSpeed.minFrameDelay')}
                 value={minDelayCs * 10}
                 min={10}
                 max={100}
@@ -254,9 +266,7 @@ function GifTimingWorkspace({ operation }: { operation: 'reverse' | 'speed' }) {
         )}
 
         {operation === 'reverse' && (
-          <p className="text-xs text-text-muted">
-            Reverses the frame order of your animated GIF while preserving per-frame delays.
-          </p>
+          <p className="text-xs text-text-muted">{t('gifReverseSpeed.reverseHint')}</p>
         )}
       </OptionGroup>
     </>
@@ -281,9 +291,12 @@ function GifTimingWorkspace({ operation }: { operation: 'reverse' | 'speed' }) {
             items={[
               ...(afterMeta
                 ? [
-                    { label: 'Frames', value: String(afterMeta.frameCount) },
-                    { label: 'Duration', value: `${afterMeta.totalDurationMs} ms` },
-                    { label: 'Avg FPS', value: `${afterMeta.averageFps}` },
+                    { label: t('gifReverseSpeed.frames'), value: String(afterMeta.frameCount) },
+                    {
+                      label: t('gifReverseSpeed.duration'),
+                      value: `${afterMeta.totalDurationMs} ms`,
+                    },
+                    { label: t('gifReverseSpeed.avgFps'), value: `${afterMeta.averageFps}` },
                   ]
                 : []),
             ]}

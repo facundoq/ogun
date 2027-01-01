@@ -1,5 +1,6 @@
 import { RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActionBar,
   ErrorBanner,
@@ -14,6 +15,7 @@ import { getToolById } from '../../registry/tools';
 const TOOL = getToolById('crypto-keygen');
 
 export default function CryptoKeygenTool() {
+  const { t } = useTranslation('tools-crypto');
   const [comment, setComment] = useState('user@ogun.local');
   const [passphrase, setPassphrase] = useState('');
   const [keypair, setKeypair] = useState<SshKeypairResult | null>(null);
@@ -50,7 +52,7 @@ export default function CryptoKeygenTool() {
   const actions = (
     <ActionBar
       verticalOnDesktop
-      primaryLabel="Regenerate"
+      primaryLabel={t('cryptoKeygen.regenerate')}
       primaryIcon={<RefreshCw className="h-4 w-4" />}
       onPrimary={() => void generate()}
       primaryBusy={busy}
@@ -74,32 +76,32 @@ export default function CryptoKeygenTool() {
       actionBar={actions}
       inputPanel={
         <OptionGroup
-          title="SSH Keypair Options"
-          description="Generates a fresh Ed25519 keypair automatically whenever options change."
+          title={t('cryptoKeygen.optionsTitle')}
+          description={t('cryptoKeygen.optionsDescription')}
         >
           <div className="flex flex-col gap-1.5">
             <label htmlFor="crypto-keygen-comment" className="text-sm font-medium text-text-primary">
-              Key Comment
+              {t('cryptoKeygen.commentLabel')}
             </label>
             <input
               id="crypto-keygen-comment"
               type="text"
               value={comment}
               onChange={(e) => setComment(e.target.value)}
-              placeholder="you@hostname"
+              placeholder={t('cryptoKeygen.commentPlaceholder')}
               className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
             />
           </div>
           <div className="flex flex-col gap-1.5">
             <label htmlFor="crypto-keygen-passphrase" className="text-sm font-medium text-text-primary">
-              Private Key Passphrase (Optional)
+              {t('cryptoKeygen.passphraseLabel')}
             </label>
             <input
               id="crypto-keygen-passphrase"
               type="password"
               value={passphrase}
               onChange={(e) => setPassphrase(e.target.value)}
-              placeholder="Leave blank for unencrypted key"
+              placeholder={t('cryptoKeygen.passphrasePlaceholder')}
               className="min-h-11 rounded-xl border border-border-default bg-surface-subtle px-3.5 font-mono text-sm text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
             />
           </div>
@@ -112,14 +114,14 @@ export default function CryptoKeygenTool() {
             <>
               <ResultStatBar
                 items={[
-                  { label: 'Type', value: keypair.algorithm },
-                  { label: 'Fingerprint', value: keypair.fingerprintSha256 },
+                  { label: t('cryptoKeygen.statType'), value: keypair.algorithm },
+                  { label: t('cryptoKeygen.statFingerprint'), value: keypair.fingerprintSha256 },
                 ]}
               />
               <TextWorkbench
                 singlePane
                 readOnlyInput
-                inputLabel="Public Key (id_ed25519.pub)"
+                inputLabel={t('cryptoKeygen.publicKeyLabel')}
                 inputValue={keypair.publicKeyOpenssh}
                 downloadFilename="id_ed25519.pub"
                 rows={3}
@@ -127,7 +129,7 @@ export default function CryptoKeygenTool() {
               <TextWorkbench
                 singlePane
                 readOnlyInput
-                inputLabel="Private Key (id_ed25519)"
+                inputLabel={t('cryptoKeygen.privateKeyLabel')}
                 inputValue={keypair.privateKeyOpenssh}
                 downloadFilename="id_ed25519"
                 rows={8}

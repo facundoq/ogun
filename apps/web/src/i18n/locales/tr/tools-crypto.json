@@ -1,0 +1,201 @@
+{
+  "cryptoHash": {
+    "mode": {
+      "text": "Metin",
+      "file": "Dosya"
+    },
+    "inputSource": "Girdi Kaynağı",
+    "plaintextInput": "Düz Metin Girdisi",
+    "plaintextPlaceholder": "Canlı hash hesaplamak için metin yazın veya yapıştırın...",
+    "dropFile": "Hash hesaplamak için herhangi bir dosyayı bırakın",
+    "verifyChecksum": "Sağlama Toplamını Doğrula (İsteğe Bağlı)",
+    "expectedChecksumLabel": "Beklenen sağlama toplamı (Hex)",
+    "expectedChecksumPlaceholder": "Beklenen BLAKE3, SHA-256, SHA-512, SHA-1 veya MD5 Hex değerini yapıştırın...",
+    "checksumMatch": "Sağlama toplamı {{algorithm}} ile eşleşiyor",
+    "checksumMismatch": "Hesaplanan hiçbir özet bu sağlama toplamıyla eşleşmiyor",
+    "statBytes": "Bayt",
+    "statAlgorithms": "Algoritmalar",
+    "computedDigests": "Hesaplanan Özetler",
+    "copyDigestLabel": "{{algorithm}} özetini kopyala",
+    "copied": "Kopyalandı",
+    "copy": "Kopyala"
+  },
+  "cryptoId": {
+    "regenerate": "Yeniden Üret",
+    "count": "Adet",
+    "length": "Uzunluk",
+    "generated": "Üretilen",
+    "id": {
+      "optionsTitle": "ID Üretici Seçenekleri",
+      "format": "Biçim",
+      "customAlphabet": "Özel Alfabe",
+      "customAlphabetLabel": "Özel NanoID alfabesi",
+      "customAlphabetPlaceholder": "Varsayılan URL uyumlu 64 karakterlik alfabe",
+      "uppercase": "Büyük harf çıktısı",
+      "uppercaseDescription": "Hex / Base32 harflerini büyük harf olarak göster",
+      "generatedIds": "Üretilen ID'ler"
+    },
+    "password": {
+      "modePassword": "Parola",
+      "modePassphrase": "Parola İfadesi",
+      "optionsTitle": "Gizli Değer Üretici Seçenekleri",
+      "type": "Tür",
+      "symbols": "Semboller (!@#$...)",
+      "characterClasses": "Karakter Sınıfları",
+      "uppercase": "Büyük harfler (A–Z)",
+      "lowercase": "Küçük harfler (a–z)",
+      "digits": "Rakamlar (0–9)",
+      "excludeAmbiguous": "Benzer karakterleri hariç tut",
+      "excludeAmbiguousDescription": "I, l, 1, O, 0, o karakterlerini kaldırır",
+      "wordCount": "Kelime Sayısı",
+      "capitalizeWords": "Kelimelerin baş harfini büyüt",
+      "appendNumber": "Sonuna 2 basamaklı sayı ekle",
+      "separator": "Ayırıcı",
+      "separatorLabel": "Kelime ayırıcısı",
+      "pinLength": "PIN Uzunluğu",
+      "entropy": "Entropi",
+      "entropyValue": "{{bits}} bit",
+      "strength": "Güç",
+      "strengthWeak": "zayıf",
+      "strengthFair": "orta",
+      "strengthStrong": "güçlü",
+      "strengthVeryStrong": "Çok Güçlü",
+      "generatedSecrets": "Üretilen Gizli Değerler"
+    }
+  },
+  "cryptoJwt": {
+    "durationDaysHours": "{{days}} g {{hours}} sa",
+    "durationHoursMinutes": "{{hours}} sa {{mins}} dk",
+    "durationMinutes": "{{mins}} dk",
+    "expiredAgo": "{{duration}} önce sona erdi",
+    "validFor": "{{duration}} boyunca geçerli",
+    "unknownAlgorithm": "bilinmiyor",
+    "verificationFailed": "Doğrulama başarısız",
+    "jwtTitle": "JSON Web Token",
+    "encodedJwt": "Kodlanmış JWT",
+    "jwtPlaceholder": "Bir JWT yapıştırın (header.payload.signature)...",
+    "verifyTitle": "HMAC İmzasını Doğrula (İsteğe Bağlı)",
+    "secretLabel": "HMAC paylaşılan gizli anahtarı",
+    "secretPlaceholder": "HS256 / HS384 / HS512 için paylaşılan gizli anahtar...",
+    "statAlg": "Alg",
+    "statStatus": "Durum",
+    "headerJson": "Üstbilgi (JSON)",
+    "payloadClaimsJson": "Yük Hak Talepleri (JSON)"
+  },
+  "cryptoEncode": {
+    "direction": {
+      "encode": "Kodla",
+      "decode": "Çöz"
+    },
+    "source": {
+      "text": "Metin",
+      "file": "Dosya / Data-URI"
+    },
+    "settingsTitle": "Kodlama Ayarları",
+    "directionLabel": "Yön",
+    "formatLabel": "Biçim",
+    "sourceLabel": "Kaynak",
+    "dropFile": "Kodlamak için herhangi bir ikili/görsel dosya bırakın",
+    "plaintext": "Düz Metin",
+    "encodedLabel": "Kodlandı ({{format}})",
+    "decodedOutput": "Çözülmüş Çıktı"
+  },
+  "cryptoEncrypt": {
+    "action": {
+      "encrypt": "Şifrele",
+      "decrypt": "Şifresini Çöz"
+    },
+    "outputFormat": {
+      "ascii": "ASCII Metni",
+      "binary": "İkili"
+    },
+    "inputType": {
+      "text": "Metin",
+      "file": "Dosya"
+    },
+    "cipherHints": {
+      "age": "Standart Age biçimi — age CLI ile uyumludur.",
+      "aes256gcm": "PBKDF2-SHA256 anahtar türetmeli kimlik doğrulamalı AES-256-GCM şifresi.",
+      "xchacha20poly1305": "192 bitlik nonce içeren, yazılımda hızlı modern kimlik doğrulamalı şifre.",
+      "chacha20poly1305": "TLS 1.3 ve WireGuard'da kullanılan RFC 8439 kimlik doğrulamalı şifre.",
+      "opensslAes256cbc": "openssl enc -d -aes-256-cbc -pbkdf2 ile uyumludur (kimlik doğrulamasız CBC; OpenSSL uyumluluğu gerekmiyorsa Age/AEAD tercih edin)."
+    },
+    "encryptFile": "Dosyayı Şifrele",
+    "decryptFile": "Dosyanın Şifresini Çöz",
+    "optionsTitle": "Şifreleme Seçenekleri",
+    "descLargeFile": "Büyük dosya algılandı (>2 MB) — hazır olduğunuzda girdi ve çıktı arasındaki düğmeye tıklayın.",
+    "descDecrypt": "Age, AES-256-GCM, XChaCha20-Poly1305, ChaCha20-Poly1305 ve OpenSSL AES-256-CBC (ikili veya ASCII/Base64) biçimlerini otomatik algılar.",
+    "descEncrypt": "Bir parola ifadesi girildiğinde otomatik olarak canlı çalışır.",
+    "infoAge": "<age>Age</age>, scrypt + ChaCha20-Poly1305 kullanır ve doğrudan <cmd>age</cmd> CLI ile birlikte çalışır.",
+    "infoAead": "<aes>AES-256-GCM</aes>, <xchacha>XChaCha20-Poly1305</xchacha> ve <chacha>ChaCha20-Poly1305</chacha>; rastgele 128 bit tuz ve kimlik doğrulamalı şifreleme etiketleriyle PBKDF2-HMAC-SHA256 (100.000 yineleme) üzerinden 256 bit anahtarlar türetir.",
+    "infoOpenssl": "<openssl>OpenSSL AES-256-CBC</openssl>, <cmd>openssl enc -aes-256-cbc -pbkdf2 -salt</cmd> komutuyla eşleşir (Base64 ASCII için <flag>-a</flag> ekleyin). CBC kimlik doğrulamasızdır; OpenSSL birlikte çalışabilirliği gerekmiyorsa Age veya bir AEAD şifresi tercih edin.",
+    "actionLabel": "İşlem",
+    "cipherLabel": "Şifre",
+    "outputFormatLabel": "Çıktı Biçimi",
+    "inputTypeLabel": "Girdi Türü",
+    "passphraseLabel": "Parola İfadesi",
+    "passphrasePlaceholder": "Güçlü bir parola ifadesi girin...",
+    "rememberPassphraseFile": "<bold>Parola ifadenizi unutmayın:</bold> her şey yerel olarak şifrelenir ve asla kaydedilmez. Tam olarak bu parola ifadesi olmadan dosyanız daha sonra çözülemez veya kurtarılamaz.",
+    "rememberPassphraseMessage": "<bold>Parola ifadenizi unutmayın:</bold> her şey yerel olarak şifrelenir ve asla kaydedilmez. Tam olarak bu parola ifadesi olmadan mesajınız daha sonra çözülemez veya kurtarılamaz.",
+    "plaintext": "Düz Metin",
+    "encryptedText": "Şifrelenmiş Metin",
+    "binaryReadyTitle": "Şifrelenmiş ikili çıktı hazır",
+    "binaryReadyBody": "Aşağıdan <file>{{filename}}</file> dosyasını kaydedin veya kopyalanıp yapıştırılabilir bir blok için Çıktı Biçimi seçeneğini <bold>ASCII Metni</bold> olarak değiştirin.",
+    "outputPreview": "Çıktı Önizlemesi"
+  },
+  "cryptoKeygen": {
+    "regenerate": "Yeniden Üret",
+    "optionsTitle": "SSH Anahtar Çifti Seçenekleri",
+    "optionsDescription": "Seçenekler her değiştiğinde otomatik olarak yeni bir Ed25519 anahtar çifti oluşturur.",
+    "commentLabel": "Anahtar Açıklaması",
+    "commentPlaceholder": "siz@hostname",
+    "passphraseLabel": "Özel Anahtar Parola İfadesi (İsteğe Bağlı)",
+    "passphrasePlaceholder": "Şifrelenmemiş anahtar için boş bırakın",
+    "statType": "Tür",
+    "statFingerprint": "Parmak İzi",
+    "publicKeyLabel": "Açık Anahtar (id_ed25519.pub)",
+    "privateKeyLabel": "Özel Anahtar (id_ed25519)"
+  },
+  "cryptoAdvanced": {
+    "totp": {
+      "optionsTitle": "Geçici TOTP / otpauth:// Gizli Anahtarı",
+      "optionsDescription": "Tamamen geçici test aracı — gizli anahtarlar yalnızca bellekte tutulur ve asla kaydedilmez veya gönderilmez.",
+      "secretLabel": "Base32 Gizli Anahtarı veya `otpauth://` URI",
+      "secretPlaceholder": "JBSWY3DPEHPK3PXP veya otpauth://totp/...",
+      "algorithm": "Algoritma",
+      "digits": "Hane Sayısı",
+      "digitsOption_one": "{{count}} Hane",
+      "digitsOption_other": "{{count}} Hane",
+      "period": "Süre (sn)",
+      "issuer": "Veren",
+      "account": "Hesap",
+      "liveCodeLabel": "Canlı {{algorithm}} Tek Kullanımlık Kod",
+      "rotatesIn": "{{seconds}} sn içinde yenilenir · Sayaç {{counter}}",
+      "uriLabel": "otpauth:// URI",
+      "openAsQr": "URI'yi QR Olarak Aç"
+    },
+    "cert": {
+      "optionsTitle": "PEM Zinciri veya DER Sertifikası",
+      "optionsDescription": ".pem, .crt, .cer veya .der dosyalarını bırakın ya da PEM blokları yapıştırın.",
+      "dropFile": "Sertifika dosyasını bırakın (.pem, .crt, .cer, .der)",
+      "pastePem": "Veya PEM sertifikalarını yapıştırın",
+      "pemPlaceholder": "-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----",
+      "statCertificates": "Sertifikalar",
+      "statEncoding": "Kodlama",
+      "certHeading": "Sertifika #{{index}} · X.509 v{{version}}",
+      "expired": "Süresi Dolmuş",
+      "withinValidity": "Geçerli",
+      "selfIssued": "Kendinden İmzalı",
+      "subject": "Konu",
+      "issuer": "Veren",
+      "validFrom": "Başlangıç Tarihi",
+      "validUntil": "Son Geçerlilik",
+      "serial": "Seri No",
+      "algorithms": "Algoritmalar",
+      "san": "Alternatif Konu Adları (SAN)",
+      "sha256Fingerprint": "SHA-256 Parmak İzi",
+      "sha1Fingerprint": "SHA-1 Parmak İzi",
+      "inspectAnother": "Başka Birini İncele"
+    }
+  }
+}
