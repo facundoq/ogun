@@ -117,8 +117,8 @@
       "description": "Düzenli katkılar, bileşik dönem sıklıkları, APY, enflasyon düzeltmesi, etkileşimli grafikler ve CSV tablo dışa aktarımıyla bileşik faiz büyümesini yerel olarak hesaplayın."
     },
     "calc-loan": {
-      "name": "Kredi, Konut Kredisi ve Amortisman Hesaplayıcı",
-      "description": "Kredi/konut kredisi ödemelerini, ek ödeme faiz tasarruflarını, geri ödeme grafiklerini ve CSV amortisman tablolarını yerel olarak hesaplayın."
+      "name": "Kredi, Konut Kredisi ve Ödeme Planı Hesaplayıcı",
+      "description": "Kredi/konut kredisi ödemelerini, ek ödeme faiz tasarruflarını, geri ödeme grafiklerini ve CSV ödeme planlarını yerel olarak hesaplayın."
     },
     "calc-subnet": {
       "name": "CIDR ve Alt Ağ Hesaplayıcı",

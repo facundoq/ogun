@@ -86,7 +86,7 @@
     },
     "organize": {
       "title": "PDF Chanzo na Vitendo vya Haraka",
-      "description": "Panga upya, nakili, futa, zungusha kurasa binafsi, geuza mpangilio, au ingiza kurasa tupu za A4.",
+      "description": "Panga upya, rudufu, futa, zungusha kurasa binafsi, geuza mpangilio, au ingiza kurasa tupu za A4.",
       "dropzoneLabel": "Dondosha PDF ili kupanga",
       "reverseAll": "Geuza Zote",
       "addBlankA4": "Ongeza A4 Tupu",
@@ -96,7 +96,7 @@
       "moveUp": "Sogeza juu",
       "moveDown": "Sogeza chini",
       "rotate90": "Zungusha digrii 90",
-      "duplicatePage": "Nakili ukurasa",
+      "duplicatePage": "Rudufu ukurasa",
       "deletePage": "Futa ukurasa",
       "outputPagesStat": "Kurasa za Matokeo",
       "primaryAction": "Unda PDF Iliyopangwa"

@@ -7,11 +7,8 @@ import {
   dispatchIncomingShare,
   inferMimeFromFilename,
   readRawFilesToLoaded,
-  setPendingHandoff,
-  setSmartDropSnapshot,
 } from './handoff';
 import { OgunSystem } from './ogunSystem';
-import { isSinglePdfPayload } from './smartDetect';
 
 export interface NativeAndroidSharePayload {
   id?: number;
@@ -90,7 +87,7 @@ export function decodeNativeSharePayload(payload: NativeAndroidSharePayload): {
 /**
  * Listens for Android SEND / SEND_MULTIPLE / VIEW intents bridged from MainActivity.java
  * (via OgunSystem pull + push with ID deduplication) and PWA File Handling launchQueue events.
- * Single PDFs open directly in PDF Viewer; everything else routes into the Home Smart Drop Hub.
+ * All incoming files and text (including PDFs) route into the Home Smart Drop Hub.
  */
 export function NativeShareListener() {
   const navigate = useNavigate();
@@ -109,19 +106,6 @@ export function NativeShareListener() {
       decoded: { text?: string; files?: LoadedFile[] },
       source: 'android-share' | 'share-target',
     ) => {
-      if (isSinglePdfPayload(decoded.files)) {
-        setSmartDropSnapshot({ text: '', files: decoded.files!, source });
-        setPendingHandoff({
-          targetToolId: 'pdf-viewer',
-          files: decoded.files!,
-          source,
-        });
-        if (pathnameRef.current !== '/pdf-viewer') {
-          navigateRef.current('/pdf-viewer');
-        }
-        return;
-      }
-
       dispatchIncomingShare({
         ...decoded,
         source,

@@ -193,8 +193,8 @@
       "hexColorAria": "Warna HEX tanda air"
     },
     "preview": {
-      "title": "Pratinjau Interaktif & Kanvas Redaksi",
-      "description": "Seret di ruang kosong untuk menggambar persegi panjang redaksi baru, atau seret persegi panjang yang ada maupun titik pegangannya untuk memindahkan dan mengubah ukurannya.",
+      "title": "Pratinjau Interaktif & Kanvas Penyamaran",
+      "description": "Seret di ruang kosong untuk menggambar persegi panjang penyamaran baru, atau seret persegi panjang yang ada maupun titik pegangannya untuk memindahkan dan mengubah ukurannya.",
       "exitFullscreen": "Keluar dari layar penuh",
       "fullscreen": "Layar penuh",
       "enterFullscreen": "Masuk ke layar penuh",
@@ -210,11 +210,11 @@
       "clearAll": "Hapus Semua"
     },
     "redaction": {
-      "title": "Opsi Penyamaran & Redaksi",
+      "title": "Opsi Penyamaran & Sensor",
       "description": "Gambar, seret untuk memindahkan, atau ubah ukuran persegi panjang di atas kolom sensitif (nomor ID, tanggal lahir, alamat, tanda tangan) untuk memikselasi, memburamkan, atau menghitamkannya.",
-      "areasHeading": "Area yang Diredaksi ({{count}})",
-      "removeAreaAria": "Hapus area redaksi {{index}}",
-      "styleLabel": "Gaya Redaksi",
+      "areasHeading": "Area yang Disamarkan ({{count}})",
+      "removeAreaAria": "Hapus area penyamaran {{index}}",
+      "styleLabel": "Gaya Penyamaran",
       "mosaicBlockSize": "Ukuran Blok Mosaik",
       "blurStrength": "Kekuatan Buram"
     },
@@ -229,7 +229,7 @@
     },
     "stats": {
       "dimensions": "Dimensi",
-      "redactedAreas": "Area yang Diredaksi",
+      "redactedAreas": "Area yang Disamarkan",
       "watermark": "Tanda Air",
       "watermarkActive": "Aktif",
       "watermarkOff": "Mati",

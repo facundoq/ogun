@@ -39,7 +39,7 @@
     "pageCount_one": "{{count}} पृष्ठ",
     "pageCount_other": "{{count}} पृष्ठे",
     "pdfVersion": "PDF {{version}}",
-    "encryptedSuffix": " · एनक्रिप्टेड",
+    "encryptedSuffix": " · एन्क्रिप्टेड",
     "removeFile": "फाइल काढा",
     "pageRangesTitle": "पृष्ठ श्रेणी",
     "optionsTitle": "पर्याय",

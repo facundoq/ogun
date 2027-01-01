@@ -43,10 +43,10 @@
     },
     "html": {
       "directionLabel": "Yön",
-      "escape": "Varlıkları Kaçır",
+      "escape": "Varlıkları Kodla (Escape)",
       "unescape": "Varlıkları Çöz",
       "inputLabel": "HTML / Metin Girdisi",
-      "escapedOutput": "Kaçırılmış HTML Varlıkları",
+      "escapedOutput": "Kodlanmış HTML Varlıkları",
       "decodedOutput": "Çözülmüş Metin"
     },
     "ua": {

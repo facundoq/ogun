@@ -229,7 +229,7 @@
     },
     "stats": {
       "dimensions": "Abmessungen",
-      "redactedAreas": "Bereiche",
+      "redactedAreas": "Geschwärzte Bereiche",
       "watermark": "Wasserzeichen",
       "watermarkActive": "Aktiv",
       "watermarkOff": "Aus",

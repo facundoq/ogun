@@ -43,8 +43,8 @@
     },
     "html": {
       "directionLabel": "Mwelekeo",
-      "escape": "Escape Entities",
-      "unescape": "Unescape Entities",
+      "escape": "Badilisha Herufi Maalum (Escape)",
+      "unescape": "Rejesha Herufi Maalum (Unescape)",
       "inputLabel": "Ingizo la HTML / Maandishi",
       "escapedOutput": "HTML Entities Zilizofanyiwa Escape",
       "decodedOutput": "Maandishi Yaliyosimbuliwa"

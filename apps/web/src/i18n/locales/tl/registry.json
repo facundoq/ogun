@@ -42,7 +42,7 @@
     },
     "crypto-keygen": {
       "name": "Tagagawa ng Pares ng Susi ng SSH (Ed25519)",
-      "description": "Gumawa ng mga lokal na OpenSSH Ed25519 public/private keypair at SHA-256 fingerprint nang offline."
+      "description": "Gumawa ng mga lokal na pampubliko/pribadong pares ng susi ng OpenSSH Ed25519 at SHA-256 fingerprint nang offline."
     },
     "crypto-totp": {
       "name": "TOTP / 2FA Code Generator at otpauth Tester",
@@ -114,7 +114,7 @@
     },
     "calc-compound": {
       "name": "Kalkulador ng Pinagsamang Interes",
-      "description": "Kwentahin ang paglago ng compound interest na may regular na kontribusyon, dalas ng compounding, APY, pagsasaayos sa inflation, interactive na chart, at pag-export ng CSV schedule nang lokal."
+      "description": "Kwentahin ang paglago ng pinagsamang interes na may regular na kontribusyon, dalas ng compounding, APY, pagsasaayos sa inflation, interactive na chart, at pag-export ng CSV schedule nang lokal."
     },
     "calc-loan": {
       "name": "Loan, Mortgage at Amortization Calculator",

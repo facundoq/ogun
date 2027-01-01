@@ -142,7 +142,7 @@
       "capacity": "Maksimum RGB-LSB kapasitesi: <strong>{{capacity}} bayt</strong>",
       "secretMessageLabel": "Gizli Mesaj",
       "revealedMessageLabel": "Açığa Çıkarılan Gizli Mesaj",
-      "passphraseLabel": "İsteğe Bağlı AES-256-GCM Parolası",
+      "passphraseLabel": "İsteğe Bağlı AES-256-GCM Parola İfadesi",
       "passphrasePlaceholderHide": "Düz metin LSB için boş bırakın",
       "passphrasePlaceholderReveal": "Yalnızca şifreliyse gereklidir",
       "statPayload": "Yük",
@@ -151,7 +151,7 @@
       "embedAction": "PNG İçine Göm",
       "extractAction": "Gizli Mesajı Çıkar",
       "emptyMessageError": "Gizlemek için bir gizli mesaj girin.",
-      "passphraseRequiredError": "Bu PNG şifreli bir gizli mesaj içeriyor — şifreyi çözmek için parolayı girin."
+      "passphraseRequiredError": "Bu PNG şifreli bir gizli mesaj içeriyor — şifreyi çözmek için parola ifadesini girin."
     }
   },
   "imgObfuscate": {

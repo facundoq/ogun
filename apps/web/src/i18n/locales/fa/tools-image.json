@@ -88,7 +88,7 @@
   },
   "imgAdvanced": {
     "common": {
-      "decodeFailed": "رمزگشایی تصویر {{name}} ناموفق بود",
+      "decodeFailed": "کدگشایی تصویر {{name}} ناموفق بود",
       "canvasUnavailable": "زمینه Canvas 2D در دسترس نیست"
     },
     "compare": {
@@ -144,14 +144,14 @@
       "revealedMessageLabel": "پیام محرمانه آشکارشده",
       "passphraseLabel": "عبارت عبور اختیاری AES-256-GCM",
       "passphrasePlaceholderHide": "برای LSB متن ساده خالی بگذارید",
-      "passphrasePlaceholderReveal": "تنها در صورت رمزگذاری لازم است",
+      "passphrasePlaceholderReveal": "تنها در صورت رمزنگاری لازم است",
       "statPayload": "محموله",
-      "statEncrypted": "رمزگذاری‌شده",
+      "statEncrypted": "رمزنگاری‌شده",
       "statEncryptedNo": "خیر",
       "embedAction": "تعبیه در PNG",
       "extractAction": "استخراج پیام پنهان",
       "emptyMessageError": "یک پیام محرمانه برای پنهان کردن وارد کنید.",
-      "passphraseRequiredError": "این PNG حاوی یک پیام محرمانه رمزگذاری‌شده است — برای رمزگشایی عبارت عبور را وارد کنید."
+      "passphraseRequiredError": "این PNG حاوی یک پیام محرمانه رمزنگاری‌شده است — برای رمزگشایی عبارت عبور را وارد کنید."
     }
   },
   "imgObfuscate": {
@@ -166,9 +166,9 @@
       "copyOnlyText": "کپی یا بازتوزیع نشود — {{date}}"
     },
     "errors": {
-      "decodeFailed": "امکان رمزگشایی این تصویر در مرورگر وجود نداشت.",
+      "decodeFailed": "امکان کدگشایی این تصویر در مرورگر وجود نداشت.",
       "canvasUnavailable": "زمینه Canvas 2D در دسترس نیست",
-      "encodeFailed": "رمزگذاری تصویر مبهم‌شده ناموفق بود."
+      "encodeFailed": "کدگذاری تصویر مبهم‌شده ناموفق بود."
     },
     "source": {
       "title": "تصویر کارت شناسایی یا سند اسکن‌شده",
@@ -242,11 +242,11 @@
   },
   "imgStudio": {
     "convert": {
-      "encodingStage": "در حال رمزگذاری {{codec}}...",
+      "encodingStage": "در حال کدگذاری {{codec}}...",
       "convertingStage": "در حال تبدیل {{current}}/{{total}}: {{name}}",
       "packingZipStage": "در حال بسته‌بندی آرشیو ZIP...",
       "sourceTitle": "تصاویر مبدأ",
-      "sourceInfo": "قدرت‌گرفته از کدک‌های Squoosh WASM (WebP، AVIF، JXL، MozJPEG، OxiPNG) به‌همراه GIF/BMP/ICO، با رمزگشایی شفاف ورودی‌های AVIF، JXL و HEIC/HEIF آیفون و خروجی ZIP دسته‌ای چندفایلی.",
+      "sourceInfo": "قدرت‌گرفته از کدک‌های Squoosh WASM (WebP، AVIF، JXL، MozJPEG، OxiPNG) به‌همراه GIF/BMP/ICO، با کدگشایی شفاف ورودی‌های AVIF، JXL و HEIC/HEIF آیفون و خروجی ZIP دسته‌ای چندفایلی.",
       "dropzone": "یک یا چند تصویر را رها کنید (PNG، JPG، WebP، HEIC، AVIF، JXL)",
       "formatTitle": "فرمت خروجی و تنظیمات کدک",
       "targetFormat": "فرمت مقصد",
@@ -752,13 +752,13 @@
       "apply": "اعمال"
     },
     "errors": {
-      "encodeFailed": "رمزگذاری {{mimeType}} ناموفق بود",
-      "decodeImageFailed": "رمزگشایی فایل تصویر ناموفق بود.",
+      "encodeFailed": "کدگذاری {{mimeType}} ناموفق بود",
+      "decodeImageFailed": "کدگشایی فایل تصویر ناموفق بود.",
       "projectTooLarge": "فایل پروژه از حداکثر حجم مجاز (50 MB) بیشتر است.",
       "invalidProject": "فایل پروژه نقاشی ogun نامعتبر است.",
       "invalidLayerEntry": "ورودی لایه در فایل پروژه نامعتبر است.",
       "invalidLayerUrl": "نشانی تصویر لایه در فایل پروژه نامعتبر یا ناامن است.",
-      "decodeLayerFailed": "رمزگشایی لایه \"{{name}}\" ناموفق بود"
+      "decodeLayerFailed": "کدگشایی لایه \"{{name}}\" ناموفق بود"
     }
   }
 }

@@ -126,7 +126,7 @@
     },
     "net-url": {
       "name": "Pengurai URL, Punycode, Entitas HTML & Inspektor UA",
-      "description": "Bedah URL & parameter kueri, deteksi homograf Punycode/IDN, loloskan (escape) entitas HTML, jelajahi kode HTTP, dan urai User-Agent secara offline."
+      "description": "Bedah URL & parameter kueri, deteksi homograf Punycode/IDN, escape entitas HTML, jelajahi kode HTTP, dan urai User-Agent secara offline."
     },
     "calc-programmer": {
       "name": "Kalkulator Pemrogram & Bitwise",

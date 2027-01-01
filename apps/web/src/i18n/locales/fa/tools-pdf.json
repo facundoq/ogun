@@ -39,7 +39,7 @@
     "pageCount_one": "{{count}} صفحه",
     "pageCount_other": "{{count}} صفحه",
     "pdfVersion": "PDF {{version}}",
-    "encryptedSuffix": " · رمزگذاری‌شده",
+    "encryptedSuffix": " · رمزنگاری‌شده",
     "removeFile": "حذف فایل",
     "pageRangesTitle": "بازه‌های صفحات",
     "optionsTitle": "گزینه‌ها",

@@ -142,7 +142,7 @@
       "capacity": "ความจุ RGB-LSB สูงสุด: <strong>{{capacity}} ไบต์</strong>",
       "secretMessageLabel": "ข้อความลับ",
       "revealedMessageLabel": "ข้อความลับที่เปิดเผยได้",
-      "passphraseLabel": "รหัสผ่าน AES-256-GCM (ไม่บังคับ)",
+      "passphraseLabel": "วลีรหัสผ่าน AES-256-GCM (ไม่บังคับ)",
       "passphrasePlaceholderHide": "เว้นว่างไว้สำหรับ LSB แบบข้อความธรรมดา",
       "passphrasePlaceholderReveal": "จำเป็นเฉพาะกรณีที่เข้ารหัสไว้",
       "statPayload": "ขนาดข้อมูล",
@@ -151,7 +151,7 @@
       "embedAction": "ฝังลงใน PNG",
       "extractAction": "ดึงข้อความที่ซ่อนอยู่",
       "emptyMessageError": "กรอกข้อความลับที่ต้องการซ่อน",
-      "passphraseRequiredError": "PNG นี้มีข้อความลับที่เข้ารหัสไว้ — กรอกรหัสผ่านเพื่อถอดรหัส"
+      "passphraseRequiredError": "PNG นี้มีข้อความลับที่เข้ารหัสไว้ — กรอกวลีรหัสผ่านเพื่อถอดรหัส"
     }
   },
   "imgObfuscate": {

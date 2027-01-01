@@ -208,17 +208,17 @@
     },
     "frames": {
       "waitForFrame": "Poczekaj na załadowanie klatki wideo przed jej zapisaniem.",
-      "title": "Ekstraktor klatek wideo i arkusz kontaktowy",
-      "description": "Zapisuj pojedyncze klatki natychmiast przez canvas przeglądarki lub wyodrębniaj serię ZIP + arkusz kontaktowy przez FFmpeg. (Dla Wideo→GIF użyj Konwertera formatów wideo.)",
+      "title": "Wyodrębnianie klatek wideo i arkusz stykowy",
+      "description": "Zapisuj pojedyncze klatki natychmiast przez canvas przeglądarki lub wyodrębniaj serię ZIP + arkusz stykowy przez FFmpeg. (Dla Wideo→GIF użyj Konwertera formatów wideo.)",
       "dropLabel": "Upuść klip wideo",
       "frameFormat": "Format klatki",
       "burstFps": "FPS serii",
       "maxFrames": "Maks. klatek",
       "gridCols": "Kolumny siatki",
       "grabFrame": "Zapisz bieżącą klatkę ({{format}})",
-      "contactSheetAlt": "Arkusz kontaktowy wideo",
-      "downloadContactSheet": "Pobierz arkusz kontaktowy PNG",
-      "extractBurst": "Wyodrębnij serię ZIP + arkusz kontaktowy"
+      "contactSheetAlt": "Arkusz stykowy wideo",
+      "downloadContactSheet": "Pobierz arkusz stykowy PNG",
+      "extractBurst": "Wyodrębnij serię ZIP + arkusz stykowy"
     },
     "video": {
       "title": "Łączenie, prędkość, odwracanie i obracanie wideo",

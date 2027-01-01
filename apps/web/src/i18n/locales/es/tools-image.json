@@ -64,10 +64,10 @@
       "instructions": "Haz clic o toca un píxel de la imagen para elegir el color clave",
       "loupeAria": "Vista previa de la lupa de píxeles",
       "currentLabel": "Actual:",
-      "imageAria": "Haz clic en un píxel de la imagen para elegir el color Chroma Key"
+      "imageAria": "Haz clic en un píxel de la imagen para elegir el color de croma"
     },
     "input": {
-      "title": "Eliminador de fondo por Chroma Key",
+      "title": "Eliminador de fondo por croma",
       "description": "Elimina fondos sólidos o de pantalla verde/azul en vivo al elegir un color y ajustar la tolerancia.",
       "info": "Se ejecuta al instante en Rust WASM sin descargas. Compatible con entradas PNG, JPG, WebP, HEIC/HEIF y JXL.",
       "dropzone": "Suelta una imagen (PNG, JPG, WebP, HEIC, JXL)",
@@ -80,7 +80,7 @@
     },
     "stats": {
       "engine": "Motor",
-      "engineValue": "Chroma Key",
+      "engineValue": "Croma",
       "keyColor": "Color clave",
       "output": "Salida",
       "outputValue": "PNG (Alfa)"

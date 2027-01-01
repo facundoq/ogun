@@ -2,8 +2,8 @@
   "templatesDesc": "Pakia mtiririko wa kazi uliotayarishwa ili kuuhariri au kuuendesha.",
   "templates": {
     "tpl-id-redact-pdf": {
-      "name": "Ficha Kitambulisho → Finyaza → PDF",
-      "description": "Ficha sehemu nyeti kwa njia shirikishi na weka alama ya maji ya usalama, finyaza hadi WebP, kisha unganisha kuwa PDF safi.",
+      "name": "Ficha Kitambulisho → Finya → PDF",
+      "description": "Ficha sehemu nyeti kwa njia shirikishi na weka alama ya maji ya usalama, finya hadi WebP, kisha unganisha kuwa PDF safi.",
       "step1Note": "Ficha sehemu nyeti za kitambulisho na weka alama yako ya maji, kisha ubofye Endelea na Mtiririko wa Kazi."
     },
     "tpl-draw-favicon": {
@@ -13,7 +13,7 @@
     },
     "tpl-photo-privacy-webp": {
       "name": "Faragha ya Picha na Uboreshaji wa Wavuti",
-      "description": "Ondoa metadata ya EXIF/GPS, punguza ukubwa hadi upana wa juu wa 1280px, na finyaza kwa WebP katika ubora wa 80%."
+      "description": "Ondoa metadata ya EXIF/GPS, punguza ukubwa hadi upana wa juu wa 1280px, na finya kwa WebP katika ubora wa 80%."
     },
     "tpl-csv-json-base64": {
       "name": "CSV → JSON Iliyopangwa → Base64",
@@ -24,7 +24,7 @@
   "stepsCount_other": "Hatua {{count}}",
   "deleteWorkflowAria": "Futa mtiririko wa kazi {{name}}",
   "loadedTemplate": "Kiolezo \"{{name}}\" kimepakiwa",
-  "duplicatedAs": "Imenakiliwa kama \"{{name}}\"",
+  "duplicatedAs": "Imerudufiwa kama \"{{name}}\"",
   "customWorkflow": "Mtiririko Maalum",
   "fields": {
     "name": "Jina",

@@ -142,7 +142,7 @@
       "capacity": "Capacidade máx. RGB-LSB: <strong>{{capacity}} bytes</strong>",
       "secretMessageLabel": "Mensagem secreta",
       "revealedMessageLabel": "Mensagem secreta revelada",
-      "passphraseLabel": "Frase secreta AES-256-GCM opcional",
+      "passphraseLabel": "Frase-senha AES-256-GCM opcional",
       "passphrasePlaceholderHide": "Deixe vazio para LSB em texto puro",
       "passphrasePlaceholderReveal": "Obrigatória apenas se criptografada",
       "statPayload": "Carga útil",
@@ -151,7 +151,7 @@
       "embedAction": "Incorporar no PNG",
       "extractAction": "Extrair mensagem oculta",
       "emptyMessageError": "Digite uma mensagem secreta para ocultar.",
-      "passphraseRequiredError": "Este PNG contém uma mensagem oculta criptografada — digite a frase secreta para descriptografar."
+      "passphraseRequiredError": "Este PNG contém uma mensagem oculta criptografada — digite a frase-senha para descriptografar."
     }
   },
   "imgObfuscate": {

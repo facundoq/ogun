@@ -400,7 +400,7 @@ export default defineConfig(({ mode }) => {
           },
           file_handlers: [
             {
-              action: `${base}pdf-viewer`,
+              action: base,
               accept: {
                 'application/pdf': ['.pdf'],
               },

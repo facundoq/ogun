@@ -142,7 +142,7 @@
       "capacity": "Maks. pojemność RGB-LSB: <strong>{{capacity}} bajtów</strong>",
       "secretMessageLabel": "Tajna wiadomość",
       "revealedMessageLabel": "Odkryta tajna wiadomość",
-      "passphraseLabel": "Opcjonalne hasło AES-256-GCM",
+      "passphraseLabel": "Opcjonalna fraza hasłowa AES-256-GCM",
       "passphrasePlaceholderHide": "Pozostaw puste dla nieszyfrowanego LSB",
       "passphrasePlaceholderReveal": "Wymagane tylko, jeśli zaszyfrowano",
       "statPayload": "Ładunek",
@@ -151,7 +151,7 @@
       "embedAction": "Osadź w PNG",
       "extractAction": "Wyodrębnij ukrytą wiadomość",
       "emptyMessageError": "Wpisz tajną wiadomość do ukrycia.",
-      "passphraseRequiredError": "Ten plik PNG zawiera zaszyfrowaną ukrytą wiadomość — wpisz hasło, aby ją odszyfrować."
+      "passphraseRequiredError": "Ten plik PNG zawiera zaszyfrowaną ukrytą wiadomość — wpisz frazę hasłową, aby ją odszyfrować."
     }
   },
   "imgObfuscate": {
@@ -193,8 +193,8 @@
       "hexColorAria": "Kod HEX koloru znaku wodnego"
     },
     "preview": {
-      "title": "Interaktywny podgląd i obszar redakcji",
-      "description": "Przeciągnij po pustym miejscu, aby narysować nowy prostokąt redakcji, lub przeciągnij istniejący prostokąt bądź jego uchwyty, aby go przesunąć i zmienić rozmiar.",
+      "title": "Interaktywny podgląd i obszar maskowania",
+      "description": "Przeciągnij po pustym miejscu, aby narysować nowy prostokąt maskowania, lub przeciągnij istniejący prostokąt bądź jego uchwyty, aby go przesunąć i zmienić rozmiar.",
       "exitFullscreen": "Opuść tryb pełnoekranowy",
       "fullscreen": "Pełny ekran",
       "enterFullscreen": "Wejdź w tryb pełnoekranowy",
@@ -210,11 +210,11 @@
       "clearAll": "Wyczyść wszystko"
     },
     "redaction": {
-      "title": "Opcje anonimizacji i redakcji",
+      "title": "Opcje anonimizacji i maskowania",
       "description": "Rysuj, przeciągaj lub zmieniaj rozmiar prostokątów nad wrażliwymi polami (numery dokumentów, data urodzenia, adres, podpis), aby je spikselizować, rozmyć lub zakryć.",
-      "areasHeading": "Zredagowane obszary ({{count}})",
-      "removeAreaAria": "Usuń zredagowany obszar {{index}}",
-      "styleLabel": "Styl redakcji",
+      "areasHeading": "Zamaskowane obszary ({{count}})",
+      "removeAreaAria": "Usuń zamaskowany obszar {{index}}",
+      "styleLabel": "Styl maskowania",
       "mosaicBlockSize": "Rozmiar bloku mozaiki",
       "blurStrength": "Siła rozmycia"
     },
@@ -229,7 +229,7 @@
     },
     "stats": {
       "dimensions": "Wymiary",
-      "redactedAreas": "Zredagowane obszary",
+      "redactedAreas": "Zamaskowane obszary",
       "watermark": "Znak wodny",
       "watermarkActive": "Aktywny",
       "watermarkOff": "Wyłączony",

@@ -117,7 +117,7 @@
       "description": "Tính cục bộ tăng trưởng lãi kép với khoản đóng góp định kỳ, tần suất gộp lãi, APY, điều chỉnh lạm phát, biểu đồ tương tác và xuất lịch trình CSV."
     },
     "calc-loan": {
-      "name": "Máy tính Khoản vay, Thế chấp & Khấu hao",
+      "name": "Máy tính Khoản vay, Thế chấp & Lịch trả nợ",
       "description": "Tính cục bộ khoản thanh toán vay/thế chấp, tiền lãi tiết kiệm khi trả thêm, biểu đồ tất toán và lịch trả nợ CSV."
     },
     "calc-subnet": {

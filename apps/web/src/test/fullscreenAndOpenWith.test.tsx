@@ -249,7 +249,7 @@ describe('Android Open With & Fullscreen Mode', () => {
     expect(screen.getByText('scan.png')).toBeInTheDocument();
   });
 
-  it('routes a cold-start Android Open With single PDF directly to /pdf-viewer', async () => {
+  it('loads a cold-start Android Open With single PDF into SmartDropHub on / and auto-detects it', async () => {
     mockState.pendingSharePayload = {
       id: 2,
       files: [
@@ -266,17 +266,21 @@ describe('Android Open With & Fullscreen Mode', () => {
         <MemoryRouter initialEntries={['/']}>
           <NativeShareListener />
           <PathIndicator />
+          <SmartDropHub />
         </MemoryRouter>
       </ThemeProvider>,
     );
 
     await waitFor(() => {
-      expect(screen.getByTestId('path')).toHaveTextContent('/pdf-viewer');
+      expect(screen.getByText('File loaded — choose what to do')).toBeInTheDocument();
+      expect(screen.getByText('contract.pdf')).toBeInTheDocument();
+      expect(screen.getByText(/PDF Document/i)).toBeInTheDocument();
+      expect(screen.getByText('PDF Viewer')).toBeInTheDocument();
     });
-    const handoff = consumePendingHandoff('pdf-viewer');
-    expect(handoff?.files?.[0].name).toBe('contract.pdf');
-    expect(handoff?.files?.[0].type).toBe('application/pdf');
+    expect(screen.getByTestId('path')).toHaveTextContent('/');
+    expect(consumePendingHandoff('pdf-viewer')).toBeNull();
     expect(getSmartDropSnapshot().files[0].name).toBe('contract.pdf');
+    expect(getSmartDropSnapshot().files[0].type).toBe('application/pdf');
   });
 
   it('handles warm-start androidShareAvailable and deduplicates identical share IDs across push and pull', async () => {
@@ -312,15 +316,22 @@ describe('Android Open With & Fullscreen Mode', () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByTestId('path')).toHaveTextContent('/pdf-viewer');
+      expect(screen.getByText('shared-doc.pdf')).toBeInTheDocument();
+      expect(screen.getByText(/PDF Document/i)).toBeInTheDocument();
     });
-    expect(consumePendingHandoff('pdf-viewer')?.files?.[0].name).toBe('shared-doc.pdf');
+    expect(screen.getByTestId('path')).toHaveTextContent('/');
+    expect(consumePendingHandoff('pdf-viewer')).toBeNull();
 
-    // A second delivery with the exact same ID must be ignored
+    // Clear and re-dispatch the exact same ID; it must be ignored
+    fireEvent.click(screen.getByRole('button', { name: /Clear/i }));
+    await waitFor(() => {
+      expect(screen.queryByText('shared-doc.pdf')).toBeNull();
+    });
+
     await act(async () => {
       window.dispatchEvent(new CustomEvent('ogun:android-share', { detail: payload }));
     });
-    expect(consumePendingHandoff('pdf-viewer')).toBeNull();
+    expect(screen.queryByText('shared-doc.pdf')).toBeNull();
   });
 
   it('toggles fullscreen via Config switch, hides header, calls OgunSystem.setFullscreen, shows floating exit, and exits on Escape', async () => {

@@ -24,7 +24,7 @@
   "stepsCount_other": "{{count}} مرحله",
   "deleteWorkflowAria": "حذف گردش کار {{name}}",
   "loadedTemplate": "الگوی “{{name}}” بارگذاری شد",
-  "duplicatedAs": "با نام “{{name}}” کپی شد",
+  "duplicatedAs": "با نام «{{name}}» تکثیر شد",
   "customWorkflow": "گردش کار سفارشی",
   "fields": {
     "name": "نام",
@@ -34,7 +34,7 @@
   "chainMismatch": "عدم تطابق نوع در زنجیره",
   "unsavedEdits": "تغییرات ذخیره‌نشده",
   "saveLocally": "ذخیره محلی",
-  "duplicate": "کپی‌برداری",
+  "duplicate": "تکثیر",
   "downloadFile": "دانلود فایل",
   "pipelineDesc": "هر ابزار را پیکربندی کرده و خروجی‌ها را به ترتیب به هم متصل کنید.",
   "noStepsTitle": "هنوز هیچ مرحله‌ای اضافه نشده است",

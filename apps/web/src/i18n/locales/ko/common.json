@@ -198,8 +198,8 @@
     "passwordTitle": "암호로 보호된 PDF",
     "passwordDescription": "로컬에서 보려면 문서 암호를 입력하세요.",
     "passwordIncorrect": "암호가 올바르지 않습니다. 다시 시도해 주세요.",
-    "passwordAria": "PDF 암호",
-    "passwordPlaceholder": "PDF 암호 입력",
+    "passwordAria": "PDF 비밀번호",
+    "passwordPlaceholder": "PDF 비밀번호 입력",
     "unlockAndView": "잠금 해제 및 보기",
     "passwordTip": "팁: <strong>다른 도구로 열기 → PDF 잠금 해제</strong>를 사용하면 암호 보호를 영구적으로 제거할 수 있습니다."
   }

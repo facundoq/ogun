@@ -146,7 +146,7 @@
   "cryptoKeygen": {
     "regenerate": "Gumawa Ulit",
     "optionsTitle": "Mga Opsyon ng Pares ng Susi ng SSH",
-    "optionsDescription": "Awtomatikong gumagawa ng bagong Ed25519 keypair sa tuwing magbabago ang mga opsyon.",
+    "optionsDescription": "Awtomatikong gumagawa ng bagong pares ng susi ng Ed25519 sa tuwing magbabago ang mga opsyon.",
     "commentLabel": "Komento sa Susi",
     "commentPlaceholder": "you@hostname",
     "passphraseLabel": "Passphrase ng Pribadong Susi (Opsyonal)",

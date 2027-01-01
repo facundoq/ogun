@@ -195,9 +195,9 @@
     "preview": {
       "title": "Interactive na Preview at Redaction Canvas",
       "description": "I-drag sa bakanteng espasyo upang gumuhit ng bagong parihaba ng redaction, o i-drag ang kasalukuyang parihaba o ang mga handle nito upang ilipat at baguhin ang laki.",
-      "exitFullscreen": "Lumabas sa fullscreen",
-      "fullscreen": "Fullscreen",
-      "enterFullscreen": "Pumasok sa fullscreen",
+      "exitFullscreen": "Lumabas sa buong screen",
+      "fullscreen": "Buong screen",
+      "enterFullscreen": "Pumasok sa buong screen",
       "canvasAria": "Interactive na canvas para sa pag-obfuscate ng ID"
     },
     "styles": {
@@ -454,10 +454,10 @@
       "allToolsDialogAria": "Lahat ng tool sa pagguhit at pag-edit",
       "toolOptionsAria": "Mga opsyon ng tool",
       "toolOptionsTitle": "I-toggle ang mga opsyon ng tool",
-      "fullscreen": "Fullscreen",
-      "exitFullscreen": "Lumabas sa fullscreen",
-      "enterFullscreenTitle": "Pumasok sa fullscreen",
-      "exitFullscreenTitle": "Lumabas sa fullscreen"
+      "fullscreen": "Buong screen",
+      "exitFullscreen": "Lumabas sa buong screen",
+      "enterFullscreenTitle": "Pumasok sa buong screen",
+      "exitFullscreenTitle": "Lumabas sa buong screen"
     },
     "options": {
       "size": "Laki",

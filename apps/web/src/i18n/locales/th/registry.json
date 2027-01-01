@@ -90,7 +90,7 @@
     },
     "text-accents": {
       "name": "ตัวลบเครื่องหมายกำกับเสียงและวรรณยุกต์",
-      "description": "ลบ accent และ diacritics ออกจากข้อความ Unicode เพื่อสร้างผลลัพธ์ ASCII ที่สะอาด"
+      "description": "ลบเครื่องหมายกำกับเสียงและวรรณยุกต์ออกจากข้อความ Unicode เพื่อสร้างผลลัพธ์ ASCII ที่สะอาด"
     },
     "text-lorem": {
       "name": "ตัวสร้าง Lorem Ipsum และ Mock JSON",

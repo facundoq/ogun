@@ -14,7 +14,6 @@ import {
   getSmartDropSnapshot,
   INCOMING_SHARE_EVENT,
   inferMimeFromFilename,
-  isSinglePdfPayload,
   isZipFile,
   readRawFilesToLoaded,
   sanitizePlatformFilename,
@@ -61,16 +60,6 @@ export function SmartDropHub() {
     (incoming: ToolHandoff) => {
       if (incoming.files && incoming.files.length > 0) {
         const nextSource = incoming.source === 'android-share' ? 'android-share' : 'share-target';
-        if (isSinglePdfPayload(incoming.files)) {
-          setSmartDropSnapshot({ text: '', files: incoming.files, source: nextSource });
-          setPendingHandoff({
-            targetToolId: 'pdf-viewer',
-            files: incoming.files,
-            source: nextSource,
-          });
-          navigate('/pdf-viewer');
-          return;
-        }
         setFiles(incoming.files);
         setText('');
         setSource(nextSource);
@@ -82,7 +71,7 @@ export function SmartDropHub() {
         setFocusIncomingSeq((n) => n + 1);
       }
     },
-    [navigate],
+    [],
   );
 
   // Consume any share-target or Android share intent queued before mount, and listen live
@@ -111,29 +100,12 @@ export function SmartDropHub() {
           registerFileHandle(item.bytes, handles[idx]);
         });
       }
-      if (isSinglePdfPayload(loaded)) {
-        const pdfTool = getToolById('pdf-viewer');
-        void recordRecentInput({
-          toolId: pdfTool.id,
-          toolName: pdfTool.name,
-          toolPath: pdfTool.path,
-          file: loaded[0],
-        });
-        setSmartDropSnapshot({ text: '', files: loaded, source: 'smart-drop' });
-        setPendingHandoff({
-          targetToolId: 'pdf-viewer',
-          files: loaded,
-          source: 'smart-drop',
-        });
-        navigate('/pdf-viewer');
-        return;
-      }
       setFiles(loaded);
       setText('');
       setSource('smart-drop');
       setPasteFeedback(null);
     },
-    [navigate],
+    [],
   );
 
   // Global window paste on Home page when focus is outside inputs

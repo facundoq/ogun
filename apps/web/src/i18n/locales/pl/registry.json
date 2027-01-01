@@ -25,8 +25,8 @@
       "description": "Generuj masowo UUID v4/v7, ULID i niestandardowe NanoID lokalnie bez żadnych zapytań sieciowych."
     },
     "crypto-password": {
-      "name": "Generator haseł, fraz i kodów PIN",
-      "description": "Twórz kryptograficznie bezpieczne hasła, frazy Diceware i numeryczne kody PIN ze statystykami entropii."
+      "name": "Generator haseł, fraz hasłowych i kodów PIN",
+      "description": "Twórz kryptograficznie bezpieczne hasła, frazy hasłowe Diceware i numeryczne kody PIN ze statystykami entropii."
     },
     "crypto-jwt": {
       "name": "Dekoder i inspektor JWT",
@@ -117,8 +117,8 @@
       "description": "Obliczaj lokalnie wzrost z procentem składanym, regularnymi wpłatami, kapitalizacją, APY, korektą o inflację, interaktywnymi wykresami i eksportem harmonogramu do CSV."
     },
     "calc-loan": {
-      "name": "Kalkulator kredytu, hipoteki i amortyzacji",
-      "description": "Obliczaj lokalnie raty kredytu i hipoteki, oszczędności na nadpłatach, wykresy spłat i harmonogramy amortyzacji w CSV."
+      "name": "Kalkulator kredytu, hipoteki i harmonogramu spłat",
+      "description": "Obliczaj lokalnie raty kredytu i hipoteki, oszczędności na nadpłatach, wykresy spłat i harmonogramy spłat w CSV."
     },
     "calc-subnet": {
       "name": "Kalkulator CIDR i podsieci",

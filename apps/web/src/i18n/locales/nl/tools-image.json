@@ -142,7 +142,7 @@
       "capacity": "Max. RGB-LSB-capaciteit: <strong>{{capacity}} bytes</strong>",
       "secretMessageLabel": "Geheim bericht",
       "revealedMessageLabel": "Onthuld geheim bericht",
-      "passphraseLabel": "Optionele AES-256-GCM-wachtwoordzin",
+      "passphraseLabel": "Optionele AES-256-GCM-wachtzin",
       "passphrasePlaceholderHide": "Laat leeg voor onversleutelde LSB",
       "passphrasePlaceholderReveal": "Alleen vereist indien versleuteld",
       "statPayload": "Payload",
@@ -151,7 +151,7 @@
       "embedAction": "Inbedden in PNG",
       "extractAction": "Verborgen bericht extraheren",
       "emptyMessageError": "Voer een geheim bericht in om te verbergen.",
-      "passphraseRequiredError": "Deze PNG bevat een versleuteld verborgen bericht — voer de wachtwoordzin in om te ontsleutelen."
+      "passphraseRequiredError": "Deze PNG bevat een versleuteld verborgen bericht — voer de wachtzin in om te ontsleutelen."
     }
   },
   "imgObfuscate": {
@@ -586,7 +586,7 @@
       "deleteLayer": "Laag verwijderen",
       "reorderLayer": "Laag herordenen",
       "mergeDown": "Omlaag samenvoegen",
-      "flattenImage": "Afbeelding plat maken",
+      "flattenImage": "Afbeelding platmaken",
       "flipLayer": "Laag spiegelen",
       "rotateLayer90": "Laag 90° roteren",
       "filter": "Filter: {{label}}",
@@ -669,7 +669,7 @@
       "merge": "Samenvoegen",
       "mergeDownTitle": "Omlaag samenvoegen",
       "mergeDownAria": "Laag omlaag samenvoegen",
-      "flatten": "Plat maken",
+      "flatten": "Platmaken",
       "flattenTitle": "Alle zichtbare lagen samenvoegen tot één",
       "deleteTitle": "Laag verwijderen",
       "deleteAria": "Actieve laag verwijderen"

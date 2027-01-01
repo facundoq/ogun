@@ -151,7 +151,7 @@
       "embedAction": "PNG માં ઉમેરો",
       "extractAction": "છુપાયેલો સંદેશ કાઢો",
       "emptyMessageError": "છુપાવવા માટે ગુપ્ત સંદેશ દાખલ કરો.",
-      "passphraseRequiredError": "આ PNG માં એન્ક્રિપ્ટેડ ગુપ્ત સંદેશ છે — ડીક્રિપ્ટ કરવા માટે પાસફ્રેઝ દાખલ કરો."
+      "passphraseRequiredError": "આ PNG માં એન્ક્રિપ્ટેડ ગુપ્ત સંદેશ છે — ડિક્રિપ્ટ કરવા માટે પાસફ્રેઝ દાખલ કરો."
     }
   },
   "imgObfuscate": {

@@ -25,8 +25,8 @@
       "description": "Genera UUID v4/v7, ULID y NanoID personalizados por lotes en local sin llamadas de red."
     },
     "crypto-password": {
-      "name": "Generador de contraseñas, frases y PIN",
-      "description": "Genera contraseñas criptográficamente seguras, frases de paso Diceware y PIN numéricos con estadísticas de entropía."
+      "name": "Generador de contraseñas, frases de contraseña y PIN",
+      "description": "Genera contraseñas criptográficamente seguras, frases de contraseña Diceware y PIN numéricos con estadísticas de entropía."
     },
     "crypto-jwt": {
       "name": "Decodificador e inspector de JWT",
@@ -226,7 +226,7 @@
     },
     "doc-viewer": {
       "name": "Visor de documentos (DOCX / ODT / RTF / EPUB / MD / HTML)",
-      "description": "Lee DOCX, DOCM, DOTX, ODT, FODT, RTF, Markdown, EPUB, HTML, MHTML y archivos de texto o código sin conexión con navegación por esquema, búsqueda, zoom y formato seguro."
+      "description": "Lee DOCX, DOCM, DOTX, ODT, FODT, RTF, Markdown, EPUB, HTML, MHTML y archivos de texto o código sin conexión con navegación por índice, búsqueda, zoom y formato seguro."
     },
     "sheet-viewer": {
       "name": "Visor de hojas de cálculo (XLSX / XLS / ODS / CSV / TSV)",

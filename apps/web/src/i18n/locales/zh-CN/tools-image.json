@@ -142,7 +142,7 @@
       "capacity": "最大 RGB-LSB 容量：<strong>{{capacity}} 字节</strong>",
       "secretMessageLabel": "秘密消息",
       "revealedMessageLabel": "提取出的秘密消息",
-      "passphraseLabel": "可选 AES-256-GCM 口令",
+      "passphraseLabel": "可选 AES-256-GCM 口令短语",
       "passphrasePlaceholderHide": "留空则使用明文 LSB",
       "passphrasePlaceholderReveal": "仅在加密时需要",
       "statPayload": "载荷",
@@ -151,7 +151,7 @@
       "embedAction": "嵌入到 PNG",
       "extractAction": "提取隐藏消息",
       "emptyMessageError": "请输入要隐藏的秘密消息。",
-      "passphraseRequiredError": "此 PNG 包含加密的隐藏消息——请输入口令以解密。"
+      "passphraseRequiredError": "此 PNG 包含加密的隐藏消息——请输入口令短语以解密。"
     }
   },
   "imgObfuscate": {

@@ -401,8 +401,8 @@
       "description": "在本地预览波形、剪辑、合并多个音频片段、调节速度、添加淡入淡出并标准化响度。"
     },
     "video-frames": {
-      "name": "视频抽帧与缩略图联系表",
-      "description": "在本地即时抓取单张高清帧、将连续帧导出为 PNG/JPG ZIP，或生成缩略图联系表（Contact Sheet）。"
+      "name": "视频抽帧与缩略图总览",
+      "description": "在本地即时抓取单张高清帧、将连续帧导出为 PNG/JPG ZIP，或生成缩略图总览（Contact Sheet）。"
     },
     "video-edit": {
       "name": "视频合并、变速、倒放与旋转",

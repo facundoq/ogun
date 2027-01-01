@@ -256,7 +256,7 @@
   },
   "calcLoan": {
     "title": "Kredi / Konut Kredisi Koşulları",
-    "description": "Taksitleri, ek ödeme tasarrufunu ve tam amortisman tablosunu yerel olarak hesaplayın.",
+    "description": "Taksitleri, ek ödeme tasarrufunu ve tam ödeme planını yerel olarak hesaplayın.",
     "frequencyLabel": "Ödeme Sıklığı",
     "freqMonthly": "Aylık",
     "freqBiweekly": "İki Haftada Bir",
@@ -277,7 +277,7 @@
     "colPrincipal": "Anapara",
     "colInterest": "Faiz",
     "colBalance": "Bakiye",
-    "exportCsv": "Amortisman CSV Dışa Aktar"
+    "exportCsv": "Ödeme Planını CSV Olarak Dışa Aktar"
   },
   "calcChmod": {
     "matrixTitle": "Unix İzin Matrisi",

@@ -151,7 +151,7 @@
       "embedAction": "PNG मध्ये एम्बेड करा",
       "extractAction": "लपवलेला संदेश काढा",
       "emptyMessageError": "लपवण्यासाठी गुप्त संदेश प्रविष्ट करा.",
-      "passphraseRequiredError": "या PNG मध्ये एन्क्रिप्टेड गुप्त संदेश आहे — डीक्रिप्ट करण्यासाठी पासफ्रेज प्रविष्ट करा."
+      "passphraseRequiredError": "या PNG मध्ये एन्क्रिप्टेड गुप्त संदेश आहे — डिक्रिप्ट करण्यासाठी पासफ्रेज प्रविष्ट करा."
     }
   },
   "imgObfuscate": {
@@ -265,7 +265,7 @@
       "widthLabel": "रुंदी (px)",
       "heightLabel": "उंची (px)",
       "autoPlaceholder": "स्वयंचलित",
-      "lockAspect": "आस्पेक्ट रेशो लॉक करा",
+      "lockAspect": "अ‍ॅस्पेक्ट रेशो लॉक करा",
       "statOutput": "आउटपुट",
       "statDimensions": "परिमाणे",
       "statFiles": "फायली",
@@ -734,7 +734,7 @@
       "heightPx": "उंची (px)",
       "background": "बॅकग्राउंड",
       "customBgAria": "सानुकूल बॅकग्राउंड रंग",
-      "lockAspectRatio": "आस्पेक्ट रेशो लॉक करा",
+      "lockAspectRatio": "अ‍ॅस्पेक्ट रेशो लॉक करा",
       "resampling": "रीसॅम्पलिंग",
       "smoothBilinear": "मऊ (बायलीनियर)",
       "nearestNeighbor": "निकटतम शेजारी (पिक्सेल आर्ट)",

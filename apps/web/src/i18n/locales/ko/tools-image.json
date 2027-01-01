@@ -142,7 +142,7 @@
       "capacity": "최대 RGB-LSB 용량: <strong>{{capacity}} bytes</strong>",
       "secretMessageLabel": "비밀 메시지",
       "revealedMessageLabel": "추출된 비밀 메시지",
-      "passphraseLabel": "선택적 AES-256-GCM 암호문",
+      "passphraseLabel": "선택적 AES-256-GCM 패스프레이즈",
       "passphrasePlaceholderHide": "평문 LSB를 사용하려면 비워 두세요",
       "passphrasePlaceholderReveal": "암호화된 경우에만 필요",
       "statPayload": "페이로드",
@@ -151,7 +151,7 @@
       "embedAction": "PNG에 삽입",
       "extractAction": "숨겨진 메시지 추출",
       "emptyMessageError": "숨길 비밀 메시지를 입력하세요.",
-      "passphraseRequiredError": "이 PNG에는 암호화된 숨겨진 메시지가 포함되어 있습니다. 복호화할 암호문을 입력하세요."
+      "passphraseRequiredError": "이 PNG에는 암호화된 숨겨진 메시지가 포함되어 있습니다. 복호화할 패스프레이즈를 입력하세요."
     }
   },
   "imgObfuscate": {
@@ -210,7 +210,7 @@
       "clearAll": "모두 지우기"
     },
     "redaction": {
-      "title": "가리기 및 편집 옵션",
+      "title": "가리기 및 마스킹 옵션",
       "description": "민감한 정보(주민등록번호, 생년월일, 주소, 서명) 위에 사각형을 그리거나 이동·크기 조절하여 모자이크, 흐림 또는 검은색 가림을 적용하세요.",
       "areasHeading": "가림 영역 ({{count}})",
       "removeAreaAria": "가림 영역 {{index}} 제거",

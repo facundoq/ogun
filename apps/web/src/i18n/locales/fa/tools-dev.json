@@ -47,7 +47,7 @@
       "unescape": "بازگردانی موجودیت‌ها (Unescape)",
       "inputLabel": "ورودی HTML / متن",
       "escapedOutput": "موجودیت‌های HTML کدگذاری‌شده",
-      "decodedOutput": "متن رمزگشایی‌شده"
+      "decodedOutput": "متن کدگشایی‌شده"
     },
     "ua": {
       "inputLabel": "رشته User-Agent",
@@ -77,7 +77,7 @@
     "scan": {
       "inputTitle": "تصویر برای اسکن",
       "dropzoneLabel": "تصویری حاوی کد QR یا بارکد را اینجا رها کنید",
-      "outputTitle": "داده رمزگشایی‌شده",
+      "outputTitle": "داده کدگشایی‌شده",
       "detected": "تشخیص داده شد"
     }
   },

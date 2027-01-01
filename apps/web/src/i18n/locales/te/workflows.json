@@ -24,7 +24,7 @@
   "stepsCount_other": "{{count}} దశలు",
   "deleteWorkflowAria": "వర్క్‌ఫ్లో {{name}} ను తొలగించు",
   "loadedTemplate": "టెంప్లేట్ \"{{name}}\" లోడ్ చేయబడింది",
-  "duplicatedAs": "\"{{name}}\" గా నకిలీ చేయబడింది",
+  "duplicatedAs": "\"{{name}}\" గా డూప్లికేట్ చేయబడింది",
   "customWorkflow": "కస్టమ్ వర్క్‌ఫ్లో",
   "fields": {
     "name": "పేరు",
@@ -34,7 +34,7 @@
   "chainMismatch": "చైన్‌లో రకం సరిపోలలేదు",
   "unsavedEdits": "సేవ్ చేయని మార్పులు",
   "saveLocally": "లోకల్‌గా సేవ్ చేయి",
-  "duplicate": "నకిలీ చేయి",
+  "duplicate": "డూప్లికేట్ చేయి",
   "downloadFile": "ఫైల్ డౌన్‌లోడ్ చేయి",
   "pipelineDesc": "ప్రతి టూల్‌ను కాన్ఫిగర్ చేయండి మరియు అవుట్‌పుట్‌లను వరుస క్రమంలో కలపండి.",
   "noStepsTitle": "ఇంకా ఏ దశలూ జోడించబడలేదు",

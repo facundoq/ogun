@@ -183,7 +183,7 @@
       "dropzoneLabel": "Añade archivos para empaquetar localmente",
       "removeFileAria": "Quitar archivo",
       "successTitle": "Archivo comprimido creado correctamente",
-      "archiveStat": "Archivo"
+      "archiveStat": "Archivo comprimido"
     }
   }
 }

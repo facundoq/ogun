@@ -144,14 +144,14 @@
       "revealedMessageLabel": "Messaggio segreto rivelato",
       "passphraseLabel": "Passphrase AES-256-GCM facoltativa",
       "passphrasePlaceholderHide": "Lascia vuoto per LSB in chiaro",
-      "passphrasePlaceholderReveal": "Richiesta solo se crittografato",
+      "passphrasePlaceholderReveal": "Richiesta solo se cifrato",
       "statPayload": "Payload",
-      "statEncrypted": "Crittografato",
+      "statEncrypted": "Cifrato",
       "statEncryptedNo": "No",
       "embedAction": "Incorpora in PNG",
       "extractAction": "Estrai messaggio nascosto",
       "emptyMessageError": "Inserisci un messaggio segreto da nascondere.",
-      "passphraseRequiredError": "Questo PNG contiene un messaggio segreto crittografato: inserisci la passphrase per decrittarlo."
+      "passphraseRequiredError": "Questo PNG contiene un messaggio segreto cifrato: inserisci la passphrase per decifrarlo."
     }
   },
   "imgObfuscate": {

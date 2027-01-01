@@ -227,17 +227,18 @@ describe('Default PDF routing (SmartDropHub & NativeShareListener)', () => {
     delete window.__OGUN_PENDING_ANDROID_SHARE__;
   });
 
-  it('routes Android single-PDF share/view intents directly to /pdf-viewer and others to /', async () => {
-    let latestPath = '/';
+  it('routes Android single-PDF share/view intents to Home SmartDropHub like other formats', async () => {
+    let latestPath = '/hash';
     render(
       <ThemeProvider>
-        <MemoryRouter initialEntries={['/']}>
+        <MemoryRouter initialEntries={['/hash']}>
           <NativeShareListener />
           <LocationProbe
             onChange={(p) => {
               latestPath = p;
             }}
           />
+          <SmartDropHub />
         </MemoryRouter>
       </ThemeProvider>,
     );
@@ -254,10 +255,12 @@ describe('Default PDF routing (SmartDropHub & NativeShareListener)', () => {
     });
 
     await waitFor(() => {
-      expect(latestPath).toBe('/pdf-viewer');
+      expect(latestPath).toBe('/');
+      expect(screen.getByText('manual.pdf')).toBeInTheDocument();
+      expect(screen.getByText(/PDF Document/i)).toBeInTheDocument();
+      expect(screen.getByText('PDF Viewer')).toBeInTheDocument();
     });
-    const handoff = consumePendingHandoff('pdf-viewer');
-    expect(handoff?.files?.[0].name).toBe('manual.pdf');
+    expect(consumePendingHandoff('pdf-viewer')).toBeNull();
 
     // Sending 2 PDFs goes to Home SmartDropHub
     act(() => {
@@ -291,7 +294,7 @@ describe('Default PDF routing (SmartDropHub & NativeShareListener)', () => {
     });
   });
 
-  it('navigates directly to /pdf-viewer when selecting a single PDF in SmartDropHub, and stays on / for 2 PDFs', async () => {
+  it('keeps single PDFs in SmartDropHub on / until the user picks a tool, just like 2 PDFs and PNGs', async () => {
     let latestPath = '/';
     const { container } = render(
       <ThemeProvider>
@@ -317,6 +320,17 @@ describe('Default PDF routing (SmartDropHub & NativeShareListener)', () => {
 
     const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
     fireEvent.change(fileInput, { target: { files: [makePdfFile('single.pdf')] } });
+    await waitFor(() => {
+      expect(screen.getByText('single.pdf')).toBeInTheDocument();
+      expect(screen.getByText(/PDF Document/i)).toBeInTheDocument();
+      expect(screen.getByText('PDF Viewer')).toBeInTheDocument();
+      expect(screen.getByText('PDF Sign & Image Stamp')).toBeInTheDocument();
+    });
+    expect(latestPath).toBe('/');
+    expect(consumePendingHandoff('pdf-viewer')).toBeNull();
+
+    // Choosing PDF Viewer explicitly hands off and navigates to /pdf-viewer
+    fireEvent.click(screen.getByRole('button', { name: /PDF Viewer/i }));
     await waitFor(() => {
       expect(latestPath).toBe('/pdf-viewer');
     });

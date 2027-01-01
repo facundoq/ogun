@@ -28,7 +28,7 @@
   "stepsCount_other": "{{count}} خطوة",
   "deleteWorkflowAria": "حذف سير العمل {{name}}",
   "loadedTemplate": "تم تحميل القالب «{{name}}»",
-  "duplicatedAs": "تم النسخ باسم «{{name}}»",
+  "duplicatedAs": "تم التكرار باسم «{{name}}»",
   "customWorkflow": "سير عمل مخصص",
   "fields": {
     "name": "الاسم",

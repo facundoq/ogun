@@ -88,7 +88,7 @@
   },
   "imgAdvanced": {
     "common": {
-      "decodeFailed": "تصویر {{name}} کو ڈی کوڈ کرنے میں ناکامی",
+      "decodeFailed": "تصویر {{name}} کو ڈیکوڈ کرنے میں ناکامی",
       "canvasUnavailable": "Canvas 2D کانٹیکسٹ دستیاب نہیں ہے"
     },
     "compare": {
@@ -144,14 +144,14 @@
       "revealedMessageLabel": "ظاہر کیا گیا خفیہ پیغام",
       "passphraseLabel": "اختیاری AES-256-GCM پاس فریز",
       "passphrasePlaceholderHide": "سادہ متن LSB کے لیے خالی چھوڑیں",
-      "passphrasePlaceholderReveal": "صرف خفیہ کاری کی صورت میں درکار ہے",
+      "passphrasePlaceholderReveal": "صرف انکرپٹڈ ہونے کی صورت میں درکار ہے",
       "statPayload": "پے لوڈ",
-      "statEncrypted": "خفیہ شدہ",
+      "statEncrypted": "انکرپٹڈ",
       "statEncryptedNo": "نہیں",
       "embedAction": "PNG میں شامل کریں",
       "extractAction": "خفیہ پیغام نکالیں",
       "emptyMessageError": "چھپانے کے لیے ایک خفیہ پیغام درج کریں۔",
-      "passphraseRequiredError": "اس PNG میں ایک خفیہ شدہ پیغام شامل ہے — ڈی کرپٹ کرنے کے لیے پاس فریز درج کریں۔"
+      "passphraseRequiredError": "اس PNG میں ایک انکرپٹڈ خفیہ پیغام شامل ہے — ڈکرپٹ کرنے کے لیے پاس فریز درج کریں۔"
     }
   },
   "imgObfuscate": {
@@ -166,9 +166,9 @@
       "copyOnlyText": "کاپی یا دوبارہ تقسیم نہ کریں — {{date}}"
     },
     "errors": {
-      "decodeFailed": "براؤزر میں یہ تصویر ڈی کوڈ نہیں کی جا سکی۔",
+      "decodeFailed": "براؤزر میں یہ تصویر ڈیکوڈ نہیں کی جا سکی۔",
       "canvasUnavailable": "Canvas 2D کانٹیکسٹ دستیاب نہیں ہے",
-      "encodeFailed": "مبہم کردہ تصویر کو این کوڈ کرنے میں ناکامی۔"
+      "encodeFailed": "مبہم کردہ تصویر کو انکوڈ کرنے میں ناکامی۔"
     },
     "source": {
       "title": "اسکین شدہ شناختی کارڈ یا دستاویز کی تصویر",
@@ -242,11 +242,11 @@
   },
   "imgStudio": {
     "convert": {
-      "encodingStage": "{{codec}} این کوڈ ہو رہا ہے...",
+      "encodingStage": "{{codec}} انکوڈ ہو رہا ہے...",
       "convertingStage": "تبدیل ہو رہا ہے {{current}}/{{total}}: {{name}}",
       "packingZipStage": "ZIP آرکائیو پیک ہو رہا ہے...",
       "sourceTitle": "اصل تصاویر",
-      "sourceInfo": "Squoosh WASM کوڈیکس (WebP, AVIF, JXL, MozJPEG, OxiPNG) کے ساتھ ساتھ GIF/BMP/ICO، شفاف AVIF، JXL، اور iPhone HEIC/HEIF ان پٹ ڈی کوڈنگ اور ملٹی فائل بیچ ZIP ایکسپورٹ کے ذریعے چلتا ہے۔",
+      "sourceInfo": "Squoosh WASM کوڈیکس (WebP, AVIF, JXL, MozJPEG, OxiPNG) کے ساتھ ساتھ GIF/BMP/ICO، شفاف AVIF، JXL، اور iPhone HEIC/HEIF ان پٹ ڈیکوڈنگ اور ملٹی فائل بیچ ZIP ایکسپورٹ کے ذریعے چلتا ہے۔",
       "dropzone": "ایک یا زیادہ تصاویر ڈراپ کریں (PNG, JPG, WebP, HEIC, AVIF, JXL)",
       "formatTitle": "آؤٹ پٹ فارمیٹ اور کوڈیک سیٹنگز",
       "targetFormat": "ہدف فارمیٹ",
@@ -752,13 +752,13 @@
       "apply": "لاگو کریں"
     },
     "errors": {
-      "encodeFailed": "{{mimeType}} کو این کوڈ کرنے میں ناکامی",
-      "decodeImageFailed": "تصویر کی فائل ڈی کوڈ کرنے میں ناکامی۔",
+      "encodeFailed": "{{mimeType}} کو انکوڈ کرنے میں ناکامی",
+      "decodeImageFailed": "تصویر کی فائل ڈیکوڈ کرنے میں ناکامی۔",
       "projectTooLarge": "پروجیکٹ فائل کی اجازت شدہ زیادہ سے زیادہ حد (50 MB) سے زیادہ ہے۔",
       "invalidProject": "غلط ogun پینٹ پروجیکٹ فائل۔",
       "invalidLayerEntry": "پروجیکٹ فائل میں غلط لیئر اندراج۔",
       "invalidLayerUrl": "پروجیکٹ فائل میں غلط یا غیر محفوظ لیئر امیج URL۔",
-      "decodeLayerFailed": "لیئر \"{{name}}\" ڈی کوڈ کرنے میں ناکامی"
+      "decodeLayerFailed": "لیئر \"{{name}}\" ڈیکوڈ کرنے میں ناکامی"
     }
   }
 }

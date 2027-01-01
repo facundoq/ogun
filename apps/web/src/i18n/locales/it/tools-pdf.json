@@ -39,7 +39,7 @@
     "pageCount_one": "{{count}} pagina",
     "pageCount_other": "{{count}} pagine",
     "pdfVersion": "PDF {{version}}",
-    "encryptedSuffix": " · Crittografato",
+    "encryptedSuffix": " · Cifrato",
     "removeFile": "Rimuovi file",
     "pageRangesTitle": "Intervalli di pagine",
     "optionsTitle": "Opzioni",
