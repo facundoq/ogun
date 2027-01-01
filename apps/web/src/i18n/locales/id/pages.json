@@ -4,7 +4,7 @@
   },
   "offline": {
     "title": "Plugin Alat",
-    "description": "Mesin lokal per domain yang dimuat sebelumnya secara otomatis di latar belakang pada web agar setiap alat bekerja seketika secara offline.",
+    "description": "Mesin lokal per domain yang dipramuat secara otomatis di latar belakang di web agar setiap alat bekerja seketika secara offline.",
     "downloadAll": "Unduh Semua untuk Penggunaan Offline",
     "downloading": "Mengunduh...",
     "clearCache": "Hapus Cache",
@@ -35,7 +35,7 @@
     "sandboxDesc": "Data pengguna, preferensi, dan alur kerja tersimpan hanya disimpan secara lokal di sandbox aplikasi pada perangkat Anda.",
     "noServers": "Tidak Menghubungi Server",
     "noServersDesc": "Aplikasi Android dan iOS berjalan sepenuhnya offline dan tidak menghubungi server, API cloud, atau backend jarak jauh mana pun.",
-    "sec1": "1. Ringkasan — Nol Pengumpulan Data",
+    "sec1": "1. Ringkasan — Tanpa Pengumpulan Data",
     "sec2": "2. Pengumpulan, Penggunaan, dan Berbagi Data",
     "sec3": "3. Izin Perangkat & Penyimpanan Sandbox Aplikasi Lokal",
     "sec4": "4. Tidak Menghubungi Server — Operasi 100% Offline",

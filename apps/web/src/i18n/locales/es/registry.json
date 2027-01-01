@@ -42,7 +42,7 @@
     },
     "crypto-keygen": {
       "name": "Generador de claves SSH (Ed25519)",
-      "description": "Genera pares de claves pública/privada OpenSSH Ed25519 y huellas SHA-256 en local sin conexión."
+      "description": "Genera pares de claves públicas y privadas OpenSSH Ed25519 y huellas SHA-256 en local sin conexión."
     },
     "crypto-totp": {
       "name": "Generador de códigos TOTP / 2FA y probador otpauth",
@@ -218,7 +218,7 @@
     },
     "doc-markdown": {
       "name": "Editor Markdown en vivo, vista previa y exportación",
-      "description": "Editor Markdown sin conexión de panel dividido con vista previa saneada en vivo, esquema de encabezados, estadísticas y exportación a HTML/PDF/DOCX."
+      "description": "Editor Markdown sin conexión de panel dividido con vista previa sanitizada en vivo, esquema de encabezados, estadísticas y exportación a HTML/PDF/DOCX."
     },
     "doc-explorer": {
       "name": "Explorador JSON / CSV / XLSX y consultas JSONPath",
@@ -242,7 +242,7 @@
     },
     "img-convert": {
       "name": "Convertir y comprimir imágenes",
-      "description": "Convierte, comprime y redimensiona imágenes individuales o por lotes en local entre WebP, AVIF, JXL, MozJPEG, OxiPNG, GIF, BMP, ICO y entradas HEIC."
+      "description": "Convierte, comprime y redimensiona imágenes individuales o por lotes en local entre WebP, AVIF, JXL, MozJPEG, OxiPNG, GIF, BMP, ICO y archivos HEIC de entrada."
     },
     "img-edit": {
       "name": "Editor de imágenes",
@@ -262,7 +262,7 @@
     },
     "ai-bg-remove": {
       "name": "Eliminador de fondo por croma",
-      "description": "Elimina fondos sólidos o pantalla verde/azul en local mediante Chroma Key instantáneo con muestreo de color y exportación a PNG transparente."
+      "description": "Elimina fondos sólidos o pantalla verde/azul en local mediante croma instantáneo con muestreo de color y exportación a PNG transparente."
     },
     "img-compare": {
       "name": "Comparador visual de imágenes y diff de píxeles",
@@ -370,7 +370,7 @@
     },
     "pdf-diff": {
       "name": "Comparar PDF (Diff)",
-      "description": "Compara dos documentos PDF 100% en local, genera un PDF resaltando los cambios añadidos y modificados y revisa un resumen de diferencias de texto."
+      "description": "Compara dos documentos PDF 100% en local, genera un PDF resaltando el contenido añadido y modificado y revisa un resumen de diferencias de texto."
     },
     "archive-extract": {
       "name": "Inspector y extractor de archivos comprimidos",
@@ -382,7 +382,7 @@
     },
     "video-convert": {
       "name": "Convertidor de formato de video",
-      "description": "Transcodifica clips de video en local con contenedores seleccionables (MP4, WebM, MKV, MOV, AVI, WMV, GIF), códecs (H.264, VP8, MPEG-4, Stream Copy), resolución personalizada y eliminación de audio."
+      "description": "Transcodifica clips de video en local con contenedores seleccionables (MP4, WebM, MKV, MOV, AVI, WMV, GIF), códecs (H.264, VP8, MPEG-4, copia de flujo), resolución personalizada y eliminación de audio."
     },
     "video-crop": {
       "name": "Recorte de video y ajuste para redes sociales",

@@ -6,7 +6,7 @@
     "backToAll": "返回全部工具",
     "backToTool": "返回 {{toolName}}",
     "local": "本地",
-    "build": "版本",
+    "build": "构建",
     "built": "构建时间：",
     "commit": "提交：",
     "privacyPolicy": "隐私政策"
@@ -31,7 +31,7 @@
     "showCli": "显示 CLI 命令",
     "fullscreenMode": "全屏模式",
     "exitFullscreen": "退出全屏",
-    "exitFullscreenTitle": "退出全屏 (Esc)",
+    "exitFullscreenTitle": "退出全屏（Esc）",
     "recentFilesMax": "最近文件上限",
     "recentFilesMaxAria": "最近文件最大存储空间",
     "linksOnly": "0 MB（仅链接）",
@@ -60,7 +60,7 @@
     "placeholder": "搜索工具或跳转到 /qr、/hash、/pdf...",
     "clear": "清除搜索",
     "listboxAria": "匹配的工具",
-    "noMatches": "没有找到匹配 “{{query}}” 的工具。",
+    "noMatches": "没有找到匹配“{{query}}”的工具。",
     "smartBadge": "智能",
     "openSmartMatch": "在 {{tool}} 中打开 {{label}}"
   },
@@ -72,7 +72,7 @@
     "favoritesLabel": "收藏的工具",
     "favoritesTitle": "收藏",
     "searchResultsLabel": "搜索结果",
-    "noToolsMatched": "没有找到匹配 “{{query}}” 的工具。试试搜索 “hash”、“uuid” 或 “gif”。",
+    "noToolsMatched": "没有找到匹配“{{query}}”的工具。试试搜索“hash”、“uuid”或“gif”。",
     "addFavorite": "将 {{tool}} 添加到收藏",
     "removeFavorite": "将 {{tool}} 移出收藏",
     "addFavoriteShort": "添加到收藏",
@@ -103,7 +103,7 @@
     "resultsAria": "已加载的文件和推荐工具",
     "detected": "已识别：{{label}}",
     "unpackingZip": "正在解压 ZIP 以供批量工具使用...",
-    "sharedHint": "文件已加载 — 请选择操作",
+    "sharedHint": "文件已加载 —— 请选择操作",
     "clickHint": "点击工具即可预加载打开"
   },
   "recentFiles": {
@@ -139,7 +139,7 @@
     "openTypeWith": "使用以下工具打开 {{type}}…",
     "filterTools": "筛选兼容工具…",
     "filterToolsAria": "筛选兼容工具",
-    "noCompatibleMatch": "没有与 “{{filter}}” 匹配的兼容工具。",
+    "noCompatibleMatch": "没有与“{{filter}}”匹配的兼容工具。",
     "openInWorkflows": "在工作流中打开"
   },
   "pdfViewer": {
@@ -201,6 +201,6 @@
     "passwordAria": "PDF 密码",
     "passwordPlaceholder": "输入 PDF 密码",
     "unlockAndView": "解锁并查看",
-    "passwordTip": "提示：使用 <strong>用其他工具打开 → PDF Unlocker</strong> 可永久移除密码保护。"
+    "passwordTip": "提示：使用 <strong>用其他工具打开 → PDF 解锁器</strong> 可永久移除密码保护。"
   }
 }

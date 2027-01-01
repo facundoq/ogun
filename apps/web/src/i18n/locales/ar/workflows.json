@@ -1,0 +1,87 @@
+{
+  "templatesDesc": "حمّل سير عمل جاهزًا لتعديله أو تشغيله.",
+  "templates": {
+    "tpl-id-redact-pdf": {
+      "name": "حجب الهوية ← ضغط ← PDF",
+      "description": "احجب الحقول الحساسة تفاعليًا وضع علامة مائية أمنية، واضغط إلى WebP، ثم اجمع الكل في ملف PDF نظيف.",
+      "step1Note": "احجب البيانات الحساسة في الهوية وضع العلامة المائية، ثم اضغط على «متابعة سير العمل»."
+    },
+    "tpl-draw-favicon": {
+      "name": "رسم أيقونة ← حزمة Favicon",
+      "description": "ارسم أيقونة تفاعليًا في محرر صور بكسلي وأداة رسم، ثم أنشئ حزمة ZIP كاملة لـ Favicon وPWA.",
+      "step1Note": "ارسم أيقونتك على اللوحة، ثم اضغط على «متابعة سير العمل» لإنشاء حزمة أيقونات Favicon."
+    },
+    "tpl-photo-privacy-webp": {
+      "name": "خصوصية الصور وتحسين الويب",
+      "description": "أزل بيانات EXIF/GPS الوصفية، وغيّر الحجم إلى عرض أقصى قدره 1280px، واضغط بصيغة WebP بجودة 80%."
+    },
+    "tpl-csv-json-base64": {
+      "name": "CSV ← JSON منسّق ← Base64",
+      "description": "حوّل صفوف CSV إلى JSON، ونسّق مخرج JSON ليكون مقروءًا، ثم رمّز النتيجة بصيغة Base64."
+    }
+  },
+  "stepsCount_zero": "لا توجد خطوات",
+  "stepsCount_one": "خطوة واحدة",
+  "stepsCount_two": "خطوتان",
+  "stepsCount_few": "{{count}} خطوات",
+  "stepsCount_many": "{{count}} خطوة",
+  "stepsCount_other": "{{count}} خطوة",
+  "deleteWorkflowAria": "حذف سير العمل {{name}}",
+  "loadedTemplate": "تم تحميل القالب «{{name}}»",
+  "duplicatedAs": "تم النسخ باسم «{{name}}»",
+  "customWorkflow": "سير عمل مخصص",
+  "fields": {
+    "name": "الاسم",
+    "description": "الوصف"
+  },
+  "chainValid": "السلسلة صالحة",
+  "chainMismatch": "عدم تطابق الأنواع في السلسلة",
+  "unsavedEdits": "تعديلات غير محفوظة",
+  "saveLocally": "حفظ محليًا",
+  "duplicate": "تكرار",
+  "downloadFile": "تنزيل الملف",
+  "pipelineDesc": "اضبط كل أداة واربط المخرجات بالتتابع.",
+  "noStepsTitle": "لم تُضف أي خطوات بعد",
+  "noStepsDesc": "أضف أدوات أدناه أو اختر أحد قوالب البداية من اليمين.",
+  "interact": "تفاعلي",
+  "portIn": "دخل: {{type}}",
+  "portOut": "خرج: {{type}}",
+  "portNone": "لا يوجد",
+  "options": "الخيارات",
+  "moveUpAria": "نقل الخطوة {{step}} لأعلى",
+  "moveDownAria": "نقل الخطوة {{step}} لأسفل",
+  "removeStepAria": "إزالة الخطوة {{step}} ({{tool}})",
+  "interactHint": "خطوة تفاعلية: تُوقف سير العمل مؤقتًا حتى تتمكن من العمل مباشرة داخل <strong>{{tool}}</strong>.",
+  "defaultPrompt": "الموجّه الافتراضي: {{prompt}}",
+  "customPromptLabel": "رسالة مخصصة تظهر عند الإيقاف المؤقت (اختياري)",
+  "instructionsPlaceholder": "التعليمات…",
+  "passesToStep": "يمرّر {{type}} إلى الخطوة {{step}}",
+  "addStep": "إضافة خطوة",
+  "hideToolPicker": "إخفاء منتقي الأدوات",
+  "compatibleWith": "متوافق مع {{type}}",
+  "showingAllTools": "عرض جميع الأدوات",
+  "noToolsFound": "لم يُعثر على أدوات مطابقة. جرّب تعطيل مرشّح التوافق أو مسح البحث.",
+  "interactiveToolAria": "أداة تفاعلية",
+  "dropOptional": "ملف بداية {{type}} اختياري (أو اختره داخل الخطوة 1)",
+  "dropRequired": "أفلت ملف دخل {{type}} للخطوة 1 ({{tool}})",
+  "runWorkflow": "تشغيل سير العمل",
+  "runningWorkflow": "جارٍ تشغيل سير العمل…",
+  "clearRun": "مسح التشغيل",
+  "executionStatus": "حالة التنفيذ: {{name}}",
+  "pausedTitle": "متوقف عند خطوة تفاعلية",
+  "goToTool": "الانتقال إلى الأداة ←",
+  "finalOutput": "المخرج النهائي ({{type}})",
+  "statFile": "الملف",
+  "statType": "النوع",
+  "download": "تنزيل",
+  "completedNoOutput": "اكتمل سير العمل بنجاح دون مخرجات قابلة للتنزيل.",
+  "banner": {
+    "regionAria": "خطوة سير العمل النشطة",
+    "stepBadge": "خطوة سير العمل {{current}}/{{total}}",
+    "nextTool": "التالي: {{tool}}",
+    "missingOutput": "أكمل إنشاء المخرج أو تعديله في هذه الأداة أولًا حتى يتمكن سير العمل من المتابعة.",
+    "capturing": "جارٍ التقاط المخرج…",
+    "continue": "متابعة سير العمل ←",
+    "cancel": "إلغاء سير العمل"
+  }
+}

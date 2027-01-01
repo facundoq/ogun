@@ -8,7 +8,7 @@
     "local": "Cục bộ",
     "build": "Bản dựng",
     "built": "Ngày dựng:",
-    "commit": "Commit:",
+    "commit": "Mã commit:",
     "privacyPolicy": "Chính sách quyền riêng tư"
   },
   "nav": {
@@ -139,7 +139,7 @@
     "openTypeWith": "Mở {{type}} bằng…",
     "filterTools": "Lọc công cụ tương thích…",
     "filterToolsAria": "Lọc công cụ tương thích",
-    "noCompatibleMatch": "Không có công cụ tương thích nào khớp với “{{filter}}”.",
+    "noCompatibleMatch": "Không có công cụ tương thích nào khớp với \"{{filter}}\".",
     "openInWorkflows": "Mở trong Quy trình"
   },
   "pdfViewer": {

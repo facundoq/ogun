@@ -14,9 +14,9 @@
     "Io": "Die lokalen Dateidaten konnten nicht gelesen oder geschrieben werden."
   },
   "progress": {
-    "estimatingEta": "ETA wird geschätzt…",
+    "estimatingEta": "Restzeit wird geschätzt…",
     "finishing": "Wird abgeschlossen…",
-    "eta": "ETA {{duration}}",
+    "eta": "Restzeit: {{duration}}",
     "processingLocally": "Wird lokal verarbeitet...",
     "working": "Wird bearbeitet...",
     "cancel": "Abbrechen"

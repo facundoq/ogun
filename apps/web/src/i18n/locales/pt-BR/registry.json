@@ -12,7 +12,7 @@
     "image": "Imagens",
     "gif": "GIF",
     "pdf": "PDF",
-    "archive": "Arquivos",
+    "archive": "Arquivos compactados",
     "media": "Vídeo & Áudio"
   },
   "tools": {
@@ -34,7 +34,7 @@
     },
     "crypto-encode": {
       "name": "Codificador Base64, Base58, Hex & URL",
-      "description": "Codifique ou decodifique texto e arquivos binários em Base64, Base64URL, Base58, Hex, URL encoding e Data URIs."
+      "description": "Codifique ou decodifique texto e arquivos binários em Base64, Base64URL, Base58, Hex, codificação de URL e Data URIs."
     },
     "crypto-encrypt": {
       "name": "Criptografia Local de Arquivos",
@@ -42,7 +42,7 @@
     },
     "crypto-keygen": {
       "name": "Gerador de Chaves SSH (Ed25519)",
-      "description": "Gere localmente pares de chaves pública/privada OpenSSH Ed25519 e impressões digitais SHA-256 offline."
+      "description": "Gere localmente pares de chaves públicas/privadas OpenSSH Ed25519 e impressões digitais SHA-256 offline."
     },
     "crypto-totp": {
       "name": "Gerador de Códigos TOTP / 2FA & Testador otpauth",
@@ -74,7 +74,7 @@
     },
     "text-cron": {
       "name": "Analisador de cron & Prévia de Agendamento",
-      "description": "Traduza expressões cron para linguagem simples e veja os próximos horários de execução em UTC."
+      "description": "Traduza expressões cron para inglês simples e veja os próximos horários de execução em UTC."
     },
     "text-lines": {
       "name": "Ordenador & Deduplicador de Linhas",
@@ -242,7 +242,7 @@
     },
     "img-convert": {
       "name": "Converter & Comprimir Imagens",
-      "description": "Converta, comprima e redimensione imagens únicas ou em lote localmente entre WebP, AVIF, JXL, MozJPEG, OxiPNG, GIF, BMP, ICO e entradas HEIC."
+      "description": "Converta, comprima e redimensione imagens únicas ou em lote localmente entre WebP, AVIF, JXL, MozJPEG, OxiPNG, GIF, BMP, ICO e arquivos HEIC de entrada."
     },
     "img-edit": {
       "name": "Editor de Imagens",
@@ -286,7 +286,7 @@
     },
     "gif-speed": {
       "name": "Velocidade de GIF",
-      "description": "Acelere ou desacelere GIFs animados por multiplicador ou FPS alvo com piso mínimo de atraso."
+      "description": "Acelere ou desacelere GIFs animados por multiplicador ou FPS alvo com atraso mínimo."
     },
     "gif-edit": {
       "name": "Editor de GIF, Máscaras & Efeitos",
@@ -302,7 +302,7 @@
     },
     "gif-spritesheet": {
       "name": "GIF para Sprite Sheet",
-      "description": "Empacote todos os quadros de um GIF animado em uma única grade PNG sprite sheet com colunas personalizadas."
+      "description": "Empacote todos os quadros de um GIF animado em uma única grade PNG (sprite sheet) com colunas personalizadas."
     },
     "gif-create": {
       "name": "Criador de GIFs Utilitários",
@@ -370,7 +370,7 @@
     },
     "pdf-diff": {
       "name": "Comparar & Diff de PDF",
-      "description": "Compare dois documentos PDF 100% localmente, gere um PDF de diff destacando adições e alterações e revise um resumo das diferenças de texto."
+      "description": "Compare dois documentos PDF 100% localmente, gere um PDF comparativo destacando adições e alterações e revise um resumo das diferenças de texto."
     },
     "archive-extract": {
       "name": "Inspetor & Extrator de Arquivos Compactados",
@@ -378,11 +378,11 @@
     },
     "archive-create": {
       "name": "Criador de Arquivos Compactados (ZIP / 7Z / TAR / TAR.GZ)",
-      "description": "Empacote e comprima arquivos locais em arquivos .zip, .7z, .tar.gz ou .tar 100% offline."
+      "description": "Empacote e comprima arquivos locais em pacotes .zip, .7z, .tar.gz ou .tar 100% offline."
     },
     "video-convert": {
       "name": "Conversor de Formato de Vídeo",
-      "description": "Transcodifique clipes de vídeo localmente com contêineres (MP4, WebM, MKV, MOV, AVI, WMV, GIF), codecs (H.264, VP8, MPEG-4, Stream Copy), resolução personalizada e remoção de áudio."
+      "description": "Transcodifique clipes de vídeo localmente com contêineres (MP4, WebM, MKV, MOV, AVI, WMV, GIF), codecs (H.264, VP8, MPEG-4, cópia de fluxo), resolução personalizada e remoção de áudio."
     },
     "video-crop": {
       "name": "Recorte de Vídeo & Redimensionador Social",

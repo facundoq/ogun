@@ -1,0 +1,82 @@
+{
+  "templatesDesc": "載入現成的工作流程以進行編輯或執行。",
+  "templates": {
+    "tpl-id-redact-pdf": {
+      "name": "證件遮蔽 → 壓縮 → PDF",
+      "description": "互動式遮蔽敏感欄位並蓋上安全浮水印，壓縮為 WebP，再打包成整潔的 PDF。",
+      "step1Note": "請遮蔽敏感證件區域並套用浮水印，然後點擊「繼續工作流程」。"
+    },
+    "tpl-draw-favicon": {
+      "name": "繪製圖示 → Favicon 組合包",
+      "description": "在像素圖片編輯與繪圖工具中互動式繪製圖示，然後產生完整的 Favicon 與 PWA ZIP 壓縮包。",
+      "step1Note": "在畫布上繪製圖示，然後點擊「繼續工作流程」以產生 Favicon 組合包。"
+    },
+    "tpl-photo-privacy-webp": {
+      "name": "相片隱私清理與網頁最佳化",
+      "description": "移除 EXIF/GPS 中繼資料，將寬度縮小至最大 1280px，並以 80% 品質壓縮為 WebP。"
+    },
+    "tpl-csv-json-base64": {
+      "name": "CSV → 格式化 JSON → Base64",
+      "description": "將 CSV 資料列轉換為 JSON，美化排版該 JSON，並將結果編碼為 Base64。"
+    }
+  },
+  "stepsCount_other": "{{count}} 個步驟",
+  "deleteWorkflowAria": "刪除工作流程 {{name}}",
+  "loadedTemplate": "已載入範本「{{name}}」",
+  "duplicatedAs": "已複製為「{{name}}」",
+  "customWorkflow": "自訂工作流程",
+  "fields": {
+    "name": "名稱",
+    "description": "說明"
+  },
+  "chainValid": "流程連結有效",
+  "chainMismatch": "流程類型不相符",
+  "unsavedEdits": "有尚未儲存的變更",
+  "saveLocally": "儲存至本機",
+  "duplicate": "複製",
+  "downloadFile": "下載檔案",
+  "pipelineDesc": "設定每個工具並依序連接輸出。",
+  "noStepsTitle": "尚未新增步驟",
+  "noStepsDesc": "請在下方新增工具，或在左側選擇入門範本。",
+  "interact": "互動",
+  "portIn": "輸入：{{type}}",
+  "portOut": "輸出：{{type}}",
+  "portNone": "無",
+  "options": "選項",
+  "moveUpAria": "上移第 {{step}} 步",
+  "moveDownAria": "下移第 {{step}} 步",
+  "removeStepAria": "移除第 {{step}} 步（{{tool}}）",
+  "interactHint": "互動式步驟：暫停工作流程，讓您直接在 <strong>{{tool}}</strong> 中操作。",
+  "defaultPrompt": "預設提示：{{prompt}}",
+  "customPromptLabel": "暫停時顯示的自訂提示（選填）",
+  "instructionsPlaceholder": "操作說明…",
+  "passesToStep": "將 {{type}} 傳遞至第 {{step}} 步",
+  "addStep": "新增步驟",
+  "hideToolPicker": "隱藏工具選擇器",
+  "compatibleWith": "與 {{type}} 相容",
+  "showingAllTools": "顯示所有工具",
+  "noToolsFound": "找不到符合的工具。請嘗試關閉相容性篩選或清除搜尋。",
+  "interactiveToolAria": "互動式工具",
+  "dropOptional": "選填的 {{type}} 起始檔案（或於第 1 步中選取）",
+  "dropRequired": "拖放第 1 步（{{tool}}）所需的 {{type}} 輸入",
+  "runWorkflow": "執行工作流程",
+  "runningWorkflow": "正在執行工作流程…",
+  "clearRun": "清除執行結果",
+  "executionStatus": "執行狀態：{{name}}",
+  "pausedTitle": "已在互動式步驟暫停",
+  "goToTool": "前往工具 →",
+  "finalOutput": "最終輸出（{{type}}）",
+  "statFile": "檔案",
+  "statType": "類型",
+  "download": "下載",
+  "completedNoOutput": "工作流程已順利完成，無可供下載的輸出。",
+  "banner": {
+    "regionAria": "目前作用中的工作流程步驟",
+    "stepBadge": "工作流程步驟 {{current}}/{{total}}",
+    "nextTool": "下一步：{{tool}}",
+    "missingOutput": "請先在此工具中完成建立或編輯輸出，工作流程才能繼續。",
+    "capturing": "正在擷取輸出…",
+    "continue": "繼續工作流程 →",
+    "cancel": "取消工作流程"
+  }
+}

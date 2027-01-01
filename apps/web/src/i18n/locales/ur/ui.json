@@ -14,9 +14,9 @@
     "Io": "مقامی فائل کا ڈیٹا پڑھا یا لکھا نہیں جا سکا۔"
   },
   "progress": {
-    "estimatingEta": "ETA کا اندازہ لگایا جا رہا ہے…",
+    "estimatingEta": "متوقع وقت کا اندازہ لگایا جا رہا ہے…",
     "finishing": "مکمل کیا جا رہا ہے…",
-    "eta": "ETA {{duration}}",
+    "eta": "متوقع وقت: {{duration}}",
     "processingLocally": "مقامی طور پر پروسیسنگ جاری ہے...",
     "working": "کام جاری ہے...",
     "cancel": "منسوخ کریں"
@@ -58,6 +58,6 @@
   "optionGroup": {
     "technicalDetails": "تکنیکی تفصیلات",
     "technicalDetailsFor": "{{title}} کے لیے تکنیکی تفصیلات",
-    "advancedOptions": "اعلیٰ اختیارات"
+    "advancedOptions": "جدید اختیارات"
   }
 }

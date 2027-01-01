@@ -14,11 +14,11 @@
     "Io": "Không thể đọc hoặc ghi dữ liệu tệp cục bộ."
   },
   "progress": {
-    "estimatingEta": "Đang ước tính ETA…",
+    "estimatingEta": "Đang ước tính thời gian còn lại…",
     "finishing": "Đang hoàn tất…",
-    "eta": "ETA {{duration}}",
+    "eta": "Còn khoảng {{duration}}",
     "processingLocally": "Đang xử lý cục bộ...",
-    "working": "Đang làm việc...",
+    "working": "Đang xử lý...",
     "cancel": "Hủy"
   },
   "saveToast": {

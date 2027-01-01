@@ -14,9 +14,9 @@
     "Io": "లోకల్ ఫైల్ డేటాను చదవడం లేదా వ్రాయడం సాధ్యం కాలేదు."
   },
   "progress": {
-    "estimatingEta": "ETA అంచనా వేస్తోంది…",
+    "estimatingEta": "అంచనా సమయం లెక్కిస్తోంది…",
     "finishing": "పూర్తవుతోంది…",
-    "eta": "ETA {{duration}}",
+    "eta": "అంచనా సమయం {{duration}}",
     "processingLocally": "లోకల్‌గా ప్రాసెస్ అవుతోంది...",
     "working": "పని చేస్తోంది...",
     "cancel": "రద్దు చేయి"

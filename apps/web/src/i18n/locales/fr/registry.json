@@ -42,7 +42,7 @@
     },
     "crypto-keygen": {
       "name": "Générateur de clés SSH (Ed25519)",
-      "description": "Générez localement des paires de clés publique/privée OpenSSH Ed25519 et des empreintes SHA-256 hors ligne."
+      "description": "Générez localement des paires de clés publiques/privées OpenSSH Ed25519 et des empreintes SHA-256 hors ligne."
     },
     "crypto-totp": {
       "name": "Générateur de codes TOTP / 2FA & testeur otpauth",
@@ -66,7 +66,7 @@
     },
     "text-diff": {
       "name": "Comparateur diff de texte & fichiers",
-      "description": "Comparez deux blocs de texte avec les algorithmes diff Myers ou Patience et copiez les correctifs unifiés."
+      "description": "Comparez deux blocs de texte avec les algorithmes diff Myers ou Patience et copiez les patchs unifiés."
     },
     "text-regex": {
       "name": "Testeur Regex & explicateur AST",
@@ -74,7 +74,7 @@
     },
     "text-cron": {
       "name": "Analyseur cron & aperçu des exécutions",
-      "description": "Traduisez les expressions cron en langage clair et consultez les prochaines dates d'exécution UTC."
+      "description": "Traduisez les expressions cron en anglais simple et consultez les prochaines dates d'exécution UTC."
     },
     "text-lines": {
       "name": "Trieur & dédoublonneur de lignes",
@@ -153,7 +153,7 @@
       "description": "Calculez les écarts exacts en jours, semaines et semaines ISO entre deux dates du calendrier."
     },
     "calc-timestamp": {
-      "name": "Convertisseur de timestamp Unix",
+      "name": "Convertisseur d'horodatage Unix",
       "description": "Convertissez les secondes Unix epoch, les chaînes ISO-8601 UTC et les dates RFC-2822 avec numéros de semaine ISO."
     },
     "calc-clock": {
@@ -218,7 +218,7 @@
     },
     "doc-markdown": {
       "name": "Éditeur Markdown en direct, aperçu & export",
-      "description": "Éditeur Markdown hors ligne à double volet avec aperçu assaini en direct, plan des titres, statistiques et export HTML/PDF/DOCX."
+      "description": "Éditeur Markdown hors ligne à double volet avec aperçu sécurisé en direct, plan des titres, statistiques et export HTML/PDF/DOCX."
     },
     "doc-explorer": {
       "name": "Explorateur JSON / CSV / XLSX & requêtes JSONPath",
@@ -242,11 +242,11 @@
     },
     "img-convert": {
       "name": "Conversion & compression d'images",
-      "description": "Convertissez, compressez et redimensionnez des images seules ou par lots localement entre WebP, AVIF, JXL, MozJPEG, OxiPNG, GIF, BMP, ICO et entrées HEIC."
+      "description": "Convertissez, compressez et redimensionnez des images seules ou par lots localement entre WebP, AVIF, JXL, MozJPEG, OxiPNG, GIF, BMP, ICO et fichiers HEIC en entrée."
     },
     "img-edit": {
       "name": "Éditeur d'images",
-      "description": "Redimensionnez, pivotez, retournez, ajustez luminosité et contraste, appliquez des filtres, masques de forme, bordures et filigranes localement."
+      "description": "Redimensionnez, faites pivoter, retournez, ajustez luminosité et contraste, appliquez des filtres, masques de forme, bordures et filigranes localement."
     },
     "img-exif": {
       "name": "Inspecteur & suppresseur de métadonnées EXIF",
@@ -298,7 +298,7 @@
     },
     "gif-frames": {
       "name": "Séparateur d'images GIF & boomerang",
-      "description": "Créez des boucles boomerang fluides, décimez des images ou exportez chaque image dans une archive ZIP PNG."
+      "description": "Créez des boucles boomerang fluides, réduisez le nombre d'images ou exportez chaque image dans une archive ZIP PNG."
     },
     "gif-spritesheet": {
       "name": "GIF vers planche de sprites",
@@ -306,7 +306,7 @@
     },
     "gif-create": {
       "name": "Créateur de GIF utilitaires",
-      "description": "Générez des GIF animés de dégradé, couleur unie, bruit, espace réservé étiqueté ou séparateur transparent 1×1."
+      "description": "Générez des GIF animés de dégradé, couleur unie, bruit, image de substitution étiquetée ou séparateur transparent 1×1."
     },
     "pdf-viewer": {
       "name": "Visionneuse PDF",
@@ -322,7 +322,7 @@
     },
     "pdf-rotate": {
       "name": "Pivoter PDF",
-      "description": "Pivotez les pages d'un PDF de 90°, 180° ou 270° localement sans réencoder le contenu."
+      "description": "Faites pivoter les pages d'un PDF de 90°, 180° ou 270° localement sans réencoder le contenu."
     },
     "pdf-compress": {
       "name": "Compresser PDF",
@@ -342,11 +342,11 @@
     },
     "pdf-organize": {
       "name": "Organiseur de pages PDF",
-      "description": "Réordonnez, supprimez, dupliquez, pivotez des pages individuelles, insérez des pages A4 vierges ou inversez l'ordre d'un PDF visuellement hors ligne."
+      "description": "Réordonnez, supprimez, dupliquez, faites pivoter des pages individuelles, insérez des pages A4 vierges ou inversez l'ordre d'un PDF visuellement hors ligne."
     },
     "pdf-text": {
-      "name": "Extracteur de texte PDF & PDF OCR consultable",
-      "description": "Extrayez le texte intégré par page vers TXT/Markdown, ou exécutez l'OCR local Tesseract sur des pages numérisées pour intégrer une couche texte consultable."
+      "name": "Extracteur de texte PDF & PDF OCR recherchable",
+      "description": "Extrayez le texte intégré par page vers TXT/Markdown, ou exécutez l'OCR local Tesseract sur des pages numérisées pour intégrer une couche texte recherchable."
     },
     "pdf-metadata": {
       "name": "Inspecteur de métadonnées PDF & nettoyeur de confidentialité",
@@ -370,7 +370,7 @@
     },
     "pdf-diff": {
       "name": "Comparaison & diff PDF",
-      "description": "Comparez deux documents PDF 100 % localement, générez un PDF de diff surlignant les ajouts et modifications, et consultez un résumé des différences de texte."
+      "description": "Comparez deux documents PDF 100 % localement, générez un PDF comparatif surlignant les ajouts et modifications, et consultez un résumé des différences de texte."
     },
     "archive-extract": {
       "name": "Inspecteur & extracteur d'archives",
@@ -406,7 +406,7 @@
     },
     "video-edit": {
       "name": "Fusion vidéo, vitesse, inversion & rotation",
-      "description": "Concaténez des clips vidéo, changez la vitesse (0,25×–4×), inversez de courts clips et pivotez ou retournez des vidéos hors ligne."
+      "description": "Concaténez des clips vidéo, changez la vitesse (0,25×–4×), inversez de courts clips et faites pivoter ou retournez des vidéos hors ligne."
     }
   }
 }

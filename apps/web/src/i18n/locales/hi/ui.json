@@ -14,9 +14,9 @@
     "Io": "लोकल फ़ाइल डेटा पढ़ा या लिखा नहीं जा सका।"
   },
   "progress": {
-    "estimatingEta": "ETA का अनुमान लगाया जा रहा है…",
+    "estimatingEta": "अनुमानित समय निकाला जा रहा है…",
     "finishing": "पूरा हो रहा है…",
-    "eta": "ETA {{duration}}",
+    "eta": "अनुमानित समय {{duration}}",
     "processingLocally": "लोकल रूप से प्रोसेस हो रहा है...",
     "working": "काम जारी है...",
     "cancel": "रद्द करें"

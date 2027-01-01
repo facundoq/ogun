@@ -14,9 +14,9 @@
     "Io": "Tidak dapat membaca atau menulis data file lokal."
   },
   "progress": {
-    "estimatingEta": "Memperkirakan ETA…",
+    "estimatingEta": "Memperkirakan sisa waktu…",
     "finishing": "Menyelesaikan…",
-    "eta": "ETA {{duration}}",
+    "eta": "Sisa waktu {{duration}}",
     "processingLocally": "Memproses secara lokal...",
     "working": "Sedang memproses...",
     "cancel": "Batal"
@@ -41,8 +41,8 @@
     "noMatches": "Tidak ada alat yang cocok dengan \"{{query}}\"."
   },
   "textWorkbench": {
-    "inputLabel": "Input",
-    "outputLabel": "Output",
+    "inputLabel": "Masukan",
+    "outputLabel": "Keluaran",
     "placeholder": "Ketik atau tempel teks di sini...",
     "paste": "Tempel",
     "clear": "Hapus",

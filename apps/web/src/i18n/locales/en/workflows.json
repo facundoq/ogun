@@ -1,0 +1,83 @@
+{
+  "templatesDesc": "Load a ready-made workflow to edit or run.",
+  "templates": {
+    "tpl-id-redact-pdf": {
+      "name": "ID Redact → Compress → PDF",
+      "description": "Interactively redact sensitive fields and stamp a security watermark, compress to WebP, then bundle into a clean PDF.",
+      "step1Note": "Redact sensitive ID regions and apply your watermark, then click Continue Workflow."
+    },
+    "tpl-draw-favicon": {
+      "name": "Draw Icon → Favicon Pack",
+      "description": "Paint an icon interactively in Pixel Image Editor & Drawing, then generate a complete Favicon & PWA ZIP pack.",
+      "step1Note": "Draw your icon on the canvas, then click Continue Workflow to generate your favicon bundle."
+    },
+    "tpl-photo-privacy-webp": {
+      "name": "Photo Privacy & Web Optimize",
+      "description": "Strip EXIF/GPS metadata, resize down to 1280px max width, and compress with WebP at 80% quality."
+    },
+    "tpl-csv-json-base64": {
+      "name": "CSV → Formatted JSON → Base64",
+      "description": "Convert CSV rows to JSON, pretty-print the JSON, and encode the result as Base64."
+    }
+  },
+  "stepsCount_one": "{{count}} step",
+  "stepsCount_other": "{{count}} steps",
+  "deleteWorkflowAria": "Delete workflow {{name}}",
+  "loadedTemplate": "Loaded template \"{{name}}\"",
+  "duplicatedAs": "Duplicated as \"{{name}}\"",
+  "customWorkflow": "Custom Workflow",
+  "fields": {
+    "name": "Name",
+    "description": "Description"
+  },
+  "chainValid": "Chain valid",
+  "chainMismatch": "Type mismatch in chain",
+  "unsavedEdits": "Unsaved edits",
+  "saveLocally": "Save Locally",
+  "duplicate": "Duplicate",
+  "downloadFile": "Download File",
+  "pipelineDesc": "Configure each tool and connect outputs in sequence.",
+  "noStepsTitle": "No steps added yet",
+  "noStepsDesc": "Add tools below or select a Starter Template on the left.",
+  "interact": "Interact",
+  "portIn": "In: {{type}}",
+  "portOut": "Out: {{type}}",
+  "portNone": "None",
+  "options": "Options",
+  "moveUpAria": "Move step {{step}} up",
+  "moveDownAria": "Move step {{step}} down",
+  "removeStepAria": "Remove step {{step}} ({{tool}})",
+  "interactHint": "Interactive step: pauses workflow so you can work directly inside <strong>{{tool}}</strong>.",
+  "defaultPrompt": "Default prompt: {{prompt}}",
+  "customPromptLabel": "Custom prompt shown when pausing (optional)",
+  "instructionsPlaceholder": "Instructions…",
+  "passesToStep": "Passes {{type}} to Step {{step}}",
+  "addStep": "Add Step",
+  "hideToolPicker": "Hide Tool Picker",
+  "compatibleWith": "Compatible with {{type}}",
+  "showingAllTools": "Showing all tools",
+  "noToolsFound": "No matching tools found. Try disabling the compatibility filter or clearing search.",
+  "interactiveToolAria": "Interactive tool",
+  "dropOptional": "Optional {{type}} starting file (or pick inside Step 1)",
+  "dropRequired": "Drop {{type}} input for Step 1 ({{tool}})",
+  "runWorkflow": "Run Workflow",
+  "runningWorkflow": "Running Workflow…",
+  "clearRun": "Clear Run",
+  "executionStatus": "Execution Status: {{name}}",
+  "pausedTitle": "Paused on interactive step",
+  "goToTool": "Go to Tool →",
+  "finalOutput": "Final Output ({{type}})",
+  "statFile": "File",
+  "statType": "Type",
+  "download": "Download",
+  "completedNoOutput": "Workflow completed cleanly with no downloadable output.",
+  "banner": {
+    "regionAria": "Active workflow step",
+    "stepBadge": "Workflow Step {{current}}/{{total}}",
+    "nextTool": "Next: {{tool}}",
+    "missingOutput": "Finish creating or editing an output in this tool first so the workflow can continue.",
+    "capturing": "Capturing Output…",
+    "continue": "Continue Workflow →",
+    "cancel": "Cancel Workflow"
+  }
+}

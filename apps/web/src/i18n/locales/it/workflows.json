@@ -1,0 +1,83 @@
+{
+  "templatesDesc": "Carica un workflow pronto all'uso da modificare o eseguire.",
+  "templates": {
+    "tpl-id-redact-pdf": {
+      "name": "Oscura ID → Comprimi → PDF",
+      "description": "Oscura in modo interattivo i campi sensibili e applica una filigrana di sicurezza, comprimi in WebP e raggruppa tutto in un PDF pulito.",
+      "step1Note": "Oscura le aree sensibili del tuo documento (ID) e applica la filigrana, poi fai clic su Continua workflow."
+    },
+    "tpl-draw-favicon": {
+      "name": "Disegna icona → Pacchetto favicon",
+      "description": "Disegna un'icona in modo interattivo in Editor immagini pixel & disegno, quindi genera un pacchetto ZIP completo per favicon e PWA.",
+      "step1Note": "Disegna la tua icona sulla tela, poi fai clic su Continua workflow per generare il pacchetto favicon."
+    },
+    "tpl-photo-privacy-webp": {
+      "name": "Privacy foto e ottimizzazione web",
+      "description": "Rimuovi i metadati EXIF/GPS, ridimensiona a una larghezza massima di 1280px e comprimi in WebP con qualità all'80%."
+    },
+    "tpl-csv-json-base64": {
+      "name": "CSV → JSON formattato → Base64",
+      "description": "Converti righe CSV in JSON, formatta il JSON in modo leggibile e codifica il risultato in Base64."
+    }
+  },
+  "stepsCount_one": "{{count}} passaggio",
+  "stepsCount_other": "{{count}} passaggi",
+  "deleteWorkflowAria": "Elimina workflow {{name}}",
+  "loadedTemplate": "Modello \"{{name}}\" caricato",
+  "duplicatedAs": "Duplicato come \"{{name}}\"",
+  "customWorkflow": "Workflow personalizzato",
+  "fields": {
+    "name": "Nome",
+    "description": "Descrizione"
+  },
+  "chainValid": "Catena valida",
+  "chainMismatch": "Incompatibilità di tipi nella catena",
+  "unsavedEdits": "Modifiche non salvate",
+  "saveLocally": "Salva localmente",
+  "duplicate": "Duplica",
+  "downloadFile": "Scarica file",
+  "pipelineDesc": "Configura ciascuno strumento e collega gli output in sequenza.",
+  "noStepsTitle": "Nessun passaggio ancora aggiunto",
+  "noStepsDesc": "Aggiungi strumenti qui sotto o seleziona uno dei Modelli iniziali a sinistra.",
+  "interact": "Interattivo",
+  "portIn": "Input: {{type}}",
+  "portOut": "Output: {{type}}",
+  "portNone": "Nessuno",
+  "options": "Opzioni",
+  "moveUpAria": "Sposta in alto il passaggio {{step}}",
+  "moveDownAria": "Sposta in basso il passaggio {{step}}",
+  "removeStepAria": "Rimuovi il passaggio {{step}} ({{tool}})",
+  "interactHint": "Passaggio interattivo: mette in pausa il workflow così puoi lavorare direttamente dentro <strong>{{tool}}</strong>.",
+  "defaultPrompt": "Messaggio predefinito: {{prompt}}",
+  "customPromptLabel": "Messaggio personalizzato mostrato in pausa (opzionale)",
+  "instructionsPlaceholder": "Istruzioni…",
+  "passesToStep": "Passa {{type}} al passaggio {{step}}",
+  "addStep": "Aggiungi passaggio",
+  "hideToolPicker": "Nascondi selettore strumenti",
+  "compatibleWith": "Compatibile con {{type}}",
+  "showingAllTools": "Tutti gli strumenti visualizzati",
+  "noToolsFound": "Nessuno strumento corrispondente trovato. Prova a disattivare il filtro di compatibilità o a cancellare la ricerca.",
+  "interactiveToolAria": "Strumento interattivo",
+  "dropOptional": "File iniziale {{type}} opzionale (oppure sceglilo nel passaggio 1)",
+  "dropRequired": "Trascina l'input {{type}} per il passaggio 1 ({{tool}})",
+  "runWorkflow": "Esegui workflow",
+  "runningWorkflow": "Esecuzione del workflow…",
+  "clearRun": "Cancella esecuzione",
+  "executionStatus": "Stato esecuzione: {{name}}",
+  "pausedTitle": "In pausa su un passaggio interattivo",
+  "goToTool": "Vai allo strumento →",
+  "finalOutput": "Output finale ({{type}})",
+  "statFile": "File",
+  "statType": "Tipo",
+  "download": "Scarica",
+  "completedNoOutput": "Il workflow è stato completato correttamente senza alcun output scaricabile.",
+  "banner": {
+    "regionAria": "Passaggio attivo del workflow",
+    "stepBadge": "Passaggio workflow {{current}}/{{total}}",
+    "nextTool": "Successivo: {{tool}}",
+    "missingOutput": "Completa prima la creazione o la modifica di un output in questo strumento per permettere al workflow di continuare.",
+    "capturing": "Acquisizione output…",
+    "continue": "Continua workflow →",
+    "cancel": "Annulla workflow"
+  }
+}

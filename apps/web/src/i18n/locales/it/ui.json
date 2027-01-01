@@ -14,9 +14,9 @@
     "Io": "Impossibile leggere o scrivere i dati del file locale."
   },
   "progress": {
-    "estimatingEta": "Stima dell'ETA…",
+    "estimatingEta": "Stima del tempo rimanente…",
     "finishing": "Completamento…",
-    "eta": "ETA {{duration}}",
+    "eta": "Tempo rimanente: {{duration}}",
     "processingLocally": "Elaborazione locale...",
     "working": "In corso...",
     "cancel": "Annulla"

@@ -14,9 +14,9 @@
     "Io": "تعذّرت قراءة بيانات الملف المحلي أو كتابتها."
   },
   "progress": {
-    "estimatingEta": "جارٍ تقدير ETA…",
+    "estimatingEta": "جارٍ تقدير الوقت المتبقي…",
     "finishing": "جارٍ الإنهاء…",
-    "eta": "ETA {{duration}}",
+    "eta": "الوقت المتبقي: {{duration}}",
     "processingLocally": "جارٍ المعالجة محليًا...",
     "working": "جارٍ العمل...",
     "cancel": "إلغاء"
@@ -27,7 +27,7 @@
     "dismiss": "إخفاء إشعار الملف المحفوظ"
   },
   "batch": {
-    "queueTitle": "قائمة الانتظار المجمّعة: {{count}} ملفات ({{size}})",
+    "queueTitle": "قائمة الانتظار المجمّعة: {{count}} من الملفات ({{size}})",
     "clearAll": "مسح الكل",
     "removeFile": "إزالة {{name}}",
     "downloadFile": "تنزيل {{name}}",
@@ -50,8 +50,8 @@
     "copied": "تم النسخ",
     "copiedStatus": "تم نسخ الإخراج إلى الحافظة",
     "save": "حفظ",
-    "lines": "{{count}} أسطر",
-    "chars": "{{count}} أحرف",
+    "lines": "الأسطر: {{count}}",
+    "chars": "الأحرف: {{count}}",
     "errorAtLine": "خطأ في السطر {{line}}",
     "errorAtLineCol": "خطأ في السطر {{line}}، العمود {{column}}"
   },

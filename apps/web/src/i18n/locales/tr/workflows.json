@@ -1,0 +1,83 @@
+{
+  "templatesDesc": "Düzenlemek veya çalıştırmak için hazır bir iş akışı yükleyin.",
+  "templates": {
+    "tpl-id-redact-pdf": {
+      "name": "Kimlik Sansürle → Sıkıştır → PDF",
+      "description": "Hassas alanları etkileşimli olarak sansürleyin ve güvenlik filigranı ekleyin, WebP olarak sıkıştırın ve temiz bir PDF içinde birleştirin.",
+      "step1Note": "Hassas kimlik bilgilerini sansürleyin ve filigranınızı uygulayın, ardından “İş Akışına Devam Et” düğmesine tıklayın."
+    },
+    "tpl-draw-favicon": {
+      "name": "Simge Çiz → Favicon Paketi",
+      "description": "Piksel Görsel Düzenleyici ve Çizim aracında etkileşimli olarak bir simge çizin, ardından eksiksiz bir Favicon ve PWA ZIP paketi oluşturun.",
+      "step1Note": "Simgenizi tuvale çizin, ardından favicon paketinizi oluşturmak için “İş Akışına Devam Et” düğmesine tıklayın."
+    },
+    "tpl-photo-privacy-webp": {
+      "name": "Fotoğraf Gizliliği ve Web Optimizasyonu",
+      "description": "EXIF/GPS meta verilerini temizleyin, genişliği en fazla 1280 px olacak şekilde yeniden boyutlandırın ve %80 kalitede WebP ile sıkıştırın."
+    },
+    "tpl-csv-json-base64": {
+      "name": "CSV → Biçimlendirilmiş JSON → Base64",
+      "description": "CSV satırlarını JSON biçimine dönüştürün, JSON çıktısını okunaklı biçimlendirin ve sonucu Base64 olarak kodlayın."
+    }
+  },
+  "stepsCount_one": "{{count}} adım",
+  "stepsCount_other": "{{count}} adım",
+  "deleteWorkflowAria": "{{name}} iş akışını sil",
+  "loadedTemplate": "“{{name}}” şablonu yüklendi",
+  "duplicatedAs": "“{{name}}” olarak çoğaltıldı",
+  "customWorkflow": "Özel İş Akışı",
+  "fields": {
+    "name": "Ad",
+    "description": "Açıklama"
+  },
+  "chainValid": "Zincir geçerli",
+  "chainMismatch": "Zincirde tür uyuşmazlığı",
+  "unsavedEdits": "Kaydedilmemiş değişiklikler",
+  "saveLocally": "Yerel Olarak Kaydet",
+  "duplicate": "Çoğalt",
+  "downloadFile": "Dosyayı İndir",
+  "pipelineDesc": "Her aracı yapılandırın ve çıktıları sırayla birbirine bağlayın.",
+  "noStepsTitle": "Henüz adım eklenmedi",
+  "noStepsDesc": "Aşağıdan araç ekleyin veya soldan bir Başlangıç Şablonu seçin.",
+  "interact": "Etkileşim",
+  "portIn": "Giriş: {{type}}",
+  "portOut": "Çıkış: {{type}}",
+  "portNone": "Yok",
+  "options": "Seçenekler",
+  "moveUpAria": "{{step}}. adımı yukarı taşı",
+  "moveDownAria": "{{step}}. adımı aşağı taşı",
+  "removeStepAria": "{{step}}. adımı kaldır ({{tool}})",
+  "interactHint": "Etkileşimli adım: doğrudan <strong>{{tool}}</strong> içinde çalışabilmeniz için iş akışını duraklatır.",
+  "defaultPrompt": "Varsayılan istem: {{prompt}}",
+  "customPromptLabel": "Duraklatıldığında gösterilecek özel istem (isteğe bağlı)",
+  "instructionsPlaceholder": "Talimatlar…",
+  "passesToStep": "{{type}} çıktısını {{step}}. adıma aktarır",
+  "addStep": "Adım Ekle",
+  "hideToolPicker": "Araç Seçiciyi Gizle",
+  "compatibleWith": "{{type}} ile uyumlu",
+  "showingAllTools": "Tüm araçlar gösteriliyor",
+  "noToolsFound": "Eşleşen araç bulunamadı. Uyumluluk filtresini kapatmayı veya aramayı temizlemeyi deneyin.",
+  "interactiveToolAria": "Etkileşimli araç",
+  "dropOptional": "İsteğe bağlı {{type}} başlangıç dosyası (veya 1. Adım içinde seçin)",
+  "dropRequired": "1. Adım ({{tool}}) için {{type}} girdisini bırakın",
+  "runWorkflow": "İş Akışını Çalıştır",
+  "runningWorkflow": "İş Akışı Çalıştırılıyor…",
+  "clearRun": "Çalıştırmayı Temizle",
+  "executionStatus": "Yürütme Durumu: {{name}}",
+  "pausedTitle": "Etkileşimli adımda duraklatıldı",
+  "goToTool": "Araca Git →",
+  "finalOutput": "Son Çıktı ({{type}})",
+  "statFile": "Dosya",
+  "statType": "Tür",
+  "download": "İndir",
+  "completedNoOutput": "İş akışı indirilebilir bir çıktı olmadan sorunsuz tamamlandı.",
+  "banner": {
+    "regionAria": "Etkin iş akışı adımı",
+    "stepBadge": "İş Akışı Adımı {{current}}/{{total}}",
+    "nextTool": "Sonraki: {{tool}}",
+    "missingOutput": "İş akışının devam edebilmesi için önce bu araçta bir çıktı oluşturmayı veya düzenlemeyi tamamlayın.",
+    "capturing": "Çıktı Yakalanıyor…",
+    "continue": "İş Akışına Devam Et →",
+    "cancel": "İş Akışını İptal Et"
+  }
+}

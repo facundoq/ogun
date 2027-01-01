@@ -42,7 +42,7 @@
     },
     "crypto-keygen": {
       "name": "Generatore chiavi SSH (Ed25519)",
-      "description": "Genera localmente coppie di chiavi pubblica/privata OpenSSH Ed25519 e impronte SHA-256 offline."
+      "description": "Genera localmente coppie di chiavi pubbliche/private OpenSSH Ed25519 e impronte SHA-256 offline."
     },
     "crypto-totp": {
       "name": "Generatore codici TOTP / 2FA & tester otpauth",
@@ -58,7 +58,7 @@
     },
     "text-counter": {
       "name": "Contatore parole & caratteri",
-      "description": "Metriche dal vivo di grafemi Unicode, parole, caratteri, frasi, paragrafi, righe e tempi di lettura/discorso."
+      "description": "Metriche dal vivo di grafemi Unicode, parole, caratteri, frasi, paragrafi, righe e tempi di lettura e parlato."
     },
     "text-case": {
       "name": "Convertitore maiuscole/minuscole",
@@ -69,12 +69,12 @@
       "description": "Confronta due blocchi di testo con gli algoritmi diff Myers o Patience e copia patch unificate."
     },
     "text-regex": {
-      "name": "Tester Regex & spiegatore AST",
+      "name": "Tester Regex & spiegazione AST",
       "description": "Testa espressioni regolari Rust o JS con gruppi di cattura, anteprima di sostituzione e spiegazione AST."
     },
     "text-cron": {
       "name": "Parser cron & anteprima pianificazione",
-      "description": "Traduci espressioni cron in linguaggio semplice e visualizza le prossime esecuzioni UTC."
+      "description": "Traduci espressioni cron in inglese semplice e visualizza le prossime esecuzioni UTC."
     },
     "text-lines": {
       "name": "Ordinatore & deduplicatore di righe",
@@ -242,7 +242,7 @@
     },
     "img-convert": {
       "name": "Converti & comprimi immagini",
-      "description": "Converti, comprimi e ridimensiona immagini singole o in batch localmente tra WebP, AVIF, JXL, MozJPEG, OxiPNG, GIF, BMP, ICO e input HEIC."
+      "description": "Converti, comprimi e ridimensiona immagini singole o in batch localmente tra WebP, AVIF, JXL, MozJPEG, OxiPNG, GIF, BMP, ICO e file HEIC in ingresso."
     },
     "img-edit": {
       "name": "Editor immagini",
@@ -254,7 +254,7 @@
     },
     "img-obfuscate": {
       "name": "Oscuratore documenti & immagini",
-      "description": "Proteggi documenti d'identità scansionati e immagini sensibili sfocando, pixelando o oscurando regioni e applicando filigrane diagonali personalizzate."
+      "description": "Proteggi documenti d'identità scansionati e immagini sensibili localmente sfocando, pixelando o oscurando regioni e applicando filigrane diagonali personalizzate."
     },
     "ai-ocr": {
       "name": "OCR locale (immagine in testo)",
@@ -298,11 +298,11 @@
     },
     "gif-frames": {
       "name": "Divisore fotogrammi GIF & boomerang",
-      "description": "Crea loop boomerang fluidi, decima fotogrammi o esporta ogni fotogramma in un archivio ZIP PNG."
+      "description": "Crea loop boomerang fluidi, dirada i fotogrammi o esporta ogni fotogramma in un archivio ZIP PNG."
     },
     "gif-spritesheet": {
       "name": "GIF in sprite sheet",
-      "description": "Impacchetta tutti i fotogrammi di una GIF animata in un'unica griglia PNG sprite sheet con colonne personalizzate."
+      "description": "Impacchetta tutti i fotogrammi di una GIF animata in un'unica sprite sheet PNG a griglia con colonne personalizzate."
     },
     "gif-create": {
       "name": "Creatore GIF utility",
@@ -350,7 +350,7 @@
     },
     "pdf-metadata": {
       "name": "Ispettore metadati PDF & pulizia privacy",
-      "description": "Ispeziona e modifica i campi /Info del PDF, segnala JavaScript/allegati/XMP e rimuovi pulitamente i metadati di tracciamento offline."
+      "description": "Ispeziona e modifica i campi /Info del PDF, segnala JavaScript/allegati/XMP e rimuovi completamente i metadati di tracciamento offline."
     },
     "pdf-layout": {
       "name": "Ritaglio PDF & layout N-Up",
@@ -370,7 +370,7 @@
     },
     "pdf-diff": {
       "name": "Confronta & diff PDF",
-      "description": "Confronta due documenti PDF al 100% localmente, genera un PDF diff evidenziando aggiunte e modifiche e consulta il riepilogo testuale."
+      "description": "Confronta due documenti PDF al 100% localmente, genera un PDF diff evidenziando aggiunte e modifiche e consulta il riepilogo delle differenze di testo."
     },
     "archive-extract": {
       "name": "Ispettore & estrattore archivi",
@@ -382,7 +382,7 @@
     },
     "video-convert": {
       "name": "Convertitore formato video",
-      "description": "Transcodifica clip video localmente con contenitori (MP4, WebM, MKV, MOV, AVI, WMV, GIF), codec (H.264, VP8, MPEG-4, Stream Copy), risoluzione personalizzata e rimozione audio."
+      "description": "Transcodifica clip video localmente con contenitori (MP4, WebM, MKV, MOV, AVI, WMV, GIF), codec (H.264, VP8, MPEG-4, copia di flusso), risoluzione personalizzata e rimozione audio."
     },
     "video-crop": {
       "name": "Ritaglio video & ridimensionamento social",
@@ -390,7 +390,7 @@
     },
     "video-trim": {
       "name": "Taglio video & compressore dimensioni",
-      "description": "Taglia clip video per inizio e durata e punta localmente a una dimensione esatta in MB."
+      "description": "Taglia clip video per inizio e durata e ottimizza localmente per una dimensione esatta in MB."
     },
     "audio-extract": {
       "name": "Estrattore & convertitore audio",

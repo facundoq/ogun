@@ -14,9 +14,9 @@
     "Io": "خواندن یا نوشتن داده‌های فایل محلی امکان‌پذیر نبود."
   },
   "progress": {
-    "estimatingEta": "در حال برآورد ETA…",
+    "estimatingEta": "در حال برآورد زمان باقی‌مانده…",
     "finishing": "در حال اتمام…",
-    "eta": "ETA {{duration}}",
+    "eta": "زمان باقی‌مانده: {{duration}}",
     "processingLocally": "در حال پردازش محلی...",
     "working": "در حال انجام...",
     "cancel": "لغو"

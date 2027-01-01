@@ -1,0 +1,83 @@
+{
+  "templatesDesc": "Laad een kant-en-klare workflow om te bewerken of uit te voeren.",
+  "templates": {
+    "tpl-id-redact-pdf": {
+      "name": "ID zwartmaken → Comprimeren → PDF",
+      "description": "Maak gevoelige velden interactief zwart en plaats een beveiligingswatermerk, comprimeer naar WebP en bundel alles in een nette PDF.",
+      "step1Note": "Maak gevoelige delen op je ID zwart en breng je watermerk aan, en klik daarna op Workflow voortzetten."
+    },
+    "tpl-draw-favicon": {
+      "name": "Pictogram tekenen → Favicon-pakket",
+      "description": "Teken interactief een pictogram in Pixel-afbeeldingseditor & tekenen en genereer daarna een compleet Favicon- en PWA-ZIP-pakket.",
+      "step1Note": "Teken je pictogram op het canvas en klik daarna op Workflow voortzetten om je favicon-pakket te genereren."
+    },
+    "tpl-photo-privacy-webp": {
+      "name": "Fotoprivacy & weboptimalisatie",
+      "description": "Verwijder EXIF/GPS-metadata, verklein tot maximaal 1280px breed en comprimeer naar WebP met 80% kwaliteit."
+    },
+    "tpl-csv-json-base64": {
+      "name": "CSV → Geformatteerde JSON → Base64",
+      "description": "Converteer CSV-rijen naar JSON, formatteer de JSON overzichtelijk en codeer het resultaat als Base64."
+    }
+  },
+  "stepsCount_one": "{{count}} stap",
+  "stepsCount_other": "{{count}} stappen",
+  "deleteWorkflowAria": "Workflow {{name}} verwijderen",
+  "loadedTemplate": "Sjabloon \"{{name}}\" geladen",
+  "duplicatedAs": "Gedupliceerd als \"{{name}}\"",
+  "customWorkflow": "Aangepaste workflow",
+  "fields": {
+    "name": "Naam",
+    "description": "Beschrijving"
+  },
+  "chainValid": "Keten geldig",
+  "chainMismatch": "Type komt niet overeen in keten",
+  "unsavedEdits": "Niet-opgeslagen wijzigingen",
+  "saveLocally": "Lokaal opslaan",
+  "duplicate": "Dupliceren",
+  "downloadFile": "Bestand downloaden",
+  "pipelineDesc": "Configureer elke tool en koppel de uitvoer opeenvolgend aan elkaar.",
+  "noStepsTitle": "Nog geen stappen toegevoegd",
+  "noStepsDesc": "Voeg hieronder tools toe of selecteer links een van de Startsjablonen.",
+  "interact": "Interactief",
+  "portIn": "In: {{type}}",
+  "portOut": "Uit: {{type}}",
+  "portNone": "Geen",
+  "options": "Opties",
+  "moveUpAria": "Stap {{step}} omhoog verplaatsen",
+  "moveDownAria": "Stap {{step}} omlaag verplaatsen",
+  "removeStepAria": "Stap {{step}} ({{tool}}) verwijderen",
+  "interactHint": "Interactieve stap: pauzeert de workflow zodat je rechtstreeks in <strong>{{tool}}</strong> kunt werken.",
+  "defaultPrompt": "Standaardmelding: {{prompt}}",
+  "customPromptLabel": "Aangepaste melding bij pauzeren (optioneel)",
+  "instructionsPlaceholder": "Instructies…",
+  "passesToStep": "Geeft {{type}} door aan stap {{step}}",
+  "addStep": "Stap toevoegen",
+  "hideToolPicker": "Toolkiezer verbergen",
+  "compatibleWith": "Compatibel met {{type}}",
+  "showingAllTools": "Alle tools worden weergegeven",
+  "noToolsFound": "Geen overeenkomende tools gevonden. Schakel het compatibiliteitsfilter uit of wis de zoekopdracht.",
+  "interactiveToolAria": "Interactieve tool",
+  "dropOptional": "Optioneel {{type}}-startbestand (of kies in stap 1)",
+  "dropRequired": "Sleep {{type}}-invoer voor stap 1 ({{tool}})",
+  "runWorkflow": "Workflow uitvoeren",
+  "runningWorkflow": "Workflow uitvoeren…",
+  "clearRun": "Uitvoering wissen",
+  "executionStatus": "Uitvoeringsstatus: {{name}}",
+  "pausedTitle": "Gepauzeerd op interactieve stap",
+  "goToTool": "Ga naar tool →",
+  "finalOutput": "Einduitvoer ({{type}})",
+  "statFile": "Bestand",
+  "statType": "Type",
+  "download": "Downloaden",
+  "completedNoOutput": "De workflow is probleemloos voltooid zonder downloadbare uitvoer.",
+  "banner": {
+    "regionAria": "Actieve workflowstap",
+    "stepBadge": "Workflowstap {{current}}/{{total}}",
+    "nextTool": "Volgende: {{tool}}",
+    "missingOutput": "Voltooi eerst het maken of bewerken van een uitvoer in deze tool zodat de workflow kan doorgaan.",
+    "capturing": "Uitvoer vastleggen…",
+    "continue": "Workflow voortzetten →",
+    "cancel": "Workflow annuleren"
+  }
+}

@@ -17,7 +17,7 @@
   },
   "tools": {
     "crypto-hash": {
-      "name": "Trình tạo Hash & Checksum",
+      "name": "Trình tạo mã băm & checksum",
       "description": "Tính toán và xác minh cục bộ các mã băm BLAKE3, SHA-256, SHA-512, SHA-1 và MD5 cho văn bản hoặc tệp."
     },
     "crypto-id": {
@@ -233,7 +233,7 @@
       "description": "Kiểm tra cục bộ nhiều trang tính XLSX, XLSM, XLSB, XLS, ODS, FODS, CSV, TSV, JSON, NDJSON, YAML, TOML, XML, DIF, SYLK và bảng HTML kèm công thức, sắp xếp, bộ lọc và thống kê cột."
     },
     "slides-viewer": {
-      "name": "Trình xem Bài thuyết trình (PPTX / ODP / Markdown Slides)",
+      "name": "Trình xem bài thuyết trình (PPTX / ODP / Trang trình bày Markdown)",
       "description": "Trình chiếu và xem ngoại tuyến tệp PPTX, PPSX, POTX, ODP, FODP, trang trình bày Markdown và HTML với ảnh thu nhỏ, lưới tổng quan, ghi chú diễn giả, tìm kiếm và vuốt chuyển trang."
     },
     "img-paint": {
@@ -382,7 +382,7 @@
     },
     "video-convert": {
       "name": "Trình chuyển đổi định dạng video",
-      "description": "Chuyển mã video cục bộ với tùy chọn vùng chứa (MP4, WebM, MKV, MOV, AVI, WMV, GIF), codec (H.264, VP8, MPEG-4, Stream Copy), độ phân giải tùy chỉnh và xóa âm thanh."
+      "description": "Chuyển mã video cục bộ với tùy chọn vùng chứa (MP4, WebM, MKV, MOV, AVI, WMV, GIF), codec (H.264, VP8, MPEG-4, sao chép luồng), độ phân giải tùy chỉnh và xóa âm thanh."
     },
     "video-crop": {
       "name": "Cắt khung & đổi kích thước video mạng xã hội",

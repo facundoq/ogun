@@ -84,8 +84,8 @@
     "regionAria": "Beliebige Dateien oder Texte ablegen",
     "fileInputAria": "Eine oder mehrere Dateien für die intelligente Erkennung auswählen",
     "title": "Alles ablegen oder einfügen",
-    "badge": "Smart Detect",
-    "sharedBadge": "An ogun geteilt",
+    "badge": "Smart-Erkennung",
+    "sharedBadge": "Mit ogun geteilt",
     "description": "Ziehe eine oder mehrere Dateien (Bilder, HEIC, PDFs, Videos, Archive) hierher oder füge Text, JSON, JWT, Farben, URLs oder Zeitstempel ein — ogun wählt automatisch die passenden lokalen Werkzeuge.",
     "browseFiles": "Dateien ablegen / wählen",
     "paste": "Einfügen",
@@ -127,7 +127,7 @@
     "daysAgo": "vor {{count}} T."
   },
   "actions": {
-    "working": "Arbeitet...",
+    "working": "Wird bearbeitet...",
     "save": "Speichern",
     "share": "Teilen",
     "copy": "Kopieren",
@@ -174,7 +174,7 @@
     "prevMatch": "Vorheriger Treffer",
     "nextMatch": "Nächster Treffer",
     "closeSearch": "Suche schließen",
-    "config": "Optionen",
+    "config": "Einstellungen",
     "configAria": "PDF-Viewer-Einstellungen",
     "openConfigTitle": "Viewer-Einstellungen öffnen",
     "closeConfigTitle": "Viewer-Einstellungen schließen",
@@ -203,6 +203,6 @@
     "passwordAria": "PDF-Passwort",
     "passwordPlaceholder": "PDF-Passwort eingeben",
     "unlockAndView": "Entsperren & ansehen",
-    "passwordTip": "Tipp: Nutze <strong>Mit Werkzeug öffnen → PDF Unlocker</strong>, um den Passwortschutz dauerhaft zu entfernen."
+    "passwordTip": "Tipp: Nutze <strong>Mit Werkzeug öffnen → PDF entsperren</strong>, um den Passwortschutz dauerhaft zu entfernen."
   }
 }

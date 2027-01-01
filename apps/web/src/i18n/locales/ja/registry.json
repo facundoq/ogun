@@ -46,7 +46,7 @@
     },
     "crypto-totp": {
       "name": "TOTP / 2FA コード生成 & otpauth テスター",
-      "description": "RFC 6238 の TOTP コードをリアルタイム生成し、otpauth:// URI の確認や QR コードの一時オフライン出力ができます。"
+      "description": "RFC 6238 の TOTP コードをリアルタイム生成し、otpauth:// URI の確認やオフラインでの QR コードの一時出力ができます。"
     },
     "crypto-cert": {
       "name": "X.509 / TLS 証明書 & PEM インスペクター",
@@ -250,7 +250,7 @@
     },
     "img-exif": {
       "name": "EXIF メタデータ確認 & 削除",
-      "description": "写真を共有する前に、埋め込まれたカメラ・GPS メタデータを確認し、EXIF タグを可逆で削除します。"
+      "description": "写真を共有する前に、埋め込まれたカメラ・GPS メタデータを確認し、EXIF タグを無劣化で削除します。"
     },
     "img-obfuscate": {
       "name": "本人確認書類 & 画像マスキング",
@@ -378,7 +378,7 @@
     },
     "archive-create": {
       "name": "アーカイブ作成 (ZIP / 7Z / TAR / TAR.GZ)",
-      "description": "ローカルファイルを 100% オフラインで .zip、.7z、.tar.gz、.tar アーカイブに圧縮・梱包します。"
+      "description": "ローカルファイルを 100% オフラインで .zip、.7z、.tar.gz、.tar アーカイブにまとめて圧縮します。"
     },
     "video-convert": {
       "name": "動画形式変換",

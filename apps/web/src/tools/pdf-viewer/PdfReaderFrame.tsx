@@ -96,6 +96,8 @@ export interface PdfReaderFrameProps {
   infoPanel?: ReactNode;
   infoOpen?: boolean;
   onInfoOpenChange?: (open: boolean) => void;
+  chromeHidden?: boolean;
+  onChromeHiddenChange?: (hidden: boolean) => void;
   layoutTrigger?: unknown;
   testId?: string;
   testIdPrefix?: string;
@@ -279,6 +281,8 @@ export function PdfReaderFrame({
   infoPanel,
   infoOpen,
   onInfoOpenChange,
+  chromeHidden,
+  onChromeHiddenChange,
   layoutTrigger,
   testId,
   testIdPrefix = 'pdf-viewer',
@@ -327,6 +331,7 @@ export function PdfReaderFrame({
   const [outlineOpen, setOutlineOpen] = useState(false);
   const [configOpen, setConfigOpen] = useState(false);
   const [internalInfoOpen, setInternalInfoOpen] = useState(false);
+  const [internalChromeHidden, setInternalChromeHidden] = useState(false);
   const [panOffset, setPanOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [isPanning, setIsPanning] = useState(false);
   const resolvedInfoOpen = infoOpen ?? internalInfoOpen;
@@ -339,6 +344,17 @@ export function PdfReaderFrame({
       }
     },
     [onInfoOpenChange],
+  );
+  const resolvedChromeHidden = chromeHidden ?? internalChromeHidden;
+  const setChromeHiddenState = useCallback(
+    (next: boolean) => {
+      if (onChromeHiddenChange) {
+        onChromeHiddenChange(next);
+      } else {
+        setInternalChromeHidden(next);
+      }
+    },
+    [onChromeHiddenChange],
   );
   const [visiblePages, setVisiblePages] = useState<number[]>([1, 2]);
 
@@ -359,6 +375,8 @@ export function PdfReaderFrame({
     scrollTop: number;
     dragged: boolean;
   } | null>(null);
+  const tapOriginRef = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const suppressClickUntilRef = useRef(0);
   const lastWheelFlipRef = useRef(0);
   const onDocumentChangeRef = useRef(onDocumentChange);
   onDocumentChangeRef.current = onDocumentChange;
@@ -380,6 +398,9 @@ export function PdfReaderFrame({
     setOutlineOpen(false);
     setConfigOpen(false);
     setInternalInfoOpen(false);
+    setInternalChromeHidden(false);
+    tapOriginRef.current = null;
+    suppressClickUntilRef.current = 0;
     setPanOffset({ x: 0, y: 0 });
     setIsPanning(false);
     setVisiblePages([1, 2]);
@@ -482,7 +503,16 @@ export function PdfReaderFrame({
       );
     });
     return () => cancelAnimationFrame(raf);
-  }, [layoutTrigger, searchOpen, outlineOpen, configOpen, resolvedInfoOpen, doc, bytes]);
+  }, [
+    layoutTrigger,
+    searchOpen,
+    outlineOpen,
+    configOpen,
+    resolvedInfoOpen,
+    resolvedChromeHidden,
+    doc,
+    bytes,
+  ]);
 
   const effectiveBaseWidth = rotation % 180 !== 0 ? basePageSize.height : basePageSize.width;
   const effectiveBaseHeight = rotation % 180 !== 0 ? basePageSize.width : basePageSize.height;
@@ -717,9 +747,22 @@ export function PdfReaderFrame({
       } else if (e.key === '0') {
         e.preventDefault();
         handleFitPage();
+      } else if (e.key === 'Escape' && resolvedChromeHidden) {
+        e.preventDefault();
+        setChromeHiddenState(false);
       }
     },
-    [doc, currentPage, goToPage, handleZoomIn, handleZoomOut, handleFitPage, openFindBar],
+    [
+      doc,
+      currentPage,
+      goToPage,
+      handleZoomIn,
+      handleZoomOut,
+      handleFitPage,
+      openFindBar,
+      resolvedChromeHidden,
+      setChromeHiddenState,
+    ],
   );
 
   useEffect(() => {
@@ -751,6 +794,16 @@ export function PdfReaderFrame({
 
   const handleTouchStart = (e: TouchEvent<HTMLDivElement>) => {
     const el = stageRef.current;
+    if (e.touches.length > 1) {
+      tapOriginRef.current = null;
+      suppressClickUntilRef.current = Date.now() + 500;
+      touchStartRef.current = null;
+      return;
+    }
+    const touch = e.touches[0];
+    if (touch) {
+      tapOriginRef.current = { x: touch.clientX, y: touch.clientY, moved: false };
+    }
     if (viewMode !== 'single' || !doc || passwordPrompt || !el || e.touches.length !== 1) {
       touchStartRef.current = null;
       return;
@@ -765,6 +818,12 @@ export function PdfReaderFrame({
   };
 
   const handleTouchMove = (e: TouchEvent<HTMLDivElement>) => {
+    const tap = tapOriginRef.current;
+    const t0 = e.touches[0];
+    if (tap && t0 && Math.hypot(t0.clientX - tap.x, t0.clientY - tap.y) > DRAG_ACTIVATION_PX) {
+      tap.moved = true;
+      suppressClickUntilRef.current = Date.now() + 500;
+    }
     const start = touchStartRef.current;
     const el = stageRef.current;
     if (!start || !el || viewMode !== 'single' || !doc || e.touches.length !== 1) return;
@@ -780,6 +839,17 @@ export function PdfReaderFrame({
   };
 
   const handleTouchEnd = (e: TouchEvent<HTMLDivElement>) => {
+    const tap = tapOriginRef.current;
+    tapOriginRef.current = null;
+    const endTouch = e.changedTouches[0];
+    if (
+      tap &&
+      (tap.moved ||
+        (endTouch &&
+          Math.hypot(endTouch.clientX - tap.x, endTouch.clientY - tap.y) > DRAG_ACTIVATION_PX))
+    ) {
+      suppressClickUntilRef.current = Date.now() + 500;
+    }
     const start = touchStartRef.current;
     const el = stageRef.current;
     touchStartRef.current = null;
@@ -798,17 +868,23 @@ export function PdfReaderFrame({
   };
 
   const handleTouchCancel = () => {
+    tapOriginRef.current = null;
     touchStartRef.current = null;
     resetPan();
   };
 
   const handleMouseDown = (e: ReactMouseEvent<HTMLDivElement>) => {
     const el = stageRef.current;
+    const target = e.target as HTMLElement | null;
+    if (e.button === 0 && !target?.closest('input, textarea, select, button, a, form')) {
+      tapOriginRef.current = { x: e.clientX, y: e.clientY, moved: false };
+    } else {
+      tapOriginRef.current = null;
+    }
     if (e.button !== 0 || viewMode !== 'single' || !doc || passwordPrompt || !el) {
       mouseDragRef.current = null;
       return;
     }
-    const target = e.target as HTMLElement | null;
     if (target?.closest('input, textarea, select, button, a, form')) {
       mouseDragRef.current = null;
       return;
@@ -823,6 +899,11 @@ export function PdfReaderFrame({
   };
 
   const handleMouseMove = (e: ReactMouseEvent<HTMLDivElement>) => {
+    const tap = tapOriginRef.current;
+    if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > DRAG_ACTIVATION_PX) {
+      tap.moved = true;
+      suppressClickUntilRef.current = Date.now() + 500;
+    }
     const drag = mouseDragRef.current;
     const el = stageRef.current;
     if (!drag || !el || viewMode !== 'single' || !doc) return;
@@ -830,6 +911,7 @@ export function PdfReaderFrame({
     const dy = e.clientY - drag.y;
     if (!drag.dragged && Math.hypot(dx, dy) <= DRAG_ACTIVATION_PX) return;
     drag.dragged = true;
+    suppressClickUntilRef.current = Date.now() + 500;
     e.preventDefault();
     setIsPanning(true);
 
@@ -843,6 +925,14 @@ export function PdfReaderFrame({
   };
 
   const finishMouseDrag = (e: ReactMouseEvent<HTMLDivElement>) => {
+    const tap = tapOriginRef.current;
+    tapOriginRef.current = null;
+    if (
+      tap &&
+      (tap.moved || Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > DRAG_ACTIVATION_PX)
+    ) {
+      suppressClickUntilRef.current = Date.now() + 500;
+    }
     const drag = mouseDragRef.current;
     const el = stageRef.current;
     mouseDragRef.current = null;
@@ -856,6 +946,19 @@ export function PdfReaderFrame({
     } else if (Math.abs(dy) >= SWIPE_THRESHOLD_PX && Math.abs(dy) > Math.abs(dx)) {
       goToPage(currentPage + (dy < 0 ? 1 : -1));
     }
+  };
+
+  const handleStageClick = (e: ReactMouseEvent<HTMLDivElement>) => {
+    if (!doc || loading || passwordPrompt) return;
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('input, textarea, select, button, a, form')) return;
+    if (Date.now() < suppressClickUntilRef.current) {
+      suppressClickUntilRef.current = 0;
+      return;
+    }
+    const selection = typeof window !== 'undefined' ? window.getSelection() : null;
+    if (selection && selection.toString().trim().length > 0) return;
+    setChromeHiddenState(!resolvedChromeHidden);
   };
 
   const handleWheel = (e: ReactWheelEvent<HTMLDivElement>) => {
@@ -908,6 +1011,7 @@ export function PdfReaderFrame({
   return (
     <div
       data-testid={testId ?? (embedded ? `${testIdPrefix}-frame` : undefined)}
+      data-chrome-hidden={resolvedChromeHidden ? 'true' : undefined}
       role={embedded ? 'region' : undefined}
       aria-label={
         embedded ? (title ? `PDF viewer: ${title}` : 'Embedded PDF viewer') : undefined
@@ -921,7 +1025,7 @@ export function PdfReaderFrame({
       }
     >
       {/* 1. Top reading toolbar */}
-      {doc && outline.length > 0 && (
+      {doc && outline.length > 0 && !resolvedChromeHidden && (
         <div
           data-testid={`${testIdPrefix}-toolbar`}
           className={`relative z-20 shrink-0 border-b border-border-default bg-surface-card px-2 pb-1 sm:px-3 ${
@@ -987,6 +1091,7 @@ export function PdfReaderFrame({
         onMouseMove={handleMouseMove}
         onMouseUp={finishMouseDrag}
         onMouseLeave={finishMouseDrag}
+        onClick={handleStageClick}
         onWheel={handleWheel}
         className={`flex-1 min-h-0 overflow-auto ${
           embedded ? 'overscroll-contain ' : ''
@@ -997,8 +1102,12 @@ export function PdfReaderFrame({
               : 'cursor-grab select-none '
             : ''
         }p-1.5 sm:p-2${
-          fullscreen && !embedded && outline.length === 0
+          !embedded && (resolvedChromeHidden || (fullscreen && outline.length === 0))
             ? ' pt-[calc(env(safe-area-inset-top)+0.375rem)]'
+            : ''
+        }${
+          !embedded && resolvedChromeHidden
+            ? ' pb-[calc(env(safe-area-inset-bottom)+0.375rem)]'
             : ''
         }`}
       >
@@ -1119,7 +1228,7 @@ export function PdfReaderFrame({
       </div>
 
       {/* 3. Bottom zoom, centered page counter, search, and config panel */}
-      {(doc || configActions || infoPanel) && (
+      {(doc || configActions || infoPanel) && !resolvedChromeHidden && (
         <div
           data-testid={`${testIdPrefix}-bottom-toolbar`}
           className={`relative z-20 shrink-0 bg-transparent px-2 pt-1 sm:px-3 ${

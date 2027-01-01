@@ -145,7 +145,7 @@
       "description": "Analysiere unbekannte Binärdateien mit Offset-Hex/ASCII-Dump, Magic-Byte-Dateierkennung, Shannon-Entropie und Extraktion druckbarer Strings."
     },
     "dev-json-types": {
-      "name": "JSON-zu-Typcode-Generator",
+      "name": "JSON-zu-Typdefinitionen-Generator",
       "description": "Leite TypeScript-Interfaces, Zod-Schemas, Rust-serde-Structs, Go-Structs, Python-Dataclasses oder JSON Schema offline aus JSON ab."
     },
     "calc-date": {
@@ -234,7 +234,7 @@
     },
     "slides-viewer": {
       "name": "Präsentationsbetrachter (PPTX / ODP / Markdown-Folien)",
-      "description": "Präsentiere und prüfe PPTX-, PPSX-, POTX-, ODP-, FODP-, Markdown- und HTML-Folien offline mit Vorschaubildern, Übersichtsgrid, Vortragsnotizen, Suche und Wisch-Navigation."
+      "description": "Präsentiere und prüfe PPTX-, PPSX-, POTX-, ODP-, FODP-, Markdown- und HTML-Folien offline mit Vorschaubildern, Übersichtsraster, Vortragsnotizen, Suche und Wisch-Navigation."
     },
     "img-paint": {
       "name": "Pixel-Bildeditor & Zeichnen",
@@ -346,7 +346,7 @@
     },
     "pdf-text": {
       "name": "PDF-Textextraktor & durchsuchbares OCR-PDF",
-      "description": "Extrahiere eingebetteten Text pro Seite als TXT/Markdown oder führe lokales Tesseract-OCR auf gescannten Seiten aus, um eine durchsuchbare Textebene einzubetten."
+      "description": "Extrahiere eingebetteten Text pro Seite als TXT/Markdown oder führe lokale Tesseract-OCR auf gescannten Seiten aus, um eine durchsuchbare Textebene einzubetten."
     },
     "pdf-metadata": {
       "name": "PDF-Metadaten-Inspektor & Datenschutz-Bereiniger",
@@ -358,7 +358,7 @@
     },
     "pdf-from-images": {
       "name": "Bilder zu PDF",
-      "description": "Bündle PNG- oder JPG-Bilder zu einem mehrseitigen PDF-Dokument (A4 Hochformat oder passend zur Bildgröße)."
+      "description": "Bündle PNG- oder JPG-Bilder zu einem mehrseitigen PDF-Dokument (A4-Hochformat oder passend zur Bildgröße)."
     },
     "pdf-unlock": {
       "name": "PDF entsperren",

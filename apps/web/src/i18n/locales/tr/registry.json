@@ -50,7 +50,7 @@
     },
     "crypto-cert": {
       "name": "X.509 / TLS Sertifika ve PEM İnceleyici",
-      "description": "PEM sertifika zincirlerini ve DER X.509 sertifikalarını çevrimdışı inceleyin: konu, veren, SANs, son kullanma tarihi ve parmak izleri."
+      "description": "PEM sertifika zincirlerini ve DER X.509 sertifikalarını çevrimdışı inceleyin: konu, veren, SAN, son kullanma tarihi ve parmak izleri."
     },
     "text-formatter": {
       "name": "Kod ve Veri Biçimlendirici",
@@ -74,7 +74,7 @@
     },
     "text-cron": {
       "name": "Cron Ayrıştırıcı ve Zamanlama Önizleme",
-      "description": "Cron ifadelerini anlaşılır bir açıklamaya çevirin ve yaklaşan UTC çalışma zaman damgalarını inceleyin."
+      "description": "Cron ifadelerini anlaşılır İngilizce bir açıklamaya çevirin ve yaklaşan UTC çalışma zaman damgalarını inceleyin."
     },
     "text-lines": {
       "name": "Satır Sıralayıcı ve Tekilleştirici",
@@ -126,7 +126,7 @@
     },
     "net-url": {
       "name": "URL Ayrıştırıcı, Punycode, HTML Varlıkları ve UA İnceleyici",
-      "description": "URL'leri ve sorgu parametrelerini ayrıştırın, Punycode/IDN homograflarını tespit edin, HTML varlıklarını kaçışlayın, HTTP kodlarına göz atın ve User-Agent değerlerini çevrimdışı çözümleyin."
+      "description": "URL'leri ve sorgu parametrelerini ayrıştırın, Punycode/IDN homograflarını tespit edin, HTML varlıklarını kodlayın (escape), HTTP kodlarına göz atın ve User-Agent değerlerini çevrimdışı çözümleyin."
     },
     "calc-programmer": {
       "name": "Programcı ve Bit Düzeyinde Hesap Makinesi",
@@ -266,7 +266,7 @@
     },
     "img-compare": {
       "name": "Görsel Karşılaştırma ve Piksel Farkı",
-      "description": "İki görseli etkileşimli bölme kaydırıcısı, kırpma anahtarı ve pixelmatch fark ısı haritasıyla yan yana karşılaştırın."
+      "description": "İki görseli etkileşimli bölme kaydırıcısı, yanıp sönme geçişi ve pixelmatch fark ısı haritasıyla yan yana karşılaştırın."
     },
     "img-collage": {
       "name": "Fotoğraf Kolajı ve Kayan Ekran Görüntüsü Birleştirici",
@@ -390,7 +390,7 @@
     },
     "video-trim": {
       "name": "Video Kırpma ve Boyut Sıkıştırıcı",
-      "description": "Video kliplerini başlangıç zamanı ve süreye göre kırpın ve yerel olarak tam bir MB bütçesi hedefleyin."
+      "description": "Video kliplerini başlangıç zamanı ve süreye göre kırpın ve yerel olarak tam bir MB dosya boyutu hedefleyin."
     },
     "audio-extract": {
       "name": "Ses Çıkarıcı ve Dönüştürücü",
@@ -401,12 +401,12 @@
       "description": "Dalga formlarını önizleyin, kırpın, birden fazla ses klibini birleştirin, tempoyu ayarlayın, geçiş efektleri ekleyin ve ses yüksekliğini yerel olarak normalleştirin."
     },
     "video-frames": {
-      "name": "Video Kare Çıkarıcı ve Temas Sayfası",
-      "description": "Tekil yüksek çözünürlüklü kareleri anında yakalayın, kare serilerini PNG/JPG ZIP olarak dışa aktarın veya yerel olarak küçük resim temas sayfaları oluşturun."
+      "name": "Video Kare Çıkarıcı ve Kontakt Baskı Sayfası",
+      "description": "Tekil yüksek çözünürlüklü kareleri anında yakalayın, kare serilerini PNG/JPG ZIP olarak dışa aktarın veya yerel olarak küçük resim kontakt baskı sayfaları oluşturun."
     },
     "video-edit": {
       "name": "Video Birleştirme, Hız, Ters Çevirme ve Döndürme",
-      "description": "Video kliplerini birleştirin, hızı değiştirin (0.25×–4×), kısa klipleri ters çevirin ve videoları çevrimdışı döndürün veya çevirin."
+      "description": "Video kliplerini birleştirin, hızı değiştirin (0,25×–4×), kısa klipleri ters çevirin ve videoları çevrimdışı döndürün veya çevirin."
     }
   }
 }

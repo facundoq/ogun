@@ -34,7 +34,7 @@
     "exitFullscreenTitle": "إنهاء ملء الشاشة (Esc)",
     "recentFilesMax": "الحد الأقصى للملفات الأخيرة",
     "recentFilesMaxAria": "الحد الأقصى لتخزين الملفات الأخيرة",
-    "linksOnly": "0 م.ب (روابط فقط)",
+    "linksOnly": "0 ميجابايت (روابط فقط)",
     "used": "{{size}} مستخدم",
     "clear": "مسح",
     "androidApk": "ملف Android APK",
@@ -99,7 +99,7 @@
     "zipLimit": "يتجاوز محتوى ملف ZIP المستخرج حد الأمان البالغ 250 ميجابايت.",
     "zipError": "تعذر استخراج الملفات من أرشيف ZIP هذا.",
     "removeFile": "إزالة {{name}}",
-    "moreFiles": "+{{count}} ملفات إضافية",
+    "moreFiles": "+{{count}} أخرى",
     "resultsAria": "الملف المحمّل والأدوات المقترحة",
     "detected": "تم التعرف على: {{label}}",
     "unpackingZip": "جارٍ فك ضغط ZIP لأداة المعالجة المجمّعة...",
@@ -178,7 +178,7 @@
     "searchPlaceholder": "ابحث عن نص في جميع الصفحات...",
     "searching": "جارٍ البحث…",
     "noMatches": "لا توجد نتائج",
-    "matchPages": "{{current}} / {{total}} صفحات",
+    "matchPages": "{{current}} / {{total}} صفحة",
     "prevMatch": "النتيجة السابقة",
     "nextMatch": "النتيجة التالية",
     "closeSearch": "إغلاق البحث",
@@ -211,6 +211,6 @@
     "passwordAria": "كلمة مرور PDF",
     "passwordPlaceholder": "أدخل كلمة مرور PDF",
     "unlockAndView": "فتح وعرض",
-    "passwordTip": "نصيحة: استخدم <strong>فتح باستخدام أداة → PDF Unlocker</strong> لإزالة كلمة المرور نهائيًا."
+    "passwordTip": "نصيحة: استخدم <strong>فتح باستخدام أداة ← فك قفل PDF</strong> لإزالة الحماية بكلمة المرور نهائيًا."
   }
 }

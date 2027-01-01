@@ -5,6 +5,7 @@ import enCommon from './locales/en/common.json';
 import enPages from './locales/en/pages.json';
 import enRegistry from './locales/en/registry.json';
 import enUi from './locales/en/ui.json';
+import enWorkflows from './locales/en/workflows.json';
 import {
   DEFAULT_LOCALE,
   getLocaleMeta,
@@ -19,7 +20,8 @@ type CommonResource = typeof enCommon;
 type RegistryResource = typeof enRegistry;
 type UiResource = typeof enUi;
 type PagesResource = typeof enPages;
-type NamespaceName = 'common' | 'registry' | 'ui' | 'pages';
+type WorkflowsResource = typeof enWorkflows;
+type NamespaceName = 'common' | 'registry' | 'ui' | 'pages' | 'workflows';
 type JsonLoader<T> = () => Promise<{ default: Partial<T> }>;
 
 // Vite splits each non-English locale JSON into its own lazy chunk (100% offline, zero CDN)
@@ -28,6 +30,9 @@ const LOCALE_LOADERS: Record<NamespaceName, Record<string, JsonLoader<unknown>>>
   registry: import.meta.glob<{ default: Partial<RegistryResource> }>('./locales/*/registry.json'),
   ui: import.meta.glob<{ default: Partial<UiResource> }>('./locales/*/ui.json'),
   pages: import.meta.glob<{ default: Partial<PagesResource> }>('./locales/*/pages.json'),
+  workflows: import.meta.glob<{ default: Partial<WorkflowsResource> }>(
+    './locales/*/workflows.json',
+  ),
 };
 
 const LOADED_NAMESPACES: Record<NamespaceName, Set<LocaleCode>> = {
@@ -35,6 +40,7 @@ const LOADED_NAMESPACES: Record<NamespaceName, Set<LocaleCode>> = {
   registry: new Set([DEFAULT_LOCALE]),
   ui: new Set([DEFAULT_LOCALE]),
   pages: new Set([DEFAULT_LOCALE]),
+  workflows: new Set([DEFAULT_LOCALE]),
 };
 
 function getLoader(ns: NamespaceName, code: LocaleCode): JsonLoader<unknown> | null {
@@ -57,6 +63,10 @@ export function hasBundledPagesPack(code: LocaleCode): boolean {
   return code === DEFAULT_LOCALE || Boolean(getLoader('pages', code));
 }
 
+export function hasBundledWorkflowsPack(code: LocaleCode): boolean {
+  return code === DEFAULT_LOCALE || Boolean(getLoader('workflows', code));
+}
+
 export function applyDocumentLocale(code: LocaleCode): void {
   if (typeof document === 'undefined') return;
   const meta = getLocaleMeta(code);
@@ -65,7 +75,7 @@ export function applyDocumentLocale(code: LocaleCode): void {
 }
 
 export async function loadLocaleResources(code: LocaleCode): Promise<void> {
-  const namespaces: NamespaceName[] = ['common', 'registry', 'ui', 'pages'];
+  const namespaces: NamespaceName[] = ['common', 'registry', 'ui', 'pages', 'workflows'];
   const tasks: Promise<void>[] = [];
 
   for (const ns of namespaces) {
@@ -132,12 +142,13 @@ void i18n.use(initReactI18next).init({
       registry: enRegistry,
       ui: enUi,
       pages: enPages,
+      workflows: enWorkflows,
     },
   },
   lng: DEFAULT_LOCALE,
   fallbackLng: DEFAULT_LOCALE,
   defaultNS: 'common',
-  ns: ['common', 'registry', 'ui', 'pages'],
+  ns: ['common', 'registry', 'ui', 'pages', 'workflows'],
   interpolation: {
     escapeValue: false,
   },

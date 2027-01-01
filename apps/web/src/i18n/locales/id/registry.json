@@ -34,7 +34,7 @@
     },
     "crypto-encode": {
       "name": "Enkoder Base64, Base58, Hex & URL",
-      "description": "Enkode atau dekode teks dan file biner ke Base64, Base64URL, Base58, Hex, encoding URL, dan Data URI."
+      "description": "Enkode atau dekode teks dan file biner ke Base64, Base64URL, Base58, Hex, pengodean URL, dan Data URI."
     },
     "crypto-encrypt": {
       "name": "Enkripsi File Lokal",
@@ -126,7 +126,7 @@
     },
     "net-url": {
       "name": "Pengurai URL, Punycode, Entitas HTML & Inspektor UA",
-      "description": "Bedah URL & parameter kueri, deteksi homograf Punycode/IDN, escape entitas HTML, jelajahi kode HTTP, dan urai User-Agent secara offline."
+      "description": "Bedah URL & parameter kueri, deteksi homograf Punycode/IDN, loloskan (escape) entitas HTML, jelajahi kode HTTP, dan urai User-Agent secara offline."
     },
     "calc-programmer": {
       "name": "Kalkulator Pemrogram & Bitwise",
@@ -226,7 +226,7 @@
     },
     "doc-viewer": {
       "name": "Penampil Dokumen (DOCX / ODT / RTF / EPUB / MD / HTML)",
-      "description": "Baca file DOCX, DOCM, DOTX, ODT, FODT, RTF, Markdown, EPUB, HTML, MHTML, serta teks atau kode secara offline dengan navigasi kerangka, pencarian, zoom, dan pemformatan aman."
+      "description": "Baca file DOCX, DOCM, DOTX, ODT, FODT, RTF, Markdown, EPUB, HTML, MHTML, serta teks atau kode secara offline dengan navigasi daftar isi, pencarian, zoom, dan pemformatan aman."
     },
     "sheet-viewer": {
       "name": "Penampil Spreadsheet (XLSX / XLS / ODS / CSV / TSV)",
@@ -254,7 +254,7 @@
     },
     "img-obfuscate": {
       "name": "Penyamaran ID & Gambar",
-      "description": "Lindungi pindaian KTP/ID dan dokumen sensitif secara lokal dengan memburamkan, mempikselasi, atau menghitamkan area serta memberi tanda air keamanan diagonal kustom."
+      "description": "Lindungi pindaian KTP/ID dan dokumen sensitif secara lokal dengan memburamkan, memikselasi, atau menghitamkan area serta memberi tanda air keamanan diagonal kustom."
     },
     "ai-ocr": {
       "name": "OCR Lokal (Gambar ke Teks)",
@@ -278,7 +278,7 @@
     },
     "gif-inspector": {
       "name": "Pemutar & Inspektor GIF",
-      "description": "Langkah bingkai demi bingkai, periksa jeda, FPS, transparansi, dan palet warna yang tertanam."
+      "description": "Telusuri bingkai demi bingkai, periksa jeda, FPS, transparansi, dan palet warna yang tertanam."
     },
     "gif-reverse": {
       "name": "Pembalik GIF",
@@ -293,7 +293,7 @@
       "description": "Terapkan masker bentuk, bingkai Polaroid, rotasi, filter, efek glitch, chroma key, teks, dan pewaktu pada GIF."
     },
     "gif-optimize": {
-      "name": "Pengoptimal & Kuantizer Palet GIF",
+      "name": "Pengoptimal & Pengkuantisasi Palet GIF",
       "description": "Optimalkan ukuran GIF dan kuantisasi palet dengan dithering Floyd-Steinberg atau preset GameBoy/PICO-8/CGA."
     },
     "gif-frames": {
@@ -322,7 +322,7 @@
     },
     "pdf-rotate": {
       "name": "Putar PDF",
-      "description": "Putar halaman PDF sebesar 90°, 180°, atau 270° secara lokal tanpa mengode ulang konten."
+      "description": "Putar halaman PDF sebesar 90°, 180°, atau 270° secara lokal tanpa mengenkode ulang konten."
     },
     "pdf-compress": {
       "name": "Kompres PDF",
@@ -345,7 +345,7 @@
       "description": "Susun ulang, hapus, duplikasi, putar halaman satu per satu, sisipkan halaman A4 kosong, atau balik urutan halaman PDF secara visual dan offline."
     },
     "pdf-text": {
-      "name": "Ekstraktor Teks PDF & PDF OCR Dapat Dicari",
+      "name": "Ekstraktor Teks PDF & PDF OCR yang Dapat Dicari",
       "description": "Ekstrak teks tertanam per halaman ke TXT/Markdown, atau jalankan OCR Tesseract lokal pada halaman hasil pindaian untuk menyematkan lapisan teks yang dapat dicari."
     },
     "pdf-metadata": {
@@ -354,7 +354,7 @@
     },
     "pdf-layout": {
       "name": "Pangkas PDF & Tata Letak N-Up",
-      "description": "Pangkas margin halaman dengan kontrol persentase atau susun 2-up / 4-up halaman PDF ke satu lembar secara lokal."
+      "description": "Pangkas margin halaman dengan kontrol persentase atau susun halaman PDF 2-up / 4-up ke satu lembar secara lokal."
     },
     "pdf-from-images": {
       "name": "Gambar ke PDF",
@@ -370,7 +370,7 @@
     },
     "pdf-diff": {
       "name": "Diff & Perbandingan PDF",
-      "description": "Bandingkan dua dokumen PDF 100% secara lokal, buat PDF diff berpenanda yang menampilkan konten tambahan dan perubahan, serta tinjau ringkasan diff teks."
+      "description": "Bandingkan dua dokumen PDF 100% secara lokal, buat PDF diff yang disorot yang menampilkan konten tambahan dan perubahan, serta tinjau ringkasan diff teks."
     },
     "archive-extract": {
       "name": "Inspektor & Ekstraktor Arsip",
@@ -397,7 +397,7 @@
       "description": "Ekstrak trek audio dari video atau konversi file audio ke MP3, WAV, OGG, FLAC, dan M4A secara lokal."
     },
     "audio-edit": {
-      "name": "Pemotong, Penggabung, Kecepatan & Normalizer Audio",
+      "name": "Pemotong, Penggabung, Kecepatan & Penormal Audio",
       "description": "Pratinjau gelombang suara, potong, gabungkan beberapa klip audio, atur tempo, tambahkan fade, dan normalisasi kenyaringan secara lokal."
     },
     "video-frames": {
@@ -405,8 +405,8 @@
       "description": "Ambil satu bingkai resolusi tinggi seketika, ekspor rangkaian bingkai sebagai ZIP PNG/JPG, atau buat lembar kontak thumbnail secara lokal."
     },
     "video-edit": {
-      "name": "Penggabung, Kecepatan, Balik & Putar Video",
-      "description": "Gabungkan klip video, ubah kecepatan (0.25×–4×), balik klip pendek, dan putar atau balik video secara offline."
+      "name": "Penggabung, Kecepatan, Putar Balik & Putar Video",
+      "description": "Gabungkan klip video, ubah kecepatan (0.25×–4×), mundurkan klip pendek, dan putar atau balik (flip) video secara offline."
     }
   }
 }

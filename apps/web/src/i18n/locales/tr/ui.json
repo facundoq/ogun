@@ -14,11 +14,11 @@
     "Io": "Yerel dosya verileri okunamadı veya yazılamadı."
   },
   "progress": {
-    "estimatingEta": "ETA hesaplanıyor…",
+    "estimatingEta": "Tahmini süre hesaplanıyor…",
     "finishing": "Tamamlanıyor…",
-    "eta": "ETA {{duration}}",
+    "eta": "Tahmini süre: {{duration}}",
     "processingLocally": "Yerel olarak işleniyor...",
-    "working": "Çalışıyor...",
+    "working": "İşleniyor...",
     "cancel": "İptal"
   },
   "saveToast": {

@@ -1,0 +1,82 @@
+{
+  "templatesDesc": "加载现成的工作流进行编辑或运行。",
+  "templates": {
+    "tpl-id-redact-pdf": {
+      "name": "证件脱敏 → 压缩 → PDF",
+      "description": "交互式遮蔽敏感字段并加盖安全水印，压缩为 WebP，再打包为整洁的 PDF。",
+      "step1Note": "请遮蔽敏感证件区域并添加水印，然后点击“继续工作流”。"
+    },
+    "tpl-draw-favicon": {
+      "name": "绘制图标 → Favicon 包",
+      "description": "在像素图像编辑与绘图工作室中交互式绘制图标，然后生成完整的 Favicon 与 PWA ZIP 包。",
+      "step1Note": "在画布上绘制图标，然后点击“继续工作流”以生成 Favicon 压缩包。"
+    },
+    "tpl-photo-privacy-webp": {
+      "name": "照片隐私清理与网页优化",
+      "description": "移除 EXIF/GPS 元数据，将最大宽度调整为 1280px，并以 80% 质量压缩为 WebP。"
+    },
+    "tpl-csv-json-base64": {
+      "name": "CSV → 格式化 JSON → Base64",
+      "description": "将 CSV 行转换为 JSON，美化排版该 JSON，并将结果编码为 Base64。"
+    }
+  },
+  "stepsCount_other": "{{count}} 个步骤",
+  "deleteWorkflowAria": "删除工作流 {{name}}",
+  "loadedTemplate": "已加载模板“{{name}}”",
+  "duplicatedAs": "已复制为“{{name}}”",
+  "customWorkflow": "自定义工作流",
+  "fields": {
+    "name": "名称",
+    "description": "描述"
+  },
+  "chainValid": "流水线连接有效",
+  "chainMismatch": "流水线类型不匹配",
+  "unsavedEdits": "有未保存的更改",
+  "saveLocally": "本地保存",
+  "duplicate": "复制",
+  "downloadFile": "下载文件",
+  "pipelineDesc": "配置每个工具并按顺序连接输出。",
+  "noStepsTitle": "尚未添加步骤",
+  "noStepsDesc": "请在下方添加工具，或在左侧选择入门模板。",
+  "interact": "交互",
+  "portIn": "输入：{{type}}",
+  "portOut": "输出：{{type}}",
+  "portNone": "无",
+  "options": "选项",
+  "moveUpAria": "上移第 {{step}} 步",
+  "moveDownAria": "下移第 {{step}} 步",
+  "removeStepAria": "移除第 {{step}} 步（{{tool}}）",
+  "interactHint": "交互式步骤：暂停工作流，以便您直接在 <strong>{{tool}}</strong> 中操作。",
+  "defaultPrompt": "默认提示：{{prompt}}",
+  "customPromptLabel": "暂停时显示的自定义提示（可选）",
+  "instructionsPlaceholder": "操作说明…",
+  "passesToStep": "将 {{type}} 传递至第 {{step}} 步",
+  "addStep": "添加步骤",
+  "hideToolPicker": "隐藏工具选择器",
+  "compatibleWith": "与 {{type}} 兼容",
+  "showingAllTools": "显示全部工具",
+  "noToolsFound": "未找到匹配的工具。请尝试关闭兼容性筛选或清空搜索。",
+  "interactiveToolAria": "交互式工具",
+  "dropOptional": "可选的 {{type}} 起始文件（或在第 1 步中选择）",
+  "dropRequired": "拖入第 1 步（{{tool}}）所需的 {{type}} 输入",
+  "runWorkflow": "运行工作流",
+  "runningWorkflow": "正在运行工作流…",
+  "clearRun": "清除运行结果",
+  "executionStatus": "执行状态：{{name}}",
+  "pausedTitle": "已在交互式步骤暂停",
+  "goToTool": "前往工具 →",
+  "finalOutput": "最终输出（{{type}}）",
+  "statFile": "文件",
+  "statType": "类型",
+  "download": "下载",
+  "completedNoOutput": "工作流已顺利完成，无可供下载的输出。",
+  "banner": {
+    "regionAria": "当前活动工作流步骤",
+    "stepBadge": "工作流步骤 {{current}}/{{total}}",
+    "nextTool": "下一步：{{tool}}",
+    "missingOutput": "请先在此工具中完成创建或编辑输出，以便工作流继续。",
+    "capturing": "正在捕获输出…",
+    "continue": "继续工作流 →",
+    "cancel": "取消工作流"
+  }
+}

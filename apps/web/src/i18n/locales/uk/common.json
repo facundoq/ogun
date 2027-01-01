@@ -34,7 +34,7 @@
     "exitFullscreenTitle": "Вийти з повноекранного режиму (Esc)",
     "recentFilesMax": "Ліміт нещодавніх файлів",
     "recentFilesMaxAria": "Максимальний обсяг зберігання нещодавніх файлів",
-    "linksOnly": "0 MB (лише посилання)",
+    "linksOnly": "0 МБ (лише посилання)",
     "used": "Використано: {{size}}",
     "clear": "Очистити",
     "androidApk": "Android APK",
@@ -96,7 +96,7 @@
     "clipboardEmpty": "Буфер обміну порожній.",
     "pasteHint": "Натисніть Ctrl+V / Cmd+V, щоб вставити безпосередньо.",
     "pasteBoxHint": "Натисніть Ctrl+V / Cmd+V всередині поля, щоб вставити.",
-    "zipLimit": "Розпакований вміст ZIP перевищує безпечний ліміт пакета у 250 MB.",
+    "zipLimit": "Розпакований вміст ZIP перевищує безпечний ліміт пакета у 250 МБ.",
     "zipError": "Не вдалося витягти файли з цього архіву ZIP.",
     "removeFile": "Видалити {{name}}",
     "moreFiles": "ще +{{count}}",
@@ -126,7 +126,7 @@
     "justNow": "щойно",
     "minutesAgo": "{{count}} хв тому",
     "hoursAgo": "{{count}} год тому",
-    "daysAgo": "{{count}} дн тому"
+    "daysAgo": "{{count}} дн. тому"
   },
   "actions": {
     "working": "Обробка...",
@@ -197,7 +197,7 @@
     "metaAuthor": "Автор:",
     "metaSubject": "Тема:",
     "metaCreator": "Програма:",
-    "metaProducer": "Створювач PDF:",
+    "metaProducer": "Генератор PDF:",
     "metaPages": "Сторінок:",
     "metaSize": "Розмір:",
     "passwordFormAria": "Розблокувати захищений паролем PDF",

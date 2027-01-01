@@ -45,10 +45,10 @@
     "cliTitle": "GitHub Releases से ogun CLI बाइनरी डाउनलोड करें",
     "poweredByWasm": "Rust WebAssembly द्वारा संचालित",
     "wasmInfoAria": "Rust WebAssembly का क्या अर्थ है?",
-    "wasmNote": "<strong>Rust WebAssembly (WASM)</strong> Ogun Tools के Rust प्रोसेसिंग इंजन को तेज़ और सुरक्षित बाइटकोड में बदलता है जो सीधे आपके ब्राउज़र में चलता है। आपकी फ़ाइलें और डेटा पूरी तरह आपके डिवाइस पर निजी रहते हैं — बिना किसी अपलोड के और पूर्ण ऑफ़लाइन समर्थन के साथ।",
+    "wasmNote": "<strong>Rust WebAssembly (WASM)</strong> Ogun Tools के Rust प्रोसेसिंग इंजन को तेज़ और सुरक्षित बाइटकोड में बदलता है जो सीधे आपके ब्राउज़र में चलता है। आपकी फ़ाइलें और डेटा पूरी तरह आपके डिवाइस पर निजी रहते हैं — लगभग नेटिव गति, बिना किसी अपलोड के और पूर्ण ऑफ़लाइन समर्थन के साथ।",
     "updates": {
       "reload": "अपडेट के लिए रीलोड करें",
-      "checking": "जाँच रहा है…",
+      "checking": "जाँच की जा रही है…",
       "updating": "अपडेट हो रहा है…",
       "upToDate": "अप-टू-डेट",
       "offline": "ऑफ़लाइन",
@@ -168,7 +168,7 @@
     "findTitle": "PDF में खोजें",
     "searchAria": "PDF के अंदर खोजें",
     "searchPlaceholder": "सभी पृष्ठों में टेक्स्ट खोजें...",
-    "searching": "खोज रहा है…",
+    "searching": "खोज की जा रही है…",
     "noMatches": "कोई मिलान नहीं",
     "matchPages": "{{current}} / {{total}} पृष्ठ",
     "prevMatch": "पिछला मिलान",
@@ -203,6 +203,6 @@
     "passwordAria": "PDF पासवर्ड",
     "passwordPlaceholder": "PDF पासवर्ड दर्ज करें",
     "unlockAndView": "अनलॉक करें और देखें",
-    "passwordTip": "सुझाव: पासवर्ड स्थायी रूप से हटाने के लिए <strong>किसी टूल से खोलें → PDF Unlocker</strong> का उपयोग करें।"
+    "passwordTip": "सुझाव: पासवर्ड स्थायी रूप से हटाने के लिए <strong>किसी टूल से खोलें → PDF अनलॉकर</strong> का उपयोग करें।"
   }
 }

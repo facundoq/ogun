@@ -102,7 +102,7 @@
     },
     "calc-scientific": {
       "name": "Kikokotoo cha Kisayansi",
-      "description": "Kokotoa misemo ya hisabati ya kisayansi yenye trigonometria, logaritmi, vizi, nguvu, na namba maalum kwenye kifaa."
+      "description": "Kokotoa misemo ya hisabati ya kisayansi yenye trigonometria, logaritmi, mizizi, nguvu, na namba maalum kwenye kifaa."
     },
     "calc-units": {
       "name": "Kibadili Vipimo",
@@ -110,7 +110,7 @@
     },
     "calc-stats": {
       "name": "Zana za Takwimu",
-      "description": "Chora seti za data za 1D/2D (histogram + KDE, box plot, ECDF, scatter + linear regression, residuals) na ukokotoe wastani, kati, kwatili, mkengeuko wa kawaida, ubadilikaji, uwiano, na nje ya kundi kwenye kifaa."
+      "description": "Chora seti za data za 1D/2D (histogram + KDE, box plot, ECDF, scatter + linear regression, residuals) na ukokotoe wastani, mediana, kwatili, mkengeuko wa kawaida, ubadilikaji, uwiano, na nje ya kundi kwenye kifaa."
     },
     "calc-compound": {
       "name": "Kikokotoo cha Riba Mchanganyiko",
@@ -126,7 +126,7 @@
     },
     "net-url": {
       "name": "Kichanganuzi URL, Punycode, HTML Entities & UA",
-      "description": "Chambua URL na vigezo vya hoja, gundua homografu za Punycode/IDN, toroka HTML entities, vinjari misimbo ya HTTP, na uchanganue User-Agent nje ya mtandao."
+      "description": "Chambua URL na vigezo vya hoja, gundua homografu za Punycode/IDN, badilisha herufi maalum za HTML (escape entities), vinjari misimbo ya HTTP, na uchanganue User-Agent nje ya mtandao."
     },
     "calc-programmer": {
       "name": "Kikokotoo cha Mprogramu na Bitwise",
@@ -170,7 +170,7 @@
     },
     "calc-pomodoro": {
       "name": "Kipima Muda cha Umakini cha Pomodoro",
-      "description": "Kipima muda cha Pomodoro cha nje ya mtandao kisicho na usumbufu chenye urefu wa kipindi unaoweza kurekebishwa."
+      "description": "Kipima muda cha Pomodoro cha nje ya mtandao kisicho na usumbufu chenye urefu wa kipindi unaoweza kurekebishwa na idadi ya vipindi kwenye kifaa."
     },
     "design-contrast": {
       "name": "Kikaguzi cha Tofauti ya Rangi cha WCAG",
@@ -222,11 +222,11 @@
     },
     "doc-explorer": {
       "name": "Kivinjari cha JSON / CSV / XLSX na Hoja ya JSONPath",
-      "description": "Chunguza majedwali na miti ya JSON kwenye kifaa, chuja/panga safu, lainisha JSON kuwa CSV, na uendeshe hoja za JSONPath."
+      "description": "Chunguza majedwali na miti ya JSON kwenye kifaa, chuja/panga safu, tandaza JSON yenye tabaka kuwa CSV, na uendeshe hoja za JSONPath."
     },
     "doc-viewer": {
       "name": "Kitazamaji Nyaraka (DOCX / ODT / RTF / EPUB / MD / HTML)",
-      "description": "Soma faili za DOCX, DOCM, DOTX, ODT, FODT, RTF, Markdown, EPUB, HTML, MHTML, na maandishi au msimbo nje ya mtandao kwa muhtasari, utafutaji, kukuza, na mpangilio salama."
+      "description": "Soma faili za DOCX, DOCM, DOTX, ODT, FODT, RTF, Markdown, EPUB, HTML, MHTML, na maandishi au msimbo nje ya mtandao kwa muhtasari, utafutaji, kukuza, na umbizo salama."
     },
     "sheet-viewer": {
       "name": "Kitazamaji Lahajedwali (XLSX / XLS / ODS / CSV / TSV)",
@@ -234,15 +234,15 @@
     },
     "slides-viewer": {
       "name": "Kitazamaji Mawasilisho (PPTX / ODP / Slaidi za Markdown)",
-      "description": "Wasilisha na kagua PPTX, PPSX, POTX, ODP, FODP, slaidi za Markdown, na deki za HTML nje ya mtandao kwa vijipicha, gridi ya muhtasari, maelezo ya mzungumzaji, utafutaji, na kutelezesha."
+      "description": "Wasilisha na kagua PPTX, PPSX, POTX, ODP, FODP, slaidi za Markdown, na mawasilisho ya HTML nje ya mtandao kwa vijipicha, gridi ya muhtasari, maelezo ya mzungumzaji, utafutaji, na kutelezesha."
     },
     "img-paint": {
       "name": "Mhariri wa Picha wa Pikseli na Uchoraji",
       "description": "Studio kamili ya uchoraji na uhariri wa pikseli yenye tabaka, hali za mchanganyiko, brashi, ulinganifu, uteuzi, mabadiliko, na vichujio."
     },
     "img-convert": {
-      "name": "Badilisha na Punguza Ukubwa wa Picha",
-      "description": "Badilisha, fupisha, na ubadilishe ukubwa wa picha moja au kundi kwenye kifaa kwa ingizo za WebP, AVIF, JXL, MozJPEG, OxiPNG, GIF, BMP, ICO, na HEIC."
+      "name": "Badilisha na Finya Picha",
+      "description": "Badilisha, finya, na ubadilishe ukubwa wa picha moja au kundi kwenye kifaa kwa maingizo ya WebP, AVIF, JXL, MozJPEG, OxiPNG, GIF, BMP, ICO, na HEIC."
     },
     "img-edit": {
       "name": "Mhariri wa Picha",
@@ -266,7 +266,7 @@
     },
     "img-compare": {
       "name": "Ulinganisho wa Picha na Tofauti ya Pikseli",
-      "description": "Linganisha picha mbili kando kwa kando kwa kitelezi shirikishi, kitufe cha kufumba, na ramani ya joto ya tofauti ya pixelmatch."
+      "description": "Linganisha picha mbili kando kwa kando kwa kitelezi shirikishi, swichi ya kupepesa, na ramani ya joto ya tofauti ya pixelmatch."
     },
     "img-collage": {
       "name": "Kolaji ya Picha na Kiunganishi cha Kusogeza",
@@ -305,7 +305,7 @@
       "description": "Panga fremu zote za GIF yenye uhuishaji kwenye gridi moja ya sprite sheet ya PNG yenye safu maalum."
     },
     "gif-create": {
-      "name": "Muundaji wa GIF za Huduma",
+      "name": "Kiundaji cha GIF za Matumizi",
       "description": "Unda GIF za uhuishaji za gradient, rangi moja, kelele, kishika nafasi chenye lebo, au nafasi wazi ya 1×1."
     },
     "pdf-viewer": {
@@ -337,7 +337,7 @@
       "description": "Toa picha ghafi zilizopachikwa ndani ya hati ya PDF kuwa kumbukumbu ya ZIP inayoweza kupakuliwa."
     },
     "pdf-to-images": {
-      "name": "PDF hadi Picha (Onyesha Kurasa)",
+      "name": "PDF hadi Picha (Tengeneza Kurasa)",
       "description": "Geuza kurasa kamili za PDF (maandishi, majedwali, vekta) kuwa picha za PNG, JPEG, au WebP kwa 72–300 DPI na uhamishe kama ZIP."
     },
     "pdf-organize": {
@@ -349,7 +349,7 @@
       "description": "Toa maandishi yaliyopachikwa kwa kila ukurasa kuwa TXT/Markdown, au endesha OCR ya Tesseract kwenye kurasa zilizochanganuliwa ili kupachika tabaka la maandishi linalotafutika."
     },
     "pdf-metadata": {
-      "name": "Kikaguzi cha Metadata ya PDF na Kiondoa Faragha",
+      "name": "Kikaguzi cha Metadata ya PDF na Kisafishaji cha Faragha",
       "description": "Kagua na hariri sehemu za /Info za PDF, tia alama JavaScript/viambatisho/XMP, na uondoe metadata ya ufuatiliaji nje ya mtandao."
     },
     "pdf-layout": {
@@ -401,11 +401,11 @@
       "description": "Hakiki mawimbi ya sauti, punguza, unganisha klipu nyingi za sauti, rekebisha kasi, weka fade, na usawazishe sauti kwenye kifaa."
     },
     "video-frames": {
-      "name": "Kitoaji Fremu za Video na Karatasi ya Mawasiliano",
+      "name": "Kitoaji Fremu za Video na Karatasi ya Vijipicha",
       "description": "Nasa fremu moja ya ubora wa juu papo hapo, hamisha mfululizo wa fremu kama ZIP ya PNG/JPG, au unda karatasi ya vijipicha kwenye kifaa."
     },
     "video-edit": {
-      "name": "Kiunganishi, Kasi, Geuza na Zungusha Video",
+      "name": "Kiunganishi, Kasi, Kigeuzaji na Kizungushaji Video",
       "description": "Unganisha klipu za video, badilisha kasi (0.25×–4×), geuza klipu fupi, na uzungushe au ugeuze video nje ya mtandao."
     }
   }

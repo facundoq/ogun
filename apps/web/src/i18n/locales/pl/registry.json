@@ -50,7 +50,7 @@
     },
     "crypto-cert": {
       "name": "Inspektor certyfikatów X.509 / TLS i PEM",
-      "description": "Analizuj łańcuchy certyfikatów PEM i DER X.509 offline: podmiot, wystawca, SANs, ważność i odciski palców."
+      "description": "Analizuj łańcuchy certyfikatów PEM i DER X.509 offline: podmiot, wystawca, SAN, ważność i odciski palców."
     },
     "text-formatter": {
       "name": "Formater kodu i danych",
@@ -74,7 +74,7 @@
     },
     "text-cron": {
       "name": "Parser Cron i podgląd harmonogramu",
-      "description": "Tłumacz wyrażenia cron na zrozumiały opis i sprawdzaj najbliższe czasy uruchomienia w UTC."
+      "description": "Tłumacz wyrażenia cron na zrozumiały opis po angielsku i sprawdzaj najbliższe czasy uruchomienia w UTC."
     },
     "text-lines": {
       "name": "Sortowanie i usuwanie duplikatów wierszy",
@@ -114,7 +114,7 @@
     },
     "calc-compound": {
       "name": "Kalkulator procentu składanego",
-      "description": "Obliczaj lokalnie wzrost z procentem składanym, regularnymi wpłatami, kapitalizacją, APY, inflacją, interaktywnymi wykresami i eksportem harmonogramu do CSV."
+      "description": "Obliczaj lokalnie wzrost z procentem składanym, regularnymi wpłatami, kapitalizacją, APY, korektą o inflację, interaktywnymi wykresami i eksportem harmonogramu do CSV."
     },
     "calc-loan": {
       "name": "Kalkulator kredytu, hipoteki i amortyzacji",
@@ -142,7 +142,7 @@
     },
     "dev-hex": {
       "name": "Przeglądarka Hex, ciągi znaków i inspektor magic-byte",
-      "description": "Analizuj nieznane pliki binarne z zrzutem hex/ASCII, wykrywaniem typu po bajtach magicznych, entropią Shannona i wyodrębnianiem drukowalnych ciągów."
+      "description": "Analizuj nieznane pliki binarne ze zrzutem hex/ASCII, wykrywaniem typu po bajtach magicznych, entropią Shannona i wyodrębnianiem drukowalnych ciągów."
     },
     "dev-json-types": {
       "name": "Generator typowanego kodu z JSON",
@@ -242,7 +242,7 @@
     },
     "img-convert": {
       "name": "Konwersja i kompresja obrazów",
-      "description": "Konwertuj, kompresuj i zmieniaj rozmiar pojedynczych lub wsadowych obrazów lokalnie w formatach WebP, AVIF, JXL, MozJPEG, OxiPNG, GIF, BMP, ICO i wejściowych HEIC."
+      "description": "Konwertuj, kompresuj i zmieniaj rozmiar pojedynczych lub wsadowych obrazów lokalnie w formatach WebP, AVIF, JXL, MozJPEG, OxiPNG, GIF, BMP, ICO oraz z obsługą wejściowych plików HEIC."
     },
     "img-edit": {
       "name": "Edytor obrazów",
@@ -282,19 +282,19 @@
     },
     "gif-reverse": {
       "name": "Odwracanie GIF",
-      "description": "Odwracaj kolejność klatek animowanego GIF lokalnie z natychmiastowym porównaniem przed i po."
+      "description": "Odwracaj kolejność klatek animowanego GIF-a lokalnie z natychmiastowym porównaniem przed i po."
     },
     "gif-speed": {
       "name": "Prędkość GIF",
-      "description": "Przyspieszaj lub spowalniaj animowane GIF mnożnikiem lub docelowym FPS z minimalnym limitem opóźnienia."
+      "description": "Przyspieszaj lub spowalniaj animowane GIF-y mnożnikiem lub docelowym FPS z minimalnym limitem opóźnienia."
     },
     "gif-edit": {
       "name": "Edytor GIF, maski i efekty",
-      "description": "Nakładaj na GIF maski kształtów, ramki Polaroid, obrót, filtry, efekty glitch, chroma key, napisy i liczniki."
+      "description": "Nakładaj na GIF-a maski kształtów, ramki Polaroid, obrót, filtry, efekty glitch, chroma key, napisy i liczniki."
     },
     "gif-optimize": {
       "name": "Optymalizator i kwantyzator palety GIF",
-      "description": "Zmniejszaj rozmiar GIF i kwantyzuj palety z ditheringiem Floyd-Steinberg lub presetami GameBoy/PICO-8/CGA."
+      "description": "Zmniejszaj rozmiar GIF-a i kwantyzuj palety z ditheringiem Floyd-Steinberg lub presetami GameBoy/PICO-8/CGA."
     },
     "gif-frames": {
       "name": "Dzielenie klatek GIF i bumerang",
@@ -302,11 +302,11 @@
     },
     "gif-spritesheet": {
       "name": "GIF do arkusza sprite'ów",
-      "description": "Pakuj wszystkie klatki animowanego GIF w jeden arkusz sprite'ów PNG z własną liczbą kolumn."
+      "description": "Pakuj wszystkie klatki animowanego GIF-a w jeden arkusz sprite'ów PNG z własną liczbą kolumn."
     },
     "gif-create": {
       "name": "Generator użytkowych GIF",
-      "description": "Twórz animowane gradienty, jednolite tła, szum, podpisane placeholdery lub przezroczyste GIF 1×1."
+      "description": "Twórz animowane gradienty, jednolite tła, szum, podpisane placeholdery lub przezroczyste GIF-y 1×1."
     },
     "pdf-viewer": {
       "name": "Przeglądarka PDF",
@@ -350,7 +350,7 @@
     },
     "pdf-metadata": {
       "name": "Inspektor i czyszczenie metadanych PDF",
-      "description": "Przeglądaj i edytuj pola PDF /Info, wykrywaj JavaScript/załączniki/XMP i czysto usuwaj metadane śledzące offline."
+      "description": "Przeglądaj i edytuj pola PDF /Info, wykrywaj JavaScript/załączniki/XMP i całkowicie usuwaj metadane śledzące offline."
     },
     "pdf-layout": {
       "name": "Przycinanie PDF i układ N-Up",
@@ -398,7 +398,7 @@
     },
     "audio-edit": {
       "name": "Przycinanie, łączenie, prędkość i normalizacja audio",
-      "description": "Podglądaj fale dźwiękowe, przycinaj, łącz wiele klipów, zmieniaj tempo, dodawaj wyciszenia i normalizuj głośność lokalnie."
+      "description": "Podglądaj fale dźwiękowe, przycinaj, łącz wiele klipów, zmieniaj tempo, dodawaj płynne przejścia głośności (fade-in/fade-out) i normalizuj głośność lokalnie."
     },
     "video-frames": {
       "name": "Wyodrębnianie klatek wideo i arkusz stykowy",
@@ -406,7 +406,7 @@
     },
     "video-edit": {
       "name": "Łączenie, prędkość, odwracanie i obracanie wideo",
-      "description": "Łącz klipy wideo, zmieniaj prędkość (0.25×–4×), odwracaj krótkie klipy oraz obracaj lub odbijaj wideo offline."
+      "description": "Łącz klipy wideo, zmieniaj prędkość (0,25×–4×), odwracaj krótkie klipy oraz obracaj lub odbijaj wideo offline."
     }
   }
 }

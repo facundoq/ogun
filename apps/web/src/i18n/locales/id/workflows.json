@@ -1,0 +1,82 @@
+{
+  "templatesDesc": "Muat alur kerja siap pakai untuk diedit atau dijalankan.",
+  "templates": {
+    "tpl-id-redact-pdf": {
+      "name": "Samarkan ID → Kompres → PDF",
+      "description": "Samarkan bagian sensitif secara interaktif dan bubuhkan tanda air keamanan, kompres ke WebP, lalu satukan menjadi PDF yang rapi.",
+      "step1Note": "Samarkan area ID yang sensitif dan terapkan tanda air Anda, lalu klik \"Lanjutkan Alur Kerja\"."
+    },
+    "tpl-draw-favicon": {
+      "name": "Gambar Ikon → Paket Favicon",
+      "description": "Lukis ikon secara interaktif di Editor Gambar Piksel & Menggambar, lalu buat paket ZIP Favicon & PWA lengkap.",
+      "step1Note": "Gambar ikon Anda di kanvas, lalu klik \"Lanjutkan Alur Kerja\" untuk membuat paket favicon Anda."
+    },
+    "tpl-photo-privacy-webp": {
+      "name": "Privasi Foto & Optimasi Web",
+      "description": "Hapus metadata EXIF/GPS, ubah ukuran menjadi lebar maks. 1280px, dan kompres dengan WebP pada kualitas 80%."
+    },
+    "tpl-csv-json-base64": {
+      "name": "CSV → JSON Terformat → Base64",
+      "description": "Konversi baris CSV ke JSON, rapikan format JSON, lalu enkode hasilnya sebagai Base64."
+    }
+  },
+  "stepsCount_other": "{{count}} langkah",
+  "deleteWorkflowAria": "Hapus alur kerja {{name}}",
+  "loadedTemplate": "Templat \"{{name}}\" dimuat",
+  "duplicatedAs": "Diduplikasi sebagai \"{{name}}\"",
+  "customWorkflow": "Alur Kerja Kustom",
+  "fields": {
+    "name": "Nama",
+    "description": "Deskripsi"
+  },
+  "chainValid": "Rangkaian valid",
+  "chainMismatch": "Tipe tidak cocok dalam rangkaian",
+  "unsavedEdits": "Perubahan belum disimpan",
+  "saveLocally": "Simpan Secara Lokal",
+  "duplicate": "Duplikasi",
+  "downloadFile": "Unduh File",
+  "pipelineDesc": "Atur setiap alat dan hubungkan output secara berurutan.",
+  "noStepsTitle": "Belum ada langkah yang ditambahkan",
+  "noStepsDesc": "Tambahkan alat di bawah atau pilih Templat Pemula di sebelah kiri.",
+  "interact": "Interaktif",
+  "portIn": "Masuk: {{type}}",
+  "portOut": "Keluar: {{type}}",
+  "portNone": "Tidak ada",
+  "options": "Opsi",
+  "moveUpAria": "Pindahkan langkah {{step}} ke atas",
+  "moveDownAria": "Pindahkan langkah {{step}} ke bawah",
+  "removeStepAria": "Hapus langkah {{step}} ({{tool}})",
+  "interactHint": "Langkah interaktif: menjeda alur kerja agar Anda dapat bekerja langsung di dalam <strong>{{tool}}</strong>.",
+  "defaultPrompt": "Instruksi bawaan: {{prompt}}",
+  "customPromptLabel": "Instruksi kustom saat dijeda (opsional)",
+  "instructionsPlaceholder": "Instruksi…",
+  "passesToStep": "Meneruskan {{type}} ke Langkah {{step}}",
+  "addStep": "Tambah Langkah",
+  "hideToolPicker": "Sembunyikan Pemilih Alat",
+  "compatibleWith": "Kompatibel dengan {{type}}",
+  "showingAllTools": "Menampilkan semua alat",
+  "noToolsFound": "Tidak ada alat yang cocok. Coba nonaktifkan filter kompatibilitas atau hapus pencarian.",
+  "interactiveToolAria": "Alat interaktif",
+  "dropOptional": "File awal {{type}} opsional (atau pilih di dalam Langkah 1)",
+  "dropRequired": "Letakkan input {{type}} untuk Langkah 1 ({{tool}})",
+  "runWorkflow": "Jalankan Alur Kerja",
+  "runningWorkflow": "Menjalankan Alur Kerja…",
+  "clearRun": "Hapus Hasil",
+  "executionStatus": "Status Eksekusi: {{name}}",
+  "pausedTitle": "Dijeda pada langkah interaktif",
+  "goToTool": "Buka Alat →",
+  "finalOutput": "Output Akhir ({{type}})",
+  "statFile": "File",
+  "statType": "Tipe",
+  "download": "Unduh",
+  "completedNoOutput": "Alur kerja selesai dengan baik tanpa output yang dapat diunduh.",
+  "banner": {
+    "regionAria": "Langkah alur kerja aktif",
+    "stepBadge": "Langkah Alur Kerja {{current}}/{{total}}",
+    "nextTool": "Berikutnya: {{tool}}",
+    "missingOutput": "Selesaikan pembuatan atau pengeditan output di alat ini terlebih dahulu agar alur kerja dapat dilanjutkan.",
+    "capturing": "Mengambil Output…",
+    "continue": "Lanjutkan Alur Kerja →",
+    "cancel": "Batalkan Alur Kerja"
+  }
+}

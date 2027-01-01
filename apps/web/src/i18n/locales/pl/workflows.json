@@ -1,0 +1,85 @@
+{
+  "templatesDesc": "Wczytaj gotowy przepływ, aby go edytować lub uruchomić.",
+  "templates": {
+    "tpl-id-redact-pdf": {
+      "name": "Anonimizacja dokumentu → Kompresja → PDF",
+      "description": "Interaktywnie zakryj wrażliwe pola i dodaj znak wodny zabezpieczający, skompresuj do WebP, a następnie połącz w czysty plik PDF.",
+      "step1Note": "Zakryj wrażliwe dane dokumentu i nałóż znak wodny, a następnie kliknij „Kontynuuj przepływ”."
+    },
+    "tpl-draw-favicon": {
+      "name": "Narysuj ikonę → Pakiet favicon",
+      "description": "Namaluj ikonę interaktywnie w narzędziu Pikselowy edytor obrazów i rysowania, a następnie wygeneruj kompletny pakiet ZIP favicon i PWA.",
+      "step1Note": "Narysuj ikonę na płótnie, a następnie kliknij „Kontynuuj przepływ”, aby wygenerować pakiet favicon."
+    },
+    "tpl-photo-privacy-webp": {
+      "name": "Prywatność zdjęć i optymalizacja WWW",
+      "description": "Usuń metadane EXIF/GPS, zmniejsz szerokość maksymalnie do 1280 px i skompresuj do WebP z jakością 80%."
+    },
+    "tpl-csv-json-base64": {
+      "name": "CSV → Sformatowany JSON → Base64",
+      "description": "Przekonwertuj wiersze CSV na JSON, czytelnie sformatuj JSON i zakoduj wynik jako Base64."
+    }
+  },
+  "stepsCount_one": "{{count}} krok",
+  "stepsCount_few": "{{count}} kroki",
+  "stepsCount_many": "{{count}} kroków",
+  "stepsCount_other": "{{count}} kroku",
+  "deleteWorkflowAria": "Usuń przepływ {{name}}",
+  "loadedTemplate": "Wczytano szablon „{{name}}”",
+  "duplicatedAs": "Zduplikowano jako „{{name}}”",
+  "customWorkflow": "Własny przepływ",
+  "fields": {
+    "name": "Nazwa",
+    "description": "Opis"
+  },
+  "chainValid": "Łańcuch poprawny",
+  "chainMismatch": "Niezgodność typów w łańcuchu",
+  "unsavedEdits": "Niezapisane zmiany",
+  "saveLocally": "Zapisz lokalnie",
+  "duplicate": "Duplikuj",
+  "downloadFile": "Pobierz plik",
+  "pipelineDesc": "Skonfiguruj każde narzędzie i połącz wyniki w kolejności.",
+  "noStepsTitle": "Nie dodano jeszcze żadnych kroków",
+  "noStepsDesc": "Dodaj narzędzia poniżej lub wybierz szablon startowy po lewej stronie.",
+  "interact": "Interakcja",
+  "portIn": "Wejście: {{type}}",
+  "portOut": "Wyjście: {{type}}",
+  "portNone": "Brak",
+  "options": "Opcje",
+  "moveUpAria": "Przesuń krok {{step}} w górę",
+  "moveDownAria": "Przesuń krok {{step}} w dół",
+  "removeStepAria": "Usuń krok {{step}} ({{tool}})",
+  "interactHint": "Krok interaktywny: wstrzymuje przepływ, aby można było pracować bezpośrednio w narzędziu <strong>{{tool}}</strong>.",
+  "defaultPrompt": "Domyślny komunikat: {{prompt}}",
+  "customPromptLabel": "Własny komunikat podczas wstrzymania (opcjonalnie)",
+  "instructionsPlaceholder": "Instrukcje…",
+  "passesToStep": "Przekazuje {{type}} do kroku {{step}}",
+  "addStep": "Dodaj krok",
+  "hideToolPicker": "Ukryj wybór narzędzi",
+  "compatibleWith": "Kompatybilne z {{type}}",
+  "showingAllTools": "Wyświetlanie wszystkich narzędzi",
+  "noToolsFound": "Nie znaleziono pasujących narzędzi. Spróbuj wyłączyć filtr kompatybilności lub wyczyścić wyszukiwanie.",
+  "interactiveToolAria": "Narzędzie interaktywne",
+  "dropOptional": "Opcjonalny plik początkowy {{type}} (lub wybierz w kroku 1)",
+  "dropRequired": "Upuść plik wejściowy {{type}} dla kroku 1 ({{tool}})",
+  "runWorkflow": "Uruchom przepływ",
+  "runningWorkflow": "Uruchamianie przepływu…",
+  "clearRun": "Wyczyść uruchomienie",
+  "executionStatus": "Stan wykonania: {{name}}",
+  "pausedTitle": "Wstrzymano na kroku interaktywnym",
+  "goToTool": "Przejdź do narzędzia →",
+  "finalOutput": "Wynik końcowy ({{type}})",
+  "statFile": "Plik",
+  "statType": "Typ",
+  "download": "Pobierz",
+  "completedNoOutput": "Przepływ zakończył się pomyślnie bez pliku do pobrania.",
+  "banner": {
+    "regionAria": "Aktywny krok przepływu",
+    "stepBadge": "Krok przepływu {{current}}/{{total}}",
+    "nextTool": "Dalej: {{tool}}",
+    "missingOutput": "Najpierw zakończ tworzenie lub edycję wyniku w tym narzędziu, aby kontynuować przepływ.",
+    "capturing": "Przechwytywanie wyniku…",
+    "continue": "Kontynuuj przepływ →",
+    "cancel": "Anuluj przepływ"
+  }
+}

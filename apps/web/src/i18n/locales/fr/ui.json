@@ -14,9 +14,9 @@
     "Io": "Impossible de lire ou d'écrire les données du fichier local."
   },
   "progress": {
-    "estimatingEta": "Estimation de l'ETA…",
+    "estimatingEta": "Estimation du temps restant…",
     "finishing": "Finalisation…",
-    "eta": "ETA {{duration}}",
+    "eta": "Temps restant : {{duration}}",
     "processingLocally": "Traitement local...",
     "working": "En cours...",
     "cancel": "Annuler"

@@ -35,7 +35,7 @@
     "sandboxDesc": "Ang data ng user, mga kagustuhan, at mga naka-save na workflow ay iniimbak lamang nang lokal sa app sandbox ng iyong device.",
     "noServers": "Walang Kinokontak na Server",
     "noServersDesc": "Ang mga app sa Android at iOS ay ganap na tumatakbo nang offline at hindi kumokontak sa anumang server, cloud API, o malayuang backend.",
-    "sec1": "1. Buod — Zero Data Collection",
+    "sec1": "1. Buod — Walang Pangongolekta ng Data",
     "sec2": "2. Pagkolekta, Paggamit, at Pagbabahagi ng Data",
     "sec3": "3. Mga Pahintulot ng Device at Lokal na Storage ng App Sandbox",
     "sec4": "4. Walang Kinokontak na Server — 100% Offline na Operasyon",

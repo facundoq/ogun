@@ -1,0 +1,82 @@
+{
+  "templatesDesc": "미리 구성된 워크플로를 불러와 편집하거나 실행하세요.",
+  "templates": {
+    "tpl-id-redact-pdf": {
+      "name": "신분증 가리기 → 압축 → PDF",
+      "description": "민감한 항목을 대화형으로 가리고 보안 워터마크를 찍은 뒤, WebP로 압축하여 깔끔한 PDF로 묶습니다.",
+      "step1Note": "신분증의 민감한 영역을 가리고 워터마크를 적용한 다음, \"워크플로 계속\"을 클릭하세요."
+    },
+    "tpl-draw-favicon": {
+      "name": "아이콘 그리기 → Favicon 팩",
+      "description": "픽셀 이미지 편집기 및 드로잉에서 아이콘을 직접 그린 뒤, 완성된 Favicon 및 PWA ZIP 팩을 생성합니다.",
+      "step1Note": "캔버스에 아이콘을 그린 다음, \"워크플로 계속\"을 클릭해 Favicon 번들을 생성하세요."
+    },
+    "tpl-photo-privacy-webp": {
+      "name": "사진 개인정보 제거 및 웹 최적화",
+      "description": "EXIF/GPS 메타데이터를 제거하고 최대 너비 1280px로 크기를 조절한 뒤, 80% 품질의 WebP로 압축합니다."
+    },
+    "tpl-csv-json-base64": {
+      "name": "CSV → 서식 있는 JSON → Base64",
+      "description": "CSV 행을 JSON으로 변환하고 보기 좋게 정렬한 뒤, 결과를 Base64로 인코딩합니다."
+    }
+  },
+  "stepsCount_other": "{{count}}단계",
+  "deleteWorkflowAria": "워크플로 {{name}} 삭제",
+  "loadedTemplate": "템플릿 \"{{name}}\"을(를) 불러왔습니다",
+  "duplicatedAs": "\"{{name}}\"(으)로 복제했습니다",
+  "customWorkflow": "사용자 지정 워크플로",
+  "fields": {
+    "name": "이름",
+    "description": "설명"
+  },
+  "chainValid": "연결이 올바릅니다",
+  "chainMismatch": "연결 형식이 일치하지 않습니다",
+  "unsavedEdits": "저장되지 않은 변경 사항",
+  "saveLocally": "로컬에 저장",
+  "duplicate": "복제",
+  "downloadFile": "파일 다운로드",
+  "pipelineDesc": "각 도구를 설정하고 출력을 순서대로 연결하세요.",
+  "noStepsTitle": "아직 추가된 단계가 없습니다",
+  "noStepsDesc": "아래에서 도구를 추가하거나 왼쪽의 시작 템플릿을 선택하세요.",
+  "interact": "대화형",
+  "portIn": "입력: {{type}}",
+  "portOut": "출력: {{type}}",
+  "portNone": "없음",
+  "options": "옵션",
+  "moveUpAria": "{{step}}단계를 위로 이동",
+  "moveDownAria": "{{step}}단계를 아래로 이동",
+  "removeStepAria": "{{step}}단계({{tool}}) 제거",
+  "interactHint": "대화형 단계: <strong>{{tool}}</strong> 안에서 직접 작업할 수 있도록 워크플로를 일시 정지합니다.",
+  "defaultPrompt": "기본 안내: {{prompt}}",
+  "customPromptLabel": "일시 정지 시 표시할 사용자 지정 안내(선택 사항)",
+  "instructionsPlaceholder": "작업 안내…",
+  "passesToStep": "{{type}}을(를) {{step}}단계로 전달",
+  "addStep": "단계 추가",
+  "hideToolPicker": "도구 선택기 숨기기",
+  "compatibleWith": "{{type}}와(과) 호환됨",
+  "showingAllTools": "모든 도구 표시 중",
+  "noToolsFound": "일치하는 도구가 없습니다. 호환성 필터를 끄거나 검색어를 지워 보세요.",
+  "interactiveToolAria": "대화형 도구",
+  "dropOptional": "선택 사항: {{type}} 시작 파일 (또는 1단계 내에서 선택)",
+  "dropRequired": "1단계({{tool}})에 사용할 {{type}} 입력 드롭",
+  "runWorkflow": "워크플로 실행",
+  "runningWorkflow": "워크플로 실행 중…",
+  "clearRun": "실행 결과 지우기",
+  "executionStatus": "실행 상태: {{name}}",
+  "pausedTitle": "대화형 단계에서 일시 정지됨",
+  "goToTool": "도구로 이동 →",
+  "finalOutput": "최종 출력 ({{type}})",
+  "statFile": "파일",
+  "statType": "유형",
+  "download": "다운로드",
+  "completedNoOutput": "다운로드할 출력 없이 워크플로가 정상적으로 완료되었습니다.",
+  "banner": {
+    "regionAria": "활성 워크플로 단계",
+    "stepBadge": "워크플로 단계 {{current}}/{{total}}",
+    "nextTool": "다음: {{tool}}",
+    "missingOutput": "워크플로를 계속하려면 먼저 이 도구에서 출력 생성 또는 편집을 완료하세요.",
+    "capturing": "출력 가져오는 중…",
+    "continue": "워크플로 계속 →",
+    "cancel": "워크플로 취소"
+  }
+}

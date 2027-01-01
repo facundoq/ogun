@@ -10,6 +10,7 @@ import {
   hasBundledPagesPack,
   hasBundledRegistryPack,
   hasBundledUiPack,
+  hasBundledWorkflowsPack,
   i18n,
   LOCALE_STORAGE_KEY,
   matchLocaleTag,
@@ -19,6 +20,7 @@ import {
 } from '../i18n';
 import HomePage from '../pages/HomePage';
 import PrivacyPolicyPage from '../pages/PrivacyPolicyPage';
+import WorkflowsPage from '../pages/WorkflowsPage';
 import { getToolById, searchTools } from '../registry/tools';
 
 describe('i18n foundation (30 languages)', () => {
@@ -67,13 +69,50 @@ describe('i18n foundation (30 languages)', () => {
     expect(i18n.t('pdfViewer.pagesCount', { count: 15 })).toBe('15 صفحة');
   });
 
-  it('bundles common, registry, ui, and pages packs for all 30 locales', () => {
+  it('bundles common, registry, ui, pages, and workflows packs for all 30 locales', () => {
     for (const locale of SUPPORTED_LOCALES) {
       expect(hasBundledLocalePack(locale.code), `missing common for ${locale.code}`).toBe(true);
       expect(hasBundledRegistryPack(locale.code), `missing registry for ${locale.code}`).toBe(true);
       expect(hasBundledUiPack(locale.code), `missing ui for ${locale.code}`).toBe(true);
       expect(hasBundledPagesPack(locale.code), `missing pages for ${locale.code}`).toBe(true);
+      expect(hasBundledWorkflowsPack(locale.code), `missing workflows for ${locale.code}`).toBe(true);
     }
+  });
+
+  it('localizes WorkflowsPage templates, buttons, tool names, and workflow plurals', async () => {
+    await applyLocalePreference('ar', { persist: false });
+    expect(i18n.t('workflows:stepsCount', { count: 1 })).not.toBe(
+      i18n.t('workflows:stepsCount', { count: 5 }),
+    );
+    expect(i18n.t('workflows:stepsCount', { count: 2 })).not.toBe(
+      i18n.t('workflows:stepsCount', { count: 5 }),
+    );
+
+    await applyLocalePreference('es', { persist: false });
+    render(
+      <ThemeProvider>
+        <MemoryRouter initialEntries={['/workflows']}>
+          <WorkflowsPage />
+        </MemoryRouter>
+      </ThemeProvider>,
+    );
+
+    const esTplName = i18n.t('workflows:templates.tpl-photo-privacy-webp.name');
+    expect(esTplName).not.toBe('Photo Privacy & Web Optimize');
+    expect(screen.getByText(esTplName)).toBeInTheDocument();
+
+    const saveLabel = i18n.t('workflows:saveLocally');
+    expect(saveLabel).not.toBe('Save Locally');
+    expect(screen.getByRole('button', { name: saveLabel })).toBeInTheDocument();
+
+    // Opening a template shows localized tool names in the pipeline steps
+    fireEvent.click(screen.getByText(esTplName));
+    const exifTool = getToolById('img-exif');
+    const esExifName = getLocalizedToolName(exifTool);
+    expect(esExifName).not.toBe(exifTool.name);
+    await waitFor(() => {
+      expect(screen.getAllByText(esExifName).length).toBeGreaterThan(0);
+    });
   });
 
   it('shows the English-binding notice on PrivacyPolicyPage only for non-English locales', async () => {

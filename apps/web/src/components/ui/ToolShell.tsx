@@ -52,6 +52,7 @@ function WorkflowInteractionBanner({ toolId }: { toolId: string }) {
 }
 
 function WorkflowInteractionBannerInner({ toolId }: { toolId: string }) {
+  const { t } = useTranslation(['workflows', 'registry']);
   const activeRun = useActiveWorkflowRun();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
@@ -66,7 +67,7 @@ function WorkflowInteractionBannerInner({ toolId }: { toolId: string }) {
   }
 
   const nextStep = activeRun.steps[activeRun.currentStepIndex + 1];
-  const nextToolName = nextStep ? getToolById(nextStep.toolId).name : null;
+  const nextToolName = nextStep ? getLocalizedToolName(getToolById(nextStep.toolId)) : null;
 
   const handleContinue = async () => {
     setErrorMsg(null);
@@ -74,9 +75,7 @@ function WorkflowInteractionBannerInner({ toolId }: { toolId: string }) {
     try {
       const artifact = await getRegisteredStepOutput(toolId);
       if (!artifact || artifact.kind === 'none') {
-        setErrorMsg(
-          'Finish creating or editing an output in this tool first so the workflow can continue.',
-        );
+        setErrorMsg(t('workflows:banner.missingOutput'));
         return;
       }
       completeInteractionStep(artifact);
@@ -94,18 +93,23 @@ function WorkflowInteractionBannerInner({ toolId }: { toolId: string }) {
   return (
     <div
       role="region"
-      aria-label="Active workflow step"
+      aria-label={t('workflows:banner.regionAria')}
       className="mb-5 flex flex-col gap-3 rounded-2xl border border-accent/50 bg-accent-soft/45 p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between"
     >
       <div className="min-w-0 space-y-1">
         <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-accent">
           <span className="inline-flex items-center gap-1 rounded-full bg-surface-card px-2.5 py-0.5 text-[11px] font-semibold text-accent shadow-xs">
             <Workflow className="h-3.5 w-3.5" aria-hidden="true" />
-            Workflow Step {activeRun.currentStepIndex + 1}/{activeRun.steps.length}
+            {t('workflows:banner.stepBadge', {
+              current: activeRun.currentStepIndex + 1,
+              total: activeRun.steps.length,
+            })}
           </span>
           <span className="truncate text-text-primary">{activeRun.workflowName}</span>
           {nextToolName && (
-            <span className="font-normal text-text-muted">Next: {nextToolName}</span>
+            <span className="font-normal text-text-muted">
+              {t('workflows:banner.nextTool', { tool: nextToolName })}
+            </span>
           )}
         </div>
         <p className="text-sm text-text-primary">{activeRun.interactionPrompt}</p>
@@ -119,7 +123,7 @@ function WorkflowInteractionBannerInner({ toolId }: { toolId: string }) {
           disabled={busy}
           className="inline-flex min-h-10 items-center justify-center rounded-xl bg-accent px-4 text-xs font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
-          {busy ? 'Capturing Output…' : 'Continue Workflow →'}
+          {busy ? t('workflows:banner.capturing') : t('workflows:banner.continue')}
         </button>
         <button
           type="button"
@@ -129,7 +133,7 @@ function WorkflowInteractionBannerInner({ toolId }: { toolId: string }) {
           }}
           className="inline-flex min-h-10 items-center justify-center rounded-xl border border-border-default bg-surface-card px-3.5 text-xs font-semibold text-text-muted hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
-          Cancel Workflow
+          {t('workflows:banner.cancel')}
         </button>
       </div>
     </div>
@@ -761,6 +765,7 @@ interface ToolShellProps {
   mobileActionBar?: ReactNode;
   layout?: 'split' | 'stacked' | 'studio';
   fixedViewport?: boolean;
+  hideAppBar?: boolean;
   hideFloatingFullscreenExit?: boolean;
 }
 
@@ -773,6 +778,7 @@ export function ToolShell({
   mobileActionBar,
   layout = 'split',
   fixedViewport = false,
+  hideAppBar = false,
   hideFloatingFullscreenExit = false,
 }: ToolShellProps) {
   const { t } = useTranslation(['common', 'registry']);
@@ -815,12 +821,14 @@ export function ToolShell({
           : 'min-h-dvh flex flex-col bg-surface-canvas text-text-primary'
       }
     >
-      <GlobalAppBar
-        showBack
-        showLocalBadge
-        compact={fixedViewport}
-        hideFloatingFullscreenExit={hideFloatingFullscreenExit}
-      />
+      {!hideAppBar && (
+        <GlobalAppBar
+          showBack
+          showLocalBadge
+          compact={fixedViewport}
+          hideFloatingFullscreenExit={hideFloatingFullscreenExit}
+        />
+      )}
 
       <main
         id="main-content"

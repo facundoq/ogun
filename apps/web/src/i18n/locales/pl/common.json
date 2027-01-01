@@ -15,7 +15,7 @@
     "workflows": "Przepływy",
     "openWorkflows": "Otwórz przepływy",
     "workflowsTitle": "Łącz wiele narzędzi w lokalne przepływy pracy",
-    "config": "Ustawienia",
+    "config": "Konfiguracja",
     "configuration": "Konfiguracja",
     "openConfig": "Otwórz konfigurację",
     "closeConfig": "Zamknij konfigurację"
@@ -85,7 +85,7 @@
     "fileInputAria": "Wybierz jeden lub więcej plików do inteligentnego wykrywania",
     "title": "Upuść lub wklej cokolwiek",
     "badge": "Inteligentne wykrywanie",
-    "sharedBadge": "Udostępniono do ogun",
+    "sharedBadge": "Udostępniono w ogun",
     "description": "Upuść jeden lub wiele plików (obrazy, HEIC, PDF, wideo, archiwa) albo wklej tekst, JSON, JWT, kolory, URL lub znaczniki czasu — ogun automatycznie dobierze odpowiednie narzędzia lokalne.",
     "browseFiles": "Upuść / przeglądaj pliki",
     "paste": "Wklej",
@@ -112,7 +112,7 @@
     "title_few": "Ostatnie pliki ({{count}})",
     "title_many": "Ostatnie pliki ({{count}})",
     "title_other": "Ostatnie pliki ({{count}})",
-    "linkedCount": "· {{count}} powiązane",
+    "linkedCount": "· powiązane: {{count}}",
     "clear": "Wyczyść",
     "dismissError": "Zamknij błąd",
     "linked": "Link",
@@ -126,7 +126,7 @@
     "justNow": "przed chwilą",
     "minutesAgo": "{{count}} min temu",
     "hoursAgo": "{{count}} godz. temu",
-    "daysAgo": "{{count}} dn. temu"
+    "daysAgo": "{{count}} dni temu"
   },
   "actions": {
     "working": "Przetwarzanie...",

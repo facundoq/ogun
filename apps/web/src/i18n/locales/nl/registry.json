@@ -42,7 +42,7 @@
     },
     "crypto-keygen": {
       "name": "SSH-sleutelpaargenerator (Ed25519)",
-      "description": "Genereer lokaal publieke/privé OpenSSH Ed25519-sleutelparen en SHA-256-vingerafdrukken offline."
+      "description": "Genereer lokaal OpenSSH Ed25519-sleutelparen (publiek/privé) en SHA-256-vingerafdrukken offline."
     },
     "crypto-totp": {
       "name": "TOTP-/2FA-codegenerator & otpauth-tester",
@@ -74,7 +74,7 @@
     },
     "text-cron": {
       "name": "Cron-parser & schemavoorbeeld",
-      "description": "Vertaal cron-expressies naar leesbare taal en bekijk komende UTC-uitvoeringstijdstippen."
+      "description": "Vertaal cron-expressies naar eenvoudig Engels en bekijk komende UTC-uitvoeringstijdstippen."
     },
     "text-lines": {
       "name": "Regelsorteerder & ontdubbelaar",
@@ -89,7 +89,7 @@
       "description": "Zet titels en Unicode-strings om in schone URL-slugs en platformonafhankelijke veilige bestandsnamen."
     },
     "text-accents": {
-      "name": "Accenten- & diakritische tekensverwijderaar",
+      "name": "Verwijderaar van accenten & diakritische tekens",
       "description": "Verwijder accenten en diakritische tekens uit Unicode-tekst voor schone ASCII-uitvoer."
     },
     "text-lorem": {
@@ -189,7 +189,7 @@
       "description": "Extraheer dominante kleurenpaletten uit elke afbeelding met HEX-, RGB-, HSL- en OKLCH-stalen."
     },
     "design-favicon": {
-      "name": "Favicon- & app-pictogrammenpakketgenerator",
+      "name": "Generator voor favicon- & app-pictogrammenpakket",
       "description": "Zet elke bronafbeelding om in een compleet ZIP-pakket met web/iOS/Android-favicons en site.webmanifest."
     },
     "design-svgo": {
@@ -298,7 +298,7 @@
     },
     "gif-frames": {
       "name": "GIF-framesplitser & boemerang",
-      "description": "Maak vloeiende boemeranglussen, sla frames over of exporteer elk frame als een PNG ZIP-archief."
+      "description": "Maak vloeiende boemeranglussen, verminder het aantal frames of exporteer elk frame als een PNG ZIP-archief."
     },
     "gif-spritesheet": {
       "name": "GIF naar sprite sheet",
@@ -306,7 +306,7 @@
     },
     "gif-create": {
       "name": "Hulp-GIF-maker",
-      "description": "Genereer geanimeerde verloop-, effen-, ruis-, gelabelde tijdelijke aanduiding- of 1×1 transparante tussen-GIF's."
+      "description": "Genereer geanimeerde verloop-, effen-, ruis-, gelabelde placeholder- of 1×1 transparante spacer-GIF's."
     },
     "pdf-viewer": {
       "name": "PDF-viewer",
@@ -350,11 +350,11 @@
     },
     "pdf-metadata": {
       "name": "PDF-metadatainspecteur & privacy-opschoner",
-      "description": "Inspecteer en bewerk PDF /Info-velden, markeer JavaScript/bijlagen/XMP en verwijder trackingmetadata schoon offline."
+      "description": "Inspecteer en bewerk PDF /Info-velden, markeer JavaScript/bijlagen/XMP en verwijder trackingmetadata netjes offline."
     },
     "pdf-layout": {
       "name": "PDF bijsnijden & N-Up-indeling",
-      "description": "Snijd paginamarges bij met percentageknoppen of plaats 2 of 4 PDF-pagina's lokaal op één vel."
+      "description": "Snijd paginamarges bij met percentageregelaars of plaats 2 of 4 PDF-pagina's lokaal op één vel."
     },
     "pdf-from-images": {
       "name": "Afbeeldingen naar PDF",
@@ -382,7 +382,7 @@
     },
     "video-convert": {
       "name": "Videoformaatconverter",
-      "description": "Transcodeer videoclips lokaal met selecteerbare containers (MP4, WebM, MKV, MOV, AVI, WMV, GIF), codecs (H.264, VP8, MPEG-4, Stream Copy), aangepaste resolutie en audioverwijdering."
+      "description": "Transcodeer videoclips lokaal met selecteerbare containers (MP4, WebM, MKV, MOV, AVI, WMV, GIF), codecs (H.264, VP8, MPEG-4, streamkopie), aangepaste resolutie en audioverwijdering."
     },
     "video-crop": {
       "name": "Video bijsnijden & social-resizer",
@@ -390,7 +390,7 @@
     },
     "video-trim": {
       "name": "Videotrimmer & -groottecompressor",
-      "description": "Knip videoclips op starttijd en duur en richt lokaal op een exacte MB-grootte."
+      "description": "Knip videoclips op starttijd en duur en streef lokaal naar een exacte bestandsgrootte in MB."
     },
     "audio-extract": {
       "name": "Audio-extractor & -converter",

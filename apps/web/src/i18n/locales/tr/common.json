@@ -15,7 +15,7 @@
     "workflows": "İş Akışları",
     "openWorkflows": "İş Akışlarını aç",
     "workflowsTitle": "Birden fazla aracı yerel iş akışlarında zincirleyin",
-    "config": "Ayarlar",
+    "config": "Yapılandırma",
     "configuration": "Yapılandırma",
     "openConfig": "Yapılandırmayı aç",
     "closeConfig": "Yapılandırmayı kapat"
@@ -56,8 +56,8 @@
     }
   },
   "search": {
-    "ariaLabel": "Araç ara veya yol gir",
-    "placeholder": "Araç ara veya /qr, /hash, /pdf adresine git...",
+    "ariaLabel": "Araç arayın veya yol girin",
+    "placeholder": "Araç arayın veya /qr, /hash, /pdf adresine gidin...",
     "clear": "Aramayı temizle",
     "listboxAria": "Eşleşen araçlar",
     "noMatches": "\"{{query}}\" ile eşleşen araç bulunamadı.",
@@ -68,7 +68,7 @@
     "aboutLabel": "Ogun Tools Hakkında",
     "localBadge": "%100 Yerel ve Çevrimdışı Öncelikli",
     "headline": "Ogun Tools: %100 yerel ve gizli",
-    "description": "Ogun Tools; web, masaüstü ve mobil için hızlı, açık kaynaklı ve %100 yerel bir araç paketidir. Her karma (hash), parola, PDF, görsel ve GIF doğrudan cihazınızda çalışır — yükleme yok, izleme yok, anında çevrimdışı açılış.",
+    "description": "Ogun Tools; web, masaüstü ve mobil için hızlı, açık kaynaklı ve %100 yerel bir araç paketidir. Her hash (özet), parola, PDF, görsel ve GIF doğrudan cihazınızda çalışır — yükleme yok, izleme yok, anında çevrimdışı açılış.",
     "favoritesLabel": "Favori araçlar",
     "favoritesTitle": "Favoriler",
     "searchResultsLabel": "Arama sonuçları",

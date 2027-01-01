@@ -6,7 +6,7 @@
     "backToAll": "Rudi kwa zana zote",
     "backToTool": "Rudi kwa {{toolName}}",
     "local": "Kwenye kifaa",
-    "build": "Build",
+    "build": "Ujenzi",
     "built": "Imejengwa:",
     "commit": "Commit:",
     "privacyPolicy": "Sera ya Faragha"
@@ -45,7 +45,7 @@
     "cliTitle": "Pakua faili ya ogun CLI kutoka GitHub Releases",
     "poweredByWasm": "Inaendeshwa na Rust WebAssembly",
     "wasmInfoAria": "Ina maana gani Inaendeshwa na Rust WebAssembly?",
-    "wasmNote": "<strong>Rust WebAssembly (WASM)</strong> inakusanya injini za uchakataji za Rust za Ogun Tools kuwa bytecode ya haraka na salama inayofanya kazi moja kwa moja ndani ya kivinjari chako. Faili na data zako zinabaki 100% za faragha kwenye kifaa chako kwa kasi ya karibu na programu asilia, bila kupakia kwenye seva, na usaidizi kamili wa nje ya mtandao.",
+    "wasmNote": "<strong>Rust WebAssembly (WASM)</strong> inatafsiri (compile) injini za uchakataji za Rust za Ogun Tools kuwa bytecode ya haraka na salama inayofanya kazi moja kwa moja ndani ya kivinjari chako. Faili na data zako zinabaki 100% za faragha kwenye kifaa chako kwa kasi ya karibu na programu asilia, bila kupakia kwenye seva, na usaidizi kamili wa nje ya mtandao.",
     "updates": {
       "reload": "Pakia upya kusasisha",
       "checking": "Inakagua…",
@@ -66,13 +66,13 @@
   },
   "home": {
     "aboutLabel": "Kuhusu Ogun Tools",
-    "localBadge": "100% Kwenye Kifaa & Nje ya Mtandao Kwanza",
+    "localBadge": "100% Kwenye Kifaa (Nje ya Mtandao Kwanza)",
     "headline": "Ogun Tools: 100% kwenye kifaa na ya faragha",
     "description": "Ogun Tools ni seti ya zana ya haraka, ya chanzo huria, na 100% ya ndani kwa wavuti, kompyuta, na simu. Kila hash, nenosiri, PDF, picha, na GIF huchakatwa moja kwa moja kwenye kifaa chako — hakuna upakiaji, hakuna ufuatiliaji, na inafanya kazi mara moja nje ya mtandao.",
     "favoritesLabel": "Zana pendwa",
     "favoritesTitle": "Pendwa",
     "searchResultsLabel": "Matokeo ya utafutaji",
-    "noToolsMatched": "Hakuna zana iliyolingana na \"{{query}}\". Jaribu kutafuta \"hash\", \"uuid\", au \"gif\".",
+    "noToolsMatched": "Hakuna zana zilizolingana na \"{{query}}\". Jaribu kutafuta \"hash\", \"uuid\", au \"gif\".",
     "addFavorite": "Ongeza {{tool}} kwenye pendwa",
     "removeFavorite": "Ondoa {{tool}} kwenye pendwa",
     "addFavoriteShort": "Ongeza kwenye pendwa",
@@ -93,7 +93,7 @@
     "clearAria": "Futa ingizo la ugunduzi mahiri",
     "textareaAria": "Bandika maandishi, JSON, JWT, rangi, muhuri wa muda, URL, au dondosha faili",
     "placeholder": "Bandika maandishi, JSON, JWT, rangi ya #hex, muhuri wa muda wa Unix, CIDR, cron, BibTeX, au dondosha faili yoyote hapa...",
-    "clipboardEmpty": "Ubao wa kunakili ni tupu.",
+    "clipboardEmpty": "Ubao wa kunakili ni mtupu.",
     "pasteHint": "Bonyeza Ctrl+V / Cmd+V kubandika moja kwa moja.",
     "pasteBoxHint": "Bonyeza Ctrl+V / Cmd+V ndani ya kisanduku kubandika.",
     "zipLimit": "Maudhui ya ZIP yaliyotolewa yamezidi kikomo cha usalama cha 250 MB.",
@@ -140,7 +140,7 @@
     "openTypeWith": "Fungua {{type}} kwa…",
     "filterTools": "Chuja zana zinazoendana…",
     "filterToolsAria": "Chuja zana zinazoendana",
-    "noCompatibleMatch": "Hakuna zana zinazoendana na “{{filter}}”.",
+    "noCompatibleMatch": "Hakuna zana zinazolingana na “{{filter}}”.",
     "openInWorkflows": "Fungua katika Mitiririko ya Kazi"
   },
   "pdfViewer": {

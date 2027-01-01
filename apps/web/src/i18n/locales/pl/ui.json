@@ -14,9 +14,9 @@
     "Io": "Nie udało się odczytać lub zapisać danych lokalnego pliku."
   },
   "progress": {
-    "estimatingEta": "Szacowanie ETA…",
+    "estimatingEta": "Szacowanie czasu…",
     "finishing": "Kończenie…",
-    "eta": "ETA {{duration}}",
+    "eta": "Pozostało {{duration}}",
     "processingLocally": "Przetwarzanie lokalne...",
     "working": "Przetwarzanie...",
     "cancel": "Anuluj"
@@ -27,7 +27,7 @@
     "dismiss": "Zamknij powiadomienie o zapisanym pliku"
   },
   "batch": {
-    "queueTitle": "Kolejka wsadowa: {{count}} plików ({{size}})",
+    "queueTitle": "Kolejka wsadowa ({{count}}): {{size}}",
     "clearAll": "Wyczyść wszystko",
     "removeFile": "Usuń {{name}}",
     "downloadFile": "Pobierz {{name}}",

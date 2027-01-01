@@ -14,9 +14,9 @@
     "Io": "Hindi mabasa o maisulat ang lokal na data ng file."
   },
   "progress": {
-    "estimatingEta": "Tinatantya ang ETA…",
+    "estimatingEta": "Tinatantya ang natitirang oras…",
     "finishing": "Tinatapos…",
-    "eta": "ETA {{duration}}",
+    "eta": "Natitirang oras: {{duration}}",
     "processingLocally": "Pinoproseso nang lokal...",
     "working": "Pinoproseso...",
     "cancel": "Kanselahin"
@@ -27,7 +27,7 @@
     "dismiss": "Isara ang abiso ng na-save na file"
   },
   "batch": {
-    "queueTitle": "Batch Queue: {{count}} na file ({{size}})",
+    "queueTitle": "Pila ng Batch: {{count}} file ({{size}})",
     "clearAll": "I-clear lahat",
     "removeFile": "Alisin ang {{name}}",
     "downloadFile": "I-download ang {{name}}",
@@ -53,11 +53,11 @@
     "lines": "{{count}} linya",
     "chars": "{{count}} karakter",
     "errorAtLine": "Error sa linya {{line}}",
-    "errorAtLineCol": "Error sa linya {{line}}, hanay {{column}}"
+    "errorAtLineCol": "Error sa linya {{line}}, kolum {{column}}"
   },
   "optionGroup": {
     "technicalDetails": "Mga teknikal na detalye",
     "technicalDetailsFor": "Mga teknikal na detalye para sa {{title}}",
-    "advancedOptions": "Mga Advanced na Opsyon"
+    "advancedOptions": "Mga Advanced na Opsiyon"
   }
 }

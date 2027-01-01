@@ -1,0 +1,83 @@
+{
+  "templatesDesc": "یک گردش کار آماده را برای ویرایش یا اجرا بارگذاری کنید.",
+  "templates": {
+    "tpl-id-redact-pdf": {
+      "name": "پوشاندن کارت شناسایی ← فشرده‌سازی ← PDF",
+      "description": "فیلدهای حساس را به‌صورت تعاملی بپوشانید و واترمارک امنیتی بزنید، به WebP فشرده کنید و در یک فایل PDF تمیز بسته‌بندی نمایید.",
+      "step1Note": "بخش‌های حساس کارت شناسایی را بپوشانید و واترمارک خود را اعمال کنید، سپس روی “ادامه گردش کار” کلیک نمایید."
+    },
+    "tpl-draw-favicon": {
+      "name": "ترسیم آیکون ← بسته Favicon",
+      "description": "یک آیکون را به‌صورت تعاملی در ویرایشگر تصویر پیکسلی و نقاشی بکشید، سپس یک بسته کامل ZIP برای Favicon و PWA بسازید.",
+      "step1Note": "آیکون خود را روی بوم بکشید، سپس برای ساخت بسته Favicon روی “ادامه گردش کار” کلیک کنید."
+    },
+    "tpl-photo-privacy-webp": {
+      "name": "حریم خصوصی عکس و بهینه‌سازی وب",
+      "description": "فراداده‌های EXIF/GPS را حذف کنید، اندازه را حداکثر تا عرض 1280px کاهش دهید و با WebP با کیفیت 80% فشرده نمایید."
+    },
+    "tpl-csv-json-base64": {
+      "name": "CSV ← JSON قالب‌بندی‌شده ← Base64",
+      "description": "ردیف‌های CSV را به JSON تبدیل کنید، JSON را خوانا و قالب‌بندی نمایید و نتیجه را با Base64 کدگذاری کنید."
+    }
+  },
+  "stepsCount_one": "{{count}} مرحله",
+  "stepsCount_other": "{{count}} مرحله",
+  "deleteWorkflowAria": "حذف گردش کار {{name}}",
+  "loadedTemplate": "الگوی “{{name}}” بارگذاری شد",
+  "duplicatedAs": "با نام “{{name}}” کپی شد",
+  "customWorkflow": "گردش کار سفارشی",
+  "fields": {
+    "name": "نام",
+    "description": "توضیحات"
+  },
+  "chainValid": "زنجیره معتبر است",
+  "chainMismatch": "عدم تطابق نوع در زنجیره",
+  "unsavedEdits": "تغییرات ذخیره‌نشده",
+  "saveLocally": "ذخیره محلی",
+  "duplicate": "کپی‌برداری",
+  "downloadFile": "دانلود فایل",
+  "pipelineDesc": "هر ابزار را پیکربندی کرده و خروجی‌ها را به ترتیب به هم متصل کنید.",
+  "noStepsTitle": "هنوز هیچ مرحله‌ای اضافه نشده است",
+  "noStepsDesc": "ابزارها را از پایین اضافه کنید یا یک الگوی شروع را از سمت راست انتخاب نمایید.",
+  "interact": "تعاملی",
+  "portIn": "ورودی: {{type}}",
+  "portOut": "خروجی: {{type}}",
+  "portNone": "هیچ",
+  "options": "گزینه‌ها",
+  "moveUpAria": "انتقال مرحله {{step}} به بالا",
+  "moveDownAria": "انتقال مرحله {{step}} به پایین",
+  "removeStepAria": "حذف مرحله {{step}} ({{tool}})",
+  "interactHint": "مرحله تعاملی: گردش کار را متوقف می‌کند تا بتوانید مستقیماً داخل <strong>{{tool}}</strong> کار کنید.",
+  "defaultPrompt": "پیام پیش‌فرض: {{prompt}}",
+  "customPromptLabel": "پیام سفارشی هنگام توقف (اختیاری)",
+  "instructionsPlaceholder": "دستورالعمل‌ها…",
+  "passesToStep": "{{type}} را به مرحله {{step}} منتقل می‌کند",
+  "addStep": "افزودن مرحله",
+  "hideToolPicker": "پنهان کردن انتخابگر ابزار",
+  "compatibleWith": "سازگار با {{type}}",
+  "showingAllTools": "نمایش همه ابزارها",
+  "noToolsFound": "هیچ ابزار سازگاری پیدا نشد. فیلتر سازگاری را غیرفعال کنید یا جستجو را پاک نمایید.",
+  "interactiveToolAria": "ابزار تعاملی",
+  "dropOptional": "فایل شروع {{type}} اختیاری (یا در مرحله 1 انتخاب کنید)",
+  "dropRequired": "ورودی {{type}} را برای مرحله 1 ({{tool}}) اینجا رها کنید",
+  "runWorkflow": "اجرای گردش کار",
+  "runningWorkflow": "در حال اجرای گردش کار…",
+  "clearRun": "پاک کردن اجرا",
+  "executionStatus": "وضعیت اجرا: {{name}}",
+  "pausedTitle": "متوقف در مرحله تعاملی",
+  "goToTool": "رفتن به ابزار ←",
+  "finalOutput": "خروجی نهایی ({{type}})",
+  "statFile": "فایل",
+  "statType": "نوع",
+  "download": "دانلود",
+  "completedNoOutput": "گردش کار بدون خروجی قابل دانلود با موفقیت پایان یافت.",
+  "banner": {
+    "regionAria": "مرحله فعال گردش کار",
+    "stepBadge": "مرحله گردش کار {{current}}/{{total}}",
+    "nextTool": "بعدی: {{tool}}",
+    "missingOutput": "برای ادامه گردش کار، ابتدا ساخت یا ویرایش یک خروجی را در این ابزار کامل کنید.",
+    "capturing": "در حال دریافت خروجی…",
+    "continue": "ادامه گردش کار ←",
+    "cancel": "لغو گردش کار"
+  }
+}

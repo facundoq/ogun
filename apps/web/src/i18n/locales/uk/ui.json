@@ -14,9 +14,9 @@
     "Io": "Не вдалося прочитати або записати дані локального файлу."
   },
   "progress": {
-    "estimatingEta": "Оцінка ETA…",
+    "estimatingEta": "Оцінка часу…",
     "finishing": "Завершення…",
-    "eta": "ETA {{duration}}",
+    "eta": "Залишилося {{duration}}",
     "processingLocally": "Локальна обробка...",
     "working": "Виконується...",
     "cancel": "Скасувати"
@@ -27,7 +27,7 @@
     "dismiss": "Закрити сповіщення про збережений файл"
   },
   "batch": {
-    "queueTitle": "Черга пакета: {{count}} файлів ({{size}})",
+    "queueTitle": "Черга пакета ({{count}}): {{size}}",
     "clearAll": "Очистити все",
     "removeFile": "Видалити {{name}}",
     "downloadFile": "Завантажити {{name}}",

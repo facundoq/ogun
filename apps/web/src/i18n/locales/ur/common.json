@@ -6,9 +6,9 @@
     "backToAll": "تمام ٹولز پر واپس جائیں",
     "backToTool": "{{toolName}} پر واپس جائیں",
     "local": "مقامی",
-    "build": "Build",
+    "build": "بلڈ",
     "built": "تیار کردہ:",
-    "commit": "Commit:",
+    "commit": "کمٹ:",
     "privacyPolicy": "رازداری کی پالیسی"
   },
   "nav": {
@@ -192,7 +192,7 @@
     "metaTitle": "عنوان:",
     "metaAuthor": "مصنف:",
     "metaSubject": "موضوع:",
-    "metaCreator": "خالق:",
+    "metaCreator": "تخلیق کار:",
     "metaProducer": "پروڈیوسر:",
     "metaPages": "صفحات:",
     "metaSize": "سائز:",
@@ -203,6 +203,6 @@
     "passwordAria": "PDF پاس ورڈ",
     "passwordPlaceholder": "PDF پاس ورڈ درج کریں",
     "unlockAndView": "ان لاک کریں اور دیکھیں",
-    "passwordTip": "مشورہ: پاس ورڈ کا تحفظ مستقل طور پر ختم کرنے کے لیے <strong>ٹول کے ساتھ کھولیں → PDF ان لاکر</strong> استعمال کریں۔"
+    "passwordTip": "مشورہ: پاس ورڈ کا تحفظ مستقل طور پر ختم کرنے کے لیے <strong>ٹول کے ساتھ کھولیں ← PDF ان لاکر</strong> استعمال کریں۔"
   }
 }

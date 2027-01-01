@@ -6,9 +6,9 @@
     "backToAll": "بازگشت به همه ابزارها",
     "backToTool": "بازگشت به {{toolName}}",
     "local": "محلی",
-    "build": "Build",
+    "build": "ساخت",
     "built": "ساخته‌شده:",
-    "commit": "Commit:",
+    "commit": "کامیت:",
     "privacyPolicy": "سیاست حفظ حریم خصوصی"
   },
   "nav": {
@@ -16,9 +16,9 @@
     "openWorkflows": "باز کردن گردش‌های کار",
     "workflowsTitle": "اتصال چند ابزار به عنوان گردش‌های کار محلی",
     "config": "تنظیمات",
-    "configuration": "پیکربندی",
-    "openConfig": "باز کردن پیکربندی",
-    "closeConfig": "بستن پیکربندی"
+    "configuration": "تنظیمات",
+    "openConfig": "باز کردن تنظیمات",
+    "closeConfig": "بستن تنظیمات"
   },
   "config": {
     "theme": "پوسته",
@@ -101,7 +101,7 @@
     "removeFile": "حذف {{name}}",
     "moreFiles": "+{{count}} مورد دیگر",
     "resultsAria": "فایل بارگذاری‌شده و ابزارهای پیشنهادی",
-    "detected": "تشخیص داده‌شد: {{label}}",
+    "detected": "تشخیص داده شد: {{label}}",
     "unpackingZip": "در حال باز کردن ZIP برای ابزار دسته‌ای...",
     "sharedHint": "فایل بارگذاری شد — اقدام مورد نظر را انتخاب کنید",
     "clickHint": "روی یک ابزار کلیک کنید تا همراه با داده باز شود"
@@ -203,6 +203,6 @@
     "passwordAria": "رمز عبور PDF",
     "passwordPlaceholder": "رمز عبور PDF را وارد کنید",
     "unlockAndView": "باز کردن قفل و مشاهده",
-    "passwordTip": "نکته: برای حذف دائمی محافظت رمز عبور از <strong>باز کردن با ابزار → بازگشایی قفل PDF</strong> استفاده کنید."
+    "passwordTip": "نکته: برای حذف دائمی محافظت رمز عبور از <strong>باز کردن با ابزار ← بازگشایی قفل PDF</strong> استفاده کنید."
   }
 }

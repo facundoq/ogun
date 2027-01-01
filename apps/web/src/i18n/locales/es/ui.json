@@ -14,11 +14,11 @@
     "Io": "No se pudieron leer ni escribir los datos del archivo local."
   },
   "progress": {
-    "estimatingEta": "Estimando ETA…",
+    "estimatingEta": "Estimando tiempo restante…",
     "finishing": "Finalizando…",
-    "eta": "ETA {{duration}}",
+    "eta": "Tiempo restante: {{duration}}",
     "processingLocally": "Procesando localmente...",
-    "working": "Trabajando...",
+    "working": "Procesando...",
     "cancel": "Cancelar"
   },
   "saveToast": {

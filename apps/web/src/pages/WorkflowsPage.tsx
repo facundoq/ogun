@@ -24,6 +24,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
+  getLocalizedCategoryLabel,
+  getLocalizedToolName,
+} from '../i18n';
+import {
   ActionBar,
   AppFooter,
   BatchInputList,
@@ -53,7 +57,7 @@ import {
   type ToolDataType,
   type ToolParamSpec,
 } from '../registry/toolSpecs';
-import { getToolById, TOOL_REGISTRY } from '../registry/tools';
+import { CATEGORY_LABELS, getToolById, TOOL_REGISTRY } from '../registry/tools';
 import {
   advanceActiveWorkflow,
   buildWorkflowDownloadFilename,
@@ -246,7 +250,7 @@ function StepParamControl({
 }
 
 export default function WorkflowsPage() {
-  const { t } = useTranslation('pages');
+  const { t } = useTranslation(['pages', 'workflows', 'registry']);
   usePageSeo({
     title: 'Workflows — Ogun Tools',
     description:
@@ -451,17 +455,27 @@ export default function WorkflowsPage() {
   };
 
   const handleLoadTemplate = (tplId: string) => {
-    const tpl = STARTER_WORKFLOW_TEMPLATES.find((t) => t.id === tplId);
+    const tpl = STARTER_WORKFLOW_TEMPLATES.find((item) => item.id === tplId);
     if (!tpl) return;
-    const next = createNewWorkflow(tpl.name);
-    next.description = tpl.description;
-    next.steps = tpl.steps.map((s) =>
-      createWorkflowStep(s.toolId, { params: { ...s.params }, note: s.note }),
+    const tplName = t(`workflows:templates.${tpl.id}.name`, { defaultValue: tpl.name });
+    const tplDesc = t(`workflows:templates.${tpl.id}.description`, {
+      defaultValue: tpl.description,
+    });
+    const next = createNewWorkflow(tplName);
+    next.description = tplDesc;
+    next.steps = tpl.steps.map((s, idx) =>
+      createWorkflowStep(s.toolId, {
+        params: { ...s.params },
+        note:
+          idx === 0 && s.note
+            ? t(`workflows:templates.${tpl.id}.step1Note`, { defaultValue: s.note })
+            : s.note,
+      }),
     );
     setDraft(next);
     setDirty(true);
     setError(null);
-    flashStatus(`Loaded template "${tpl.name}"`);
+    flashStatus(t('workflows:loadedTemplate', { name: tplName }));
   };
 
   const handleAddStep = (toolId: string) => {
@@ -682,17 +696,20 @@ export default function WorkflowsPage() {
                             {wf.name}
                           </p>
                           <p className="text-[11px] text-text-muted">
-                            {wf.steps.length} {wf.steps.length === 1 ? 'step' : 'steps'}
+                            {t('workflows:stepsCount', { count: wf.steps.length })}
                           </p>
                         </button>
                         <button
                           type="button"
-                          aria-label={`Delete workflow ${wf.name}`}
+                          aria-label={t('workflows:deleteWorkflowAria', { name: wf.name })}
                           onClick={() => {
                             const remaining = deleteWorkflow(wf.id);
                             setSavedWorkflows(remaining);
                             if (wf.id === draft.id) {
-                              setDraft(remaining[0] ?? createNewWorkflow('Custom Workflow'));
+                              setDraft(
+                                remaining[0] ??
+                                  createNewWorkflow(t('workflows:customWorkflow')),
+                              );
                               setDirty(false);
                             }
                           }}
@@ -709,7 +726,7 @@ export default function WorkflowsPage() {
 
             <OptionGroup
               title={t('workflows.starterTemplates')}
-              description="Load a ready-made workflow to edit or run."
+              description={t('workflows:templatesDesc')}
             >
               <div className="flex flex-col gap-2">
                 {STARTER_WORKFLOW_TEMPLATES.map((tpl) => (
@@ -717,14 +734,18 @@ export default function WorkflowsPage() {
                     key={tpl.id}
                     type="button"
                     onClick={() => handleLoadTemplate(tpl.id)}
-                    className="flex flex-col gap-1 rounded-xl border border-border-default bg-surface-subtle/50 p-2.5 text-left transition-colors hover:border-accent hover:bg-surface-subtle"
+                    className="flex flex-col gap-1 rounded-xl border border-border-default bg-surface-subtle/50 p-2.5 text-start transition-colors hover:border-accent hover:bg-surface-subtle"
                   >
                     <span className="flex items-center gap-1.5 text-xs font-semibold text-text-primary">
                       <Sparkles className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
-                      <span className="truncate">{tpl.name}</span>
+                      <span className="truncate">
+                        {t(`workflows:templates.${tpl.id}.name`, { defaultValue: tpl.name })}
+                      </span>
                     </span>
                     <span className="text-[11px] leading-snug text-text-muted">
-                      {tpl.description}
+                      {t(`workflows:templates.${tpl.id}.description`, {
+                        defaultValue: tpl.description,
+                      })}
                     </span>
                   </button>
                 ))}
@@ -739,7 +760,7 @@ export default function WorkflowsPage() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="flex flex-col gap-1">
                   <label htmlFor="wf-name" className="text-xs font-medium text-text-primary">
-                    Name
+                    {t('workflows:fields.name')}
                   </label>
                   <input
                     id="wf-name"
@@ -752,7 +773,7 @@ export default function WorkflowsPage() {
                 </div>
                 <div className="flex flex-col gap-1">
                   <label htmlFor="wf-desc" className="text-xs font-medium text-text-primary">
-                    Description
+                    {t('workflows:fields.description')}
                   </label>
                   <input
                     id="wf-desc"
@@ -770,7 +791,7 @@ export default function WorkflowsPage() {
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="rounded-full border border-border-default bg-surface-subtle px-2.5 py-0.5 font-medium text-text-muted">
-                    {draft.steps.length} {draft.steps.length === 1 ? 'step' : 'steps'}
+                    {t('workflows:stepsCount', { count: draft.steps.length })}
                   </span>
                   {draft.steps.length > 1 && (
                     <span
@@ -785,11 +806,15 @@ export default function WorkflowsPage() {
                       ) : (
                         <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
                       )}
-                      <span>{validation.valid ? 'Chain valid' : 'Type mismatch in chain'}</span>
+                      <span>
+                        {validation.valid ? t('workflows:chainValid') : t('workflows:chainMismatch')}
+                      </span>
                     </span>
                   )}
                   {dirty && (
-                    <span className="text-[11px] font-medium text-accent">Unsaved edits</span>
+                    <span className="text-[11px] font-medium text-accent">
+                      {t('workflows:unsavedEdits')}
+                    </span>
                   )}
                 </div>
 
@@ -800,7 +825,7 @@ export default function WorkflowsPage() {
                     className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-accent px-4 text-xs font-semibold text-accent-foreground hover:opacity-90"
                   >
                     <Save className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Save Locally</span>
+                    <span>{t('workflows:saveLocally')}</span>
                   </button>
                   {isSaved && (
                     <button
@@ -811,13 +836,13 @@ export default function WorkflowsPage() {
                           setSavedWorkflows(listWorkflows());
                           setDraft(copy);
                           setDirty(false);
-                          flashStatus(`Duplicated as "${copy.name}"`);
+                          flashStatus(t('workflows:duplicatedAs', { name: copy.name }));
                         }
                       }}
                       className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border-default bg-surface-card px-3 text-xs font-medium text-text-primary hover:border-accent"
                     >
                       <Copy className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-                      <span>Duplicate</span>
+                      <span>{t('workflows:duplicate')}</span>
                     </button>
                   )}
                   <button
@@ -826,7 +851,7 @@ export default function WorkflowsPage() {
                     className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border-default bg-surface-card px-3.5 text-xs font-semibold text-text-primary hover:border-accent"
                   >
                     <Download className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-                    <span>Download File</span>
+                    <span>{t('workflows:downloadFile')}</span>
                   </button>
                 </div>
               </div>
@@ -835,19 +860,20 @@ export default function WorkflowsPage() {
             {/* Pipeline Steps Builder */}
             <OptionGroup
               title={t('workflows.pipelineSteps')}
-              description="Configure each tool and connect outputs in sequence."
+              description={t('workflows:pipelineDesc')}
             >
               {draft.steps.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-border-default bg-surface-subtle/40 px-4 py-6 text-center">
-                  <p className="text-sm font-medium text-text-primary">No steps added yet</p>
-                  <p className="mt-1 text-xs text-text-muted">
-                    Add tools below or select a Starter Template on the left.
+                  <p className="text-sm font-medium text-text-primary">
+                    {t('workflows:noStepsTitle')}
                   </p>
+                  <p className="mt-1 text-xs text-text-muted">{t('workflows:noStepsDesc')}</p>
                 </div>
               ) : (
                 <div className="flex flex-col gap-3">
                   {draft.steps.map((step, index) => {
                     const tool = getToolById(step.toolId);
+                    const localizedToolName = getLocalizedToolName(tool);
                     const spec = getToolSpec(step.toolId);
                     const inPort = getPrimaryDataInput(step.toolId);
                     const outPort = getPrimaryOutput(step.toolId);
@@ -875,23 +901,30 @@ export default function WorkflowsPage() {
                               <div className="min-w-0">
                                 <div className="flex flex-wrap items-center gap-1.5">
                                   <span className="truncate text-sm font-semibold text-text-primary">
-                                    {tool.name}
+                                    {localizedToolName}
                                   </span>
                                   {isInteract && (
                                     <span className="inline-flex items-center gap-1 rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-accent">
                                       <Hand className="h-3 w-3" aria-hidden="true" />
-                                      Interact
+                                      {t('workflows:interact')}
                                     </span>
                                   )}
                                 </div>
                                 <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-text-muted">
                                   <span>
-                                    In:{' '}
-                                    {inPort ? DATA_TYPE_LABELS[inPort.type] : 'None'}
+                                    {t('workflows:portIn', {
+                                      type: inPort
+                                        ? DATA_TYPE_LABELS[inPort.type]
+                                        : t('workflows:portNone'),
+                                    })}
                                   </span>
-                                  <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                                  <ArrowRight className="h-3 w-3 rtl:rotate-180" aria-hidden="true" />
                                   <span>
-                                    Out: {outPort ? DATA_TYPE_LABELS[outPort.type] : 'None'}
+                                    {t('workflows:portOut', {
+                                      type: outPort
+                                        ? DATA_TYPE_LABELS[outPort.type]
+                                        : t('workflows:portNone'),
+                                    })}
                                   </span>
                                 </div>
                               </div>
@@ -915,13 +948,13 @@ export default function WorkflowsPage() {
                                   ) : (
                                     <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                                   )}
-                                  <span>Options</span>
+                                  <span>{t('workflows:options')}</span>
                                 </button>
                               )}
                               <button
                                 type="button"
                                 disabled={index === 0}
-                                aria-label={`Move step ${index + 1} up`}
+                                aria-label={t('workflows:moveUpAria', { step: index + 1 })}
                                 onClick={() => handleMoveStep(index, -1)}
                                 className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border-default bg-surface-card text-text-muted hover:text-text-primary disabled:opacity-35"
                               >
@@ -930,7 +963,7 @@ export default function WorkflowsPage() {
                               <button
                                 type="button"
                                 disabled={index === draft.steps.length - 1}
-                                aria-label={`Move step ${index + 1} down`}
+                                aria-label={t('workflows:moveDownAria', { step: index + 1 })}
                                 onClick={() => handleMoveStep(index, 1)}
                                 className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border-default bg-surface-card text-text-muted hover:text-text-primary disabled:opacity-35"
                               >
@@ -938,7 +971,10 @@ export default function WorkflowsPage() {
                               </button>
                               <button
                                 type="button"
-                                aria-label={`Remove step ${index + 1} (${tool.name})`}
+                                aria-label={t('workflows:removeStepAria', {
+                                  step: index + 1,
+                                  tool: localizedToolName,
+                                })}
                                 onClick={() => handleRemoveStep(index)}
                                 className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border-default bg-surface-card text-text-muted hover:border-danger hover:text-danger"
                               >
@@ -952,12 +988,18 @@ export default function WorkflowsPage() {
                               {isInteract && (
                                 <div className="rounded-xl border border-accent/30 bg-surface-card p-3">
                                   <p className="text-xs font-medium text-text-primary">
-                                    Interactive step: pauses workflow so you can work directly inside{' '}
-                                    <strong>{tool.name}</strong>.
+                                    <Trans
+                                      ns="workflows"
+                                      i18nKey="interactHint"
+                                      values={{ tool: localizedToolName }}
+                                      components={{ strong: <strong /> }}
+                                    />
                                   </p>
                                   {interactPort?.instruction && (
                                     <p className="mt-1 text-[11px] text-text-muted">
-                                      Default prompt: {interactPort.instruction}
+                                      {t('workflows:defaultPrompt', {
+                                        prompt: interactPort.instruction,
+                                      })}
                                     </p>
                                   )}
                                   <div className="mt-2 flex flex-col gap-1">
@@ -965,13 +1007,16 @@ export default function WorkflowsPage() {
                                       htmlFor={`${step.id}-note`}
                                       className="text-[11px] font-medium text-text-muted"
                                     >
-                                      Custom prompt shown when pausing (optional)
+                                      {t('workflows:customPromptLabel')}
                                     </label>
                                     <input
                                       id={`${step.id}-note`}
                                       type="text"
                                       value={step.note ?? ''}
-                                      placeholder={interactPort?.instruction || 'Instructions…'}
+                                      placeholder={
+                                        interactPort?.instruction ||
+                                        t('workflows:instructionsPlaceholder')
+                                      }
                                       onChange={(e) => handleUpdateStepNote(step.id, e.target.value)}
                                       className="min-h-9 rounded-lg border border-border-default bg-surface-subtle px-2.5 text-xs text-text-primary focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
                                     />
@@ -985,7 +1030,7 @@ export default function WorkflowsPage() {
                                     <StepParamControl
                                       key={param.id}
                                       stepId={step.id}
-                                      toolName={tool.name}
+                                      toolName={localizedToolName}
                                       param={param}
                                       value={step.params[param.id] ?? param.defaultValue}
                                       onChange={(val) =>
@@ -1009,8 +1054,10 @@ export default function WorkflowsPage() {
                             />
                             {edgeAfter.compatible ? (
                               <span className="text-[11px] text-text-muted">
-                                Passes {DATA_TYPE_LABELS[edgeAfter.outputType]} to Step{' '}
-                                {index + 2}
+                                {t('workflows:passesToStep', {
+                                  type: DATA_TYPE_LABELS[edgeAfter.outputType],
+                                  step: index + 2,
+                                })}
                               </span>
                             ) : (
                               <span className="text-[11px] font-medium text-danger">
@@ -1034,7 +1081,7 @@ export default function WorkflowsPage() {
                   className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-dashed border-accent/60 bg-accent-soft/30 px-4 text-xs font-semibold text-accent hover:bg-accent-soft/60"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
-                  <span>{pickerOpen ? 'Hide Tool Picker' : 'Add Step'}</span>
+                  <span>{pickerOpen ? t('workflows:hideToolPicker') : t('workflows:addStep')}</span>
                 </button>
 
                 {pickerOpen && (
@@ -1069,16 +1116,17 @@ export default function WorkflowsPage() {
                           }`}
                         >
                           {compatibleOnly
-                            ? `Compatible with ${DATA_TYPE_LABELS[lastStepOutputType]}`
-                            : 'Showing all tools'}
+                            ? t('workflows:compatibleWith', {
+                                type: DATA_TYPE_LABELS[lastStepOutputType],
+                              })
+                            : t('workflows:showingAllTools')}
                         </button>
                       )}
                     </div>
 
                     {pickerTools.length === 0 ? (
                       <p className="py-4 text-center text-xs text-text-muted">
-                        No matching tools found. Try disabling the compatibility filter or clearing
-                        search.
+                        {t('workflows:noToolsFound')}
                       </p>
                     ) : (
                       <div className="grid max-h-64 gap-2 overflow-y-auto sm:grid-cols-2">
@@ -1090,23 +1138,26 @@ export default function WorkflowsPage() {
                               key={tool.id}
                               type="button"
                               onClick={() => handleAddStep(tool.id)}
-                              className="flex items-center gap-2.5 rounded-xl border border-border-default bg-surface-card p-2.5 text-left transition-colors hover:border-accent"
+                              className="flex items-center gap-2.5 rounded-xl border border-border-default bg-surface-card p-2.5 text-start transition-colors hover:border-accent"
                             >
                               <ToolIcon name={tool.icon} category={tool.category} size="sm" badge />
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-1.5">
                                   <span className="truncate text-xs font-semibold text-text-primary">
-                                    {tool.name}
+                                    {getLocalizedToolName(tool)}
                                   </span>
                                   {isToolInteract && (
                                     <Hand
                                       className="h-3 w-3 shrink-0 text-accent"
-                                      aria-label="Interactive tool"
+                                      aria-label={t('workflows:interactiveToolAria')}
                                     />
                                   )}
                                 </div>
                                 <span className="block truncate text-[11px] text-text-muted">
-                                  {tool.category}
+                                  {getLocalizedCategoryLabel(
+                                    tool.category,
+                                    CATEGORY_LABELS[tool.category],
+                                  )}
                                 </span>
                               </div>
                             </button>
@@ -1157,7 +1208,7 @@ export default function WorkflowsPage() {
                         value={initialText}
                         onChange={(e) => setInitialText(e.target.value)}
                         placeholder={t('workflows.enterTextPlaceholder', {
-                          tool: getToolById(firstStep.toolId).name,
+                          tool: getLocalizedToolName(getToolById(firstStep.toolId)),
                         })}
                         className="w-full rounded-xl border border-border-default bg-surface-subtle p-3 font-mono text-xs text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40"
                       />
@@ -1169,8 +1220,13 @@ export default function WorkflowsPage() {
                         multiple={Boolean(firstStepInput.multiple)}
                         label={
                           firstStepInput.optional || firstStepIsInteract
-                            ? `Optional ${DATA_TYPE_LABELS[firstStepInput.type]} starting file (or pick inside Step 1)`
-                            : `Drop ${DATA_TYPE_LABELS[firstStepInput.type]} input for Step 1 (${getToolById(firstStep.toolId).name})`
+                            ? t('workflows:dropOptional', {
+                                type: DATA_TYPE_LABELS[firstStepInput.type],
+                              })
+                            : t('workflows:dropRequired', {
+                                type: DATA_TYPE_LABELS[firstStepInput.type],
+                                tool: getLocalizedToolName(getToolById(firstStep.toolId)),
+                              })
                         }
                         file={initialFiles.length === 1 ? initialFiles[0] : null}
                         onFile={(f) => setInitialFiles([f])}
@@ -1204,7 +1260,9 @@ export default function WorkflowsPage() {
                     <Play className="h-4 w-4" aria-hidden="true" />
                   )}
                   <span>
-                    {activeRun?.status === 'running' ? 'Running Workflow…' : 'Run Workflow'}
+                    {activeRun?.status === 'running'
+                      ? t('workflows:runningWorkflow')
+                      : t('workflows:runWorkflow')}
                   </span>
                 </button>
 
@@ -1215,7 +1273,7 @@ export default function WorkflowsPage() {
                     className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border-default bg-surface-card px-4 text-xs font-semibold text-text-muted hover:text-text-primary"
                   >
                     <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Clear Run</span>
+                    <span>{t('workflows:clearRun')}</span>
                   </button>
                 )}
               </div>
@@ -1225,7 +1283,7 @@ export default function WorkflowsPage() {
                 <div className="mt-2 flex flex-col gap-3 rounded-2xl border border-border-default bg-surface-subtle/50 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-semibold uppercase tracking-wider text-text-muted">
-                      Execution Status: {activeRun.workflowName}
+                      {t('workflows:executionStatus', { name: activeRun.workflowName })}
                     </span>
                     <span className="rounded-full bg-surface-card px-2.5 py-0.5 font-mono text-[11px] font-semibold text-accent">
                       {activeRun.status}
@@ -1256,7 +1314,7 @@ export default function WorkflowsPage() {
                             <XCircle className="h-3.5 w-3.5 text-danger" aria-hidden="true" />
                           )}
                           <span>
-                            {idx + 1}. {getToolById(s.toolId).name}
+                            {idx + 1}. {getLocalizedToolName(getToolById(s.toolId))}
                           </span>
                         </li>
                       );
@@ -1266,7 +1324,7 @@ export default function WorkflowsPage() {
                   {activeRun.status === 'waiting-interaction' && (
                     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/40 bg-accent-soft/40 p-3">
                       <div className="text-xs text-text-primary">
-                        <p className="font-semibold">Paused on interactive step</p>
+                        <p className="font-semibold">{t('workflows:pausedTitle')}</p>
                         <p className="mt-0.5 text-text-muted">{activeRun.interactionPrompt}</p>
                       </div>
                       <button
@@ -1276,7 +1334,7 @@ export default function WorkflowsPage() {
                         }
                         className="inline-flex min-h-9 items-center rounded-xl bg-accent px-3.5 text-xs font-semibold text-accent-foreground"
                       >
-                        Go to Tool →
+                        {t('workflows:goToTool')}
                       </button>
                     </div>
                   )}
@@ -1290,7 +1348,9 @@ export default function WorkflowsPage() {
                   {activeRun.status === 'completed' && finalOutput && (
                     <div className="flex flex-col gap-3 border-t border-border-default pt-3">
                       <p className="text-xs font-semibold uppercase tracking-wider text-text-muted">
-                        Final Output ({DATA_TYPE_LABELS[finalOutput.dataType]})
+                        {t('workflows:finalOutput', {
+                          type: DATA_TYPE_LABELS[finalOutput.dataType],
+                        })}
                       </p>
 
                       {finalOutput.kind === 'text' && (
@@ -1325,9 +1385,13 @@ export default function WorkflowsPage() {
                           <ResultStatBar
                             afterBytes={finalOutput.file.size}
                             items={[
-                              { label: 'File', value: finalOutput.file.name, tone: 'success' },
                               {
-                                label: 'Type',
+                                label: t('workflows:statFile'),
+                                value: finalOutput.file.name,
+                                tone: 'success',
+                              },
+                              {
+                                label: t('workflows:statType'),
                                 value: DATA_TYPE_LABELS[finalOutput.dataType],
                               },
                             ]}
@@ -1360,7 +1424,7 @@ export default function WorkflowsPage() {
                                 className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-border-default px-2.5 text-xs font-medium text-text-primary hover:border-accent"
                               >
                                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                                Download
+                                {t('workflows:download')}
                               </button>
                             </li>
                           ))}
@@ -1369,7 +1433,7 @@ export default function WorkflowsPage() {
 
                       {finalOutput.kind === 'none' && (
                         <p className="text-xs text-text-muted">
-                          Workflow completed cleanly with no downloadable output.
+                          {t('workflows:completedNoOutput')}
                         </p>
                       )}
                     </div>

@@ -1,0 +1,83 @@
+{
+  "templatesDesc": "Mag-load ng handang workflow para i-edit o patakbuhin.",
+  "templates": {
+    "tpl-id-redact-pdf": {
+      "name": "I-redact ang ID → I-compress → PDF",
+      "description": "Interaktibong takpan ang mga sensitibong bahagi at maglagay ng security watermark, i-compress sa WebP, at pagsamahin sa malinis na PDF.",
+      "step1Note": "Takpan ang mga sensitibong bahagi ng ID at ilagay ang iyong watermark, pagkatapos ay i-click ang Ipagpatuloy ang Workflow."
+    },
+    "tpl-draw-favicon": {
+      "name": "Gumuhit ng Icon → Favicon Pack",
+      "description": "Gumuhit ng icon nang interactive sa Pixel Image Editor at Pagguhit, pagkatapos ay gumawa ng kumpletong Favicon at PWA ZIP pack.",
+      "step1Note": "Iguhit ang iyong icon sa canvas, pagkatapos ay i-click ang Ipagpatuloy ang Workflow para mabuo ang iyong favicon bundle."
+    },
+    "tpl-photo-privacy-webp": {
+      "name": "Privacy ng Larawan at Pag-optimize sa Web",
+      "description": "Alisin ang EXIF/GPS metadata, paliitin sa hanggang 1280px ang lapad, at i-compress gamit ang WebP sa 80% na kalidad."
+    },
+    "tpl-csv-json-base64": {
+      "name": "CSV → Naka-format na JSON → Base64",
+      "description": "I-convert ang mga row ng CSV sa JSON, i-format nang maayos ang JSON, at i-encode ang resulta bilang Base64."
+    }
+  },
+  "stepsCount_one": "{{count}} hakbang",
+  "stepsCount_other": "{{count}} hakbang",
+  "deleteWorkflowAria": "Tanggalin ang workflow na {{name}}",
+  "loadedTemplate": "Na-load ang template na \"{{name}}\"",
+  "duplicatedAs": "Na-duplicate bilang \"{{name}}\"",
+  "customWorkflow": "Custom na Workflow",
+  "fields": {
+    "name": "Pangalan",
+    "description": "Paglalarawan"
+  },
+  "chainValid": "Wasto ang pagkakadugtong",
+  "chainMismatch": "Hindi tugma ang uri sa pagkakadugtong",
+  "unsavedEdits": "Mga hindi pa na-save na pagbabago",
+  "saveLocally": "I-save nang Lokal",
+  "duplicate": "I-duplicate",
+  "downloadFile": "I-download ang File",
+  "pipelineDesc": "I-configure ang bawat tool at pagdugtungin ang mga output nang sunod-sunod.",
+  "noStepsTitle": "Wala pang naidaragdag na hakbang",
+  "noStepsDesc": "Magdagdag ng mga tool sa ibaba o pumili ng Panimulang Template sa kaliwa.",
+  "interact": "Interactive",
+  "portIn": "Pasok: {{type}}",
+  "portOut": "Labas: {{type}}",
+  "portNone": "Wala",
+  "options": "Mga Opsiyon",
+  "moveUpAria": "Ilipat pataas ang hakbang {{step}}",
+  "moveDownAria": "Ilipat pababa ang hakbang {{step}}",
+  "removeStepAria": "Alisin ang hakbang {{step}} ({{tool}})",
+  "interactHint": "Interactive na hakbang: ihihinto ang workflow upang makapagtrabaho ka nang direkta sa loob ng <strong>{{tool}}</strong>.",
+  "defaultPrompt": "Default na tagubilin: {{prompt}}",
+  "customPromptLabel": "Custom na tagubilin kapag humihinto (opsyonal)",
+  "instructionsPlaceholder": "Mga tagubilin…",
+  "passesToStep": "Nagpapasa ng {{type}} sa Hakbang {{step}}",
+  "addStep": "Magdagdag ng Hakbang",
+  "hideToolPicker": "Itago ang Tagapili ng Tool",
+  "compatibleWith": "Katugma sa {{type}}",
+  "showingAllTools": "Ipinapakita ang lahat ng tool",
+  "noToolsFound": "Walang natagpuang tugmang tool. Subukang i-off ang compatibility filter o i-clear ang paghahanap.",
+  "interactiveToolAria": "Interactive na tool",
+  "dropOptional": "Opsyonal na {{type}} na panimulang file (o pumili sa loob ng Hakbang 1)",
+  "dropRequired": "Mag-drop ng {{type}} input para sa Hakbang 1 ({{tool}})",
+  "runWorkflow": "Patakbuhin ang Workflow",
+  "runningWorkflow": "Pinatatakbo ang Workflow…",
+  "clearRun": "I-clear ang Pagpapatakbo",
+  "executionStatus": "Katayuan ng Pagpapatakbo: {{name}}",
+  "pausedTitle": "Nakahinto sa interactive na hakbang",
+  "goToTool": "Pumunta sa Tool →",
+  "finalOutput": "Pangwakas na Output ({{type}})",
+  "statFile": "File",
+  "statType": "Uri",
+  "download": "I-download",
+  "completedNoOutput": "Matagumpay na natapos ang workflow nang walang mada-download na output.",
+  "banner": {
+    "regionAria": "Aktibong hakbang ng workflow",
+    "stepBadge": "Hakbang ng Workflow {{current}}/{{total}}",
+    "nextTool": "Susunod: {{tool}}",
+    "missingOutput": "Tapusin muna ang paggawa o pag-edit ng output sa tool na ito upang maipagpatuloy ang workflow.",
+    "capturing": "Kinukuha ang Output…",
+    "continue": "Ipagpatuloy ang Workflow →",
+    "cancel": "Kanselahin ang Workflow"
+  }
+}

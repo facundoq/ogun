@@ -74,7 +74,7 @@
     },
     "text-cron": {
       "name": "Cron 解析器與排程預覽",
-      "description": "將 cron 表達式轉換為易讀說明，並檢視接下來即將執行的 UTC 時間。"
+      "description": "將 cron 運算式轉換為易讀說明，並檢視接下來即將執行的 UTC 時間。"
     },
     "text-lines": {
       "name": "文字行排序與去重工具",
@@ -141,7 +141,7 @@
       "description": "離線產生清晰的 SVG 與 PNG 格式 QR、Code 128、EAN-13、UPC-A 與 DataMatrix 條碼。"
     },
     "dev-hex": {
-      "name": "Hex 檢視器、字串與魔術位元組檢視器",
+      "name": "Hex、字串與魔術位元組檢視器",
       "description": "透過偏移量 Hex/ASCII 傾印、魔術位元組檔案偵測、夏農熵值與可列印字串擷取，檢視未知的二進位檔案。"
     },
     "dev-json-types": {

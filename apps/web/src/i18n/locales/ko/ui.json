@@ -14,9 +14,9 @@
     "Io": "로컬 파일 데이터를 읽거나 쓸 수 없습니다."
   },
   "progress": {
-    "estimatingEta": "ETA 계산 중…",
+    "estimatingEta": "남은 시간 계산 중…",
     "finishing": "마무리 중…",
-    "eta": "ETA {{duration}}",
+    "eta": "약 {{duration}} 남음",
     "processingLocally": "로컬에서 처리 중...",
     "working": "작업 중...",
     "cancel": "취소"

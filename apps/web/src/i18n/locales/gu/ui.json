@@ -14,9 +14,9 @@
     "Io": "લોકલ ફાઇલ ડેટા વાંચી અથવા લખી શકાયો નથી."
   },
   "progress": {
-    "estimatingEta": "ETA નો અંદાજ લગાવી રહ્યું છે…",
+    "estimatingEta": "અંદાજિત સમય ગણી રહ્યું છે…",
     "finishing": "પૂર્ણ થઈ રહ્યું છે…",
-    "eta": "ETA {{duration}}",
+    "eta": "અંદાજિત સમય {{duration}}",
     "processingLocally": "લોકલી પ્રક્રિયા થઈ રહી છે...",
     "working": "કામ ચાલી રહ્યું છે...",
     "cancel": "રદ કરો"
@@ -53,7 +53,7 @@
     "lines": "{{count}} લીટીઓ",
     "chars": "{{count}} અક્ષરો",
     "errorAtLine": "લીટી {{line}} પર ભૂલ",
-    "errorAtLineCol": "લીટી {{line}}, કૉલમ {{column}} પર ભૂલ"
+    "errorAtLineCol": "લીટી {{line}}, કોલમ {{column}} પર ભૂલ"
   },
   "optionGroup": {
     "technicalDetails": "ટેકનિકલ વિગતો",

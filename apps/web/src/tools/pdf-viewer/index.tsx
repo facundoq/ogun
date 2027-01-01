@@ -29,6 +29,7 @@ export default function PdfViewerTool() {
   const [file, setFile] = useState<LoadedFile | null>(null);
   const [doc, setDoc] = useState<PdfViewerDocument | null>(null);
   const [infoOpen, setInfoOpen] = useState(false);
+  const [chromeHidden, setChromeHidden] = useState(false);
   const [dragging, setDragging] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -37,6 +38,7 @@ export default function PdfViewerTool() {
     setFile(nextFile);
     setDoc(null);
     setInfoOpen(false);
+    setChromeHidden(false);
   }, []);
 
   useToolHandoff('pdf-viewer', {
@@ -244,6 +246,8 @@ export default function PdfViewerTool() {
         infoPanel={infoPanel}
         infoOpen={infoOpen}
         onInfoOpenChange={setInfoOpen}
+        chromeHidden={chromeHidden}
+        onChromeHiddenChange={setChromeHidden}
         layoutTrigger={fullscreen}
         testIdPrefix="pdf-viewer"
         onDocumentChange={setDoc}
@@ -256,6 +260,8 @@ export default function PdfViewerTool() {
       tool={TOOL}
       layout="studio"
       fixedViewport={Boolean(file)}
+      hideAppBar={Boolean(file) && chromeHidden}
+      hideFloatingFullscreenExit={Boolean(file) && chromeHidden}
       inputPanel={body}
       outputPanel={null}
     />

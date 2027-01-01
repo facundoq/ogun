@@ -773,4 +773,84 @@ describe('PdfViewerTool interactions', () => {
     expect(ArrayBuffer.isView(lastCall[0])).toBe(true);
     expect(lastCall[1]).toBe('secret123');
   });
+
+  it('hides all toolbars when the PDF is clicked and reshows them when clicked again', async () => {
+    const mockDoc = createMockViewerDoc({
+      outline: [{ title: 'Chapter 1', page: 1, items: [] }],
+    });
+    vi.spyOn(pdfViewerEngine, 'openPdfDocument').mockResolvedValue(mockDoc);
+
+    setPendingHandoff({
+      targetToolId: 'pdf-viewer',
+      files: [makeLoadedPdf('reader.pdf')],
+      source: 'smart-drop',
+    });
+
+    render(
+      <ThemeProvider>
+        <MemoryRouter initialEntries={['/pdf-viewer']}>
+          <PdfViewerTool />
+        </MemoryRouter>
+      </ThemeProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('pdf-viewer-page-1')).toBeInTheDocument();
+    });
+
+    expect(screen.getByRole('banner')).toBeInTheDocument();
+    expect(screen.getByTestId('pdf-viewer-toolbar')).toBeInTheDocument();
+    expect(screen.getByTestId('pdf-viewer-bottom-toolbar')).toBeInTheDocument();
+
+    const page = screen.getByTestId('pdf-viewer-page-1');
+    const stage = screen.getByTestId('pdf-viewer-stage');
+
+    // Click PDF page -> hides app bar, top outline toolbar, and bottom toolbar
+    fireEvent.click(page);
+    expect(screen.queryByRole('banner')).toBeNull();
+    expect(screen.queryByTestId('pdf-viewer-toolbar')).toBeNull();
+    expect(screen.queryByTestId('pdf-viewer-bottom-toolbar')).toBeNull();
+
+    // Click PDF again -> reshows all toolbars
+    fireEvent.click(page);
+    expect(screen.getByRole('banner')).toBeInTheDocument();
+    expect(screen.getByTestId('pdf-viewer-toolbar')).toBeInTheDocument();
+    expect(screen.getByTestId('pdf-viewer-bottom-toolbar')).toBeInTheDocument();
+
+    // Drag/swipe to flip page does NOT hide toolbars (even if browser fires click afterwards)
+    fireEvent.mouseDown(stage, { button: 0, clientX: 300, clientY: 200 });
+    fireEvent.mouseMove(stage, { clientX: 200, clientY: 200 });
+    fireEvent.mouseUp(stage, { clientX: 140, clientY: 200 });
+    fireEvent.click(stage);
+    expect(screen.getByRole('banner')).toBeInTheDocument();
+    expect(screen.getByTestId('pdf-viewer-toolbar')).toBeInTheDocument();
+    expect(screen.getByTestId('pdf-viewer-bottom-toolbar')).toBeInTheDocument();
+
+    // Active text selection does NOT toggle toolbars
+    const getSelectionSpy = vi.spyOn(window, 'getSelection').mockReturnValue({
+      toString: () => 'selected text',
+    } as Selection);
+    fireEvent.click(stage);
+    expect(screen.getByTestId('pdf-viewer-bottom-toolbar')).toBeInTheDocument();
+    getSelectionSpy.mockRestore();
+
+    // Hide via click, then reshow with Escape
+    fireEvent.click(stage);
+    expect(screen.queryByTestId('pdf-viewer-bottom-toolbar')).toBeNull();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.getByRole('banner')).toBeInTheDocument();
+    expect(screen.getByTestId('pdf-viewer-toolbar')).toBeInTheDocument();
+    expect(screen.getByTestId('pdf-viewer-bottom-toolbar')).toBeInTheDocument();
+
+    // Clean touch tap hides toolbars; touch swipe does NOT trigger toggle
+    fireEvent.touchStart(stage, { touches: [{ clientX: 200, clientY: 200 }] });
+    fireEvent.touchEnd(stage, { changedTouches: [{ clientX: 202, clientY: 201 }] });
+    fireEvent.click(stage);
+    expect(screen.queryByTestId('pdf-viewer-bottom-toolbar')).toBeNull();
+    fireEvent.touchStart(stage, { touches: [{ clientX: 260, clientY: 200 }] });
+    fireEvent.touchMove(stage, { touches: [{ clientX: 160, clientY: 200 }] });
+    fireEvent.touchEnd(stage, { changedTouches: [{ clientX: 120, clientY: 200 }] });
+    fireEvent.click(stage);
+    expect(screen.queryByTestId('pdf-viewer-bottom-toolbar')).toBeNull();
+  });
 });

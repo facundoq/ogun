@@ -1,0 +1,82 @@
+{
+  "templatesDesc": "Tải một quy trình có sẵn để chỉnh sửa hoặc chạy ngay.",
+  "templates": {
+    "tpl-id-redact-pdf": {
+      "name": "Che mờ giấy tờ → Nén → PDF",
+      "description": "Che mờ tương tác các thông tin nhạy cảm và đóng dấu hình mờ bảo mật, nén sang WebP, rồi gộp thành tệp PDF gọn gàng.",
+      "step1Note": "Hãy che mờ các vùng nhạy cảm trên giấy tờ và áp dụng hình mờ, sau đó nhấn \"Tiếp tục quy trình\"."
+    },
+    "tpl-draw-favicon": {
+      "name": "Vẽ biểu tượng → Gói Favicon",
+      "description": "Vẽ biểu tượng tương tác trong Trình chỉnh sửa & vẽ ảnh pixel, sau đó tạo bộ gói ZIP Favicon & PWA hoàn chỉnh.",
+      "step1Note": "Vẽ biểu tượng của bạn trên khung vẽ, sau đó nhấn \"Tiếp tục quy trình\" để tạo gói favicon."
+    },
+    "tpl-photo-privacy-webp": {
+      "name": "Bảo mật ảnh & tối ưu web",
+      "description": "Xóa siêu dữ liệu EXIF/GPS, thu nhỏ chiều rộng tối đa xuống 1280px và nén sang WebP ở chất lượng 80%."
+    },
+    "tpl-csv-json-base64": {
+      "name": "CSV → JSON định dạng đẹp → Base64",
+      "description": "Chuyển đổi các hàng CSV sang JSON, định dạng đẹp JSON và mã hóa kết quả sang Base64."
+    }
+  },
+  "stepsCount_other": "{{count}} bước",
+  "deleteWorkflowAria": "Xóa quy trình {{name}}",
+  "loadedTemplate": "Đã tải mẫu \"{{name}}\"",
+  "duplicatedAs": "Đã nhân bản thành \"{{name}}\"",
+  "customWorkflow": "Quy trình tùy chỉnh",
+  "fields": {
+    "name": "Tên",
+    "description": "Mô tả"
+  },
+  "chainValid": "Chuỗi hợp lệ",
+  "chainMismatch": "Không khớp kiểu dữ liệu trong chuỗi",
+  "unsavedEdits": "Thay đổi chưa lưu",
+  "saveLocally": "Lưu cục bộ",
+  "duplicate": "Nhân bản",
+  "downloadFile": "Tải tệp xuống",
+  "pipelineDesc": "Cấu hình từng công cụ và kết nối đầu ra theo thứ tự.",
+  "noStepsTitle": "Chưa có bước nào được thêm",
+  "noStepsDesc": "Thêm công cụ bên dưới hoặc chọn một Mẫu khởi đầu ở bên trái.",
+  "interact": "Tương tác",
+  "portIn": "Vào: {{type}}",
+  "portOut": "Ra: {{type}}",
+  "portNone": "Không có",
+  "options": "Tùy chọn",
+  "moveUpAria": "Di chuyển bước {{step}} lên",
+  "moveDownAria": "Di chuyển bước {{step}} xuống",
+  "removeStepAria": "Xóa bước {{step}} ({{tool}})",
+  "interactHint": "Bước tương tác: tạm dừng quy trình để bạn làm việc trực tiếp trong <strong>{{tool}}</strong>.",
+  "defaultPrompt": "Lời nhắc mặc định: {{prompt}}",
+  "customPromptLabel": "Lời nhắc tùy chỉnh hiển thị khi tạm dừng (không bắt buộc)",
+  "instructionsPlaceholder": "Hướng dẫn…",
+  "passesToStep": "Chuyển {{type}} sang Bước {{step}}",
+  "addStep": "Thêm bước",
+  "hideToolPicker": "Ẩn bộ chọn công cụ",
+  "compatibleWith": "Tương thích với {{type}}",
+  "showingAllTools": "Đang hiển thị tất cả công cụ",
+  "noToolsFound": "Không tìm thấy công cụ phù hợp. Hãy thử tắt bộ lọc tương thích hoặc xóa từ khóa tìm kiếm.",
+  "interactiveToolAria": "Công cụ tương tác",
+  "dropOptional": "Tệp bắt đầu {{type}} tùy chọn (hoặc chọn trong Bước 1)",
+  "dropRequired": "Thả đầu vào {{type}} cho Bước 1 ({{tool}})",
+  "runWorkflow": "Chạy quy trình",
+  "runningWorkflow": "Đang chạy quy trình…",
+  "clearRun": "Xóa kết quả chạy",
+  "executionStatus": "Trạng thái thực thi: {{name}}",
+  "pausedTitle": "Đã tạm dừng ở bước tương tác",
+  "goToTool": "Mở công cụ →",
+  "finalOutput": "Đầu ra cuối cùng ({{type}})",
+  "statFile": "Tệp",
+  "statType": "Loại",
+  "download": "Tải xuống",
+  "completedNoOutput": "Quy trình đã hoàn tất gọn gàng mà không có đầu ra cần tải xuống.",
+  "banner": {
+    "regionAria": "Bước quy trình đang hoạt động",
+    "stepBadge": "Bước quy trình {{current}}/{{total}}",
+    "nextTool": "Tiếp theo: {{tool}}",
+    "missingOutput": "Hãy hoàn tất việc tạo hoặc chỉnh sửa đầu ra trong công cụ này trước để quy trình có thể tiếp tục.",
+    "capturing": "Đang lấy đầu ra…",
+    "continue": "Tiếp tục quy trình →",
+    "cancel": "Hủy quy trình"
+  }
+}

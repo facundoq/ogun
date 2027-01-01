@@ -140,7 +140,7 @@
     "openTypeWith": "Apri {{type}} con…",
     "filterTools": "Filtra strumenti compatibili…",
     "filterToolsAria": "Filtra strumenti compatibili",
-    "noCompatibleMatch": "Nessuno strumento compatibile corrisponde a “{{filter}}”.",
+    "noCompatibleMatch": "Nessuno strumento compatibile corrisponde a \"{{filter}}\".",
     "openInWorkflows": "Apri in Workflow"
   },
   "pdfViewer": {
@@ -192,7 +192,7 @@
     "metaTitle": "Titolo:",
     "metaAuthor": "Autore:",
     "metaSubject": "Oggetto:",
-    "metaCreator": "Autore file:",
+    "metaCreator": "Creatore:",
     "metaProducer": "Produttore:",
     "metaPages": "Pagine:",
     "metaSize": "Dimensione:",

@@ -1,0 +1,83 @@
+{
+  "templatesDesc": "Carga un flujo listo para usar, editar o ejecutar.",
+  "templates": {
+    "tpl-id-redact-pdf": {
+      "name": "Censurar documento → Comprimir → PDF",
+      "description": "Oculta de forma interactiva los campos sensibles y añade una marca de agua de seguridad, comprime a WebP y empaqueta todo en un PDF limpio.",
+      "step1Note": "Censura las zonas sensibles de tu documento de identidad y aplica tu marca de agua; luego haz clic en Continuar flujo."
+    },
+    "tpl-draw-favicon": {
+      "name": "Dibujar icono → Paquete de favicon",
+      "description": "Pinta un icono de forma interactiva en Editor de imágenes por píxeles y dibujo y luego genera un paquete ZIP completo de favicon y PWA.",
+      "step1Note": "Dibuja tu icono en el lienzo y luego haz clic en Continuar flujo para generar tu paquete de favicon."
+    },
+    "tpl-photo-privacy-webp": {
+      "name": "Privacidad de fotos y optimización web",
+      "description": "Elimina los metadatos EXIF/GPS, redimensiona a un ancho máximo de 1280px y comprime a WebP con calidad del 80%."
+    },
+    "tpl-csv-json-base64": {
+      "name": "CSV → JSON formateado → Base64",
+      "description": "Convierte filas CSV a JSON, formatea el JSON de forma legible y codifica el resultado en Base64."
+    }
+  },
+  "stepsCount_one": "{{count}} paso",
+  "stepsCount_other": "{{count}} pasos",
+  "deleteWorkflowAria": "Eliminar flujo {{name}}",
+  "loadedTemplate": "Plantilla \"{{name}}\" cargada",
+  "duplicatedAs": "Duplicado como \"{{name}}\"",
+  "customWorkflow": "Flujo personalizado",
+  "fields": {
+    "name": "Nombre",
+    "description": "Descripción"
+  },
+  "chainValid": "Cadena válida",
+  "chainMismatch": "Incompatibilidad de tipos en la cadena",
+  "unsavedEdits": "Cambios sin guardar",
+  "saveLocally": "Guardar localmente",
+  "duplicate": "Duplicar",
+  "downloadFile": "Descargar archivo",
+  "pipelineDesc": "Configura cada herramienta y conecta las salidas en secuencia.",
+  "noStepsTitle": "Aún no hay pasos añadidos",
+  "noStepsDesc": "Añade herramientas abajo o selecciona una de las Plantillas iniciales a la izquierda.",
+  "interact": "Interactivo",
+  "portIn": "Entrada: {{type}}",
+  "portOut": "Salida: {{type}}",
+  "portNone": "Ninguno",
+  "options": "Opciones",
+  "moveUpAria": "Subir el paso {{step}}",
+  "moveDownAria": "Bajar el paso {{step}}",
+  "removeStepAria": "Eliminar el paso {{step}} ({{tool}})",
+  "interactHint": "Paso interactivo: pausa el flujo para que puedas trabajar directamente dentro de <strong>{{tool}}</strong>.",
+  "defaultPrompt": "Indicación predeterminada: {{prompt}}",
+  "customPromptLabel": "Indicación personalizada al pausar (opcional)",
+  "instructionsPlaceholder": "Instrucciones…",
+  "passesToStep": "Pasa {{type}} al paso {{step}}",
+  "addStep": "Añadir paso",
+  "hideToolPicker": "Ocultar selector de herramientas",
+  "compatibleWith": "Compatible con {{type}}",
+  "showingAllTools": "Mostrando todas las herramientas",
+  "noToolsFound": "No se encontraron herramientas coincidentes. Prueba a desactivar el filtro de compatibilidad o borrar la búsqueda.",
+  "interactiveToolAria": "Herramienta interactiva",
+  "dropOptional": "Archivo inicial {{type}} opcional (o elígelo dentro del paso 1)",
+  "dropRequired": "Suelta la entrada {{type}} para el paso 1 ({{tool}})",
+  "runWorkflow": "Ejecutar flujo",
+  "runningWorkflow": "Ejecutando flujo…",
+  "clearRun": "Limpiar ejecución",
+  "executionStatus": "Estado de ejecución: {{name}}",
+  "pausedTitle": "En pausa en un paso interactivo",
+  "goToTool": "Ir a la herramienta →",
+  "finalOutput": "Salida final ({{type}})",
+  "statFile": "Archivo",
+  "statType": "Tipo",
+  "download": "Descargar",
+  "completedNoOutput": "El flujo terminó correctamente sin ninguna salida descargable.",
+  "banner": {
+    "regionAria": "Paso activo del flujo",
+    "stepBadge": "Paso {{current}}/{{total}} del flujo",
+    "nextTool": "Siguiente: {{tool}}",
+    "missingOutput": "Termina primero de crear o editar una salida en esta herramienta para que el flujo pueda continuar.",
+    "capturing": "Capturando salida…",
+    "continue": "Continuar flujo →",
+    "cancel": "Cancelar flujo"
+  }
+}

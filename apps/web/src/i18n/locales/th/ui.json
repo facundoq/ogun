@@ -14,9 +14,9 @@
     "Io": "ไม่สามารถอ่านหรือเขียนข้อมูลไฟล์ในเครื่องได้"
   },
   "progress": {
-    "estimatingEta": "กำลังประเมิน ETA…",
+    "estimatingEta": "กำลังประเมินเวลาที่เหลือ…",
     "finishing": "กำลังเสร็จสิ้น…",
-    "eta": "ETA {{duration}}",
+    "eta": "เหลืออีก {{duration}}",
     "processingLocally": "กำลังประมวลผลในเครื่อง...",
     "working": "กำลังทำงาน...",
     "cancel": "ยกเลิก"
@@ -44,7 +44,7 @@
     "inputLabel": "ข้อมูลเข้า",
     "outputLabel": "ผลลัพธ์",
     "placeholder": "พิมพ์หรือแปะข้อความที่นี่...",
-    "paste": "แปะ",
+    "paste": "วาง",
     "clear": "ล้าง",
     "copy": "คัดลอก",
     "copied": "คัดลอกแล้ว",

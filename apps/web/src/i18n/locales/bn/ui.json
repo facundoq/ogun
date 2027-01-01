@@ -14,9 +14,9 @@
     "Io": "লোকাল ফাইলের ডেটা পড়া বা লেখা যায়নি।"
   },
   "progress": {
-    "estimatingEta": "ETA অনুমান করা হচ্ছে…",
+    "estimatingEta": "আনুমানিক সময় হিসাব করা হচ্ছে…",
     "finishing": "শেষ হচ্ছে…",
-    "eta": "ETA {{duration}}",
+    "eta": "আনুমানিক সময় {{duration}}",
     "processingLocally": "লোকালি প্রক্রিয়াকরণ হচ্ছে...",
     "working": "কাজ চলছে...",
     "cancel": "বাতিল করুন"

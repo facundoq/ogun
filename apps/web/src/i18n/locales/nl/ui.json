@@ -14,9 +14,9 @@
     "Io": "Kan de lokale bestandsgegevens niet lezen of schrijven."
   },
   "progress": {
-    "estimatingEta": "ETA schatten…",
+    "estimatingEta": "Resterende tijd schatten…",
     "finishing": "Afronden…",
-    "eta": "ETA {{duration}}",
+    "eta": "Resterende tijd: {{duration}}",
     "processingLocally": "Lokaal verwerken...",
     "working": "Bezig...",
     "cancel": "Annuleren"

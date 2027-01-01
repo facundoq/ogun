@@ -13,7 +13,7 @@
     "cached": "Imehifadhiwa",
     "refresh": "Onyesha upya",
     "download": "Pakua",
-    "modelsTitle": "Miundo ya AI na Vyombo vya Habari ya Mahitaji",
+    "modelsTitle": "Miundo ya AI na Midia ya Kwenye Mahitaji",
     "modelsBundledDesc": "Vifurushi vyote vya lugha za Tesseract OCR na kiini cha FFmpeg WASM vimejumuishwa ndani ya programu hii kwa matumizi ya 100% nje ya mtandao bila CDN za wahusika wengine.",
     "modelsWebDesc": "Vifurushi vyote vya lugha za OCR na kiini cha FFmpeg WASM vinapangishwa na Ogun Tools yenyewe (bila CDN za wahusika wengine) na hubaki vimehifadhiwa kwenye kifaa kwa matumizi ya nje ya mtandao.",
     "clearModels": "Futa Miundo",

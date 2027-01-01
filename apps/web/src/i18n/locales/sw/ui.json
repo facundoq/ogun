@@ -14,9 +14,9 @@
     "Io": "Haikuweza kusoma au kuandika data ya faili kwenye kifaa."
   },
   "progress": {
-    "estimatingEta": "Inakadiria ETA…",
+    "estimatingEta": "Inakadiria muda uliobaki…",
     "finishing": "Inamalizia…",
-    "eta": "ETA {{duration}}",
+    "eta": "Muda uliobaki: {{duration}}",
     "processingLocally": "Inachakata kwenye kifaa...",
     "working": "Inafanya kazi...",
     "cancel": "Ghairi"

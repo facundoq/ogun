@@ -14,9 +14,9 @@
     "Io": "无法读取或写入本地文件数据。"
   },
   "progress": {
-    "estimatingEta": "正在估算 ETA…",
+    "estimatingEta": "正在估算剩余时间…",
     "finishing": "即将完成…",
-    "eta": "ETA {{duration}}",
+    "eta": "预计剩余 {{duration}}",
     "processingLocally": "正在本地处理...",
     "working": "处理中...",
     "cancel": "取消"

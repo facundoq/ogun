@@ -1,0 +1,82 @@
+{
+  "templatesDesc": "作成済みのワークフローを読み込んで編集または実行します。",
+  "templates": {
+    "tpl-id-redact-pdf": {
+      "name": "書類マスキング → 圧縮 → PDF",
+      "description": "機密項目を対話的にマスキングしてセキュリティ透かしを入れ、WebP に圧縮してからきれいな PDF にまとめます。",
+      "step1Note": "身分証の機密部分をマスキングして透かしを適用したら、「ワークフローを続行」をクリックしてください。"
+    },
+    "tpl-draw-favicon": {
+      "name": "アイコン描画 → Favicon パック",
+      "description": "ピクセル画像エディタ & ペイントでアイコンを対話的に描き、Favicon と PWA の完全な ZIP パックを生成します。",
+      "step1Note": "キャンバスにアイコンを描画したら、「ワークフローを続行」をクリックして Favicon パックを生成してください。"
+    },
+    "tpl-photo-privacy-webp": {
+      "name": "写真プライバシー保護 & Web 最適化",
+      "description": "EXIF/GPS メタデータを削除し、最大幅 1280px にリサイズして、画質 80% の WebP で圧縮します。"
+    },
+    "tpl-csv-json-base64": {
+      "name": "CSV → 整形 JSON → Base64",
+      "description": "CSV の行を JSON に変換して整形出力し、結果を Base64 にエンコードします。"
+    }
+  },
+  "stepsCount_other": "{{count}} ステップ",
+  "deleteWorkflowAria": "ワークフロー「{{name}}」を削除",
+  "loadedTemplate": "テンプレート「{{name}}」を読み込みました",
+  "duplicatedAs": "「{{name}}」として複製しました",
+  "customWorkflow": "カスタムワークフロー",
+  "fields": {
+    "name": "名前",
+    "description": "説明"
+  },
+  "chainValid": "連携は有効です",
+  "chainMismatch": "連携の型が一致しません",
+  "unsavedEdits": "未保存の変更があります",
+  "saveLocally": "ローカルに保存",
+  "duplicate": "複製",
+  "downloadFile": "ファイルをダウンロード",
+  "pipelineDesc": "各ツールを設定し、出力を順番に接続します。",
+  "noStepsTitle": "ステップがまだありません",
+  "noStepsDesc": "下からツールを追加するか、左のスターターテンプレートを選択してください。",
+  "interact": "対話操作",
+  "portIn": "入力: {{type}}",
+  "portOut": "出力: {{type}}",
+  "portNone": "なし",
+  "options": "オプション",
+  "moveUpAria": "ステップ {{step}} を上へ移動",
+  "moveDownAria": "ステップ {{step}} を下へ移動",
+  "removeStepAria": "ステップ {{step}} ({{tool}}) を削除",
+  "interactHint": "対話式ステップ: ワークフローを一時停止し、<strong>{{tool}}</strong> 内で直接作業できます。",
+  "defaultPrompt": "既定のプロンプト: {{prompt}}",
+  "customPromptLabel": "一時停止時に表示するカスタムプロンプト（任意）",
+  "instructionsPlaceholder": "操作手順…",
+  "passesToStep": "{{type}} をステップ {{step}} へ渡す",
+  "addStep": "ステップを追加",
+  "hideToolPicker": "ツール選択を隠す",
+  "compatibleWith": "{{type}} と互換性あり",
+  "showingAllTools": "すべてのツールを表示中",
+  "noToolsFound": "一致するツールが見つかりません。互換性フィルターを解除するか検索語をクリアしてみてください。",
+  "interactiveToolAria": "対話式ツール",
+  "dropOptional": "任意の {{type}} 開始ファイル（またはステップ 1 内で選択）",
+  "dropRequired": "ステップ 1 ({{tool}}) 用の {{type}} 入力をドロップ",
+  "runWorkflow": "ワークフローを実行",
+  "runningWorkflow": "ワークフローを実行中…",
+  "clearRun": "実行結果をクリア",
+  "executionStatus": "実行ステータス: {{name}}",
+  "pausedTitle": "対話式ステップで一時停止中",
+  "goToTool": "ツールへ移動 →",
+  "finalOutput": "最終出力 ({{type}})",
+  "statFile": "ファイル",
+  "statType": "種類",
+  "download": "ダウンロード",
+  "completedNoOutput": "ワークフローは正常に完了しました（ダウンロード可能な出力はありません）。",
+  "banner": {
+    "regionAria": "実行中のワークフローステップ",
+    "stepBadge": "ワークフローステップ {{current}}/{{total}}",
+    "nextTool": "次へ: {{tool}}",
+    "missingOutput": "ワークフローを続行するには、まずこのツールで出力の作成または編集を完了してください。",
+    "capturing": "出力を取得中…",
+    "continue": "ワークフローを続行 →",
+    "cancel": "ワークフローをキャンセル"
+  }
+}

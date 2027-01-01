@@ -14,9 +14,9 @@
     "Io": "無法讀取或寫入本機檔案資料。"
   },
   "progress": {
-    "estimatingEta": "正在估算 ETA…",
+    "estimatingEta": "正在估算剩餘時間…",
     "finishing": "即將完成…",
-    "eta": "ETA {{duration}}",
+    "eta": "預估剩餘 {{duration}}",
     "processingLocally": "正在本機處理...",
     "working": "處理中...",
     "cancel": "取消"

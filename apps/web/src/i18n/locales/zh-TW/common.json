@@ -16,7 +16,7 @@
     "openWorkflows": "開啟工作流程",
     "workflowsTitle": "將多個工具串接成本機工作流程",
     "config": "設定",
-    "configuration": "偏好設定",
+    "configuration": "設定",
     "openConfig": "開啟設定",
     "closeConfig": "關閉設定"
   },
@@ -31,7 +31,7 @@
     "showCli": "顯示 CLI 指令",
     "fullscreenMode": "全螢幕模式",
     "exitFullscreen": "結束全螢幕",
-    "exitFullscreenTitle": "結束全螢幕 (Esc)",
+    "exitFullscreenTitle": "退出全螢幕（Esc）",
     "recentFilesMax": "最近檔案上限",
     "recentFilesMaxAria": "最近檔案最大儲存空間",
     "linksOnly": "0 MB（僅連結）",

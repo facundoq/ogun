@@ -38,11 +38,11 @@
     "used": "{{size}} usados",
     "clear": "Limpar",
     "androidApk": "APK Android",
-    "androidApkTitle": "Baixar o APK Android no GitHub Releases",
+    "androidApkTitle": "Baixar o APK Android do GitHub Releases",
     "github": "GitHub",
     "githubTitle": "Ver o código-fonte do Ogun Tools no GitHub",
     "cli": "CLI",
-    "cliTitle": "Baixar o binário CLI ogun no GitHub Releases",
+    "cliTitle": "Baixar o binário CLI ogun do GitHub Releases",
     "poweredByWasm": "Desenvolvido com Rust WebAssembly",
     "wasmInfoAria": "O que significa Desenvolvido com Rust WebAssembly?",
     "wasmNote": "<strong>Rust WebAssembly (WASM)</strong> compila os motores de processamento Rust do Ogun Tools em bytecode rápido e isolado (sandbox) que roda diretamente no seu navegador. Seus arquivos e dados permanecem 100% privados no seu dispositivo com velocidade quase nativa, zero envios para servidores e suporte offline completo.",
@@ -140,7 +140,7 @@
     "openTypeWith": "Abrir {{type}} com…",
     "filterTools": "Filtrar ferramentas compatíveis…",
     "filterToolsAria": "Filtrar ferramentas compatíveis",
-    "noCompatibleMatch": "Nenhuma ferramenta compatível corresponde a “{{filter}}”.",
+    "noCompatibleMatch": "Nenhuma ferramenta compatível corresponde a \"{{filter}}\".",
     "openInWorkflows": "Abrir em Workflows"
   },
   "pdfViewer": {

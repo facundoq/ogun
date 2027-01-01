@@ -1,0 +1,83 @@
+{
+  "templatesDesc": "Pakia mtiririko wa kazi uliotayarishwa ili kuuhariri au kuuendesha.",
+  "templates": {
+    "tpl-id-redact-pdf": {
+      "name": "Ficha Kitambulisho → Finyaza → PDF",
+      "description": "Ficha sehemu nyeti kwa njia shirikishi na weka alama ya maji ya usalama, finyaza hadi WebP, kisha unganisha kuwa PDF safi.",
+      "step1Note": "Ficha sehemu nyeti za kitambulisho na weka alama yako ya maji, kisha ubofye Endelea na Mtiririko wa Kazi."
+    },
+    "tpl-draw-favicon": {
+      "name": "Chora Aikoni → Kifurushi cha Favicon",
+      "description": "Chora aikoni kwa njia shirikishi katika Mhariri wa Picha wa Pikseli na Uchoraji, kisha tengeneza kifurushi kamili cha ZIP cha Favicon na PWA.",
+      "step1Note": "Chora aikoni yako kwenye turubai, kisha ubofye Endelea na Mtiririko wa Kazi ili kutengeneza kifurushi chako cha favicon."
+    },
+    "tpl-photo-privacy-webp": {
+      "name": "Faragha ya Picha na Uboreshaji wa Wavuti",
+      "description": "Ondoa metadata ya EXIF/GPS, punguza ukubwa hadi upana wa juu wa 1280px, na finyaza kwa WebP katika ubora wa 80%."
+    },
+    "tpl-csv-json-base64": {
+      "name": "CSV → JSON Iliyopangwa → Base64",
+      "description": "Geuza safu za CSV kuwa JSON, panga muonekano wa JSON kwa usafi, na usimbue matokeo kama Base64."
+    }
+  },
+  "stepsCount_one": "Hatua {{count}}",
+  "stepsCount_other": "Hatua {{count}}",
+  "deleteWorkflowAria": "Futa mtiririko wa kazi {{name}}",
+  "loadedTemplate": "Kiolezo \"{{name}}\" kimepakiwa",
+  "duplicatedAs": "Imenakiliwa kama \"{{name}}\"",
+  "customWorkflow": "Mtiririko Maalum",
+  "fields": {
+    "name": "Jina",
+    "description": "Maelezo"
+  },
+  "chainValid": "Mfuatano ni sahihi",
+  "chainMismatch": "Aina hazilingani kwenye mfuatano",
+  "unsavedEdits": "Mabadiliko ambayo hayajahifadhiwa",
+  "saveLocally": "Hifadhi Kwenye Kifaa",
+  "duplicate": "Rudufu",
+  "downloadFile": "Pakua Faili",
+  "pipelineDesc": "Sanidi kila zana na unganisha matokeo kwa mfuatano.",
+  "noStepsTitle": "Hakuna hatua zilizoongezwa bado",
+  "noStepsDesc": "Ongeza zana hapa chini au chagua Kiolezo cha Kuanzia upande wa kushoto.",
+  "interact": "Shirikishi",
+  "portIn": "Ingizo: {{type}}",
+  "portOut": "Tokeo: {{type}}",
+  "portNone": "Hakuna",
+  "options": "Chaguo",
+  "moveUpAria": "Sogeza hatua {{step}} juu",
+  "moveDownAria": "Sogeza hatua {{step}} chini",
+  "removeStepAria": "Ondoa hatua {{step}} ({{tool}})",
+  "interactHint": "Hatua shirikishi: husitisha mtiririko wa kazi ili uweze kufanya kazi moja kwa moja ndani ya <strong>{{tool}}</strong>.",
+  "defaultPrompt": "Maelekezo chaguomsingi: {{prompt}}",
+  "customPromptLabel": "Maelekezo maalum yanayoonyeshwa wakati wa kusitisha (si lazima)",
+  "instructionsPlaceholder": "Maelekezo…",
+  "passesToStep": "Inatuma {{type}} kwenda Hatua ya {{step}}",
+  "addStep": "Ongeza Hatua",
+  "hideToolPicker": "Ficha Kiteuzi cha Zana",
+  "compatibleWith": "Inaoana na {{type}}",
+  "showingAllTools": "Inaonyesha zana zote",
+  "noToolsFound": "Hakuna zana zinazolingana zilizopatikana. Jaribu kuzima kichujio cha uoanifu au kufuta utafutaji.",
+  "interactiveToolAria": "Zana shirikishi",
+  "dropOptional": "Faili ya kuanzia ya {{type}} (si lazima, au chagua ndani ya Hatua ya 1)",
+  "dropRequired": "Dondosha ingizo la {{type}} kwa Hatua ya 1 ({{tool}})",
+  "runWorkflow": "Endesha Mtiririko wa Kazi",
+  "runningWorkflow": "Inaendesha Mtiririko wa Kazi…",
+  "clearRun": "Futa Mwenendo",
+  "executionStatus": "Hali ya Utekelezaji: {{name}}",
+  "pausedTitle": "Imesitishwa kwenye hatua shirikishi",
+  "goToTool": "Nenda kwenye Zana →",
+  "finalOutput": "Matokeo ya Mwisho ({{type}})",
+  "statFile": "Faili",
+  "statType": "Aina",
+  "download": "Pakua",
+  "completedNoOutput": "Mtiririko wa kazi umekamilika vizuri bila faili ya kupakua.",
+  "banner": {
+    "regionAria": "Hatua inayotumika ya mtiririko wa kazi",
+    "stepBadge": "Hatua ya Mtiririko {{current}}/{{total}}",
+    "nextTool": "Inayofuata: {{tool}}",
+    "missingOutput": "Kamilisha kuunda au kuhariri tokeo katika zana hii kwanza ili mtiririko wa kazi uendelee.",
+    "capturing": "Inanasa Matokeo…",
+    "continue": "Endelea na Mtiririko wa Kazi →",
+    "cancel": "Ghairi Mtiririko wa Kazi"
+  }
+}

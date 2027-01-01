@@ -14,9 +14,9 @@
     "Io": "ローカルファイルデータを読み書きできませんでした。"
   },
   "progress": {
-    "estimatingEta": "ETA を計算中…",
+    "estimatingEta": "残り時間を計算中…",
     "finishing": "まもなく完了…",
-    "eta": "ETA {{duration}}",
+    "eta": "残り約 {{duration}}",
     "processingLocally": "ローカルで処理中...",
     "working": "処理中...",
     "cancel": "キャンセル"

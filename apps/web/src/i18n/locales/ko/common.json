@@ -131,7 +131,7 @@
     "share": "공유",
     "copy": "복사",
     "copied": "복사됨",
-    "openWith": "연결 프로그램",
+    "openWith": "다음으로 열기",
     "openWithTool": "다른 도구로 열기",
     "openWithAria": "다른 도구로 열기",
     "openWithTitle": "{{type}} 출력을 다른 도구로 보내기",
@@ -139,7 +139,7 @@
     "openTypeWith": "{{type}}을(를) 다음으로 열기…",
     "filterTools": "호환 도구 필터링…",
     "filterToolsAria": "호환 도구 필터링",
-    "noCompatibleMatch": "“{{filter}}”와(과) 일치하는 호환 도구가 없습니다.",
+    "noCompatibleMatch": "\"{{filter}}\"와(과) 일치하는 호환 도구가 없습니다.",
     "openInWorkflows": "워크플로에서 열기"
   },
   "pdfViewer": {

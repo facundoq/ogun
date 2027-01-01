@@ -7,7 +7,7 @@
     "backToTool": "Volver a {{toolName}}",
     "local": "Local",
     "build": "Compilación",
-    "built": "Creado:",
+    "built": "Compilado:",
     "commit": "Commit:",
     "privacyPolicy": "Política de privacidad"
   },
@@ -45,7 +45,7 @@
     "cliTitle": "Descargar el binario CLI de ogun desde GitHub Releases",
     "poweredByWasm": "Impulsado por Rust WebAssembly",
     "wasmInfoAria": "¿Qué significa Impulsado por Rust WebAssembly?",
-    "wasmNote": "<strong>Rust WebAssembly (WASM)</strong> compila los motores de procesamiento en Rust de Ogun Tools en código de bytes rápido y aislado que se ejecuta directamente en tu navegador. Tus archivos y datos permanecen 100% privados en tu dispositivo con velocidad casi nativa, sin subidas a servidores y con soporte completo sin conexión.",
+    "wasmNote": "<strong>Rust WebAssembly (WASM)</strong> compila los motores de procesamiento en Rust de Ogun Tools en bytecode rápido y aislado que se ejecuta directamente en tu navegador. Tus archivos y datos permanecen 100% privados en tu dispositivo con velocidad casi nativa, sin subidas a servidores y con soporte completo sin conexión.",
     "updates": {
       "reload": "Recargar para actualizar",
       "checking": "Comprobando…",
@@ -72,7 +72,7 @@
     "favoritesLabel": "Herramientas favoritas",
     "favoritesTitle": "Favoritos",
     "searchResultsLabel": "Resultados de búsqueda",
-    "noToolsMatched": "No hay herramientas para \"{{query}}\". Prueba buscar \"hash\", \"uuid\" o \"gif\".",
+    "noToolsMatched": "No hay herramientas para \"{{query}}\". Prueba a buscar \"hash\", \"uuid\" o \"gif\".",
     "addFavorite": "Añadir {{tool}} a favoritos",
     "removeFavorite": "Quitar {{tool}} de favoritos",
     "addFavoriteShort": "Añadir a favoritos",
@@ -140,7 +140,7 @@
     "openTypeWith": "Abrir {{type}} con…",
     "filterTools": "Filtrar herramientas compatibles…",
     "filterToolsAria": "Filtrar herramientas compatibles",
-    "noCompatibleMatch": "Ninguna herramienta compatible coincide con «{{filter}}».",
+    "noCompatibleMatch": "Ninguna herramienta compatible coincide con \"{{filter}}\".",
     "openInWorkflows": "Abrir en Flujos"
   },
   "pdfViewer": {
@@ -203,6 +203,6 @@
     "passwordAria": "Contraseña del PDF",
     "passwordPlaceholder": "Introduce la contraseña del PDF",
     "unlockAndView": "Desbloquear y ver",
-    "passwordTip": "Consejo: usa <strong>Abrir con herramienta → PDF Unlocker</strong> para quitar la contraseña de forma permanente."
+    "passwordTip": "Consejo: usa <strong>Abrir con herramienta → Desbloquear PDF</strong> para quitar la contraseña de forma permanente."
   }
 }

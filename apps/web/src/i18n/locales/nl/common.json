@@ -78,7 +78,7 @@
     "addFavoriteShort": "Toevoegen aan favorieten",
     "removeFavoriteShort": "Verwijderen uit favorieten",
     "favorite": "Favoriet",
-    "favorited": "Favoriet"
+    "favorited": "In favorieten"
   },
   "smartDrop": {
     "regionAria": "Sleep of plak iets",
@@ -140,7 +140,7 @@
     "openTypeWith": "{{type}} openen met…",
     "filterTools": "Compatibele tools filteren…",
     "filterToolsAria": "Compatibele tools filteren",
-    "noCompatibleMatch": "Geen compatibele tools komen overeen met “{{filter}}”.",
+    "noCompatibleMatch": "Geen compatibele tools komen overeen met \"{{filter}}\".",
     "openInWorkflows": "Openen in Workflows"
   },
   "pdfViewer": {
