@@ -1,0 +1,8 @@
+import{c as l,u as d,O as u,j as e,X as x}from"./index-BOChjF-r.js";/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */const m=[["circle",{cx:"12",cy:"12",r:"10",key:"1mglay"}],["line",{x1:"12",x2:"12",y1:"8",y2:"12",key:"1pkeuh"}],["line",{x1:"12",x2:"12.01",y1:"16",y2:"16",key:"4dfq90"}]],p=l("circle-alert",m),f={InvalidInput:"error.InvalidInput",UnsupportedFormat:"error.UnsupportedFormat",Cancelled:"error.Cancelled",Processing:"error.Processing",Io:"error.Io"};function h({error:r,onDismiss:s}){const{t:n}=d("ui");if(!r)return null;const t=u.fromUnknown(r),i=n(f[t.code]??"error.Processing"),o=t.message.split(`
+`),c=o[0]??t.message,a=o.slice(1).join(`
+`).trim();return e.jsxs("div",{role:"alert",className:"flex items-start gap-3 rounded-xl border border-status-danger/40 bg-surface-card p-3.5 text-sm",children:[e.jsx(p,{className:"mt-0.5 h-4 w-4 shrink-0 text-status-danger","aria-hidden":"true"}),e.jsxs("div",{className:"min-w-0 flex-1",children:[e.jsx("p",{className:"font-medium text-status-danger",children:c}),a&&e.jsx("pre",{className:"mt-1.5 overflow-x-auto whitespace-pre-wrap rounded-lg bg-surface-subtle p-2 font-mono text-xs text-text-muted",children:a}),e.jsx("p",{className:"mt-0.5 text-xs text-text-muted",children:i})]}),s&&e.jsx("button",{type:"button",onClick:s,"aria-label":n("error.dismiss"),className:"inline-flex min-h-11 min-w-11 -m-2 items-center justify-center rounded-lg text-text-muted hover:bg-surface-subtle hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",children:e.jsx(x,{className:"h-4 w-4"})})]})}export{h as E};

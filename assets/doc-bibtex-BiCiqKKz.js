@@ -1,0 +1,12 @@
+import{u as w,r as o,ax as E,az as C,j as e,ay as I,J as O}from"./index-BOChjF-r.js";import{A as k}from"./ActionBar-BZF-nNnG.js";import{E as v}from"./ErrorBanner-AUvGXwbf.js";import{O as g,T as b}from"./OptionGroup-CXd53wtG.js";import{R as A}from"./ResultStatBar-C5dOev0f.js";import{T as h}from"./TextWorkbench-TQ662PGX.js";import"./OpenWithToolMenu-5vIJFGxv.js";import"./share-2-BMfifDmu.js";const f=O("doc-bibtex"),F=`@article{turing1950,
+  author = {Alan Turing},
+  title = {Computing Machinery and Intelligence},
+  journal = {Mind},
+  year = {1950}
+}
+@book{knuth1968,
+  author = {Donald E. Knuth},
+  title = {The Art of Computer Programming},
+  publisher = {Addison-Wesley},
+  year = {1968}
+}`;function z(){const{t:s}=w("tools-docs"),[a,j]=o.useState(!0),[r,B]=o.useState(!0),[l,c]=o.useState(F),[d,m]=o.useState(""),[n,p]=o.useState(null),[T,i]=o.useState(null);E("doc-bibtex",{onText:t=>c(t),onFiles:t=>{t[0]&&c(new TextDecoder("utf-8",{fatal:!1}).decode(t[0].bytes))}}),o.useEffect(()=>{let t=!1;const x=setTimeout(async()=>{if(!l.trim()){m(""),p(null),i(null);return}try{i(null);const u=await C.doc.cleanBibtex(l,a,r);if(t)return;p(u),m(u.formatted)}catch(u){if(t)return;i(u)}},90);return()=>{t=!0,clearTimeout(x)}},[a,r,l]);const y=e.jsxs(g,{title:s("docBibtex.title"),children:[e.jsx(b,{label:s("docBibtex.sortEntries"),checked:a,onChange:j}),e.jsx(b,{label:s("docBibtex.dedupeKeys"),checked:r,onChange:B}),e.jsx(h,{singlePane:!0,inputLabel:s("docBibtex.rawInput"),inputValue:l,onInputChange:c,rows:10})]}),S=e.jsxs(e.Fragment,{children:[e.jsx(v,{error:T,onDismiss:()=>i(null)}),n&&e.jsxs(e.Fragment,{children:[e.jsx(A,{items:[{label:s("docBibtex.entries"),value:String(n.entryCount),tone:"success"},{label:s("docBibtex.duplicatesRemoved"),value:String(n.duplicatesRemoved)},{label:s("docBibtex.warnings"),value:String(n.issues.length),tone:n.issues.length>0?"warning":"success"}]}),n.issues.length>0&&e.jsx(g,{title:s("docBibtex.validationIssues"),children:e.jsx("ul",{className:"flex flex-col gap-1.5 font-mono text-xs text-status-warning",children:n.issues.map((t,x)=>e.jsxs("li",{children:["[",t.key,"] ",t.message]},x))})})]}),d&&e.jsxs(e.Fragment,{children:[e.jsx(h,{singlePane:!0,readOnlyInput:!0,inputLabel:s("docBibtex.cleanedOutput"),inputValue:d,downloadFilename:"cleaned.bib",rows:11}),e.jsx(k,{copyValue:d})]})]});return e.jsx(I,{tool:f,cliCommand:f.cliTemplate({sort:a,dedupe:r}),inputPanel:y,outputPanel:S})}export{z as default};
